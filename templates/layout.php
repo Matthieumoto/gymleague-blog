@@ -41,6 +41,7 @@ $siteName = $config['site_name'];
 <?php foreach ($page['jsonld'] as $block): ?>
 <script type="application/ld+json"><?= $block ?></script>
 <?php endforeach; ?>
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="l0WkQNMLZ4bGXZs4jHpgfA" async></script>
 </head>
 <body>
 <a class="skip-link" href="#gl-contenu">Aller au contenu</a>

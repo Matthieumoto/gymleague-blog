@@ -136,7 +136,7 @@ test('outils : article avec outil : gabarit injecté, script module et feuille d
     assert_contains('<noscript>', $html);
     assert_contains('aria-live="polite"', $html);
     assert_same(1, preg_match_all('~<script type="module" src="/assets/outils/proteines-par-jour\.js\?v=[0-9a-f]{10}"></script>~', $html));
-    assert_same(1, preg_match_all('~<script\b(?![^>]*application/ld\+json)~', $html), 'un seul script exécutable');
+    assert_same(1, preg_match_all('~<script\b(?![^>]*(?:application/ld\+json|analytics\.ahrefs\.com))~', $html), 'un seul script exécutable');
     assert_same(1, preg_match_all('~<link rel="stylesheet" href="/assets/outils/outils\.css\?v=[0-9a-f]{10}">~', $html));
     assert_not_contains("\x01", $html);
     assert_not_contains('data-outil="proteines-par-jour"></div>', $html, 'le marqueur brut ne doit plus apparaître');
@@ -145,7 +145,7 @@ test('outils : article avec outil : gabarit injecté, script module et feuille d
 test('outils : article sans outil : ni script exécutable ni feuille de style des outils', function (): void {
     $html = article_html(plan_with_tool_article(valid_body()));
     assert_not_contains('/assets/outils/', $html);
-    assert_same(0, preg_match_all('~<script\b(?![^>]*application/ld\+json)~', $html));
+    assert_same(0, preg_match_all('~<script\b(?![^>]*(?:application/ld\+json|analytics\.ahrefs\.com))~', $html));
     assert_not_contains('data-outil', $html);
 });
 

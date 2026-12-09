@@ -5,6 +5,7 @@ declare(strict_types=1);
 // Tests d'intégration : construction des fixtures dans un dossier temporaire, puis contrôle de la sortie.
 
 const FIXTURE_SITE = __DIR__ . '/fixtures/site/content';
+const AHREFS_SCRIPT_URL = 'https://analytics.ahrefs.com/analytics.js';
 const FIXTURE_BROKEN = __DIR__ . '/fixtures/broken/content';
 const EXPECTED_PAGE_URLS = [
     '/', '/musculation/', '/fitness/', '/nutrition/',
@@ -134,9 +135,13 @@ test('intégration : aucune ressource externe chargée par les pages', function 
                 $rel = strtolower($element->getAttribute('rel') ?? '');
                 $url = $rel === 'canonical' ? '' : ($element->getAttribute('href') ?? '');
             }
+            // Seule exception assumée : la mesure d'audience Ahrefs (sans cookie), documentée dans les mentions légales.
+            if (trim($url) === AHREFS_SCRIPT_URL) {
+                continue;
+            }
             assert_true(preg_match('~(?:https?:)?//~i', $url) !== 1, "{$page} : ressource externe <{$element->localName}> {$url}");
         }
-        assert_same(0, $dom->querySelectorAll('script:not([type="application/ld+json"])')->length, "{$page} : script exécutable");
+        assert_same(0, $dom->querySelectorAll('script:not([type="application/ld+json"]):not([src="' . AHREFS_SCRIPT_URL . '"])')->length, "{$page} : script exécutable");
         assert_same(0, $dom->querySelectorAll('style, [style]')->length, "{$page} : style en ligne");
     }
     $css = read_file_contents($out . '/assets/style.css');
