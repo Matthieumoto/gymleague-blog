@@ -285,11 +285,13 @@ time {
 
 /* Lien « Jouer » : dernier lien de la navigation, en haut à droite, couleur d'accent */
 
+.nav-member a,
 .nav-game a {
   color: var(--accent);
   font-weight: 600;
 }
 
+.nav-member a:hover,
 .nav-game a:hover {
   text-decoration: underline;
 }

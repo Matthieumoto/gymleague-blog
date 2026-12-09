@@ -234,6 +234,17 @@ test('en-tête : lien « Jouer » vers /jeu/ en haut à droite, sur toutes les p
     }
 });
 
+test('en-tête : lien « Espace membre » vers app.gymleague.fr sur toutes les pages HTML, avec ou sans jeu', function (): void {
+    foreach ([make_static_dir(STATIC_GAME_FILES), make_temp_dir('static-vide4') . '/static'] as $dir) {
+        $files = plan_with_static($dir)['files'];
+        $pages = array_filter(array_keys($files), fn (string $path): bool => str_ends_with($path, '.html') && !str_starts_with($path, 'jeu/'));
+        assert_true(count($pages) > 1, 'plusieurs pages générées');
+        foreach ($pages as $path) {
+            assert_contains('<li class="nav-member"><a href="https://app.gymleague.fr">Espace membre</a></li>', $files[$path]);
+        }
+    }
+});
+
 test('accueil : plus de gros bloc de promotion du jeu', function (): void {
     $home = plan_with_static(make_static_dir(STATIC_GAME_FILES))['files']['index.html'];
     assert_not_contains('game-promo', $home);
