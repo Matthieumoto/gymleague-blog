@@ -3,9 +3,7 @@
 import { grantKg, lumpAmount } from './economy.js';
 
 export const CRATES = Object.freeze([
-  Object.freeze({ id: 'bronze', name: 'Caisse Bronze', seconds: 120, color: '#cd7f32' }),
-  Object.freeze({ id: 'silver', name: 'Caisse Argent', seconds: 600, color: '#9aa4b2' }),
-  Object.freeze({ id: 'gold', name: 'Caisse Or', seconds: 2400, color: '#ffc247' }),
+  Object.freeze({ id: 'crate', name: 'Caisse', seconds: 300, color: '#ff6a13' }),
 ]);
 
 // weight : probabilité relative ; lump : multiple du prix rendu en kg ; boost : production ×mult pendant `seconds`.

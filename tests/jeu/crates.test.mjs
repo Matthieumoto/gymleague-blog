@@ -6,24 +6,24 @@ import { CRATES, PRIZES, crateCost, openCrate, rollPrize, canOpenCrate } from '.
 const rich = (kg) => ({ ...createInitialState(0), kg, totalKg: kg });
 
 test('caisse : refusée sans assez de kg, inconnue refusée', () => {
-  assert.equal(openCrate(rich(0), 'bronze'), null);
+  assert.equal(openCrate(rich(0), 'crate'), null);
   assert.equal(openCrate(rich(1e9), 'nope'), null);
-  assert.equal(canOpenCrate(rich(0), 'bronze'), false);
+  assert.equal(canOpenCrate(rich(0), 'crate'), false);
 });
 
 test('caisse : perdre = lot 0 (jamais de kg négatifs), gagner = plus que le prix', () => {
   const s = rich(1e6);
   const cost = crateCost(s, CRATES[0]);
-  const lose = openCrate(s, 'bronze', () => 0);
+  const lose = openCrate(s, 'crate', () => 0);
   assert.equal(lose.prize.rarity, 'lose');
   assert.equal(lose.kg, 0);
   assert.equal(lose.state.counters.crates, 1);
   assert.ok(Math.abs(lose.state.kg - (1e6 - cost)) < 1e-6);
   assert.ok(lose.state.kg >= 0);
-  const win = openCrate(s, 'bronze', () => 0.6);
+  const win = openCrate(s, 'crate', () => 0.6);
   assert.equal(win.prize.rarity, 'common');
   assert.ok(win.state.kg > 1e6);
-  const legend = openCrate(s, 'bronze', () => 0.999);
+  const legend = openCrate(s, 'crate', () => 0.999);
   assert.equal(legend.prize.rarity, 'legendary');
   assert.ok(Math.abs(legend.kg - cost * 15) < 1e-6);
 });
