@@ -454,3 +454,227 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* Outils à journal local : lignes de champs, boutons, graphique, tableau (mobile d'abord) */
+
+.outil-ligne {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.outil-texte {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.outil-texte:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.outil-reps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.outil-champ-rep > label {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.outil-sous-titre {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-head);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.outil-enregistrer,
+.outil-historique {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.outil-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.25rem;
+}
+
+.outil-historique .outil-actions {
+  margin-top: 1rem;
+}
+
+.outil-bouton {
+  min-height: 2.75rem;
+  padding: 0.6rem 1.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent-fill);
+  color: var(--on-accent);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.outil-bouton-discret {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--fg);
+}
+
+.outil-bouton:focus-visible,
+.outil-lien:focus-visible,
+.outil-tableau:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.outil-lien {
+  padding: 0.5rem 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.outil-statut,
+.outil-apercu {
+  min-height: 1.3em;
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.prose .outil .outil-statut {
+  margin-top: 0.75rem;
+}
+
+.outil-resume {
+  margin: 1rem 0;
+}
+
+.outil-resume .outil-tuiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.outil-resume .outil-tuile-valeur {
+  font-size: 1.25rem;
+}
+
+.outil-graphique {
+  margin: 0 0 1rem;
+}
+
+.outil-courbe {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-image);
+  background: var(--bg);
+}
+
+.outil-graphique figcaption {
+  margin-top: 0.4rem;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.outil-g-grille {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.outil-g-ligne {
+  fill: none;
+  stroke: var(--accent-fill);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.outil-g-point {
+  fill: var(--bg);
+  stroke: var(--accent-fill);
+  stroke-width: 2.5;
+}
+
+.outil-g-texte {
+  fill: var(--muted);
+  font-size: 11px;
+}
+
+.outil-g-valeur {
+  fill: var(--fg);
+  font-size: 12px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.outil-tableau {
+  overflow-x: auto;
+  border-radius: var(--radius-image);
+  background: var(--bg);
+}
+
+.prose .outil .outil-tableau table {
+  width: 100%;
+  min-width: 26rem;
+  margin: 0;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.prose .outil .outil-tableau th,
+.prose .outil .outil-tableau td {
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.prose .outil .outil-tableau th {
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.outil-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (min-width: 640px) {
+  .outil-ligne {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .outil-reps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .outil-resume .outil-tuiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

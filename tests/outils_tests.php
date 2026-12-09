@@ -5,7 +5,9 @@ declare(strict_types=1);
 // Tests des outils interactifs : marqueur <div data-outil="ID"></div>, injection de gabarits de confiance,
 // scripts et feuille de style chargés seulement si l'article utilise un outil, assets copiés et listés.
 
-const TOOL_IDS = ['niveau-developpe-couche', 'proteines-par-jour', 'seances-semaine'];
+const TOOL_IDS = ['double-progression', 'niveau-developpe-couche', 'proteines-par-jour', 'seances-semaine', 'suivi-developpe-couche'];
+/** Outils qui gardent un journal dans le navigateur (stockage local) : mention de confidentialité propre, sans « ni enregistré ». */
+const TOOL_IDS_JOURNAL = ['double-progression', 'suivi-developpe-couche'];
 
 function marker(string $id): string
 {
@@ -177,7 +179,13 @@ test('outils : chaque gabarit contient formulaire masqué, zone aria-live, noscr
         assert_contains('data-outil-racine="' . $id . '"', $html, $id);
         assert_contains('aria-live="polite"', $html, $id);
         assert_contains('<noscript>', $html, $id);
-        assert_contains('Calcul fait dans ton navigateur : rien n\'est envoyé ni enregistré.', $html, $id);
+        if (in_array($id, TOOL_IDS_JOURNAL, true)) {
+            assert_contains('reste dans ce navigateur', $html, $id);
+            assert_contains('Rien n\'est envoyé', $html, $id);
+            assert_contains('sans aucune valeur saisie', $html, $id);
+        } else {
+            assert_contains('Calcul fait dans ton navigateur : rien n\'est envoyé ni enregistré.', $html, $id);
+        }
         assert_contains('Source', $html, $id);
         assert_same(0, preg_match('~<script|\son[a-z]+=|javascript:|\sstyle=|https?://~i', $html), "{$id} : balise ou attribut dangereux");
         assert_true(preg_match_all('~<label\b~', $html) >= 2, "{$id} : labels réels attendus");

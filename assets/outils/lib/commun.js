@@ -40,4 +40,26 @@ export function ecreter(valeur, min, max) {
   return Math.min(max, Math.max(min, valeur));
 }
 
+const DATE_ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** Vrai si le texte est une date AAAA-MM-JJ qui existe dans le calendrier. */
+export function dateIsoValide(texte) {
+  const m = typeof texte === 'string' ? DATE_ISO.exec(texte) : null;
+  if (!m) return false;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return d.getUTCFullYear() === Number(m[1]) && d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCDate() === Number(m[3]);
+}
+
+/** Date locale d'un objet Date, au format AAAA-MM-JJ. */
+export function dateIsoLocale(date) {
+  const deux = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${deux(date.getMonth() + 1)}-${deux(date.getDate())}`;
+}
+
+/** AAAA-MM-JJ devient JJ/MM/AAAA (ou JJ/MM si `court`). */
+export function formaterDate(iso, court = false) {
+  const [a, m, j] = iso.split('-');
+  return court ? `${j}/${m}` : `${j}/${m}/${a}`;
+}
+
 export { TOLERANCE };

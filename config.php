@@ -48,6 +48,9 @@ return [
         'niveau-developpe-couche' => 'Où te situes-tu au développé couché ?',
         'proteines-par-jour' => 'Combien de protéines pour ton poids ?',
         'seances-semaine' => 'Où en es-tu cette semaine ?',
+        // Outils à mémoire locale : le journal reste dans le navigateur (localStorage), rien n'est envoyé.
+        'double-progression' => 'Prochaine séance : monter les répétitions ou la charge ?',
+        'suivi-developpe-couche' => 'Ton tableau de progression au développé couché',
     ],
     // Pages obligatoires (liées dans le pied de page) : slug => libellé.
     'footer_pages' => [

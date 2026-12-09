@@ -84,6 +84,10 @@ function run_build_cli(array $args): array
 function tool_asset_files(): array
 {
     $files = ['assets/outils/outils.css', 'assets/outils/lib/commun.js', 'assets/outils/lib/dom.js'];
+    // Aides communes des outils à journal local : stockage, mesure d'usage, graphique, exports.
+    foreach (['journal', 'mesure', 'graphique', 'graphique-dom', 'export', 'telechargement', 'suivi-developpe-couche-export'] as $aide) {
+        $files[] = "assets/outils/lib/{$aide}.js";
+    }
     foreach (array_keys(test_config()['outils']) as $id) {
         $files = [...$files, "assets/outils/{$id}.js", "assets/outils/lib/{$id}-calc.js"];
     }

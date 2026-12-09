@@ -108,3 +108,60 @@ test('séances : outil juste après le tableau ACSM', () => {
   assert.equal((avant.match(/<table>/g) ?? []).length, 2);
   assert.match(avant.slice(-200), /<td>4 à 5<\/td>/);
 });
+
+// ---------- Double progression, suivi au développé couché ----------
+
+import { evaluer as evaluerDouble } from '../../assets/outils/lib/double-progression-calc.js';
+import { valeur as valeurSuivi } from '../../assets/outils/lib/suivi-developpe-couche-calc.js';
+
+const guide = lire('musculation/double-progression-musculation.html');
+const suivi = lire('musculation/tableau-progression-developpe-couche.html');
+const nombre = (t) => Number(t.replace(/[\s ]/g, '').replace(',', '.').replace(/[^\d.]/g, ''));
+
+test('double progression : le tableau d\'exemple suit exactement la règle de l\'outil', () => {
+  const [exemple] = tableaux(guide);
+  assert.ok(exemple.length > 2);
+  for (const [seance, charge, reps, faible, decision] of exemple.slice(1)) {
+    const r = evaluerDouble({ repMin: 8, repMax: 12, series: 3, pas: 2.5, charge: nombre(charge), reps: reps.split('/').map((x) => x.trim()) });
+    assert.equal(r.ok, true, `séance ${seance}`);
+    assert.equal(r.faible, nombre(faible), `série la plus faible, séance ${seance}`);
+    if (r.decision === 'augmenter') assert.match(decision, new RegExp(`Passer à ${String(r.chargeSuivante).replace('.', ',')} kg`), `séance ${seance}`);
+    else assert.match(decision, new RegExp(`Garder ${String(r.charge).replace('.', ',')} kg, viser ${r.objectifReps}`), `séance ${seance}`);
+  }
+});
+
+test('double progression : repère ACSM et exemple haltères cohérents avec l\'outil', () => {
+  const haltere = evaluerDouble({ repMin: 10, repMax: 15, series: 2, charge: 10, pas: 2, reps: [15, 15] });
+  assert.equal(haltere.repere.pourcentage, 20);
+  assert.match(guide, /2 ÷ 10 = 20 %/);
+  assert.equal(evaluerDouble({ repMin: 10, repMax: 15, series: 2, charge: 10, pas: 1, reps: [15, 15] }).repere.dansRepere, true);
+  assert.match(guide, /2,5 ÷ 60/);
+  assert.match(guide, /doi\.org\/10\.1249\/MSS\.0b013e3181915670/);
+  assert.ok(guide.includes('</p>\n\n<div data-outil="double-progression"></div>\n\n<h2>'), 'outil entre deux blocs');
+});
+
+test('suivi : le tableau d\'exemple correspond aux calculs de l\'outil (volume, 1RM estimé)', () => {
+  const exemple = tableaux(suivi).find((t) => t[0][4] === '1RM estimé');
+  assert.ok(exemple);
+  for (const [date, charge, reps, volume, estime] of exemple.slice(1)) {
+    const e = { id: 'a1b2c3', date: `2026-${date.slice(3)}-${date.slice(0, 2)}`, charge: nombre(charge), reps: nombre(reps), series: 3, poids: 78 };
+    assert.equal(valeurSuivi(e, 'volume'), nombre(volume), `volume ${date}`);
+    assert.equal(valeurSuivi(e, 'e1rm'), nombre(estime), `1RM ${date}`);
+  }
+  assert.ok(suivi.includes('<div data-outil="suivi-developpe-couche"></div>'));
+});
+
+test('maillage : les trois ressources se renvoient l\'une à l\'autre', () => {
+  const liens = { guide: '/musculation/double-progression-musculation/', suivi: '/musculation/tableau-progression-developpe-couche/', niveau: '/musculation/developpe-couche-poids-selon-niveau/' };
+  assert.ok(article.developpe.includes(`href="${liens.guide}"`) && article.developpe.includes(`href="${liens.suivi}"`));
+  assert.ok(guide.includes(`href="${liens.suivi}"`) && guide.includes(`href="${liens.niveau}"`));
+  assert.ok(suivi.includes(`href="${liens.guide}"`) && suivi.includes(`href="${liens.niveau}"`));
+});
+
+test('développé couché : poids moyen cité avec ses limites (96 kg et 51 kg, par âge, représentativité)', () => {
+  assert.match(article.developpe, /^title: .*poids moyen/m);
+  assert.match(article.developpe, /96 kg chez les hommes et de 51 kg chez les femmes/);
+  assert.match(article.developpe, /9 906 475 sur 10 923 537/);
+  assert.match(article.developpe, /17 296 sur 24 408/);
+  assert.match(article.developpe, /80 × 36 ÷ \(37 − 8\)/);
+});
