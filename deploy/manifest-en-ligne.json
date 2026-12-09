@@ -293,13 +293,13 @@
     },
     {
       "path": "jeu/index.html",
-      "sha1": "6bb4ec79fe89a39403a435b925208d6a5376c337",
-      "size": 9699
+      "sha1": "e1f55c2c2505396e32413200144aef014ca9507f",
+      "size": 9697
     },
     {
       "path": "jeu/jeu-ui.css",
-      "sha1": "f103b8224fc089b1f3412da3854799d99c5b6640",
-      "size": 24795
+      "sha1": "fd2ae4737eaf34cc0fda7cc134deffeac7e595a7",
+      "size": 25110
     },
     {
       "path": "jeu/jeu.css",
@@ -353,13 +353,13 @@
     },
     {
       "path": "jeu/js/crates-ui.js",
-      "sha1": "0afdbc8f85e7cc863323140597d019700c95cea0",
-      "size": 4531
+      "sha1": "365276e1a153f0ec13fe6af878f8691af694129c",
+      "size": 5205
     },
     {
       "path": "jeu/js/crates.js",
-      "sha1": "d59f03fc6374fb249c73b8096432dc6ed69a8b13",
-      "size": 2661
+      "sha1": "86d05c390a60e4c6c20ab01e0bec1aab46f42a1c",
+      "size": 2478
     },
     {
       "path": "jeu/js/dialog-flow.js",
@@ -673,8 +673,8 @@
     },
     {
       "path": "jeu/js/upgrade-text.js",
-      "sha1": "ebe75f23661153da3564bf32da27fae3e4e2cf38",
-      "size": 1936
+      "sha1": "51c2850ab922a5076fc75982526a0dc47f34bfbe",
+      "size": 2303
     },
     {
       "path": "jeu/js/upgrades-ui.js",
