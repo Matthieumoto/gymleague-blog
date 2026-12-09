@@ -1,0 +1,165 @@
+/* =====================================================================
+   Gym League (app) — apple.css
+   Couche de style chargée APRÈS style.css et themes.css.
+   Aligne l'app sur le blog gymleague.fr : thème clair unique, sobre,
+   inspiré d'Apple. Polices système, un seul accent orange, coins arrondis,
+   aucune ombre ni dégradé.
+   Pour revenir à l'ancien style : retirer la ligne <link> d'apple.css
+   dans includes/header.php.
+   ===================================================================== */
+
+/* ── Tokens : un seul thème clair, quel que soit data-theme ──────────── */
+:root,
+[data-theme],
+[data-theme="dark"],
+[data-theme="light"],
+[data-theme="auto"] {
+    --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+    --font-body:    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+
+    --bg:           #ffffff;
+    --bg-2:         #f5f5f7;
+    --bg-3:         #ebebef;
+    --border:       #e3e3e8;
+    --border-input: #86868b;
+    --text:         #1d1d1f;
+    --muted:        #6e6e73;
+    --dim:          #c7c7cc;
+    --accent:       #c2410c;
+    --accent-dim:   rgba(194, 65, 12, .08);
+    --on-accent:    #ffffff;
+    --overlay:      rgba(0, 0, 0, .35);
+    --danger:       #d70015;
+    --success:      #1a7f37;
+
+    --radius:       12px;
+    --radius-card:  18px;
+
+    --leading-display: 1.1;
+    --leading-body:    1.6;
+    --track-display:   -0.02em;
+    --track-label:     0;
+    --track-btn:       0;
+
+    color-scheme: light;
+}
+
+/* ── Texte : plus de capitales ni d'interlettrage large ──────────────── */
+html body [class],
+html body h1, html body h2, html body h3, html body h4,
+html body th, html body label, html body legend, html body button {
+    text-transform: none;
+}
+
+h1, h2, h3, h4 {
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.12;
+    text-wrap: balance;
+}
+h1 { font-size: clamp(2rem, 1.4rem + 2.6vw, 3.25rem); }
+h2 { font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.25rem); }
+h3 { font-size: 1.375rem; letter-spacing: -0.01em; }
+h4 { font-size: 1.125rem; line-height: 1.25; }
+
+a:hover { opacity: 1; text-decoration: underline; }
+a.btn-primary:hover, a.btn-ghost:hover, .nav a:hover, .burger-link:hover { text-decoration: none; }
+
+/* Micro-label : petit texte gris, sans trait ni capitales */
+.section-label {
+    font-size: 0.8667rem;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 0;
+}
+.section-label::before { display: none; }
+
+.deco-num { -webkit-text-stroke: 0; color: var(--dim); font-weight: 600; }
+
+/* ── En-tête ─────────────────────────────────────────────────────────── */
+.topbar {
+    background: rgba(255, 255, 255, .8);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid var(--border);
+}
+.brand-name {
+    font-size: 1.1rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    padding-top: 0;
+}
+.brand-name::after { content: none; }
+.brand-mark { color: var(--text); }
+
+.burger-link {
+    font-size: 1.75rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+.burger-link--muted { font-size: 1.125rem; font-weight: 500; }
+.burger-panel-box { border-radius: 0 0 var(--radius-card) var(--radius-card); }
+
+.bottom-nav {
+    background: rgba(255, 255, 255, .85);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+}
+
+@media (min-width: 1024px) {
+    .nav > a,
+    .nav-menu-btn {
+        font-size: 0.9333rem;
+        font-weight: 500;
+        letter-spacing: 0;
+    }
+    .nav-account-name { font-size: 0.9333rem; font-weight: 500; letter-spacing: 0; padding-top: 0; }
+}
+
+/* ── Boutons : pastilles ─────────────────────────────────────────────── */
+.btn-primary, .btn-ghost, .btn-danger-outline, .btn-google {
+    border-radius: 999px;
+    font-size: 0.9333rem;
+    font-weight: 500;
+    letter-spacing: 0;
+}
+.btn-sm { font-size: 0.8667rem; padding: 0 var(--space-4); }
+.btn-primary:hover { background: #9a3412; border-color: #9a3412; color: #fff; }
+.btn-ghost:hover { border-color: var(--text); background: var(--bg-2); }
+
+/* ── Cartes et panneaux : surfaces grises arrondies ──────────────────── */
+.card, .body-panel, .callout, .sim-step, .sim-result, .hero-live, .hero-sim,
+.muscle-tile, .session-row, .session-item, .friend-search-results, .social-link,
+.today-link, .wl-index-item, .seance-ligne, .prog-chart, .consent-bar,
+.modal-box, .ex-combobox-list, .ex-filter, .sheet-option, .sheet-trigger {
+    border-radius: var(--radius-card);
+}
+.card, .body-panel, .callout, .sim-step, .sim-result, .hero-live, .hero-sim,
+.muscle-tile, .session-row, .session-item, .prog-chart, .seance-ligne {
+    background: var(--bg-2);
+    border-color: transparent;
+}
+.modal-box, .ex-combobox-list, .friend-search-results, .consent-bar { background: var(--bg); border-color: var(--border); }
+.flash, .session-toast, .filter-chip, .ex-filter, .btn-icon { border-radius: var(--radius); }
+.filter-chip { border-radius: 999px; }
+
+/* ── Champs ──────────────────────────────────────────────────────────── */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select, textarea {
+    border-radius: var(--radius);
+    background: var(--bg);
+}
+input:focus-visible, select:focus-visible, textarea:focus-visible,
+a:focus-visible, button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* ── Tableaux : traits fins ──────────────────────────────────────────── */
+th { font-weight: 500; color: var(--muted); }
+
+/* ── Pages légales ───────────────────────────────────────────────────── */
+.legal-page { max-width: 42.5rem; margin-inline: auto; }
+.legal-page h2 { margin-top: 2.5rem; }
+.legal-page h3 { margin-top: 1.75rem; }
+.legal-page ul { padding-left: 1.25rem; }
