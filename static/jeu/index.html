@@ -29,7 +29,6 @@
       <div class="tools">
         <button type="button" id="journal-btn" class="btn-quiet">Journal</button>
         <button type="button" id="achievements-btn" class="btn-quiet">Succès <span id="achievements-count" class="num"></span></button>
-        <button type="button" id="rivals-btn" class="btn-quiet">Rivaux</button>
         <button type="button" id="outfits-btn" class="btn-quiet">Tenues</button>
         <button type="button" id="shop-btn" class="btn-quiet" hidden>Boutique</button>
         <button type="button" id="sound" class="btn-quiet" aria-pressed="false">Son activé</button>
@@ -62,7 +61,6 @@
       </div>
       <p id="chip-rebirths" class="chip num" hidden></p>
       <p id="chip-trophies" class="chip num" hidden></p>
-      <p id="chip-ladder" class="chip num"></p>
     </div>
   </header>
 
@@ -116,6 +114,7 @@
 
   <div id="toast" class="toast" aria-hidden="true"></div>
   <div id="shine" class="shine" aria-hidden="true"></div>
+  <div id="claim-fx" class="claim-fx" aria-hidden="true"></div>
   <p id="live" class="sr-only" aria-live="polite"></p>
 
   <dialog id="reset-dialog" class="dialog" aria-labelledby="reset-title">
@@ -129,7 +128,14 @@
   <dialog id="dialog" class="dialog dialog-wide" aria-labelledby="dialog-title"></dialog>
   <dialog id="quests-dialog" class="dialog dialog-wide" aria-labelledby="quests-title" closedby="any">
     <h2 id="quests-title">Quêtes</h2>
-    <p>Elles s'adaptent à ta vitesse. Une quête finie en donne une nouvelle.</p>
+    <p>Elles s'adaptent à ta vitesse. Une quête finie en donne une nouvelle : réclame sa récompense quand tu veux.</p>
+    <section id="claim-box" class="claim-box" aria-live="polite" hidden>
+      <div class="claim-head">
+        <h3 id="claim-title" class="claim-title"></h3>
+        <button type="button" id="claim-all" class="chunky chunky-purple" hidden>Tout réclamer</button>
+      </div>
+      <ul id="claim-list" class="claim-list"></ul>
+    </section>
     <ul id="quest-list" class="quest-list"></ul>
     <div class="dialog-actions">
       <button type="button" id="quests-close" class="btn-solid">Fermer</button>

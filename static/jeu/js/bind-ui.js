@@ -1,6 +1,6 @@
 // Branche les boutons de l'interface (menus, dialogues, son, Rebirth, roue, boutique, pubs) sur le contrôleur.
 import {
-  createDialogs, journalBody, achievementsBody, rivalsBody, shopBody,
+  createDialogs, journalBody, achievementsBody, shopBody,
 } from './dialogs.js';
 import { openRebirthDialog, openWheelDialog } from './dialog-flow.js';
 import { outfitsBody } from './outfits-ui.js';
@@ -15,7 +15,6 @@ export function bindUi(ctx) {
 
   $('journal-btn').addEventListener('click', () => dialogs.open({ title: 'Journal', body: journalBody(ctrl.state) }));
   $('achievements-btn').addEventListener('click', () => dialogs.open({ title: 'Succès', body: achievementsBody(ctrl.state) }));
-  $('rivals-btn').addEventListener('click', () => dialogs.open({ title: 'Rivaux (PNJ)', body: rivalsBody(ctrl.state) }));
 
   // Tenues : choisir une tenue la porte tout de suite (scène + sauvegarde) et redessine la fenêtre, le focus reste sur la carte.
   function openOutfits() {
@@ -28,7 +27,7 @@ export function bindUi(ctx) {
     save();
     openOutfits().root.querySelector(`[data-outfit="${id}"]`)?.focus();
   }
-  $('outfits-btn').addEventListener('click', openOutfits);
+  $('outfits-btn')?.addEventListener('click', openOutfits); // absent d'un vieux index.html encore en cache : ne doit pas bloquer le démarrage
 
   $('rebirth-btn').addEventListener('click', () => {
     if (!ctrl.canRebirth()) {

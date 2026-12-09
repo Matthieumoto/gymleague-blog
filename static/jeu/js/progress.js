@@ -1,7 +1,6 @@
-// Avancement : chapitres, records du monde, rivaux, succès, quêtes. Une seule fonction pure : advance().
+// Avancement : chapitres, records du monde, succès, quêtes. Une seule fonction pure : advance().
 import { barWeight } from './economy.js';
 import { chapterFor, recordsFor, recordTitle, recordBeat, CHAPTERS } from './story.js';
-import { rivalsBeaten, RIVALS } from './rivals.js';
 import { newlyUnlocked } from './achievements.js';
 import { completeQuests, ensureQuests } from './quests.js';
 import { LAST_STAGE } from './config.js';
@@ -9,17 +8,15 @@ import { recordSample } from './rates.js';
 
 const range = (from, to) => Array.from({ length: Math.max(0, to - from) }, (_, i) => from + i + 1);
 
-// Renvoie { state, events }. Les valeurs ne reculent jamais (chapitre, records, rivaux).
+// Renvoie { state, events }. Les valeurs ne reculent jamais (chapitre, records).
 export function advance(state, rng = Math.random) {
   const events = [];
   let s = state;
   const stage = Math.max(s.stage, chapterFor(s.totalKg));
   const records = stage >= LAST_STAGE ? Math.max(s.records, recordsFor(s.totalKg)) : s.records;
-  const rivals = Math.max(s.rivals, rivalsBeaten(s.totalKg));
   range(s.stage, stage).forEach((i) => events.push({ type: 'chapter', index: i, chapter: CHAPTERS[i] }));
   range(s.records, records).forEach((n) => events.push({ type: 'record', n, title: recordTitle(n), text: recordBeat(n) }));
-  range(s.rivals, rivals).forEach((n) => events.push({ type: 'rival', index: n - 1, rival: RIVALS[n - 1] }));
-  if (stage !== s.stage || records !== s.records || rivals !== s.rivals) s = Object.freeze({ ...s, stage, records, rivals });
+  if (stage !== s.stage || records !== s.records) s = Object.freeze({ ...s, stage, records });
 
   const ids = newlyUnlocked(s, { bar: barWeight(s) });
   if (ids.length > 0) {

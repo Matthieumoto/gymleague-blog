@@ -2,7 +2,6 @@
 import { barWeight, kgPerSecond } from './economy.js';
 import { rankFor } from './ranks.js';
 import { nextGoal } from './story.js';
-import { ladder } from './rivals.js';
 import { rebirthPreview, rebirthNeeds, canRebirth, trophyBonus } from './rebirth.js';
 import { spinReady, spinRemaining } from './wheel.js';
 import { ACHIEVEMENTS } from './achievements.js';
@@ -14,19 +13,19 @@ import { h, setText } from './dom.js';
 
 const SMOOTH_PER_S = 9;
 
-export function createHud(doc, { onBuy }) {
+export function createHud(doc, { onBuy, onClaim }) {
   const $ = (id) => doc.getElementById(id);
   const refs = {
     kg: $('stat-kg'), reps: $('stat-reps'), rate: $('stat-rate'), bar: $('stat-bar'),
     rank: $('rank-name'), rankNext: $('rank-next'), meter: $('rank-meter'), badge: $('sheet-count'),
     goalLabel: $('goal-label'), goalMeter: $('goal-meter'), goalRemaining: $('goal-remaining'),
-    chipRebirths: $('chip-rebirths'), chipTrophies: $('chip-trophies'), chipLadder: $('chip-ladder'),
+    chipRebirths: $('chip-rebirths'), chipTrophies: $('chip-trophies'),
     rebirth: $('rebirth-btn'), rebirthSub: $('rebirth-sub'), achievements: $('achievements-count'),
     combo: $('combo'), comboLabel: $('combo-label'), comboFill: $('combo-fill'), boosts: $('boosts'),
     wheel: $('wheel-btn'), wheelBadge: $('wheel-badge'), wheelLabel: $('wheel-label'), adBoost: $('ad-boost-btn'),
   };
   const upgrades = createUpgrades(doc, { onBuy });
-  const quests = createQuestsUi(doc);
+  const quests = createQuestsUi(doc, { onClaim });
   let shownKg = 0;
   let animating = false;
 
@@ -51,8 +50,6 @@ export function createHud(doc, { onBuy }) {
     setText(refs.goalLabel, goal.label);
     refs.goalMeter.style.width = `${Math.round(goal.progress * 100)}%`;
     setText(refs.goalRemaining, `encore ${formatKg(goal.remaining)} kg`);
-    const lad = ladder(state.totalKg);
-    setText(refs.chipLadder, `Classement ${lad.rank}/${lad.total} (Rivaux PNJ)`);
     setText(refs.achievements, `${Object.keys(state.achievements).length}/${ACHIEVEMENTS.length}`);
     const has = state.rebirths > 0;
     refs.chipRebirths.hidden = !has;

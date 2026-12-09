@@ -20,6 +20,8 @@ const CHEST_Z = -0.02; // bande de poitrine, repère du groupe torse (z monde -0
 const PEC_Z = -0.07;
 const PEC_LEN = 0.26;
 const SLEEVE_PART = 0.5; // la manche couvre la moitié haute du bras
+const CLOTH_MARGIN = 0.024; // les vêtements dépassent un peu du muscle qu'ils couvrent, à toute masse
+const SHOE_MIN_W = 0.125;
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.78, ...o });
 const mix = (a, b, f) => ({ x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, z: a.z + (b.z - a.z) * f });
@@ -133,9 +135,10 @@ export function createLifter() {
         placeLimb(ring, mix(ankle, knee, top - 0.035), mix(ankle, knee, top), d.shinT + 0.018, d.shinT + 0.018);
         ring.visible = worn.sockStripes && worn.sockHigh;
       });
-      setBox(shoe, 0.125, 0.07, 0.3, ankle.x, 0.075, ankle.z + 0.07);
-      setBox(sole, 0.13, 0.03, 0.31, ankle.x, 0.025, ankle.z + 0.07);
-      setBox(shaft, 0.115, 0.07, 0.12, ankle.x, 0.14, ankle.z);
+      const shoeW = Math.max(SHOE_MIN_W, d.shinT + 0.02); // la chaussure suit le mollet
+      setBox(shoe, shoeW, 0.07, 0.3, ankle.x, 0.075, ankle.z + 0.07);
+      setBox(sole, shoeW + 0.005, 0.03, 0.31, ankle.x, 0.025, ankle.z + 0.07);
+      setBox(shaft, Math.max(0.115, d.shinT + 0.022), 0.07, 0.12, ankle.x, 0.14, ankle.z);
     });
   }
   layout();
@@ -146,7 +149,8 @@ export function createLifter() {
     arms.forEach((a) => {
       const p = armPose(a.side, depth, body.shown, offset);
       placeLimb(a.upper, p.shoulder, p.elbow, d.upperT, d.upperT, 0.02);
-      placeLimb(a.sleeve, p.shoulder, mix(p.shoulder, p.elbow, SLEEVE_PART), d.upperT + 0.024, d.upperT + 0.024, 0.02);
+      const sleeveT = Math.max(d.upperT, d.deltT) + CLOTH_MARGIN; // la manche couvre aussi l'épaule, qui grossit plus vite que le bras
+      placeLimb(a.sleeve, p.shoulder, mix(p.shoulder, p.elbow, SLEEVE_PART), sleeveT, sleeveT, 0.02);
       placeLimb(a.fore, p.elbow, p.wrist, d.foreT, d.foreT, 0.02);
       setBox(a.elbow, d.upperT * 1.05, d.upperT * 1.05, d.upperT * 1.05, p.elbow.x, p.elbow.y, p.elbow.z);
       setBox(a.hand, 0.1, 0.09, 0.1, p.wrist.x, p.wrist.y, p.wrist.z); // mains : taille fixe
@@ -158,7 +162,7 @@ export function createLifter() {
     const o = outfitById(id) ?? outfitById(DEFAULT_OUTFIT);
     const flags = applyLook(M, o.look);
     Object.assign(worn, flags);
-    arms.forEach((a) => { a.sleeve.visible = flags.sleeves; });
+    arms.forEach((a) => { a.sleeve.visible = flags.sleeves; a.delt.material = flags.sleeves ? M.shirt : M.skin; });
     chestBand.visible = flags.chest;
     capParts.forEach((p) => { p.visible = flags.cap; });
     layout();
@@ -175,7 +179,7 @@ export function createLifter() {
       if (next === body.target) return;
       if (pump && crossedUp(body.target, next)) body.pumpAge = 0;
       body.target = next;
-      if (instant) Object.assign(body, { from: next, shown: next, elapsed: BUILD_BLEND_S });
+      if (instant) { Object.assign(body, { from: next, shown: next, elapsed: BUILD_BLEND_S }); layout(); } // saut direct : le corps entier doit suivre tout de suite
       else Object.assign(body, { from: body.shown, elapsed: 0 });
     },
     // Fait avancer le fondu et le pump (dt en secondes). Renvoie la masse affichée : la barre doit s'y poser.

@@ -17,6 +17,7 @@ import { createBrowserAudio } from './audio.js';
 import { createSynth } from './synth.js';
 import { createHud } from './hud.js';
 import { createBanners } from './banners.js';
+import { createClaimFx } from './claim-fx.js';
 import { safeStorage } from './storage.js';
 import { createController } from './controller.js';
 import { createEventRouter } from './ui-events.js';
@@ -53,7 +54,8 @@ const banners = createBanners(doc);
 const ads = createAds({ config: MONETIZATION });
 const route = createEventRouter({ banners, scene, synth });
 const breaker = createBreakReminder({ startMs: Date.now() });
-const hud = createHud(doc, { onBuy: purchase });
+const claimFx = createClaimFx(doc);
+const hud = createHud(doc, { onBuy: purchase, onClaim: claim });
 const goldenEl = doc.getElementById('golden');
 
 let anim = null;
@@ -128,6 +130,21 @@ function purchase(id, amount) {
   banners.toast(result.count > 1 ? `${name} : +${result.count} niveaux` : `${name} : niveau ${result.level}`);
   route(result.events);
   checkProgress();
+  lastRender = 0;
+}
+
+// Réclame une récompense de quête (index) ou toutes (null) : nombre de kg qui défile, gerbe de pièces, son.
+function claim(index) {
+  const result = ctrl.claim(index);
+  if (!result) return;
+  doc.getElementById('quests-dialog')?.close(); // la fenêtre des quêtes se ferme : l'animation se joue par-dessus le jeu
+  claimFx.play({ kg: result.kg, count: result.count, frenzy: result.effects.length > 0, reduced: isReduced() });
+  synth.play(result.count > 1 ? 'arpeggio' : 'coin');
+  scene.celebrate?.(result.kg > 0 ? 'golden' : 'upgrade');
+  hud.popStat();
+  route(result.events);
+  checkProgress();
+  save();
   lastRender = 0;
 }
 

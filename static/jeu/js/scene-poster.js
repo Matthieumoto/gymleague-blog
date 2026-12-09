@@ -1,7 +1,9 @@
 // Affiche murale « NO PAIN » : portrait graphique ORIGINAL (aucune photo, aucune personne réelle, aucun personnage existant).
 // Style : aplats, trame de points côté ombre, grand disque orange derrière la tête. Dessiné sur canvas, une seule fois.
+// Si jeu/affiche.png existe, il remplace ce dessin (voir poster-image.js) : c'est l'affiche modifiable sans code.
 import { THREE } from './three-setup.js';
 import { canvasTex, rng } from './scene-venue-kit.js';
+import { POSTER_FILE, coverFit, loadPosterImage } from './poster-image.js';
 
 const W = 512;
 const H = 704;
@@ -116,10 +118,28 @@ export function drawPoster(g) {
   g.strokeStyle = INK; g.lineWidth = 10; g.strokeRect(5, 5, W - 10, H - 10);
 }
 
+const POSTER_URL = new URL(`../${POSTER_FILE}`, import.meta.url).href;
+
+// Remplace l'affiche dessinée par le PNG (recadré sans déformation) une fois chargé ; sinon, rien ne change.
+function useImage(material, img) {
+  const tex = new THREE.Texture(img);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const fit = coverFit(img.naturalWidth, img.naturalHeight, W, H);
+  tex.repeat.set(fit.repeat[0], fit.repeat[1]);
+  tex.offset.set(fit.offset[0], fit.offset[1]);
+  tex.needsUpdate = true;
+  material.map?.dispose();
+  material.map = tex;
+  material.needsUpdate = true;
+}
+
 export function buildPoster() {
   const tex = canvasTex(W, H, drawPoster);
   const group = new THREE.Group();
-  const board = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8 * (H / W)), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }));
+  const material = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 });
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8 * (H / W)), material);
+  loadPosterImage(POSTER_URL).then((img) => { if (img) useImage(material, img); });
   board.position.set(-2.5, 2.12, -2.585);
   board.receiveShadow = true;
   const frame = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.8 * (H / W) + 0.05, 0.012), new THREE.MeshStandardMaterial({ color: '#2a2b2e', roughness: 0.5 }));

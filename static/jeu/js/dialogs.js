@@ -1,8 +1,7 @@
-// Boîte de dialogue partagée + contenus « lecture » : Journal, Succès, Rivaux, Boutique.
+// Boîte de dialogue partagée + contenus « lecture » : Journal, Succès, Boutique.
 import { h } from './dom.js';
 import { CHAPTERS, recordBeat, recordTitle } from './story.js';
 import { ACHIEVEMENTS } from './achievements.js';
-import { RIVALS, ladder } from './rivals.js';
 import { SHOP_ITEMS, formatEuro, hasEntitlement } from './entitlements.js';
 import { formatKg, formatInt } from './format.js';
 
@@ -53,18 +52,6 @@ export function achievementsBody(state) {
   return h('div', {},
     h('p', {}, `${owned.length} succès sur ${ACHIEVEMENTS.length} : +${total} % de gains permanents (conservés après un Rebirth).`),
     h('ul', { class: 'dlg-list' }, ...rows));
-}
-
-// Classement : 20 rivaux fictifs (PNJ), toi parmi eux.
-export function rivalsBody(state) {
-  const lad = ladder(state.totalKg);
-  const rows = [...RIVALS].reverse().map((r) => item(r.name, `${formatKg(r.score)} kg`, state.totalKg >= r.score ? 'is-locked' : ''));
-  const me = item('Toi', `${formatKg(state.totalKg)} kg à vie`, 'is-me');
-  const index = rows.length - (RIVALS.length - lad.rank + 1) + 1;
-  const list = [...rows.slice(0, Math.max(0, index)), me, ...rows.slice(Math.max(0, index))];
-  return h('div', {},
-    h('p', { class: 'muted' }, 'Rivaux (PNJ) : des personnages inventés, pas de vrais joueurs. Tu les dépasses en soulevant plus de kg à vie.'),
-    h('ul', { class: 'dlg-list' }, ...list));
 }
 
 // Boutique : objets fixes (jamais de tirage aléatoire), prix en euros, achat via ton serveur.

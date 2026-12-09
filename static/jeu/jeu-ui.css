@@ -48,7 +48,6 @@
   background: rgb(255 255 255 / 0.94); color: var(--text); font-weight: 600; font-size: clamp(16px, 3.4vw, 26px); letter-spacing: -0.01em;
 }
 .banner.is-on { animation: banner 2400ms var(--ease) forwards; }
-.banner[data-kind="rival"] { border-color: var(--accent); }
 .banner[data-kind="chapter"] { background: var(--surface); }
 .banner[data-kind="gold"], .banner[data-kind="rebirth"] { background: var(--gold-soft); border-color: var(--gold-line); }
 .banner small { display: block; font-size: 0.55em; font-weight: 400; color: var(--muted); margin-top: 2px; letter-spacing: 0; }
@@ -155,7 +154,9 @@
   .golden { width: 68px; height: 68px; font-size: 30px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rebirth.is-ready::after, .chunky.is-ready, .is-affordable .buy, .golden { animation: none !important; }
+  .rebirth.is-ready::after, .chunky.is-ready, .is-affordable .buy, .golden, .claim-btn, .fab-badge.is-claim { animation: none !important; }
+  .claim-bit { display: none; }
+  .claim-pop { animation: claim-fade 1.6s linear forwards !important; }
   .banner.is-on { animation: none !important; opacity: 1; transform: translate(-50%, 0); }
   .shine.is-on { animation: none !important; opacity: 1; transform: translate(-50%, 0); }
   .flash.is-on { animation: none !important; opacity: 0; }
@@ -218,6 +219,42 @@ body { display: flex; flex-direction: column; height: 100dvh; }
 @keyframes fab-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 @keyframes badge-pop { 0% { transform: scale(0); } 100% { transform: scale(1); } }
 #quests-dialog p { margin-bottom: 4px; }
+/* Récompenses à réclamer : bien visibles, au-dessus des quêtes en cours. */
+.claim-box { margin: 10px 0; padding: 12px 14px; border: 1px solid var(--accent); border-radius: 14px; background: var(--gold-soft); display: grid; gap: 10px; }
+.claim-box[hidden], #claim-all[hidden] { display: none; }
+.claim-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.claim-title { margin: 0; font-size: 15px; font-weight: 650; }
+.claim-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.claim-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); }
+.claim-what { min-width: 0; display: grid; gap: 2px; }
+.claim-quest { margin: 0; font-size: 14px; font-weight: 500; color: var(--text); }
+.claim-reward { margin: 0; font-size: 12px; color: var(--muted); }
+.claim-item .claim-btn { flex: none; white-space: nowrap; }
+.claim-btn { animation: breathe 2.2s ease-in-out infinite; }
+.fab-badge.is-claim { animation: badge-pop 360ms cubic-bezier(0.34, 1.56, 0.64, 1), claim-pulse 1.4s ease-in-out 360ms infinite; }
+@keyframes claim-fade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes claim-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(255 106 19 / 0.55); } 50% { box-shadow: 0 0 0 7px rgb(255 106 19 / 0); } }
+/* Animation de réclamation : une couche collante en haut de la fenêtre, donc toujours visible même si la liste défile. */
+.claim-fx { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
+.claim-pop {
+  position: absolute; left: 50%; top: 38%; display: grid; justify-items: center; gap: 2px; white-space: nowrap; padding: 8px 22px; border-radius: 22px;
+  background: rgb(255 255 255 / 0.92); box-shadow: 0 8px 28px rgb(0 0 0 / 0.18);
+  transform: translate(-50%, -50%); animation: claim-rise 2s var(--ease) forwards;
+}
+.claim-num { font-size: clamp(34px, 9vw, 58px); font-weight: 700; line-height: 1; color: var(--accent-text); text-shadow: 0 2px 0 var(--bg), 0 0 18px rgb(255 106 19 / 0.45); }
+.claim-sub { font-size: 13px; font-weight: 600; color: var(--muted); }
+.claim-bit {
+  position: absolute; left: 50%; top: 38%; width: 11px; height: 11px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffe08a, #ff6a13);
+  opacity: 0; animation: claim-burst 900ms var(--ease) var(--d, 0ms) forwards;
+}
+@keyframes claim-rise {
+  0% { opacity: 0; transform: translate(-50%, -30%) scale(0.6); } 14% { opacity: 1; transform: translate(-50%, -50%) scale(1.18); }
+  28% { transform: translate(-50%, -50%) scale(1); } 80% { opacity: 1; transform: translate(-50%, -56%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -90%) scale(1); }
+}
+@keyframes claim-burst {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(0.4); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1); }
+}
 /* Petit pointeur au-dessus de la roue, et rotation lente quand un tour est prêt. */
 #wheel-btn::before {
   content: ""; position: absolute; top: 5px; left: 50%; translate: -50% 0; z-index: 1;

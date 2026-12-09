@@ -27,10 +27,10 @@ export function createInitialState(now = 0) {
   return Object.freeze({
     kg: 0, totalKg: 0, seasonKg: 0, reps: 0, repFrac: 0, manualReps: 0,
     levels: Object.freeze(Object.fromEntries(UPGRADE_IDS.map((id) => [id, 0]))),
-    trophies: 0, rebirths: 0, stage: 0, records: 0, rivals: 0, playSeconds: 0,
+    trophies: 0, rebirths: 0, stage: 0, records: 0, playSeconds: 0,
     achievements: Object.freeze({}),
     counters: Object.freeze(Object.fromEntries(COUNTER_KEYS.map((k) => [k, 0]))),
-    quests: Object.freeze([]), samples: Object.freeze([]), lastSpinAt: 0, lastDay: -1, streak: 0,
+    quests: Object.freeze([]), pending: Object.freeze([]), samples: Object.freeze([]), lastSpinAt: 0, lastDay: -1, streak: 0,
     lastSeen: now, muted: false,
     entitlements: Object.freeze({}), playerId: '', outfit: DEFAULT_OUTFIT,
   });
@@ -161,7 +161,6 @@ export function muscleBuild(level) {
   const raw = Number(level) / MUSCLE_LEVELS_PER_STAGE;
   return Number.isNaN(raw) ? 0 : Math.min(MAX_BUILD_STAGE, Math.max(0, raw));
 }
-export const buildValue = (state) => muscleBuild(state.levels.muscles);
 export const gymStage = (state) => state.stage;
 
 export function gearFlags(state) {

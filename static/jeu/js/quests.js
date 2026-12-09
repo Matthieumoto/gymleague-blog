@@ -1,10 +1,10 @@
-// Quêtes : 3 actives à la fois, chacune remplacée dès qu'elle est terminée.
+// Quêtes : 5 actives à la fois. Une quête terminée est remplacée aussitôt ; sa récompense attend dans `pending` jusqu'à ce que le joueur la réclame.
 // Les objectifs s'adaptent à la vitesse mesurée du joueur : ~3 à 8 minutes par quête, à tout stade du jeu.
-import { applyReward } from './rewards.js';
+import { MAX_PENDING } from './claims.js';
 import { measuredRates } from './rates.js';
 import { repsPerSecond } from './economy.js';
 
-export const QUEST_SLOTS = 3;
+export const QUEST_SLOTS = 5;
 export const QUEST_MIN_MINUTES = 3;
 export const QUEST_MAX_MINUTES = 8;
 // Récompense en production : de 40 s à 2 min (plus petit que la durée de la quête, pour ne pas fausser le rythme du jeu).
@@ -49,7 +49,7 @@ function makeQuest(state, taken, rng) {
   return Object.freeze({ id: tpl.id, target, base: tpl.read(state), reward: Object.freeze(reward) });
 }
 
-// Complète la liste jusqu'à 3 quêtes.
+// Complète la liste jusqu'à QUEST_SLOTS quêtes.
 export function ensureQuests(state, rng = Math.random) {
   if (state.quests.length >= QUEST_SLOTS) return state;
   const quests = [...state.quests];
@@ -57,18 +57,18 @@ export function ensureQuests(state, rng = Math.random) {
   return Object.freeze({ ...state, quests: Object.freeze(quests) });
 }
 
-// Termine les quêtes accomplies : récompense, remplacement. Renvoie { state, done: [{ quest, result }] }.
+// Termine les quêtes accomplies : la récompense passe en attente (à réclamer), la quête est remplacée.
+// Renvoie { state, done: [{ quest }] }. Si l'attente est pleine, la quête finie reste en place jusqu'à la prochaine réclamation.
 export function completeQuests(state, rng = Math.random) {
-  let s = state;
-  const done = [];
-  state.quests.forEach((q) => {
-    if (!isDone(state, q)) return;
-    const result = applyReward(s, q.reward, rng);
-    s = Object.freeze({ ...result.state, counters: Object.freeze({ ...result.state.counters, quests: result.state.counters.quests + 1 }) });
-    done.push({ quest: q, result });
+  const room = Math.max(0, MAX_PENDING - state.pending.length);
+  const finished = state.quests.filter((q) => isDone(state, q)).slice(0, room);
+  if (finished.length === 0) return { state, done: [] };
+  const gone = new Set(finished);
+  const next = Object.freeze({
+    ...state,
+    quests: Object.freeze(state.quests.filter((q) => !gone.has(q))),
+    pending: Object.freeze([...state.pending, ...finished.map((q) => Object.freeze({ ...q.reward, quest: Object.freeze({ id: q.id, target: q.target }) }))]),
+    counters: Object.freeze({ ...state.counters, quests: state.counters.quests + finished.length }),
   });
-  if (done.length === 0) return { state, done };
-  const finished = new Set(done.map((d) => d.quest));
-  const kept = s.quests.filter((q) => !finished.has(q));
-  return { state: ensureQuests(Object.freeze({ ...s, quests: Object.freeze(kept) }), rng), done };
+  return { state: ensureQuests(next, rng), done: finished.map((quest) => ({ quest })) };
 }

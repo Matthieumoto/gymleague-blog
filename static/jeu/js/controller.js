@@ -10,6 +10,7 @@ import {
 import { createFeedback, noteManual, planAuto } from './feedback.js';
 import { rebirthPreview, startRebirth, canRebirth } from './rebirth.js';
 import { chooseOutfit } from './outfits.js';
+import { claimPending } from './claims.js';
 import { awayGain, applyAway, doubleGain } from './away.js';
 import { spinWheel, claimDaily } from './wheel.js';
 import { applyEntitlements } from './monetization.js';
@@ -30,14 +31,10 @@ export function createController({ state, rng = Math.random }) {
 
   const factor = () => boostFactor(boosts, s.playSeconds) * (s.playSeconds < adBoostUntil ? PLACEMENTS.boost.mult : 1);
 
-  // Fait avancer chapitres, records, rivaux, succès, quêtes ; les effets de quêtes démarrent ici.
+  // Fait avancer chapitres, records, succès, quêtes (les récompenses de quêtes attendent d'être réclamées).
   function settle() {
     const result = advance(s, rng);
     s = result.state;
-    result.events.forEach((e) => {
-      const effect = e.type === 'quest' ? e.result?.effect : null;
-      if (effect) boosts = startBoost(boosts, effect, s.playSeconds);
-    });
     sinceAdvance = 0;
     return result.events;
   }
@@ -153,6 +150,14 @@ export function createController({ state, rng = Math.random }) {
     setPlayerId(id) { if (!s.playerId && /^[a-f0-9]{8,64}$/.test(id)) s = Object.freeze({ ...s, playerId: id }); },
     setMuted(muted) { s = Object.freeze({ ...s, muted: Boolean(muted) }); },
     // Choisit une tenue débloquée ; renvoie false si elle est inconnue, verrouillée ou déjà portée.
+    // Réclame une récompense de quête (index) ou toutes (null). Les frénésies démarrent ici.
+    claim(index = null) {
+      const result = claimPending(s, index, rng);
+      if (!result) return null;
+      s = result.state;
+      result.effects.forEach((effect) => { boosts = startBoost(boosts, effect, s.playSeconds); });
+      return { kg: result.kg, count: result.count, effects: result.effects, events: settle() };
+    },
     chooseOutfit(id) {
       const next = chooseOutfit(s, id);
       if (next === s) return false;

@@ -19,7 +19,6 @@ const DESCRIBE = Object.freeze({
   golden: (n) => `Attraper ${n} plaque${n > 1 ? 's' : ''} dorée${n > 1 ? 's' : ''}`,
   quests: (n) => `Terminer ${n} quêtes`,
   playMinutes: (n) => `Jouer ${nice(n)} minutes`,
-  rivals: (n) => `Dépasser ${n} rivaux`,
   count: (n) => `Débloquer ${n} autres succès`,
 });
 
@@ -52,7 +51,6 @@ export const ACHIEVEMENTS = Object.freeze([
   def('quest-10', 'Chasseur de quêtes', 'quests', 10),
   def('time-1h', 'Une heure de fonte', 'playMinutes', 60), def('time-10h', 'Dix heures de fonte', 'playMinutes', 600),
   def('time-50h', 'Résident du Panthéon', 'playMinutes', 3000, 3),
-  def('rival-5', 'Dans la course', 'rivals', 5), def('rival-10', 'Mi-parcours', 'rivals', 10), def('rival-20', 'Numéro 1', 'rivals', 20, 2),
   def('muscles-9', 'Premier physique', 'level:muscles', 9), def('sleep-20', 'Bien reposé', 'level:sleep', 20),
   def('training-100', 'Toujours plus', 'level:training', 100), def('night-6', 'Salle ouverte la nuit', 'level:overnight', 6),
   def('kg-1e15', 'Un million de tonnes de fonte', 'totalKg', 1e15, 2),
@@ -70,7 +68,7 @@ export function metrics(state, ctx) {
     crits: state.counters.crits,
     golden: state.counters.golden, quests: state.counters.quests,
     playMinutes: state.playSeconds / 60,
-    rivals: state.rivals, count: Object.keys(state.achievements).length,
+    count: Object.keys(state.achievements).length,
   };
 }
 

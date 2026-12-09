@@ -4,6 +4,7 @@ import { SAVE_KEY, LEGACY_SAVE_KEY, SAVE_VERSION, UPGRADES } from './config.js';
 import { createInitialState, COUNTER_KEYS } from './economy.js';
 import { ACHIEVEMENT_IDS } from './achievements.js';
 import { QUEST_IDS, QUEST_SLOTS, isRewardKind } from './quests.js';
+import { MAX_PENDING } from './claims.js';
 import { MAX_SAMPLES } from './rates.js';
 import { ENTITLEMENT_IDS } from './entitlements.js';
 import { chapterFor } from './story.js';
@@ -46,6 +47,16 @@ function cleanQuests(list) {
     .map((q) => Object.freeze({ id: q.id, target: q.target, base: q.base, reward: Object.freeze({ kind: q.reward.kind, seconds: q.reward.seconds }) }));
 }
 
+const MAX_PENDING_SECONDS = 600;
+// Quête d'origine d'une récompense en attente (champ facultatif : absent des anciennes sauvegardes).
+const cleanOrigin = (q) => (isObject(q) && QUEST_IDS.includes(q.id) && isNum(q.target) && q.target > 0
+  ? { quest: Object.freeze({ id: q.id, target: q.target }) } : {});
+function cleanPending(list) {
+  if (!Array.isArray(list)) return [];
+  return list.filter((r) => isObject(r) && isRewardKind(r)).slice(0, MAX_PENDING)
+    .map((r) => Object.freeze({ kind: r.kind, seconds: Math.min(MAX_PENDING_SECONDS, r.seconds), ...cleanOrigin(r.quest) }));
+}
+
 function cleanSamples(list) {
   if (!Array.isArray(list)) return [];
   const keys = ['t', 'reps', 'manual', 'crits', 'levels', 'kg'];
@@ -70,11 +81,11 @@ export function sanitize(data, now) {
     reps: count(data.reps), repFrac: Math.min(0.999, nonNeg(data.repFrac)), manualReps: count(data.manualReps),
     levels: Object.freeze(capped),
     trophies: count(data.trophies), rebirths: count(data.rebirths),
-    stage: Math.max(Math.min(9, count(data.stage)), chapterFor(totalKg)), records: count(data.records), rivals: Math.min(20, count(data.rivals)),
+    stage: Math.max(Math.min(9, count(data.stage)), chapterFor(totalKg)), records: count(data.records),
     playSeconds: nonNeg(data.playSeconds),
     achievements: Object.freeze(Object.fromEntries(ACHIEVEMENT_IDS.filter((id) => owned.includes(id)).map((id) => [id, true]))),
     counters: pickKnown(data.counters, COUNTER_KEYS, count),
-    quests: Object.freeze(cleanQuests(data.quests)), samples: Object.freeze(cleanSamples(data.samples)),
+    quests: Object.freeze(cleanQuests(data.quests)), pending: Object.freeze(cleanPending(data.pending)), samples: Object.freeze(cleanSamples(data.samples)),
     lastSpinAt: nonNeg(data.lastSpinAt), lastDay: isNum(data.lastDay) ? Math.floor(data.lastDay) : -1, streak: count(data.streak),
     lastSeen: isNum(data.lastSeen) ? data.lastSeen : now, muted: data.muted === true,
     entitlements: Object.freeze(Object.fromEntries(ENTITLEMENT_IDS.filter((id) => ownedEntitlements.includes(id)).map((id) => [id, true]))),
@@ -88,8 +99,8 @@ export function serialize(state, now) {
   return JSON.stringify({
     v: SAVE_VERSION, kg: state.kg, totalKg: state.totalKg, seasonKg: state.seasonKg, reps: state.reps, repFrac: state.repFrac,
     manualReps: state.manualReps, levels: state.levels, trophies: state.trophies, rebirths: state.rebirths, stage: state.stage,
-    records: state.records, rivals: state.rivals, playSeconds: state.playSeconds, achievements: Object.keys(state.achievements),
-    counters: state.counters, quests: state.quests, samples: state.samples, lastSpinAt: state.lastSpinAt, lastDay: state.lastDay,
+    records: state.records, playSeconds: state.playSeconds, achievements: Object.keys(state.achievements),
+    counters: state.counters, quests: state.quests, pending: state.pending, samples: state.samples, lastSpinAt: state.lastSpinAt, lastDay: state.lastDay,
     streak: state.streak, lastSeen: now, muted: state.muted, entitlements: Object.keys(state.entitlements), playerId: state.playerId, outfit: state.outfit,
   });
 }
