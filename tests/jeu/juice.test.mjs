@@ -8,7 +8,6 @@ import { applyReward, rewardLabel } from '../../static/jeu/js/rewards.js';
 import {
   spinReady, spinRemaining, spinWheel, claimDaily, dayNumber, SPIN_INTERVAL_S, WHEEL, giftReward, GIFT_MAX_STREAK_DAYS,
 } from '../../static/jeu/js/wheel.js';
-import { RIVALS, rivalsBeaten, ladder } from '../../static/jeu/js/rivals.js';
 import { createInitialState } from '../../static/jeu/js/economy.js';
 import {
   CRIT_MULTIPLIER, GOLDEN_MIN_DELAY_S, GOLDEN_MAX_DELAY_S, AUTO_PUSH_MIN_MS, AUTO_HUSS_MIN_MS, AUTO_CHEER_MIN_MS,
@@ -153,16 +152,4 @@ test('cadeau du jour : série qui repart à 1 sans aucune punition', () => {
   assert.equal(giftReward(99).seconds, giftReward(GIFT_MAX_STREAK_DAYS).seconds);
   assert.equal(dayNumber(day(5), 0), 5);
   assert.equal(dayNumber(86400000 * 5 + 60000, 120), 4, 'fuseau en retard sur UTC');
-});
-
-test('20 rivaux fictifs : scores croissants, dépassés dans l\'ordre, classement cohérent', () => {
-  assert.equal(RIVALS.length, 20);
-  for (let i = 1; i < RIVALS.length; i += 1) assert.ok(RIVALS[i].score > RIVALS[i - 1].score);
-  assert.equal(rivalsBeaten(0), 0);
-  assert.equal(rivalsBeaten(RIVALS[4].score), 5);
-  assert.equal(rivalsBeaten(1e300), 20);
-  assert.equal(ladder(0).rank, 21);
-  assert.equal(ladder(1e300).rank, 1);
-  assert.equal(ladder(0).next, RIVALS[0]);
-  assert.equal(ladder(1e300).next, null);
 });

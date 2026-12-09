@@ -5,6 +5,7 @@ import {
 } from '../../static/jeu/js/quests.js';
 import { measuredRates, recordSample, SAMPLE_EVERY_S, MAX_SAMPLES } from '../../static/jeu/js/rates.js';
 import { createInitialState, doRep, grantKg } from '../../static/jeu/js/economy.js';
+import { claimPending } from '../../static/jeu/js/claims.js';
 
 const seeded = (seed = 1) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const play = (state, seconds, repsPerSecond, clicksPerSecond = 0) => {
@@ -74,7 +75,10 @@ test('progression, fin de quête, récompense et remplacement', () => {
   const done = completeQuests(forced, seeded(9));
   assert.ok(done.done.length >= 1);
   assert.equal(done.state.quests.length, QUEST_SLOTS);
-  assert.ok(done.state.kg > 0, 'récompense en kg');
+  assert.ok(done.state.pending.length >= 1, 'la récompense attend d\'être réclamée');
+  assert.equal(done.state.pending[0].quest.id, 'reps', 'la récompense garde sa mission');
+  assert.equal(done.state.kg, 0, 'rien n\'est donné avant la réclamation');
+  assert.ok(claimPending(done.state).state.kg > 0, 'récompense en kg à la réclamation');
   assert.equal(done.state.counters.quests, done.done.length);
   const none = completeQuests(createInitialState(0));
   assert.deepEqual(none.done, []);
@@ -85,5 +89,20 @@ test('la récompense en kg grandit avec la production', () => {
   const strong = grantKg(doRep({ ...weak, levels: { ...weak.levels, plates: 80 } }), 0);
   const a = completeQuests({ ...weak, reps: 50, quests: [{ id: 'reps', target: 1, base: 0, reward: { kind: 'lump', seconds: 100 } }] }, seeded());
   const b = completeQuests({ ...strong, reps: 50, quests: [{ id: 'reps', target: 1, base: 0, reward: { kind: 'lump', seconds: 100 } }] }, seeded());
-  assert.ok(b.state.kg - strong.kg > a.state.kg - weak.kg);
+  assert.ok(claimPending(b.state).kg > claimPending(a.state).kg);
+});
+
+test('récompense en attente : garde sa mission après sauvegarde, bouton court, anciennes sauvegardes sans mission', async () => {
+  const { parse, serialize } = await import('../../static/jeu/js/save.js');
+  const { missionText, claimButtonText } = await import('../../static/jeu/js/quests-ui.js');
+  const state = { ...createInitialState(0), reps: 50, quests: [{ id: 'reps', target: 1, base: 0, reward: { kind: 'lump', seconds: 100 } }] };
+  const { state: after } = completeQuests(state, seeded());
+  const back = parse(serialize(after, 0), 0).state.pending[0];
+  assert.deepEqual(back.quest, { id: 'reps', target: 1 });
+  assert.equal(missionText(back), 'Fais 1 reps');
+  assert.match(claimButtonText(after, back), /^Réclamer \+/);
+  assert.equal(claimButtonText(after, { kind: 'frenzy', seconds: 10 }), 'Réclamer');
+  assert.equal(missionText({ kind: 'lump', seconds: 60 }), 'Mission terminée');
+  const bad = parse(JSON.stringify({ v: 2, pending: [{ kind: 'lump', seconds: 60, quest: { id: 'inconnu', target: 5 } }] }), 0).state.pending[0];
+  assert.equal(bad.quest, undefined, 'mission inconnue ignorée');
 });

@@ -7,7 +7,7 @@ const { doc, registry } = installFakeDom(HUD_IDS);
 const { createInitialState, buy } = await import('../../static/jeu/js/economy.js');
 const { createHud } = await import('../../static/jeu/js/hud.js');
 const { createBanners } = await import('../../static/jeu/js/banners.js');
-const { createDialogs, journalBody, achievementsBody, rivalsBody, shopBody } = await import('../../static/jeu/js/dialogs.js');
+const { createDialogs, journalBody, achievementsBody, shopBody } = await import('../../static/jeu/js/dialogs.js');
 const { openRebirthDialog, openWheelDialog, openAwayDialog } = await import('../../static/jeu/js/dialog-flow.js');
 const { createController } = await import('../../static/jeu/js/controller.js');
 const { createEventRouter } = await import('../../static/jeu/js/ui-events.js');
@@ -15,7 +15,7 @@ const { createNumbers, formatGain } = await import('../../static/jeu/js/numbers.
 const { createWords, wordStyle } = await import('../../static/jeu/js/words.js');
 const { UPGRADES } = await import('../../static/jeu/js/config.js');
 
-const progress = (extra) => ({ ...createInitialState(0), kg: 1e12, totalKg: 1e13, stage: 3, records: 2, rivals: 6, rebirths: 1, trophies: 3, ...extra });
+const progress = (extra) => ({ ...createInitialState(0), kg: 1e12, totalKg: 1e13, stage: 3, records: 2, rebirths: 1, trophies: 3, ...extra });
 
 test('le HUD se dessine à tous les stades sans exception, avec le bon nombre de cartes', () => {
   const hud = createHud(doc, { onBuy() {} });
@@ -26,7 +26,7 @@ test('le HUD se dessine à tous les stades sans exception, avec le bon nombre de
     hud.render(ctrl.state);
     hud.frame(ctrl.state, 0.016, { combo: 0.5, tier: ctrl.comboTier, boost: ctrl.boostInfo(), reduced: false });
   });
-  assert.equal(registry.get('quest-list').children.length, 3);
+  assert.equal(registry.get('quest-list').children.length, 5);
   assert.ok(registry.get('stat-kg').textContent.length > 0);
 });
 
@@ -56,33 +56,30 @@ test('bannières, toasts et succès', () => {
   assert.equal(registry.get('toast').textContent, 'Disques : +10 niveaux');
   banners.toast('histoire', { big: true, ms: 9000 });
   assert.ok(registry.get('toast').classList.contains('is-big'));
-  banners.banner('TU AS DÉPASSÉ BOB BICEPS !', { sub: 'Rival (PNJ)', kind: 'rival' });
-  assert.match(registry.get('banner').textContent, /TU AS DÉPASSÉ/);
+  banners.banner('PLAQUE DORÉE !', { sub: '+12 kg', kind: 'gold' });
+  assert.match(registry.get('banner').textContent, /PLAQUE DORÉE/);
   banners.shine('Succès : Première rep', 'Faire 1 rep');
   assert.ok(registry.get('shine').classList.contains('is-on'));
 });
 
-test('le routeur d\'événements traduit chapitre, record, rival, succès, quête', () => {
+test('le routeur d\'événements traduit chapitre, record, succès, quête', () => {
   const played = [];
   const shown = [];
   const banners = { toast: (m) => shown.push(['toast', m]), banner: (t) => shown.push(['banner', t]), shine: (t) => shown.push(['shine', t]) };
   const route = createEventRouter({ banners, scene: { celebrate: (k) => played.push(k) }, synth: { play: (n) => played.push(n) } });
-  const c = createController({ state: progress({ stage: 0, records: 0, rivals: 0, totalKg: 1e20, kg: 1e20 }), rng: () => 0.3 });
+  const c = createController({ state: progress({ stage: 0, records: 0, totalKg: 1e20, kg: 1e20 }), rng: () => 0.3 });
   const events = c.settle();
   route(events);
   assert.ok(shown.some(([k, m]) => k === 'banner' && /^Chapitre/.test(m)));
-  assert.ok(shown.some(([k, m]) => k === 'banner' && /^TU AS DÉPASSÉ/.test(m)));
   assert.ok(shown.some(([k]) => k === 'shine'));
   assert.ok(played.includes('chapter') && played.includes('whoosh'));
-  assert.equal(shown.filter(([k, m]) => k === 'banner' && /^TU AS DÉPASSÉ/.test(m)).length, 1, 'une seule bannière même avec plusieurs rivaux');
 });
 
-test('dialogues : Journal, Succès, Rivaux, Boutique, Rebirth, roue, absence', () => {
+test('dialogues : Journal, Succès, Boutique, Rebirth, roue, absence', () => {
   const dialogs = createDialogs(doc);
   const state = progress({ records: 30, stage: 9, achievements: { 'rep-1': true } });
-  [journalBody(state), achievementsBody(state), rivalsBody(state), shopBody(state, { onBuy() {} })].forEach((body) => assert.ok(body.textContent.length > 20));
+  [journalBody(state), achievementsBody(state), shopBody(state, { onBuy() {} })].forEach((body) => assert.ok(body.textContent.length > 20));
   assert.ok(journalBody(state).textContent.includes('Record du monde n° 30'));
-  assert.ok(rivalsBody(state).textContent.includes('Rivaux (PNJ)'));
   const c = createController({ state: { ...state, kg: 1e15, totalKg: 1e30 }, rng: () => 0.5 });
   let confirmed = 0;
   openRebirthDialog(dialogs, c.rebirthPreview(), () => { confirmed += 1; });

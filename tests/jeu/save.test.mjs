@@ -25,12 +25,12 @@ const richState = () => {
 
 test('aller-retour complet : tout ce qui compte est conservé', () => {
   const s = Object.freeze({
-    ...richState(), trophies: 7, rebirths: 2, stage: 3, records: 4, rivals: 5, playSeconds: 1234, lastSpinAt: 100,
+    ...richState(), trophies: 7, rebirths: 2, stage: 3, records: 4, playSeconds: 1234, lastSpinAt: 100,
     lastDay: 20000, streak: 3, muted: true, entitlements: Object.freeze({ boost2x: true }), playerId: 'abcdef0123456789',
   });
   const { state, status } = parse(serialize(s, 5000), 9000);
   assert.equal(status, 'ok');
-  ['reps', 'manualReps', 'trophies', 'rebirths', 'stage', 'records', 'rivals', 'playSeconds', 'lastSpinAt', 'lastDay', 'streak', 'playerId'].forEach((k) => assert.equal(state[k], s[k], k));
+  ['reps', 'manualReps', 'trophies', 'rebirths', 'stage', 'records', 'playSeconds', 'lastSpinAt', 'lastDay', 'streak', 'playerId'].forEach((k) => assert.equal(state[k], s[k], k));
   assert.deepEqual(state.levels, s.levels);
   assert.deepEqual(state.achievements, s.achievements);
   assert.deepEqual(state.quests, s.quests);
@@ -88,7 +88,7 @@ test('données corrompues : jamais d\'exception, partie neuve', () => {
   const weird = parse(JSON.stringify({
     v: 2, kg: -5, totalKg: 'beaucoup', reps: 1e999, levels: { plates: 9999, coach: -3, gym: 'x' },
     achievements: ['nimporte-quoi', 'rep-1'], counters: { crits: 'x', quests: 4.9 }, quests: [{ id: 'inconnu' }, 7, null],
-    samples: [{ t: 'x' }], stage: 99, rivals: 99, playerId: '<script>', entitlements: ['pirate', 42],
+    samples: [{ t: 'x' }], stage: 99, playerId: '<script>', entitlements: ['pirate', 42],
   }), 0).state;
   assert.equal(weird.kg, 0);
   assert.equal(weird.totalKg, 0);
@@ -101,7 +101,6 @@ test('données corrompues : jamais d\'exception, partie neuve', () => {
   assert.equal(weird.quests.length, 0);
   assert.equal(weird.samples.length, 0);
   assert.equal(weird.stage, 9);
-  assert.equal(weird.rivals, 20);
   assert.equal(weird.playerId, '');
   assert.deepEqual(weird.entitlements, {});
 });
