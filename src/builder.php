@@ -45,6 +45,9 @@ function plan_site(array $paths, array $config, array $options): array
     $files = [...$files, ...$static['files']];
     $files['sitemap.xml'] = build_sitemap(sitemap_entries($site, $config, static_site_paths($static['files'])));
     $files['robots.txt'] = build_robots($config);
+    if (isset($config['indexnow_key'])) {
+        $files[$config['indexnow_key'] . '.txt'] = $config['indexnow_key'] . "\n";
+    }
     $files[MANIFEST_FILE] = build_manifest($files);
 
     return ['files' => $files, 'errors' => [], 'warnings' => $site['warnings'], 'site' => $site];

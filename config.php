@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 return [
     'base_url' => 'https://gymleague.fr',
+    // Clé IndexNow : le build publie /<clé>.txt à la racine ; tools/indexnow.php s'en sert pour notifier Bing.
+    'indexnow_key' => 'cde3016bd9920c097cbda59353eed0ae',
     'site_name' => 'Gym League',
     'lang' => 'fr',
     'locale' => 'fr_FR',
