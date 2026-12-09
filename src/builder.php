@@ -5,7 +5,7 @@ declare(strict_types=1);
 /**
  * Prépare tous les fichiers du site en mémoire, sans rien écrire.
  *
- * @param array{project: string, content: string, static?: string} $paths static : dossier des fichiers faits main (défaut : <projet>/static)
+ * @param array{project: string, content: string, static?: string, redirects?: string} $paths static : dossier des fichiers faits main (défaut : <projet>/static) ; redirects : fichier des redirections (aucune si absent)
  * @param array{today: string, allow_placeholders?: bool, allow_untrusted_domains?: bool} $options today : AAAA-MM-JJ (horloge injectée)
  * @return array{files: array<string,string>, errors: list<array>, warnings: list<string>, site: array}
  */
@@ -43,6 +43,15 @@ function plan_site(array $paths, array $config, array $options): array
         return ['files' => [], 'errors' => $collisions, 'warnings' => $site['warnings'], 'site' => $site];
     }
     $files = [...$files, ...$static['files']];
+    $redirectsFile = $paths['redirects'] ?? null;
+    if ($redirectsFile !== null) {
+        $redirects = require $redirectsFile;
+        $redirectErrors = redirect_errors($redirects, $files, $redirectsFile);
+        if ($redirectErrors !== []) {
+            return ['files' => [], 'errors' => $redirectErrors, 'warnings' => $site['warnings'], 'site' => $site];
+        }
+        $files = [...$files, ...redirect_files($redirects)];
+    }
     $files['sitemap.xml'] = build_sitemap(sitemap_entries($site, $config, static_site_paths($static['files'])));
     $files['robots.txt'] = build_robots($config);
     if (isset($config['indexnow_key'])) {

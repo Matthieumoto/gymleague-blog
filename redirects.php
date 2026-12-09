@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+// Anciennes URL de l'application (jadis sous gymleague.fr) → https://app.gymleague.fr, redirection 301.
+// Liste = pages du sitemap de l'application (62 URL dont l'accueil, volontairement exclu : 47 chemins), toutes vérifiées HTTP 200, canonical auto-référente, sans noindex le 2026-12-09.
+// Ajouter ici toute ancienne route retrouvée (journaux, Search Console) : le build produit le script de redirection.
+// Un chemin sans équivalent réel ne doit PAS figurer ici (il reste 404).
+return [
+    'destination' => 'https://app.gymleague.fr',
+    'routes' => [
+        'actus.php' => ['to' => '/actus.php'],
+        'exercices/' => ['to' => '/exercices/'],
+        'exercices/barre-au-front.php' => ['to' => '/exercices/barre-au-front.php'],
+        'exercices/calf-raise-debout.php' => ['to' => '/exercices/calf-raise-debout.php'],
+        'exercices/close-grip-bench.php' => ['to' => '/exercices/close-grip-bench.php'],
+        'exercices/crunch-leste.php' => ['to' => '/exercices/crunch-leste.php'],
+        'exercices/curl-barre.php' => ['to' => '/exercices/curl-barre.php'],
+        'exercices/curl-halteres.php' => ['to' => '/exercices/curl-halteres.php'],
+        'exercices/developpe-couche-halteres.php' => ['to' => '/exercices/developpe-couche-halteres.php'],
+        'exercices/developpe-couche.php' => ['to' => '/exercices/developpe-couche.php'],
+        'exercices/developpe-incline-barre.php' => ['to' => '/exercices/developpe-incline-barre.php'],
+        'exercices/developpe-militaire.php' => ['to' => '/exercices/developpe-militaire.php'],
+        'exercices/elevations-laterales.php' => ['to' => '/exercices/elevations-laterales.php'],
+        'exercices/front-squat.php' => ['to' => '/exercices/front-squat.php'],
+        'exercices/haussements-epaules.php' => ['to' => '/exercices/haussements-epaules.php'],
+        'exercices/hip-thrust.php' => ['to' => '/exercices/hip-thrust.php'],
+        'exercices/machine_adducteurs.php' => ['to' => '/exercices/machine_adducteurs.php'],
+        'exercices/rowing-barre.php' => ['to' => '/exercices/rowing-barre.php'],
+        'exercices/sdt-classique.php' => ['to' => '/exercices/sdt-classique.php'],
+        'exercices/sdt-roumain.php' => ['to' => '/exercices/sdt-roumain.php'],
+        'exercices/squat.php' => ['to' => '/exercices/squat.php'],
+        'exercices/tirage-vertical.php' => ['to' => '/exercices/tirage-vertical.php'],
+        'exercices/tractions-lestees.php' => ['to' => '/exercices/tractions-lestees.php'],
+        'exercices/wrist_curl.php' => ['to' => '/exercices/wrist_curl.php'],
+        'guides/' => ['to' => '/guides/'],
+        'guides/comprendre-le-1rm-estime.php' => ['to' => '/guides/comprendre-le-1rm-estime.php'],
+        'guides/comprendre-le-score.php' => ['to' => '/guides/comprendre-le-score.php'],
+        'guides/machines-ou-poids-libres.php' => ['to' => '/guides/machines-ou-poids-libres.php'],
+        'guides/passer-de-silver-a-gold.php' => ['to' => '/guides/passer-de-silver-a-gold.php'],
+        'leaderboard.php' => ['to' => '/leaderboard.php', 'params' => ['muscle' => '/^[a-z_]{1,50}$/D']],
+        'mentions-legales.php' => ['to' => '/mentions-legales.php'],
+        'muscles/' => ['to' => '/muscles/'],
+        'muscles/abdos.php' => ['to' => '/muscles/abdos.php'],
+        'muscles/adducteurs.php' => ['to' => '/muscles/adducteurs.php'],
+        'muscles/avant_bras.php' => ['to' => '/muscles/avant_bras.php'],
+        'muscles/biceps.php' => ['to' => '/muscles/biceps.php'],
+        'muscles/dos.php' => ['to' => '/muscles/dos.php'],
+        'muscles/epaules.php' => ['to' => '/muscles/epaules.php'],
+        'muscles/fessiers.php' => ['to' => '/muscles/fessiers.php'],
+        'muscles/ischios.php' => ['to' => '/muscles/ischios.php'],
+        'muscles/lombaires.php' => ['to' => '/muscles/lombaires.php'],
+        'muscles/mollets.php' => ['to' => '/muscles/mollets.php'],
+        'muscles/pectoraux.php' => ['to' => '/muscles/pectoraux.php'],
+        'muscles/quadriceps.php' => ['to' => '/muscles/quadriceps.php'],
+        'muscles/trapeze.php' => ['to' => '/muscles/trapeze.php'],
+        'muscles/triceps.php' => ['to' => '/muscles/triceps.php'],
+        'simulateur.php' => ['to' => '/simulateur.php'],
+    ],
+];

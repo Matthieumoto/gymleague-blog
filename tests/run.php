@@ -22,5 +22,6 @@ require __DIR__ . '/review_fixes_tests.php';
 require __DIR__ . '/editorial_tests.php';
 require __DIR__ . '/static_tests.php';
 require __DIR__ . '/indexnow_tests.php';
+require __DIR__ . '/redirects_tests.php';
 
 exit(run_registered_tests());
