@@ -230,7 +230,7 @@ test('en-tête : lien « Jouer » vers /jeu/ en haut à droite, sur toutes les p
     assert_true(count($pages) > 1, 'plusieurs pages générées');
     foreach ($pages as $path) {
         $html = $files[$path];
-        assert_true(preg_match('~<ul class="nav-list">.*<li class="nav-game"><a href="/jeu/">Jouer</a></li>\s*</ul>~s', $html) === 1, "lien Jouer en dernier dans la navigation : $path");
+        assert_true(preg_match('~<ul class="nav-list">.*<li class="nav-game"><a href="/jeu/">Jouer</a></li>\s*<li class="nav-member"><a href="https://app.gymleague.fr">Espace membre</a></li>\s*</ul>~s', $html) === 1, "Jouer puis Espace membre, en fin de navigation : $path");
     }
 });
 

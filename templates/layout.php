@@ -7,7 +7,7 @@
  * @var string $content     HTML du contenu principal (déjà échappé)
  * @var string $css_version
  * @var array  $asset_versions Empreintes courtes des assets (chemin => 10 caractères)
- * @var bool   $hasGame     Vrai si la sortie contient jeu/index.html : lien « Jouer » en fin de navigation ; lien « Espace membre » toujours présent avant lui
+ * @var bool   $hasGame     Vrai si la sortie contient jeu/index.html : lien « Jouer » avant « Espace membre » ; « Espace membre » toujours présent en dernier
  */
 $siteName = $config['site_name'];
 ?>
@@ -55,10 +55,10 @@ $siteName = $config['site_name'];
 ?>
         <li><a href="/<?= e((string) $key) ?>/"<?= $current ?>><?= e($rubrique['label']) ?></a></li>
 <?php endforeach; ?>
-        <li class="nav-member"><a href="https://app.gymleague.fr">Espace membre</a></li>
 <?php if (!empty($hasGame)): ?>
         <li class="nav-game"><a href="/jeu/">Jouer</a></li>
 <?php endif; ?>
+        <li class="nav-member"><a href="https://app.gymleague.fr">Espace membre</a></li>
       </ul>
     </nav>
   </div>

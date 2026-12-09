@@ -121,7 +121,7 @@ h2,
 h3 {
   margin: 0 0 0.75rem;
   font-family: var(--font-head);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.12;
   letter-spacing: -0.02em;
   text-wrap: balance;
@@ -150,7 +150,7 @@ h3[id] {
 .eyebrow {
   margin: 0 0 0.5rem;
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.4;
   color: var(--accent);
 }
@@ -288,7 +288,7 @@ time {
 .nav-member a,
 .nav-game a {
   color: var(--accent);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .nav-member a:hover,
@@ -326,7 +326,7 @@ time {
 .card-rubrique {
   margin: 0 0 0.35rem;
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.4;
   color: var(--accent);
 }
@@ -418,7 +418,7 @@ time {
   border-radius: 999px;
   background: var(--bg);
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
 }
 
@@ -607,7 +607,7 @@ time {
 
 .prose th {
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--muted);
 }
 
