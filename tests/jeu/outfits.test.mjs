@@ -228,3 +228,15 @@ test('applyLook : toutes les tenues s’appliquent sans exception et ne créent 
   OUTFITS.forEach((o) => applyLook(M, o.look));
   assert.equal(Object.keys(M).join(), keys);
 });
+
+test('tenues vues : une nouvelle tenue est non vue jusqu’à l’ouverture, markOutfitsSeen est stable', async () => {
+  const { createInitialState } = await import('../../static/jeu/js/economy.js');
+  const { unseenOutfits, markOutfitsSeen } = await import('../../static/jeu/js/outfits.js');
+  const start = createInitialState(0);
+  assert.deepEqual(unseenOutfits(start), []);
+  const later = { ...start, stage: 1 };
+  assert.deepEqual(unseenOutfits(later), ['orange']);
+  const seen = markOutfitsSeen(later);
+  assert.deepEqual(unseenOutfits(seen), []);
+  assert.equal(markOutfitsSeen(seen), seen);
+});

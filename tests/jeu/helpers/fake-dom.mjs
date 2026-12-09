@@ -21,6 +21,8 @@ export class FakeNode {
   dispatch(type, extra = {}) { (this.listeners[type] || []).forEach((fn) => fn({ target: this, currentTarget: this, detail: 1, pointerType: 'mouse', button: 0, stopPropagation() {}, ...extra })); }
   append(...kids) { kids.forEach((k) => { if (k instanceof FakeNode) k.parent = this; this.children.push(typeof k === 'string' || k instanceof FakeNode ? k : String(k)); }); }
   replaceChildren(...kids) { this._text = ''; this.children = []; this.append(...kids); }
+  before() {}
+  after() {}
   remove() { if (this.parent) this.parent.children = this.parent.children.filter((c) => c !== this); }
   querySelector(sel) { return this.querySelectorAll(sel)[0] ?? null; }
   querySelectorAll(sel) {
@@ -54,6 +56,6 @@ export function installFakeDom(ids) {
 export const HUD_IDS = [
   'stat-kg', 'stat-reps', 'stat-rate', 'stat-bar', 'rank-name', 'rank-next', 'rank-meter', 'sheet-count', 'goal-label', 'goal-meter',
   'goal-remaining', 'chip-rebirths', 'chip-trophies', 'chip-ladder', 'rebirth-btn', 'rebirth-sub', 'achievements-count', 'combo',
-  'combo-label', 'combo-fill', 'boosts', 'wheel-btn', 'wheel-badge', 'wheel-label', 'quests-badge', 'ad-boost-btn', 'upgrade-list', 'quest-list',
+  'combo-label', 'combo-fill', 'boosts', 'wheel-btn', 'wheel-badge', 'wheel-label', 'quests-badge', 'outfits-badge', 'journal-badge', 'achievements-badge', 'ad-boost-btn', 'upgrade-list', 'quest-list', 'claim-box', 'claim-list', 'claim-title', 'claim-all',
   'toast', 'live', 'banner', 'shine', 'flash', 'dialog', 'golden',
 ];

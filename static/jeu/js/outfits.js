@@ -72,6 +72,18 @@ export function newlyUnlockedOutfits(known, state) {
   return OUTFITS.filter((o) => !seen.has(o.id) && isOutfitUnlocked(state, o.id));
 }
 
+// Tenues débloquées que le joueur n'a pas encore vues dans la fenêtre « Tenues » (pastille de la bulle).
+export function unseenOutfits(state) {
+  const seen = new Set(state.outfitsSeen ?? []);
+  return unlockedOutfitIds(state).filter((id) => !seen.has(id));
+}
+
+// Toutes les tenues débloquées passent en « vues » ; même état si rien ne change.
+export function markOutfitsSeen(state) {
+  if (unseenOutfits(state).length === 0) return state;
+  return Object.freeze({ ...state, outfitsSeen: Object.freeze(unlockedOutfitIds(state)) });
+}
+
 // Condition affichée sur la carte d'une tenue verrouillée.
 export function unlockText(o) {
   const { kind, at } = o.unlock;

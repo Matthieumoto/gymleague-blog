@@ -51,7 +51,6 @@ export function createLifter() {
   const stripeL = block(M.trim, chest);
   const stripeR = block(M.trim, chest);
   const pelvis = block(M.shorts, root);
-  const shortsStripe = block(M.stripe, root);
   const neck = block(M.skin, root);
   const traps = block(M.skin, root);
   const belt = block(M.belt, root);
@@ -59,7 +58,7 @@ export function createLifter() {
 
   // Jambes : cuisses (peau + short), tibias, chaussettes (+ 2 rayures), chaussures
   const legs = [1, -1].map((side) => ({
-    side, thigh: block(M.skin, root), short: block(M.shorts, root), shin: block(M.skin, root),
+    side, thigh: block(M.skin, root), short: block(M.shorts, root), stripe: block(M.stripe, root), shin: block(M.skin, root),
     sock: block(M.sock, root), rings: [block(M.sockStripe, root), block(M.sockStripe, root)],
     shoe: block(M.shoe, root), sole: block(M.sole, root), shaft: block(M.shoe, root),
   }));
@@ -117,16 +116,18 @@ export function createLifter() {
     setBox(stripeL, 0.022, torsoH + 0.004, TORSO_LEN + 0.004, torsoW / 2 - 0.012, torsoH / 2, 0);
     setBox(stripeR, 0.022, torsoH + 0.004, TORSO_LEN + 0.004, -torsoW / 2 + 0.012, torsoH / 2, 0);
     setBox(pelvis, torsoW * 0.92, torsoH * 0.9, 0.22, 0, BENCH_TOP + torsoH * 0.45, 0.17);
-    setBox(shortsStripe, 0.02, torsoH * 0.92, 0.222, torsoW * 0.46, BENCH_TOP + torsoH * 0.45, 0.17);
     setBox(neck, 0.1 + 0.05 * d.t, 0.1, 0.12, 0, BENCH_TOP + 0.065, -0.54);
     setBox(traps, d.trapW, d.trapH + 0.03, d.trapLen, 0, BENCH_TOP + torsoH + d.trapH / 2 - 0.015, d.trapZ);
     setBox(belt, torsoW + 0.03, torsoH + 0.02, 0.07, 0, BENCH_TOP + torsoH / 2, -0.01);
     setBox(buckle, 0.07, 0.012, 0.045, 0, BENCH_TOP + torsoH + pecT + 0.011, -0.01);
     arms.forEach((a) => setBox(a.delt, d.deltT, d.deltH, d.deltT, a.side * d.shoulderX, d.deltY, SHOULDER_Z));
-    legs.forEach(({ side, thigh, short, shin, sock, rings, shoe, sole, shaft }) => {
+    legs.forEach(({ side, thigh, short, stripe, shin, sock, rings, shoe, sole, shaft }) => {
       const { hip, knee, ankle } = legPose(side, body.shown);
       placeLimb(thigh, hip, knee, d.thighT, d.thighT);
       placeLimb(short, hip, mix(hip, knee, 0.7), d.thighT + 0.03, d.thighT + 0.03);
+      // Liseré du short : collé sur le côté extérieur de la cuisse (il suit la jambe, plus de morceau coupé en biais à la hanche).
+      const edge = side * ((d.thighT + 0.03) / 2 + 0.004);
+      placeLimb(stripe, { ...hip, x: hip.x + edge }, { ...mix(hip, knee, 0.7), x: mix(hip, knee, 0.7).x + edge }, 0.012, d.thighT + 0.02);
       placeLimb(shin, knee, ankle, d.shinT, d.shinT);
       const sockEnd = worn.sockHigh ? SOCK_LEN.high : SOCK_LEN.ankle;
       placeLimb(sock, ankle, mix(ankle, knee, sockEnd), d.shinT + 0.012, d.shinT + 0.012);

@@ -13,11 +13,16 @@ export function bindUi(ctx) {
   const dialogs = createDialogs(doc);
   ctx.dialogs = dialogs;
 
-  $('journal-btn').addEventListener('click', () => dialogs.open({ title: 'Journal', body: journalBody(ctrl.state) }));
-  $('achievements-btn').addEventListener('click', () => dialogs.open({ title: 'Succès', body: achievementsBody(ctrl.state) }));
+  // Ouvrir Journal ou Succès éteint leur pastille (et la sauvegarde).
+  function seen(kind) { ctrl.markSeen(kind); save(); hud.render(ctrl.state); }
+  $('journal-btn').addEventListener('click', () => { const body = journalBody(ctrl.state); seen('journal'); dialogs.open({ title: 'Journal', body }); });
+  $('achievements-btn').addEventListener('click', () => { const body = achievementsBody(ctrl.state); seen('achievements'); dialogs.open({ title: 'Succès', body }); });
 
   // Tenues : choisir une tenue la porte tout de suite (scène + sauvegarde) et redessine la fenêtre, le focus reste sur la carte.
   function openOutfits() {
+    ctrl.markOutfitsSeen();
+    save();
+    hud.render(ctrl.state);
     return dialogs.open({ title: 'Tenues', body: outfitsBody(ctrl.state, { onPick: pickOutfit }) });
   }
   function pickOutfit(id) {

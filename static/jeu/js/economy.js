@@ -32,7 +32,8 @@ export function createInitialState(now = 0) {
     counters: Object.freeze(Object.fromEntries(COUNTER_KEYS.map((k) => [k, 0]))),
     quests: Object.freeze([]), pending: Object.freeze([]), samples: Object.freeze([]), lastSpinAt: 0, lastDay: -1, streak: 0,
     lastSeen: now, muted: false,
-    entitlements: Object.freeze({}), playerId: '', outfit: DEFAULT_OUTFIT,
+    entitlements: Object.freeze({}), playerId: '', outfit: DEFAULT_OUTFIT, outfitsSeen: Object.freeze([DEFAULT_OUTFIT]),
+    achievementsSeen: Object.freeze([]), journalSeen: 0,
   });
 }
 

@@ -23,9 +23,9 @@ function countUp(node, kg) {
   requestAnimationFrame(step);
 }
 
-function bit(i, rand) {
+function bit(i, rand, scale = 1) {
   const angle = (i / PARTICLES) * Math.PI * 2 + rand() * 0.4;
-  const dist = BURST_MIN_PX + rand() * BURST_SPREAD_PX;
+  const dist = (BURST_MIN_PX + rand() * BURST_SPREAD_PX) * scale;
   const node = h('i', { class: 'claim-bit' });
   node.style.setProperty('--dx', `${Math.round(Math.cos(angle) * dist)}px`);
   node.style.setProperty('--dy', `${Math.round(Math.sin(angle) * dist)}px`);
@@ -37,13 +37,15 @@ export function createClaimFx(doc, { rand = Math.random } = {}) {
   const layer = doc.getElementById('claim-fx');
   return {
     // kg : total gagné ; count : nombre de récompenses réclamées ; frenzy : une frénésie démarre aussi.
-    play({ kg = 0, count = 1, frenzy = false, reduced = false } = {}) {
+    // origin : point écran { x, y, scale } où jouer l'animation (au-dessus du pratiquant) ; sans lui, le centre de la fenêtre.
+    play({ kg = 0, count = 1, frenzy = false, reduced = false, origin = null } = {}) {
       if (!layer) return false;
       const gained = Number.isFinite(kg) && kg > 0;
       const num = h('span', { class: 'claim-num num' }, gained ? gainText(reduced ? kg : 0) : 'Frénésie !');
       const sub = h('span', { class: 'claim-sub' }, count > 1 ? `${count} récompenses` : (gained && frenzy ? 'et une frénésie' : 'Récompense'));
       const nodes = [h('div', { class: 'claim-pop' }, num, sub)];
-      if (!reduced) for (let i = 0; i < PARTICLES; i += 1) nodes.push(bit(i, rand));
+      if (!reduced) for (let i = 0; i < PARTICLES; i += 1) nodes.push(bit(i, rand, origin?.scale ?? 1));
+      if (origin) nodes.forEach((n) => { n.style.left = `${Math.round(origin.x)}px`; n.style.top = `${Math.round(origin.y)}px`; n.style.setProperty('--claim-s', String(origin.scale ?? 1)); });
       layer.append(...nodes);
       if (gained && !reduced) countUp(num, kg);
       setTimeout(() => nodes.forEach((n) => n.remove()), LIFETIME_MS);

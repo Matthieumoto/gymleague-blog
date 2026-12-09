@@ -4,6 +4,8 @@ import { rankFor } from './ranks.js';
 import { nextGoal } from './story.js';
 import { rebirthPreview, rebirthNeeds, canRebirth, trophyBonus } from './rebirth.js';
 import { spinReady, spinRemaining } from './wheel.js';
+import { unseenOutfits } from './outfits.js';
+import { unseenChapters, unseenAchievements } from './news.js';
 import { ACHIEVEMENTS } from './achievements.js';
 import { COMBO_TIERS } from './config.js';
 import { formatKg, formatInt, formatRate, formatMult, formatDuration, formatTrophies } from './format.js';
@@ -22,7 +24,7 @@ export function createHud(doc, { onBuy, onClaim }) {
     chipRebirths: $('chip-rebirths'), chipTrophies: $('chip-trophies'),
     rebirth: $('rebirth-btn'), rebirthSub: $('rebirth-sub'), achievements: $('achievements-count'),
     combo: $('combo'), comboLabel: $('combo-label'), comboFill: $('combo-fill'), boosts: $('boosts'),
-    wheel: $('wheel-btn'), wheelBadge: $('wheel-badge'), wheelLabel: $('wheel-label'), adBoost: $('ad-boost-btn'),
+    wheel: $('wheel-btn'), wheelBadge: $('wheel-badge'), wheelLabel: $('wheel-label'), outfitsBadge: $('outfits-badge'), journalBadge: $('journal-badge'), achievementsBadge: $('achievements-badge'), adBoost: $('ad-boost-btn'),
   };
   const upgrades = createUpgrades(doc, { onBuy });
   const quests = createQuestsUi(doc, { onClaim });
@@ -68,6 +70,9 @@ export function createHud(doc, { onBuy, onClaim }) {
     refs.wheel.classList.toggle('is-ready', ready);
     refs.wheel.setAttribute('aria-label', ready ? 'Roue gratuite : un tour prêt' : `Roue gratuite dans ${formatDuration(spinRemaining(state))}`);
     if (refs.wheelBadge) { refs.wheelBadge.hidden = !ready; setText(refs.wheelBadge, ready ? '1' : ''); }
+    // Pastilles orange des boutons du menu : nouveautés pas encore vues.
+    [[refs.outfitsBadge, unseenOutfits(state).length], [refs.journalBadge, unseenChapters(state)], [refs.achievementsBadge, unseenAchievements(state).length]]
+      .forEach(([el, n]) => { if (el) { el.hidden = n === 0; setText(el, n > 0 ? String(n) : ''); } });
     // Sous la bulle : « Roue » quand le tour est prêt, sinon le temps restant (l'attente se voit).
     if (refs.wheelLabel) setText(refs.wheelLabel, ready ? 'Roue' : formatDuration(spinRemaining(state)));
   }

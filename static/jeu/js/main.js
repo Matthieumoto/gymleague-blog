@@ -133,12 +133,28 @@ function purchase(id, amount) {
   lastRender = 0;
 }
 
+// Point écran de l'animation de réclamation : au centre de la fenêtre du pratiquant (la scène), taille adaptée à la scène.
+const CLAIM_Y_RATIO = 0.42; // un peu au-dessus du milieu, pour ne pas cacher le pratiquant
+const CLAIM_REF_PX = 560; // taille de scène pour laquelle l'animation est à 100 %
+const CLAIM_SCALE_MIN = 0.55;
+const CLAIM_SCALE_MAX = 1.15;
+function claimOrigin() {
+  const box = doc.getElementById('scene')?.getBoundingClientRect();
+  if (!box || box.width === 0 || box.height === 0) return null;
+  const size = Math.min(box.width, box.height * 1.3);
+  return {
+    x: box.left + box.width / 2,
+    y: box.top + box.height * CLAIM_Y_RATIO,
+    scale: Math.min(CLAIM_SCALE_MAX, Math.max(CLAIM_SCALE_MIN, size / CLAIM_REF_PX)),
+  };
+}
+
 // Réclame une récompense de quête (index) ou toutes (null) : nombre de kg qui défile, gerbe de pièces, son.
 function claim(index) {
   const result = ctrl.claim(index);
   if (!result) return;
   doc.getElementById('quests-dialog')?.close(); // la fenêtre des quêtes se ferme : l'animation se joue par-dessus le jeu
-  claimFx.play({ kg: result.kg, count: result.count, frenzy: result.effects.length > 0, reduced: isReduced() });
+  claimFx.play({ kg: result.kg, count: result.count, frenzy: result.effects.length > 0, reduced: isReduced(), origin: claimOrigin() });
   synth.play(result.count > 1 ? 'arpeggio' : 'coin');
   scene.celebrate?.(result.kg > 0 ? 'golden' : 'upgrade');
   hud.popStat();
@@ -289,6 +305,14 @@ function bindInput() {
   goldenEl.addEventListener('pointerdown', (e) => { e.stopPropagation(); audio.unlock(); catchGolden(); });
   goldenEl.addEventListener('click', (e) => { if (e.detail === 0) catchGolden(); });
   doc.addEventListener('keydown', () => audio.unlock(), { once: true });
+  // Espace ou Entrée poussent depuis n'importe où (le bouton ou un menu ciblé garde son propre comportement ; rien sous une fenêtre ouverte).
+  doc.addEventListener('keydown', (e) => {
+    if ((e.key !== ' ' && e.key !== 'Enter') || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+    if (e.target?.closest?.('button, a, input, select, textarea, dialog, [contenteditable]') || doc.querySelector('dialog[open]')) return;
+    e.preventDefault();
+    audio.unlock();
+    rep();
+  });
 }
 
 async function syncEntitlements() {

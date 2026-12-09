@@ -45,3 +45,57 @@ test('pastille des quêtes : nouvelles quêtes comptées, remise à zéro à l�
   hud.render(next);
   assert.equal(registry.get('quests-badge').textContent, '1');
 });
+
+test('pastille du bouton Tenues : nouvelles tenues comptées, remise à zéro à l’ouverture', async () => {
+  const { markOutfitsSeen, unseenOutfits } = await import('../../static/jeu/js/outfits.js');
+  const hud = createHud(doc, { onBuy() {} });
+  const base = settled();
+  hud.render(base);
+  assert.equal(registry.get('outfits-badge').hidden, true);
+  const unlocked = { ...base, stage: 1 };
+  hud.render(unlocked);
+  assert.equal(registry.get('outfits-badge').hidden, false);
+  assert.equal(registry.get('outfits-badge').textContent, String(unseenOutfits(unlocked).length));
+  hud.render(markOutfitsSeen(unlocked));
+  assert.equal(registry.get('outfits-badge').hidden, true);
+});
+
+test('pastilles Journal et Succès : nouveau chapitre ou succès compté, remise à zéro une fois vus', async () => {
+  const { markSeen, unseenChapters, unseenAchievements } = await import('../../static/jeu/js/news.js');
+  const hud = createHud(doc, { onBuy() {} });
+  const base = settled();
+  hud.render(base);
+  assert.equal(registry.get('journal-badge').hidden, true);
+  assert.equal(registry.get('achievements-badge').hidden, true);
+  const news = { ...base, stage: 2, achievements: { a: true, b: true } };
+  hud.render(news);
+  assert.equal(registry.get('journal-badge').textContent, '2');
+  assert.equal(registry.get('achievements-badge').textContent, '2');
+  const read = markSeen(markSeen(news, 'journal'), 'achievements');
+  hud.render(read);
+  assert.equal(unseenChapters(read), 0);
+  assert.deepEqual(unseenAchievements(read), []);
+  assert.equal(registry.get('journal-badge').hidden, true);
+  assert.equal(markSeen(read, 'journal'), read);
+});
+
+test('récompenses à réclamer : en haut tant qu’elles sont nouvelles, sous les quêtes en cours une fois vues', async () => {
+  const { createQuestsUi } = await import('../../static/jeu/js/quests-ui.js');
+  const claimBox = registry.get('claim-box');
+  const list = registry.get('quest-list');
+  const calls = [];
+  list.before = (n) => calls.push(['before', n]);
+  list.after = (n) => calls.push(['after', n]);
+  const ui = createQuestsUi(doc, {});
+  const state = settled();
+  const quest = state.quests[0];
+  const pending = { quest, reward: quest.reward };
+  ui.render({ ...state, pending: [pending] });
+  ui.markSeen(); // première ouverture : récompense nouvelle → en haut
+  assert.deepEqual(calls.at(-1), ['before', claimBox]);
+  ui.markSeen(); // ouverture suivante : déjà vue → en bas
+  assert.deepEqual(calls.at(-1), ['after', claimBox]);
+  ui.render({ ...state, pending: [pending, pending] });
+  ui.markSeen(); // une nouvelle récompense arrive → de nouveau en haut
+  assert.deepEqual(calls.at(-1), ['before', claimBox]);
+});

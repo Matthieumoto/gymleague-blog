@@ -9,7 +9,7 @@ import { MAX_SAMPLES } from './rates.js';
 import { ENTITLEMENT_IDS } from './entitlements.js';
 import { chapterFor } from './story.js';
 import { awayGain, applyAway } from './away.js';
-import { validOutfit } from './outfits.js';
+import { validOutfit, unlockedOutfitIds } from './outfits.js';
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const nonNeg = (v, fallback = 0) => (isNum(v) && v >= 0 ? v : fallback);
@@ -92,7 +92,15 @@ export function sanitize(data, now) {
     playerId: typeof data.playerId === 'string' && /^[a-f0-9]{8,64}$/.test(data.playerId) ? data.playerId : '',
   };
   // Champ facultatif (pas de nouvelle version de sauvegarde) : absent, inconnu ou pas encore débloqué → tenue par défaut.
-  return Object.freeze({ ...next, outfit: validOutfit(next, data.outfit) });
+  const outfit = validOutfit(next, data.outfit);
+  // Ancienne sauvegarde sans la liste des tenues vues : tout ce qui est débloqué compte comme vu (pas de pastille à l'ouverture).
+  const seenSource = Array.isArray(data.outfitsSeen) ? data.outfitsSeen : unlockedOutfitIds(next);
+  const outfitsSeen = Object.freeze(unlockedOutfitIds(next).filter((id) => seenSource.includes(id) || id === outfit));
+  const ownedIds = Object.keys(next.achievements);
+  const achSource = Array.isArray(data.achievementsSeen) ? data.achievementsSeen : ownedIds;
+  const achievementsSeen = Object.freeze(ownedIds.filter((id) => achSource.includes(id)));
+  const journalSeen = isNum(data.journalSeen) ? Math.max(0, Math.min(next.stage, Math.floor(data.journalSeen))) : next.stage;
+  return Object.freeze({ ...next, outfit, outfitsSeen, achievementsSeen, journalSeen });
 }
 
 export function serialize(state, now) {
@@ -101,7 +109,8 @@ export function serialize(state, now) {
     manualReps: state.manualReps, levels: state.levels, trophies: state.trophies, rebirths: state.rebirths, stage: state.stage,
     records: state.records, playSeconds: state.playSeconds, achievements: Object.keys(state.achievements),
     counters: state.counters, quests: state.quests, pending: state.pending, samples: state.samples, lastSpinAt: state.lastSpinAt, lastDay: state.lastDay,
-    streak: state.streak, lastSeen: now, muted: state.muted, entitlements: Object.keys(state.entitlements), playerId: state.playerId, outfit: state.outfit,
+    streak: state.streak, lastSeen: now, muted: state.muted, entitlements: Object.keys(state.entitlements), playerId: state.playerId, outfit: state.outfit, outfitsSeen: state.outfitsSeen,
+    achievementsSeen: state.achievementsSeen, journalSeen: state.journalSeen,
   });
 }
 

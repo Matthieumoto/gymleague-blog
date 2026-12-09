@@ -36,6 +36,7 @@ export function createQuestsUi(doc, { onClaim = () => {} } = {}) {
   const claimTitle = doc.getElementById('claim-title');
   let claimSig = '';
   let pendingCount = 0;
+  let seenClaims = 0; // récompenses déjà montrées au joueur : une fois vues, elles passent sous les quêtes en cours
   const seen = new Set();
   claimAll?.addEventListener('click', () => onClaim(null));
   let rows = [];
@@ -55,6 +56,7 @@ export function createQuestsUi(doc, { onClaim = () => {} } = {}) {
   // Section « à réclamer » : reconstruite seulement quand son contenu change (un clic ne tombe jamais sur un bouton remplacé).
   function paintClaims(state) {
     pendingCount = state.pending.length;
+    seenClaims = Math.min(seenClaims, pendingCount);
     if (!claimBox) return;
     claimBox.hidden = pendingCount === 0;
     const labels = state.pending.map((r) => claimButtonText(state, r));
@@ -103,7 +105,10 @@ export function createQuestsUi(doc, { onClaim = () => {} } = {}) {
       paintBadge();
     },
     // Le joueur a ouvert la fenêtre des quêtes : la pastille disparaît.
+    // Récompenses déjà vues → sous la liste des quêtes ; nouvelles → au-dessus, bien visibles.
     markSeen() {
+      if (claimBox) (pendingCount > seenClaims ? list.before(claimBox) : list.after(claimBox));
+      seenClaims = pendingCount;
       rows.forEach((r) => seen.add(r.key));
       paintBadge();
     },

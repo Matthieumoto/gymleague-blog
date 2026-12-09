@@ -9,7 +9,8 @@ import {
 } from './juice.js';
 import { createFeedback, noteManual, planAuto } from './feedback.js';
 import { rebirthPreview, startRebirth, canRebirth } from './rebirth.js';
-import { chooseOutfit } from './outfits.js';
+import { chooseOutfit, markOutfitsSeen } from './outfits.js';
+import { markSeen } from './news.js';
 import { claimPending } from './claims.js';
 import { awayGain, applyAway, doubleGain } from './away.js';
 import { spinWheel, claimDaily } from './wheel.js';
@@ -164,6 +165,10 @@ export function createController({ state, rng = Math.random }) {
       s = next;
       return true;
     },
+    // La fenêtre « Tenues » est ouverte : les tenues débloquées passent en « vues ».
+    markOutfitsSeen() { s = markOutfitsSeen(s); },
+    // Journal ou Succès ouvert : leurs nouveautés passent en « vues ».
+    markSeen(kind) { s = markSeen(s, kind); },
     barWeight: () => barWeight(s),
   };
 }

@@ -172,3 +172,26 @@ test('loadGame applique l\'absence, sans perdre la progression', () => {
   assert.ok(state.totalKg > s.totalKg);
   assert.equal(state.lastSeen, 3600 * 1000);
 });
+
+test('sauvegarde : tenues vues conservées, ancienne sauvegarde sans liste = tout vu', async () => {
+  const { serialize, parse } = await import('../../static/jeu/js/save.js');
+  const { createInitialState } = await import('../../static/jeu/js/economy.js');
+  const { unseenOutfits } = await import('../../static/jeu/js/outfits.js');
+  const advanced = { ...createInitialState(0), stage: 1, totalKg: 1e6 };
+  const roundTrip = parse(serialize(advanced, 0), 0).state;
+  assert.deepEqual(unseenOutfits(roundTrip), ['orange']);
+  const old = JSON.parse(serialize(advanced, 0));
+  delete old.outfitsSeen;
+  assert.deepEqual(unseenOutfits(parse(JSON.stringify(old), 0).state), []);
+});
+
+test('sauvegarde : Journal et Succès vus conservés, ancienne sauvegarde = tout vu', async () => {
+  const { serialize, parse } = await import('../../static/jeu/js/save.js');
+  const { createInitialState } = await import('../../static/jeu/js/economy.js');
+  const { unseenChapters } = await import('../../static/jeu/js/news.js');
+  const advanced = { ...createInitialState(0), stage: 3, totalKg: 1e9, journalSeen: 1 };
+  assert.equal(unseenChapters(parse(serialize(advanced, 0), 0).state), 2);
+  const old = JSON.parse(serialize(advanced, 0));
+  delete old.journalSeen;
+  assert.equal(unseenChapters(parse(JSON.stringify(old), 0).state), 0);
+});
