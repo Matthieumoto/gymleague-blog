@@ -30,12 +30,13 @@
   {
     "slug": "developpe-couche-poids-selon-niveau",
     "rubrique": "musculation",
-    "titre": "Développé couché : combien soulever selon son poids et son niveau ?",
+    "titre": "Développé couché : poids moyen et charge selon ton poids de corps",
     "intention": "Combien dois-je soulever au développé couché, par rapport à mon poids de corps, pour savoir à quel niveau je me situe ?",
-    "angle": "Compare deux bases publiques de pratiquants (Strength Level et StrengthLog), montre que leurs charges diffèrent pour la même personne et qu'un ratio unique trompe, surtout chez les femmes.",
+    "angle": "Répond à « poids moyen » (96 kg hommes, 51 kg femmes selon Strength Level) en montrant ce que ce chiffre est (le milieu du classement d'utilisateurs d'une application) et ce qu'il n'est pas ; compare deux bases publiques, montre que leurs charges diffèrent pour la même personne, que l'âge et le poids de corps comptent et qu'un ratio unique trompe, surtout chez les femmes.",
     "audience": "pratiquant de musculation, homme ou femme, qui veut se situer sur une échelle de niveaux",
     "mots_cles": [
       "développé couché poids du corps",
+      "développé couché poids moyen",
       "charge développé couché selon le poids",
       "niveau développé couché débutant intermédiaire",
       "développé couché femme niveau",
@@ -45,7 +46,7 @@
     ],
     "ce_que_le_lecteur_apprend": [
       "Selon Strength Level, le niveau novice correspond à 1,00 fois le poids de corps chez l'homme et 0,50 fois chez la femme ; l'intermédiaire à 1,25 et 0,75 ; l'élite à 2,00 et 1,45.",
-      "Un niveau est un rang, pas une moyenne : intermédiaire veut dire plus fort que 50 % des pratiquants de la base (Strength Level).",
+      "Strength Level annonce un développé couché moyen de 96 kg pour les hommes et de 51 kg pour les femmes (1RM) : c'est son niveau intermédiaire, plus fort que 50 % de ses utilisateurs, et non la population générale.",
       "Deux bases donnent des charges différentes pour la même personne : pour un homme de 80 kg, le niveau intermédiaire est à 100 kg (Strength Level) ou 90 kg (StrengthLog).",
       "Chez les femmes, le ratio du niveau intermédiaire baisse quand le poids de corps monte : 0,78 à 50 kg, 0,70 à 60 kg, 0,59 à 80 kg (StrengthLog).",
       "On estime son maximum sur une répétition avec la formule de Brzycki : charge × 36 ÷ (37 − répétitions), pour une série de 1 à 10 répétitions menée près de l'échec."
@@ -82,5 +83,58 @@
     "outil": "proteines-par-jour",
     "sources": ["doi.org", "sante.fr", "ciqual.anses.fr"],
     "date": "2026-12-08"
+  },
+  {
+    "slug": "double-progression-musculation",
+    "rubrique": "musculation",
+    "titre": "Double progression en musculation : méthode, exemples et outil",
+    "intention": "Comment augmenter mes charges d'une semaine à l'autre sans stagner, avec la double progression ?",
+    "angle": "Méthode pas à pas de la double progression (monter les répétitions, puis la charge) avec deux exemples calculés et un outil qui décide de la séance suivante ; la règle est présentée comme une convention d'entraîneur, la seule donnée sourcée étant le repère ACSM de 2 à 10 %.",
+    "audience": "novice ou intermédiaire dont les charges stagnent",
+    "mots_cles": [
+      "double progression musculation",
+      "surcharge progressive",
+      "comment augmenter ses charges en musculation",
+      "fourchette de répétitions musculation",
+      "quand augmenter la charge en musculation",
+      "progresser en musculation"
+    ],
+    "ce_que_le_lecteur_apprend": [
+      "La double progression : garder la charge jusqu'au haut de la fourchette de répétitions sur toutes les séries, puis ajouter le plus petit palier et repartir du bas.",
+      "L'ACSM (2009) recommande d'augmenter la charge de 2 à 10 % quand on réussit une à deux répétitions de plus que prévu ; c'est le seul repère chiffré de la méthode.",
+      "Un palier fixe pèse plus lourd sur une petite charge : 2,5 kg sur 60 kg font 4,2 % (dans le repère), 2 kg sur 10 kg font 20 % (hors repère).",
+      "Sur 8 semaines, des pratiquants entraînés progressent de façon proche en montant les répétitions ou en montant la charge (Plotkin, 2022, 43 participants).",
+      "Aucune étude ne teste la double progression complète contre une autre méthode ; l'ACSM 2026 (137 revues) trouve peu d'effet constant de la plupart des variables de prescription."
+    ],
+    "format": "méthode pas à pas",
+    "outil": "double-progression",
+    "sources": ["doi.org"],
+    "date": "2026-12-09"
+  },
+  {
+    "slug": "tableau-progression-developpe-couche",
+    "rubrique": "musculation",
+    "titre": "Tableau de progression au développé couché : gratuit, CSV et PDF",
+    "intention": "Comment suivre ma progression au développé couché avec un tableau et un graphique, sans m'inscrire quelque part ?",
+    "angle": "Un tableau de suivi qui reste sur l'appareil de l'utilisateur, avec graphique, 1RM estimé par la formule de Brzycki et export gratuit ; l'article apprend à lire la courbe (le 1RM estimé peut baisser quand la charge monte) et ne promet aucune progression.",
+    "audience": "pratiquant de développé couché qui note ses séances sur téléphone ou ordinateur, sans compte",
+    "mots_cles": [
+      "tableau de progression développé couché",
+      "suivi de progression développé couché",
+      "carnet d'entraînement musculation",
+      "journal de musculation gratuit",
+      "exporter son suivi de musculation en csv",
+      "graphique de progression musculation"
+    ],
+    "ce_que_le_lecteur_apprend": [
+      "Cinq colonnes suffisent pour suivre le développé couché : date, charge, répétitions, séries, poids de corps ; volume, 1RM estimé et ratio se calculent.",
+      "Le 1RM estimé n'a de sens que de 1 à 10 répétitions : Reynolds (2006, 70 adultes) déconseille plus de 10 répétitions dans des équations linéaires au développé couché.",
+      "Le 1RM estimé peut baisser quand la charge monte : dans l'exemple, 93,3 kg (70 kg × 10) puis 90,0 kg (72,5 kg × 8) ; il faut lire la tendance sur plusieurs séances.",
+      "Le tableau est gardé dans le navigateur de l'appareil ; les exports CSV et PDF sont fabriqués localement, sans serveur ni compte."
+    ],
+    "format": "calculateur",
+    "outil": "suivi-developpe-couche",
+    "sources": ["doi.org", "pubmed.ncbi.nlm.nih.gov"],
+    "date": "2026-12-09"
   }
 ]

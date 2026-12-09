@@ -35,6 +35,7 @@ Champs d'une entrée du registre (tous obligatoires, `outil` vaut `null` sans ou
    - plus d'un apprentissage reformule un apprentissage existant.
    Un chiffre déjà expliqué dans un article se cite par un lien interne `/rubrique/slug/`, il ne s'explique pas deux fois.
 4. **Équilibrer les rubriques** : compter les articles du registre par rubrique (musculation, fitness, nutrition). Écrire dans la rubrique qui en a le moins ; à égalité, prendre celle qui n'a pas été utilisée le plus récemment. Les trois rubriques doivent rester à peu près égales (écart maximal : 1 article). Choisir l'idée du backlog (préfixe M, F ou N) de cette rubrique, jamais d'une autre.
+   **Exception temporaire (phase de croissance SEO, ouverte le 2026-12-09)** : pour construire le groupe thématique « développé couché » (guide double progression, tableau de suivi, article sur les niveaux), la rubrique musculation passe volontairement de 1 à 3 articles. Tant que cette exception n'est pas levée par le propriétaire, les prochains articles reviennent à fitness et nutrition jusqu'à rééquilibrer (écart maximal : 1) ; le groupe se complète par des liens internes, pas par un quatrième article musculation.
 4 bis. **Faire tourner** : ne pas reprendre le format ou l'audience de l'article publié juste avant ; viser un format et une audience absents des trois derniers articles du registre.
 5. Si le sujet dépend d'un outil à créer ou d'un domaine hors liste (voir `sujets.md`), publier sans l'outil ou choisir une autre idée.
 

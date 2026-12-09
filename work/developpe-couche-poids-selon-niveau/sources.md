@@ -33,3 +33,12 @@
 - Hommes de 80 kg : Strength Level donne des charges plus hautes à partir du niveau novice (80/100/120/160 kg contre 74/90/109/143 kg), mais plus basses au niveau débutant (40 contre 54 kg).
 - Femmes de 60 kg : écart marqué à l'avancé (66 contre 51 kg) et à l'élite (87 contre 75 kg).
 - Incertitude : ExRx / Kilgore / Rippetoe non consultables (403) ; on ne sait pas si les 1RM sont avec ou sans pause sur la poitrine dans ces deux bases.
+
+## Mise à jour 2026-12-09 : « poids moyen », âge, poids de corps, représentativité
+Relu dans `strengthlevel.com/strength-standards/bench-press/kg` et `strengthlog.com` (copies dans le scratchpad de session).
+- Strength Level : « The average Bench Press is 96 kg for men and 51 kg for women (1RM) » ; moyenne = niveau intermédiaire de la base entière.
+- Par âge (intermédiaire) : hommes 96 (25-40 ans), 91 (45), 85 (50), 72 (60) ; femmes 51, 48, 45, 38.
+- Par poids de corps (intermédiaire, Strength Level) : hommes 60→72, 70→85, 80→98, 90→109, 100→120 ; femmes 50→40, 60→47, 70→53, 80→59, 90→64.
+- StrengthLog (intermédiaire) : hommes 60→64, 70→78, 80→90, 90→101, 100→111 ; femmes 50→39, 60→42, 70→45, 80→47, 90→49.
+- Parts d'hommes (calcul) : 9 906 475 ÷ 10 923 537 ≈ 91 % ; 17 296 ÷ 24 408 ≈ 71 %.
+- « Médiane » : rapprochement de l'équipe, signalé comme tel dans l'article.

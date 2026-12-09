@@ -144,3 +144,9 @@ C'est l'article dont le lecteur repart avec le plus de savoir utilisable : la se
 2. Séances, améliorations 1 et 4 (équivalence de l'outil, étude de Grgic) : cohérence entre l'outil et l'article.
 3. Restructurations sans nouvelle source : séances 3 et 5, développé couché 1 à 3, protéines 2 à 4 (partie grammes), liens internes.
 4. Faits à sourcer restants : séances 2, développé couché 4 et 5, protéines 3 et 5.
+
+---
+
+## Mise à jour du 2026-12-09 (phase de croissance SEO)
+
+L'article développé couché a été optimisé : requête « poids moyen » (96 kg hommes, 51 kg femmes, avec âge, poids de corps et représentativité), tableau intermédiaire par poids de corps dans les deux sources, exemple de Brzycki calculé, section « Que faire concrètement » et liens internes vers le guide double progression et le tableau de suivi. Cela traite les points « Restructuration » de sa revue (étapes génériques, pas de section dédiée). Les revues des articles séances et protéines ne sont pas concernées et restent à traiter.

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img">
+<title>Double progression en musculation</title>
+<desc>Titre « Double progression » sur fond clair ou sombre selon le thème, au-dessus de deux flèches orange : l’une horizontale pour les répétitions, l’autre montante pour la charge.</desc>
+<style>svg { font-family: -apple-system, BlinkMacSystemFont, Helvetica Neue, system-ui, sans-serif; } .bg { fill: #ffffff; } .cb { fill: #f5f5f7; } .tr { fill: #ffffff; } .fg { fill: #1d1d1f; } .mu { fill: #6e6e73; } .ac { fill: #ff6a13; } .at { fill: #c2410c; } .on { fill: #1d1d1f; } .ln { stroke: #d2d2d7; } .sf { stroke: #1d1d1f; } .sm { stroke: #6e6e73; } .la { fill: none; stroke: #ff6a13; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }</style>
+<rect class="bg" x="0" y="0" width="800" height="450"/>
+<text class="at" x="60" y="96" font-size="20" font-weight="600">Gym League · Musculation</text>
+<text class="fg" x="60" y="188" font-size="72" font-weight="600" letter-spacing="-1.5">Double</text>
+<text class="fg" x="60" y="266" font-size="72" font-weight="600" letter-spacing="-1.5">progression</text>
+<path class="la" d="M60 340 H300 M270 316 L300 340 L270 364"/>
+<path class="la" d="M340 364 H440 V316 H540 V268 H640 M610 244 L640 268 L610 292"/>
+<text class="mu" x="60" y="436" font-size="18">Les répétitions d’abord, la charge ensuite</text>
+</svg>

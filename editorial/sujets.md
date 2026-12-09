@@ -83,9 +83,9 @@ Dépendances : N01 après N02 ; N06, N08 et N10 après la vérification des tene
 - **Audience** : novice ou intermédiaire dont les charges stagnent
 - **Mots-clés** : surcharge progressive ; double progression musculation ; comment augmenter les charges ; progresser en musculation
 - **Pas de chevauchement** : l'article séances cite la hausse de 2 à 10 % en une phrase et l'article développé couché donne un conseil générique ; ici c'est tout l'objet, avec un exemple chiffré, et le repère ACSM se cite par lien interne.
-- **Outil** : à créer : planificateur de progression (calcul pur à partir de la charge et de la plage de répétitions)
+- **Outil** : existant : double-progression
 - **Sources à vérifier** : ACSM 2009 (déjà citée) ; revue sur la surcharge progressive (PubMed : « progressive overload resistance training review »).
-- **Statut** : à faire
+- **Statut** : fait (double-progression-musculation, 2026-12-09)
 
 ### M06 Musculation et femmes : questions fréquentes
 - **Intention** : Soulever lourd fait-il prendre du volume aux femmes, et leur entraînement doit-il différer de celui des hommes ?
@@ -143,6 +143,17 @@ Dépendances : N01 après N02 ; N06, N08 et N10 après la vérification des tene
 - **Statut** : à faire
 
 ---
+
+### M11 Repos entre les séries : combien de temps ?
+- **Intention** : Combien de temps dois-je me reposer entre deux séries pour progresser ?
+- **Angle** : Confronte les durées de repos usuelles de salle à ce que disent les essais et les revues sur la force et le muscle, et donne une façon de choisir son repos selon l'exercice sans promettre un chiffre unique.
+- **Format** : guide chiffré
+- **Audience** : pratiquant intermédiaire pressé par le temps
+- **Mots-clés** : repos entre les séries musculation ; temps de repos hypertrophie ; pause entre les séries force ; durée d'une séance de musculation
+- **Pas de chevauchement** : aucun article du registre ne traite du repos ; l'article double progression parle de charge et de répétitions, pas de récupération entre séries.
+- **Outil** : aucun
+- **Sources à vérifier** : revue systématique sur la durée de repos entre les séries (PubMed : « rest interval between sets resistance training systematic review ») ; ACSM 2009 et 2026 (déjà dans le registre, à lier).
+- **Statut** : à faire
 
 ## Fitness
 
