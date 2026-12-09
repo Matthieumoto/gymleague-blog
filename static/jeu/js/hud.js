@@ -1,0 +1,134 @@
+// En-tête : rang, compteurs (kg lissé), objectif, Rebirth, combo, bonus actifs. Délègue améliorations et quêtes.
+import { barWeight, kgPerSecond } from './economy.js';
+import { rankFor } from './ranks.js';
+import { nextGoal } from './story.js';
+import { ladder } from './rivals.js';
+import { rebirthPreview, rebirthNeeds, canRebirth, trophyBonus } from './rebirth.js';
+import { spinReady, spinRemaining } from './wheel.js';
+import { ACHIEVEMENTS } from './achievements.js';
+import { COMBO_TIERS } from './config.js';
+import { formatKg, formatInt, formatRate, formatMult, formatDuration, formatTrophies } from './format.js';
+import { createUpgrades } from './upgrades-ui.js';
+import { createQuestsUi } from './quests-ui.js';
+import { h, setText } from './dom.js';
+
+const SMOOTH_PER_S = 9;
+
+export function createHud(doc, { onBuy }) {
+  const $ = (id) => doc.getElementById(id);
+  const refs = {
+    kg: $('stat-kg'), reps: $('stat-reps'), rate: $('stat-rate'), bar: $('stat-bar'),
+    rank: $('rank-name'), rankNext: $('rank-next'), meter: $('rank-meter'), badge: $('sheet-count'),
+    goalLabel: $('goal-label'), goalMeter: $('goal-meter'), goalRemaining: $('goal-remaining'),
+    chipRebirths: $('chip-rebirths'), chipTrophies: $('chip-trophies'), chipLadder: $('chip-ladder'),
+    rebirth: $('rebirth-btn'), rebirthSub: $('rebirth-sub'), achievements: $('achievements-count'),
+    combo: $('combo'), comboLabel: $('combo-label'), comboFill: $('combo-fill'), boosts: $('boosts'),
+    wheel: $('wheel-btn'), wheelBadge: $('wheel-badge'), wheelLabel: $('wheel-label'), adBoost: $('ad-boost-btn'),
+  };
+  const upgrades = createUpgrades(doc, { onBuy });
+  const quests = createQuestsUi(doc);
+  let shownKg = 0;
+  let animating = false;
+
+  const rebirthText = (state) => {
+    if (canRebirth(state)) {
+      const p = rebirthPreview(state);
+      return { ready: true, sub: `+${formatTrophies(p.gain)} → production ×${formatMult(p.bonusAfter).slice(1)}` };
+    }
+    const need = rebirthNeeds(state);
+    return { ready: false, sub: `Encore ${formatKg(need.remaining)} kg pour le prochain Rebirth` };
+  };
+
+  function renderStatic(state) {
+    setText(refs.reps, formatInt(state.reps));
+    setText(refs.rate, formatRate(kgPerSecond(state)));
+    setText(refs.bar, `${formatKg(barWeight(state))} kg`);
+    const rank = rankFor(state.totalKg);
+    setText(refs.rank, rank.name);
+    setText(refs.rankNext, rank.next ? `${rank.next.name} dans ${formatKg(rank.remaining)} kg` : 'Rang maximum');
+    refs.meter.style.width = `${Math.round(rank.progress * 100)}%`;
+    const goal = nextGoal(state.totalKg, state.stage, state.records);
+    setText(refs.goalLabel, goal.label);
+    refs.goalMeter.style.width = `${Math.round(goal.progress * 100)}%`;
+    setText(refs.goalRemaining, `encore ${formatKg(goal.remaining)} kg`);
+    const lad = ladder(state.totalKg);
+    setText(refs.chipLadder, `Classement ${lad.rank}/${lad.total} (Rivaux PNJ)`);
+    setText(refs.achievements, `${Object.keys(state.achievements).length}/${ACHIEVEMENTS.length}`);
+    const has = state.rebirths > 0;
+    refs.chipRebirths.hidden = !has;
+    refs.chipTrophies.hidden = state.trophies === 0;
+    if (has) setText(refs.chipRebirths, `Rebirth ${state.rebirths}`);
+    if (state.trophies > 0 && !animating) setText(refs.chipTrophies, `${formatTrophies(state.trophies)} · production ×${formatMult(trophyBonus(state.trophies)).slice(1)}`);
+    const show = state.stage >= 1 || state.trophies > 0 || canRebirth(state);
+    refs.rebirth.hidden = !show;
+    if (show) {
+      const t = rebirthText(state);
+      setText(refs.rebirthSub, t.sub);
+      refs.rebirth.classList.toggle('is-ready', t.ready);
+      refs.rebirth.classList.toggle('is-waiting', !t.ready);
+    }
+    const ready = spinReady(state);
+    refs.wheel.classList.toggle('is-ready', ready);
+    refs.wheel.setAttribute('aria-label', ready ? 'Roue gratuite : un tour prêt' : `Roue gratuite dans ${formatDuration(spinRemaining(state))}`);
+    if (refs.wheelBadge) { refs.wheelBadge.hidden = !ready; setText(refs.wheelBadge, ready ? '1' : ''); }
+    // Sous la bulle : « Roue » quand le tour est prêt, sinon le temps restant (l'attente se voit).
+    if (refs.wheelLabel) setText(refs.wheelLabel, ready ? 'Roue' : formatDuration(spinRemaining(state)));
+  }
+
+  return {
+    // Rendu complet (état modifié). Le compteur de kg est lissé dans frame().
+    render(state) {
+      renderStatic(state);
+      const n = upgrades.render(state);
+      setText(refs.badge, n > 0 ? String(n) : '');
+      quests.render(state);
+    },
+    // Fenêtre des quêtes ouverte : la pastille se vide.
+    questsSeen(state) {
+      quests.render(state);
+      quests.markSeen();
+    },
+    // Chaque image : kg lissé, jauge de combo, bonus actifs.
+    frame(state, dtSec, { combo, tier, boost, reduced }) {
+      const target = state.kg;
+      shownKg = reduced || target < shownKg || Math.abs(target - shownKg) < 1 ? target : shownKg + (target - shownKg) * Math.min(1, dtSec * SMOOTH_PER_S);
+      setText(refs.kg, formatKg(shownKg));
+      refs.comboFill.style.width = `${Math.round(combo * 100)}%`;
+      const on = tier.index >= 0;
+      refs.combo.classList.toggle('is-on', on);
+      refs.combo.dataset.tier = String(tier.index);
+      if (on) setText(refs.comboLabel, `COMBO ${formatMult(tier.mult)}`);
+      const items = [];
+      if (boost.boostLeft > 0) items.push(['boost', `Production ×7 · ${formatDuration(boost.boostLeft)}`]);
+      if (boost.frenzyLeft > 0) items.push(['frenzy', `Frénésie · ${formatDuration(boost.frenzyLeft)}`]);
+      if (boost.adLeft > 0) items.push(['ad', `Production ×2 · ${formatDuration(boost.adLeft)}`]);
+      const sig = items.map((i) => i.join(':')).join('|');
+      if (refs.boosts.dataset.sig !== sig) {
+        refs.boosts.dataset.sig = sig;
+        refs.boosts.replaceChildren(...items.map(([kind, text]) => h('li', { 'data-kind': kind }, text)));
+      }
+    },
+    // Compteur de trophées qui s'incrémente après un Rebirth.
+    animateTrophies(from, to, ms = 1400) {
+      const start = performance.now();
+      refs.chipTrophies.hidden = false;
+      const step = (now) => {
+        const u = Math.min(1, (now - start) / ms);
+        const value = Math.round(from + (to - from) * u);
+        setText(refs.chipTrophies, formatTrophies(value));
+        if (u < 1) requestAnimationFrame(step); else animating = false;
+      };
+      animating = true;
+      requestAnimationFrame(step);
+    },
+    popStat() {
+      refs.kg.classList.remove('pop');
+      void refs.kg.offsetWidth;
+      refs.kg.classList.add('pop');
+    },
+    setAdBoostVisible(visible) { refs.adBoost.hidden = !visible; },
+    upgrades,
+    comboTiers: COMBO_TIERS.length,
+    rankBadge: refs.rank,
+  };
+}

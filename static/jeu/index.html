@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Bench Clicker — Gym League</title>
+  <meta name="description" content="Bench Clicker : un jeu de développé couché dans ton navigateur. Clique pour pousser, ajoute des disques, engage un coach et fais évoluer ta salle.">
+  <link rel="canonical" href="https://gymleague.fr/jeu/">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#ffffff">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Gym League">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:title" content="Bench Clicker — Gym League">
+  <meta property="og:description" content="Pousse la barre, ajoute des disques, engage un coach et fais évoluer ta salle de sport.">
+  <meta property="og:url" content="https://gymleague.fr/jeu/">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="jeu.css">
+  <link rel="stylesheet" href="jeu-ui.css">
+</head>
+<body>
+  <a class="skip" href="#push">Aller au bouton Pousser</a>
+
+  <header class="top">
+    <div class="top-row">
+      <a class="back" href="/">← Gym League</a>
+      <h1>Bench Clicker</h1>
+      <div class="tools">
+        <button type="button" id="journal-btn" class="btn-quiet">Journal</button>
+        <button type="button" id="achievements-btn" class="btn-quiet">Succès <span id="achievements-count" class="num"></span></button>
+        <button type="button" id="rivals-btn" class="btn-quiet">Rivaux</button>
+        <button type="button" id="outfits-btn" class="btn-quiet">Tenues</button>
+        <button type="button" id="shop-btn" class="btn-quiet" hidden>Boutique</button>
+        <button type="button" id="sound" class="btn-quiet" aria-pressed="false">Son activé</button>
+        <button type="button" id="reset" class="btn-quiet">Recommencer</button>
+      </div>
+    </div>
+    <div class="hud">
+      <div class="rank">
+        <span class="label">Rang</span>
+        <strong id="rank-name" class="rank-name">Untrained</strong>
+        <span id="rank-next" class="muted"></span>
+        <div class="meter" aria-hidden="true"><span id="rank-meter"></span></div>
+      </div>
+      <dl class="stats">
+        <div class="stat"><dt>kg soulevés</dt><dd id="stat-kg" class="num key">0</dd></div>
+        <div class="stat"><dt>reps</dt><dd id="stat-reps" class="num">0</dd></div>
+        <div class="stat"><dt>kg/s</dt><dd id="stat-rate" class="num">0</dd></div>
+        <div class="stat"><dt>barre</dt><dd id="stat-bar" class="num">20 kg</dd></div>
+      </dl>
+      <button type="button" id="rebirth-btn" class="rebirth" hidden>
+        <span id="rebirth-main" class="rebirth-main">Rebirth</span>
+        <span id="rebirth-sub" class="rebirth-sub num"></span>
+      </button>
+    </div>
+    <div class="goal-row">
+      <div class="goal">
+        <span id="goal-label" class="goal-label">Prochain objectif</span>
+        <div class="meter goal-meter" aria-hidden="true"><span id="goal-meter"></span></div>
+        <span id="goal-remaining" class="muted num"></span>
+      </div>
+      <p id="chip-rebirths" class="chip num" hidden></p>
+      <p id="chip-trophies" class="chip num" hidden></p>
+      <p id="chip-ladder" class="chip num"></p>
+    </div>
+  </header>
+
+  <main class="game">
+    <section class="stage" aria-label="Salle de sport">
+      <div class="scene-wrap">
+        <div id="scene" class="scene"></div>
+        <button type="button" id="golden" class="golden" hidden aria-label="Plaque dorée : clique pour une récompense"><span>★</span></button>
+        <div id="flash" class="flash" aria-hidden="true"></div>
+        <div id="banner" class="banner" role="status" aria-live="polite"></div>
+        <div id="combo" class="combo" aria-hidden="true">
+          <span id="combo-label" class="combo-label num">COMBO</span>
+          <div class="combo-bar"><span id="combo-fill"></span></div>
+        </div>
+        <ul id="boosts" class="boosts" aria-label="Bonus actifs"></ul>
+        <div class="fabs">
+          <button type="button" id="wheel-btn" class="fab" aria-label="Roue gratuite" aria-haspopup="dialog">
+            <svg class="wheel-icon" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 12L12.00 2.00A10 10 0 0 1 19.07 4.93Z" fill="#ff6a13"/><path d="M12 12L19.07 4.93A10 10 0 0 1 22.00 12.00Z" fill="#ffc247"/><path d="M12 12L22.00 12.00A10 10 0 0 1 19.07 19.07Z" fill="#2f9bff"/><path d="M12 12L19.07 19.07A10 10 0 0 1 12.00 22.00Z" fill="#34c759"/><path d="M12 12L12.00 22.00A10 10 0 0 1 4.93 19.07Z" fill="#ff6a13"/><path d="M12 12L4.93 19.07A10 10 0 0 1 2.00 12.00Z" fill="#ffc247"/><path d="M12 12L2.00 12.00A10 10 0 0 1 4.93 4.93Z" fill="#2f9bff"/><path d="M12 12L4.93 4.93A10 10 0 0 1 12.00 2.00Z" fill="#34c759"/><circle cx="12" cy="12" r="10" fill="none" stroke="#1d1d1f" stroke-width="1.4"/><circle cx="12" cy="12" r="2.4" fill="#ffffff" stroke="#1d1d1f" stroke-width="1.2"/></svg>
+            <span id="wheel-label" class="fab-label num" aria-hidden="true">Roue</span>
+            <span id="wheel-badge" class="fab-badge num" hidden></span>
+          </button>
+          <button type="button" id="quests-btn" class="fab" aria-label="Quêtes" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h10M10 12h10M10 18h10"/><path d="m3.5 6 1.6 1.6L8 4.6M3.5 12l1.6 1.6L8 10.6M3.5 18l1.6 1.6L8 16.6"/></svg>
+            <span class="fab-label" aria-hidden="true">Quêtes</span>
+            <span id="quests-badge" class="fab-badge num" hidden></span>
+          </button>
+        </div>
+      </div>
+      <button type="button" id="push" class="push">Pousser</button>
+      <p class="hint">Clique sur la scène, ou appuie sur Espace ou Entrée. Plus tu vas vite, plus le combo grimpe.</p>
+    </section>
+
+    <aside id="panel" class="panel" aria-labelledby="panel-title">
+      <button type="button" id="sheet-toggle" class="sheet-toggle" aria-expanded="false" aria-controls="panel-body">
+        <span>Menu</span><span id="sheet-count" class="badge num"></span>
+      </button>
+      <div id="panel-body" class="panel-body">
+        <div class="extras">
+          <button type="button" id="ad-boost-btn" class="chunky chunky-blue" hidden>Production ×2 pendant 10 min</button>
+        </div>
+        <h2 id="panel-title">Améliorations</h2>
+        <div class="amounts" role="group" aria-label="Quantité achetée par clic">
+          <button type="button" class="amount num" data-amount="1" aria-pressed="true">×1</button>
+          <button type="button" class="amount num" data-amount="10" aria-pressed="false">×10</button>
+          <button type="button" class="amount num" data-amount="100" aria-pressed="false">×100</button>
+        </div>
+        <ul id="upgrade-list" class="ups"></ul>
+      </div>
+    </aside>
+  </main>
+
+  <div id="toast" class="toast" aria-hidden="true"></div>
+  <div id="shine" class="shine" aria-hidden="true"></div>
+  <p id="live" class="sr-only" aria-live="polite"></p>
+
+  <dialog id="reset-dialog" class="dialog" aria-labelledby="reset-title">
+    <h2 id="reset-title">Tout recommencer ?</h2>
+    <p>Tes kg, tes améliorations, tes trophées et ta salle seront effacés. Cette action est définitive.</p>
+    <div class="dialog-actions">
+      <button type="button" id="reset-cancel" class="btn-quiet">Annuler</button>
+      <button type="button" id="reset-confirm" class="btn-solid">Recommencer</button>
+    </div>
+  </dialog>
+  <dialog id="dialog" class="dialog dialog-wide" aria-labelledby="dialog-title"></dialog>
+  <dialog id="quests-dialog" class="dialog dialog-wide" aria-labelledby="quests-title" closedby="any">
+    <h2 id="quests-title">Quêtes</h2>
+    <p>Elles s'adaptent à ta vitesse. Une quête finie en donne une nouvelle.</p>
+    <ul id="quest-list" class="quest-list"></ul>
+    <div class="dialog-actions">
+      <button type="button" id="quests-close" class="btn-solid">Fermer</button>
+    </div>
+  </dialog>
+
+  <noscript><p class="noscript">Bench Clicker a besoin de JavaScript pour fonctionner.</p></noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

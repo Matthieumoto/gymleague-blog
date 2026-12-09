@@ -1,0 +1,12 @@
+<?php
+
+declare(strict_types=1);
+
+foreach ([
+    'util', 'errors', 'frontmatter', 'validate_meta', 'html_scan', 'outils', 'validate_body', 'validate_structure',
+    'domain_policy', 'validate_article', 'placeholders', 'svg_validate', 'validate_assets', 'raster_clean',
+    'transform', 'content_fs', 'content', 'content_pages', 'content_checks', 'seo', 'render', 'sitemap',
+    'manifest', 'output_guard', 'output', 'config_check', 'static_files', 'builder', 'cli',
+] as $module) {
+    require_once __DIR__ . '/' . $module . '.php';
+}

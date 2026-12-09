@@ -1,0 +1,173 @@
+<?php
+
+declare(strict_types=1);
+
+/** Exécute un template PHP avec ses variables et retourne le HTML produit. */
+function render_template(string $templatesDir, string $name, array $vars): string
+{
+    $file = $templatesDir . '/' . $name . '.php';
+    if (!is_file($file)) {
+        throw new RuntimeException("Template introuvable : {$file}");
+    }
+    $run = static function (string $templateFile, array $templateVars): string {
+        extract($templateVars, EXTR_SKIP);
+        ob_start();
+        try {
+            include $templateFile;
+        } catch (Throwable $error) {
+            ob_end_clean();
+            throw $error;
+        }
+
+        return (string) ob_get_clean();
+    };
+
+    return $run($file, $vars);
+}
+
+function render_layout(array $env, array $config, array $page, string $content): string
+{
+    return render_template($env['templates'], 'layout', [
+        'config' => $config,
+        'page' => $page,
+        'content' => $content,
+        'css_version' => $env['css_version'],
+        'asset_versions' => $env['asset_versions'] ?? [],
+        'hasGame' => $env['has_game'] ?? false,
+    ]);
+}
+
+/** Rend une liste de cartes ; $level est le niveau de titre (h2 ou h3) selon le contexte. */
+function render_cards(array $articles, array $env, array $config, int $level = 3): string
+{
+    return implode("\n", array_map(
+        static fn(array $article): string => render_template($env['templates'], 'card', [
+            'config' => $config,
+            'article' => $article,
+            'level' => $level,
+        ]),
+        $articles
+    ));
+}
+
+/** @return array{path: string, html: string} */
+function render_home(array $site, array $config, array $env): array
+{
+    $latest = array_slice($site['articles'], 0, $config['latest_count']);
+    $blocks = [];
+    foreach ($config['rubriques'] as $key => $rubrique) {
+        $count = count(articles_of_rubrique($site['articles'], $key));
+        $blocks[] = $rubrique + ['key' => $key, 'count' => $count];
+    }
+    $content = render_template($env['templates'], 'home', [
+        'config' => $config,
+        'cards' => render_cards($latest, $env, $config),
+        'rubriques' => $blocks,
+    ]);
+    $page = make_page_record(
+        $config,
+        '/',
+        home_title($config),
+        $config['description'],
+        'website',
+        null,
+        [json_ld(jsonld_website($config))],
+        null
+    );
+
+    return ['path' => '/', 'html' => render_layout($env, $config, $page, $content)];
+}
+
+function articles_of_rubrique(array $articles, string $rubrique): array
+{
+    return array_values(array_filter(
+        $articles,
+        static fn(array $article): bool => $article['rubrique'] === $rubrique
+    ));
+}
+
+/** @return array{path: string, html: string} */
+function render_rubrique(string $key, array $site, array $config, array $env): array
+{
+    $rubrique = $config['rubriques'][$key];
+    $path = "/{$key}/";
+    $content = render_template($env['templates'], 'rubrique', [
+        'config' => $config,
+        'rubrique' => $rubrique + ['key' => $key],
+        'cards' => render_cards(articles_of_rubrique($site['articles'], $key), $env, $config, 2),
+    ]);
+    $page = make_page_record(
+        $config,
+        $path,
+        full_title($config, $rubrique['label']),
+        $rubrique['description'],
+        'website',
+        null,
+        [],
+        $key
+    );
+
+    return ['path' => $path, 'html' => render_layout($env, $config, $page, $content)];
+}
+
+/** @return array{path: string, html: string} */
+function render_article(array $article, array $site, array $config, array $env): array
+{
+    $path = article_path($article);
+    $rubrique = $config['rubriques'][$article['rubrique']];
+    $same = array_values(array_filter(
+        articles_of_rubrique($site['articles'], $article['rubrique']),
+        static fn(array $other): bool => $other['slug'] !== $article['slug']
+    ));
+    $content = render_template($env['templates'], 'article', [
+        'config' => $config,
+        'article' => $article,
+        'rubrique' => $rubrique + ['key' => $article['rubrique']],
+        'related_cards' => render_cards(array_slice($same, 0, $config['related_count']), $env, $config),
+        'body' => inject_tools($article['body'], $config, $env),
+    ]);
+    $page = make_page_record(
+        $config,
+        $path,
+        full_title($config, $article['title']),
+        $article['description'],
+        'article',
+        article_og_image_url($config, $article),
+        article_jsonld_blocks($config, $article, $rubrique),
+        $article['rubrique'],
+        tool_page_assets($article['tools'] ?? [])
+    );
+
+    return ['path' => $path, 'html' => render_layout($env, $config, $page, $content)];
+}
+
+/** @return list<string> */
+function article_jsonld_blocks(array $config, array $article, array $rubrique): array
+{
+    $breadcrumbs = [
+        ['name' => 'Accueil', 'url' => absolute_url($config, '/')],
+        ['name' => $rubrique['label'], 'url' => absolute_url($config, "/{$article['rubrique']}/")],
+        ['name' => $article['title'], 'url' => absolute_url($config, article_path($article))],
+    ];
+
+    return [json_ld(jsonld_article($config, $article)), json_ld(jsonld_breadcrumbs($breadcrumbs))];
+}
+
+/** @return array{path: string, html: string} */
+function render_static_page(array $page, array $config, array $env): array
+{
+    $path = "/{$page['slug']}/";
+    $content = render_template($env['templates'], 'page', ['config' => $config, 'page' => $page]);
+    $record = make_page_record(
+        $config,
+        $path,
+        full_title($config, $page['title']),
+        $page['description'],
+        'website',
+        null,
+        [],
+        null
+    );
+
+    return ['path' => $path, 'html' => render_layout($env, $config, $record, $content)];
+}

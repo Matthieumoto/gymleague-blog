@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img">
+<title>Combien de protéines par jour pour prendre du muscle</title>
+<desc>Titre « Combien de protéines ? » sur fond clair ou sombre selon le thème, au-dessus d’une règle graduée dont un segment orange marque la zone recommandée.</desc>
+<style>svg { font-family: -apple-system, BlinkMacSystemFont, Helvetica Neue, system-ui, sans-serif; } .bg { fill: #ffffff; } .cb { fill: #f5f5f7; } .tr { fill: #ffffff; } .fg { fill: #1d1d1f; } .mu { fill: #6e6e73; } .ac { fill: #ff6a13; } .at { fill: #c2410c; } .on { fill: #1d1d1f; } .ln { stroke: #d2d2d7; } .sf { stroke: #1d1d1f; } .sm { stroke: #6e6e73; }</style>
+<rect class="bg" x="0" y="0" width="800" height="450"/>
+<text class="at" x="60" y="96" font-size="20" font-weight="600">Gym League · Nutrition</text>
+<text class="fg" x="60" y="188" font-size="72" font-weight="600" letter-spacing="-1.5">Combien de</text>
+<text class="fg" x="60" y="266" font-size="72" font-weight="600" letter-spacing="-1.5">protéines ?</text>
+<rect class="cb" x="60" y="326" width="680" height="28" rx="14"/>
+<rect class="ac" x="493" y="326" width="185" height="28" rx="14"/>
+<rect class="mu" x="59" y="362" width="3" height="14" rx="1.5"/>
+<rect class="mu" x="367.5" y="362" width="3" height="14" rx="1.5"/>
+<rect class="mu" x="676.5" y="362" width="3" height="14" rx="1.5"/>
+<text class="mu" x="60" y="432" font-size="18">Les repères en grammes par kilo et par jour</text>
+</svg>

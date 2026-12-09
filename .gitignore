@@ -1,0 +1,6 @@
+dist/
+dist.old/
+dist.new/
+tests/.tmp/
+.DS_Store
+node_modules/

@@ -1,0 +1,25 @@
+<?php
+
+declare(strict_types=1);
+
+// Usage : php tests/run.php   (code de sortie 0 si tout passe)
+
+require __DIR__ . '/../src/bootstrap.php';
+require __DIR__ . '/lib.php';
+require __DIR__ . '/support.php';
+
+install_strict_error_handler();
+
+require __DIR__ . '/unit_tests.php';
+require __DIR__ . '/unit_body_tests.php';
+require __DIR__ . '/integration_tests.php';
+require __DIR__ . '/security_tests.php';
+require __DIR__ . '/output_tests.php';
+require __DIR__ . '/quality_tests.php';
+require __DIR__ . '/hardening_tests.php';
+require __DIR__ . '/outils_tests.php';
+require __DIR__ . '/review_fixes_tests.php';
+require __DIR__ . '/editorial_tests.php';
+require __DIR__ . '/static_tests.php';
+
+exit(run_registered_tests());

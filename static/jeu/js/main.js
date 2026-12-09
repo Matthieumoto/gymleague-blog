@@ -1,0 +1,315 @@
+// Point d'entrée : relie contrôleur, scène 3D, sons, interface et sauvegarde.
+import { hussArrayBuffer } from './huss-data.js';
+import {
+  AUTOSAVE_MS, OFFLINE_MIN_ANNOUNCE_SECONDS, PUSH_DURATION_MS, AUTO_HUSS_VOLUME, GEAR_ORDER,
+} from './config.js';
+import { createInitialState, barWeight, muscleBuild, gearFlags, withMuted } from './economy.js';
+import { unlockedOutfitIds, newlyUnlockedOutfits } from './outfits.js';
+import { rankFor } from './ranks.js';
+import { loadGame, saveGame, clearGame } from './save.js';
+import { startPush, sampleMotion } from './kinematics.js';
+import { createScene, MOUTH } from './scene.js';
+import {
+  createWords, wordForRep, wordSize, wordStyle,
+} from './words.js';
+import { createNumbers } from './numbers.js';
+import { createBrowserAudio } from './audio.js';
+import { createSynth } from './synth.js';
+import { createHud } from './hud.js';
+import { createBanners } from './banners.js';
+import { safeStorage } from './storage.js';
+import { createController } from './controller.js';
+import { createEventRouter } from './ui-events.js';
+import { bindUi } from './bind-ui.js';
+import { openAwayDialog } from './dialog-flow.js';
+import { createAds, MONETIZATION, fetchEntitlements, shopConfigured } from './monetization.js';
+import { offerAwayBonus } from './away.js';
+import { createBreakReminder } from './pause.js';
+import { rewardLabel } from './rewards.js';
+import { formatKg, formatMult, formatTrophies } from './format.js';
+import { trophyBonus } from './rebirth.js';
+import { CHAPTERS } from './story.js';
+
+const COACH_CHEER_MS = 380;
+const REDUCED_AMPLITUDE = 0.3;
+const RENDER_EVERY_MS = 150;
+const MAX_DT_S = 0.5;
+const THROTTLED_GAP_S = 3;
+const GOLDEN_BOUNDS = Object.freeze({ x: [15, 85], y: [24, 68] });
+const doc = document;
+const storage = safeStorage();
+const audio = createBrowserAudio(hussArrayBuffer);
+const synth = createSynth({ getContext: () => audio.context, isMuted: () => audio.muted });
+const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+const isReduced = () => reducedQuery.matches;
+
+const loaded = loadGame(storage, Date.now());
+const ctrl = createController({ state: loaded.state });
+ctrl.setPlayerId(randomId());
+const scene = createScene(doc.getElementById('scene'));
+const words = createWords(scene.fx, isReduced);
+const numbers = createNumbers(scene.fx, isReduced);
+const banners = createBanners(doc);
+const ads = createAds({ config: MONETIZATION });
+const route = createEventRouter({ banners, scene, synth });
+const breaker = createBreakReminder({ startMs: Date.now() });
+const hud = createHud(doc, { onBuy: purchase });
+const goldenEl = doc.getElementById('golden');
+
+let anim = null;
+let lastFrame = performance.now();
+let lastRender = 0;
+let cheerAt = -1e9;
+let lastRank = rankFor(ctrl.state.totalKg).index;
+let knownOutfits = new Set(unlockedOutfitIds(ctrl.state)); // tenues déjà connues : pas d'annonce au chargement
+let lastTier = -1;
+let viewSig = '';
+let hiddenAt = 0;
+let ui = null;
+
+function randomId() {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+const mouth = () => scene.mouth?.() ?? MOUTH;
+const save = () => saveGame(storage, ctrl.state, Date.now());
+
+function checkRank() {
+  const rank = rankFor(ctrl.state.totalKg);
+  if (rank.index > lastRank) { banners.toast(`Nouveau rang : ${rank.name}`); synth.play('arpeggio'); }
+  lastRank = rank.index;
+}
+
+// Nouvelle tenue débloquée : toast placé après le message en cours (histoire du chapitre, nouveau rang), jamais par-dessus.
+function checkOutfits() {
+  const fresh = newlyUnlockedOutfits(knownOutfits, ctrl.state);
+  if (fresh.length === 0) return;
+  fresh.forEach((o) => knownOutfits.add(o.id));
+  const names = fresh.map((o) => o.name).join(', ');
+  banners.toastLater(fresh.length > 1 ? `Nouvelles tenues : ${names}` : `Nouvelle tenue : ${names}`);
+  synth.play('sparkle');
+}
+
+function checkProgress() { checkRank(); checkOutfits(); }
+
+// Léger décalage aléatoire autour de la bouche : les mots rapides ne se superposent plus exactement.
+const WORD_JITTER_PX = 36;
+function emitWord(now, label, size, style) {
+  const m = mouth();
+  const origin = { ...m, x: m.x + (Math.random() - 0.5) * 2 * WORD_JITTER_PX };
+  words.spawn(origin, label, size, now, Math.random() < 0.5 ? 1 : -1, style);
+}
+
+function rep() {
+  const now = performance.now();
+  const result = ctrl.rep(now);
+  const weight = barWeight(ctrl.state);
+  anim = startPush(anim, now);
+  const style = wordStyle(result.tierIndex, result.crit);
+  emitWord(now, wordForRep({ weight, crit: result.crit, tierIndex: result.tierIndex }), Math.round(wordSize(weight) * style.scale), style);
+  numbers.spawn(mouth(), result.gain, result.ratio, result.crit, now, (Math.random() - 0.5) * 120);
+  audio.play(1, result.crit ? 1.25 : 1);
+  scene.onRep?.();
+  if (result.crit) scene.celebrate?.('crit');
+  if (result.tierIndex > lastTier && result.tierIndex >= 1) scene.celebrate?.('combo', Math.min(1, result.combo));
+  lastTier = result.tierIndex;
+  route(result.events);
+  checkProgress();
+}
+
+function purchase(id, amount) {
+  const result = ctrl.buy(id, amount);
+  if (!result) return;
+  hud.upgrades.pop(id);
+  scene.celebrate?.('upgrade');
+  synth.play('coin');
+  const name = doc.querySelector(`.up[data-id="${id}"] .up-name`)?.textContent ?? id;
+  banners.toast(result.count > 1 ? `${name} : +${result.count} niveaux` : `${name} : niveau ${result.level}`);
+  route(result.events);
+  checkProgress();
+  lastRender = 0;
+}
+
+function onRebirth() {
+  const before = ctrl.state.trophies;
+  const result = ctrl.rebirth();
+  if (!result) return;
+  scene.celebrate?.('rebirth');
+  synth.play('whoosh');
+  banners.flash();
+  banners.banner('REBIRTH !', { sub: `+${formatTrophies(result.preview.gain)}`, kind: 'rebirth' });
+  banners.toast(`Rebirth ${ctrl.state.rebirths} : production permanente ×${formatMult(trophyBonus(ctrl.state.trophies)).slice(1)}`, { big: true });
+  hud.animateTrophies(before, ctrl.state.trophies);
+  route(result.events);
+  checkOutfits();
+  lastRender = 0;
+  save();
+}
+
+function onReset() {
+  clearGame(storage);
+  const fresh = withMuted(createInitialState(Date.now()), ctrl.state.muted);
+  ctrl.replaceState(fresh);
+  ctrl.setPlayerId(randomId());
+  lastRank = 0; lastTier = -1; anim = null; viewSig = ''; lastRender = 0;
+  knownOutfits = new Set(unlockedOutfitIds(fresh));
+  hideGolden();
+  save();
+  banners.toast('Partie réinitialisée.');
+}
+
+function applyView() {
+  const s = ctrl.state;
+  const sig = [s.stage, muscleBuild(s.levels.muscles), s.outfit, barWeight(s), s.trophies, s.levels.coach > 0, GEAR_ORDER.map((g) => gearFlags(s)[g]).join()].join('|');
+  if (sig === viewSig) return;
+  viewSig = sig;
+  scene.setStage(s.stage);
+  scene.setBuild(muscleBuild(s.levels.muscles)); // décimal : la scène fond la masse en douceur
+  scene.setOutfit?.(s.outfit);
+  scene.setWeight(barWeight(s));
+  scene.setTrophies?.(s.trophies);
+  scene.setGear?.(gearFlags(s));
+  scene.describe(barWeight(s));
+  scene.coach.setVisible(s.levels.coach > 0);
+}
+
+function showGolden() {
+  const [x0, x1] = GOLDEN_BOUNDS.x;
+  const [y0, y1] = GOLDEN_BOUNDS.y;
+  goldenEl.style.left = `${x0 + Math.random() * (x1 - x0)}%`;
+  goldenEl.style.top = `${y0 + Math.random() * (y1 - y0)}%`;
+  goldenEl.hidden = false;
+}
+function hideGolden() { goldenEl.hidden = true; }
+
+function catchGolden() {
+  const got = ctrl.claimGolden();
+  hideGolden();
+  if (!got) return;
+  scene.celebrate?.('golden');
+  synth.play('sparkle');
+  banners.banner('PLAQUE DORÉE !', { sub: got.kg > 0 ? `+${formatKg(got.kg)} kg` : rewardLabel(got.reward), kind: 'gold' });
+  route(got.events);
+}
+
+function autoFeedback(plan, now) {
+  if (plan.cheer) cheerAt = now;
+  if (plan.push && !(anim && now - anim.t0 < PUSH_DURATION_MS * 0.6)) anim = startPush(anim, now);
+  if (plan.huss) {
+    emitWord(now, 'HUSS', Math.round(wordSize(barWeight(ctrl.state)) * 0.6), null);
+    audio.play(AUTO_HUSS_VOLUME);
+  }
+}
+
+function showAway(gain, then) {
+  const adDouble = ads.available('away') ? async () => {
+    if (!(await offerAwayBonus(gain, ads))) return 0;
+    const extra = ctrl.doubleAbsence(gain);
+    route(extra.events);
+    return extra.extra;
+  } : null;
+  openAwayDialog(ui.dialogs, gain, {
+    reduced: isReduced(), adDouble,
+    onCollect: () => { scene.celebrate?.('golden'); synth.play('coin'); save(); then?.(); },
+  });
+}
+
+function absence(hiddenAtMs) {
+  const result = ctrl.absence(hiddenAtMs, Date.now());
+  lastFrame = performance.now();
+  lastRender = 0;
+  if (result.gain.kg > 0 && result.gain.seconds >= OFFLINE_MIN_ANNOUNCE_SECONDS) showAway(result.gain);
+  route(result.events);
+  checkProgress();
+}
+
+function frame(nowMs) {
+  const raw = Math.max(0, (nowMs - lastFrame) / 1000);
+  lastFrame = nowMs;
+  if (raw > THROTTLED_GAP_S && !hiddenAt) absence(Date.now() - raw * 1000); // onglet gelé sans événement de visibilité
+  const dt = Math.min(MAX_DT_S, raw);
+  const f = ctrl.frame(dt, nowMs);
+  if (f.wholeReps > 0) autoFeedback(f.plan, nowMs);
+  if (f.goldenSpawn) showGolden();
+  if (f.goldenExpired) hideGolden();
+  if (f.events.length > 0) { route(f.events); checkProgress(); lastRender = 0; }
+  const reduced = isReduced();
+  const motion = sampleMotion(anim, nowMs);
+  if (motion.done) anim = null;
+  const amp = reduced ? 0 : Math.min(3, barWeight(ctrl.state) / 110) * motion.effort;
+  scene.setPose({
+    depth: motion.depth * (reduced ? REDUCED_AMPLITUDE : 1), effort: motion.effort, breath: reduced ? 0 : Math.sin(nowMs / 620) * 1.4,
+    shakeX: Math.sin(nowMs * 0.09) * amp, shakeY: Math.cos(nowMs * 0.13) * amp * 0.6,
+  });
+  scene.coach.cheer(reduced ? 0 : Math.max(0, 1 - (nowMs - cheerAt) / COACH_CHEER_MS));
+  words.update(nowMs);
+  numbers.update(nowMs);
+  hud.frame(ctrl.state, dt, { combo: ctrl.combo, tier: ctrl.comboTier, boost: ctrl.boostInfo(), reduced });
+  if (nowMs - lastRender > RENDER_EVERY_MS) { hud.render(ctrl.state); applyView(); ui.refreshAds(); lastRender = nowMs; }
+  requestAnimationFrame(frame);
+}
+
+function onVisibility() {
+  if (doc.visibilityState === 'hidden') { hiddenAt = Date.now(); save(); return; }
+  if (!hiddenAt) return;
+  const was = hiddenAt;
+  hiddenAt = 0;
+  absence(was);
+  syncEntitlements();
+}
+
+function bindInput() {
+  const press = (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    audio.unlock();
+    rep();
+  };
+  doc.getElementById('scene').addEventListener('pointerdown', press);
+  doc.getElementById('push').addEventListener('pointerdown', press);
+  // Activation clavier / lecteur d'écran : « click » sans pointeur (detail = 0).
+  doc.getElementById('push').addEventListener('click', (e) => { if (e.detail === 0) { audio.unlock(); rep(); } });
+  goldenEl.addEventListener('pointerdown', (e) => { e.stopPropagation(); audio.unlock(); catchGolden(); });
+  goldenEl.addEventListener('click', (e) => { if (e.detail === 0) catchGolden(); });
+  doc.addEventListener('keydown', () => audio.unlock(), { once: true });
+}
+
+async function syncEntitlements() {
+  if (!shopConfigured(MONETIZATION)) return;
+  const list = await fetchEntitlements({ config: MONETIZATION, playerId: ctrl.state.playerId });
+  const result = ctrl.applyEntitlements(list);
+  if (result.changed) { banners.toast('Tes achats ont été appliqués.'); route(result.events); save(); lastRender = 0; }
+}
+
+function dailyGift() {
+  const gift = ctrl.dailyGift(Date.now(), new Date().getTimezoneOffset());
+  if (!gift) return;
+  banners.banner(`CADEAU DU JOUR : SÉRIE ${gift.streak}`, { sub: `+${formatKg(gift.kg)} kg`, kind: 'gold' });
+  synth.play('coin');
+  route(gift.events);
+}
+
+function start() {
+  new ResizeObserver(() => scene.fit()).observe(doc.getElementById('scene'));
+  scene.fit();
+  bindInput();
+  ui = bindUi({ doc, ctrl, hud, banners, scene, synth, audio, ads, isReduced, save, route, onRebirth, onReset });
+  doc.addEventListener('visibilitychange', onVisibility);
+  window.addEventListener('pagehide', () => { hiddenAt = Date.now(); save(); });
+  window.addEventListener('pageshow', (e) => { if (e.persisted && hiddenAt) { const was = hiddenAt; hiddenAt = 0; absence(was); } });
+  setInterval(save, AUTOSAVE_MS);
+  setInterval(() => {
+    if (!hiddenAt && breaker.tick(Date.now())) banners.toast('Une pause ? Ton coach continue de pousser quand tu es absent, et rien ne se perd.', { big: true });
+  }, 30000);
+  hud.render(ctrl.state);
+  applyView();
+  if (loaded.status === 'corrupt' || loaded.status === 'future') banners.toast('Sauvegarde illisible : nouvelle partie.');
+  route(ctrl.settle());
+  if (ctrl.state.totalKg === 0 && ctrl.state.reps === 0) banners.toast(CHAPTERS[0].text, { big: true, ms: 9000 });
+  const gain = loaded.offline;
+  if (gain && gain.seconds >= OFFLINE_MIN_ANNOUNCE_SECONDS) showAway(gain, dailyGift); else dailyGift();
+  syncEntitlements();
+  requestAnimationFrame(frame);
+}
+
+start();

@@ -1,0 +1,49 @@
+{
+  "file": "en-clean.md",
+  "banned_phrase_scan": {
+    "total_violations": 0,
+    "by_severity": {
+      "hard": 0,
+      "soft": 0
+    },
+    "by_category": {},
+    "violations": []
+  },
+  "structure_scan": {
+    "flags": [
+      {
+        "metric": "conclusion_coda",
+        "value": 1,
+        "threshold": "last paragraph starts with a stock coda or repeats 2+ first-paragraph content bigrams",
+        "severity": "soft",
+        "detail": "The ending reads like a recap/moral coda instead of a concrete final point.",
+        "suggestion": "Cut the wrap-up or end on a specific fact; if this is an abstract or executive summary, judge the genre before changing it."
+      }
+    ],
+    "flagged": {
+      "conclusion_coda": true
+    },
+    "metrics": {
+      "sentence_burstiness": 0.795,
+      "summary_sandwich": 0.015,
+      "paragraph_cv": 0.525,
+      "sentence_mean_len": 20.9,
+      "triad_density": 0.0,
+      "em_dash_per_1k": 0.0,
+      "bold_colon_listicle_count": 0,
+      "one_line_staccato_share": 0.0,
+      "connective_paragraph_openers": 0,
+      "every_template_openers": 0,
+      "signpost_density": 0.0,
+      "opener_unique_ratio": 0.791,
+      "top_opener_share": 0.07,
+      "max_consecutive_opener": 3,
+      "participial_closer_share": 0.0,
+      "conclusion_coda": true
+    },
+    "genre": "prose",
+    "prose_sentences": 58,
+    "prose_paragraphs": 21
+  },
+  "note": "0 hard; 1 soft structure flag (conclusion_coda) triggered by the numbered source list, judged advisory"
+}

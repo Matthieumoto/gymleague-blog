@@ -1,0 +1,456 @@
+/*
+  Outils interactifs des articles : même thème que style.css (variables, clair et sombre).
+  Chargé uniquement par les pages qui contiennent un outil. Aucune ombre, aucun dégradé.
+*/
+
+.outil {
+  --outil-piste: color-mix(in srgb, var(--fg) 12%, transparent);
+  --outil-segment: color-mix(in srgb, var(--fg) 8%, transparent);
+  margin: 2.5rem 0;
+  padding: 1.25rem;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--fg);
+}
+
+.prose .outil p {
+  margin: 0;
+}
+
+.prose .outil .outil-titre {
+  margin: 0 0 0.35rem;
+  font-size: 1.375rem;
+}
+
+.outil-intro,
+.outil-aide,
+.outil-note,
+.outil-source,
+.outil-confidentialite,
+.outil-legende,
+.outil-noscript {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.outil-noscript {
+  margin-top: 1rem !important;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-image);
+  background: var(--bg);
+}
+
+.outil-form {
+  display: grid;
+  gap: 1.1rem;
+  margin-top: 1.25rem;
+}
+
+.outil-champs {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.outil [hidden] {
+  display: none !important;
+}
+
+/* Champs */
+
+.outil-champ > label,
+.outil-groupe > legend {
+  display: block;
+  margin-bottom: 0.4rem;
+  padding: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.outil-groupe {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.outil-saisie {
+  position: relative;
+}
+
+.outil-saisie input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.55rem 3.4rem 0.55rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.outil-saisie input::-webkit-outer-spin-button,
+.outil-saisie input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.outil-saisie input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.outil-saisie input[aria-invalid="true"] {
+  border-color: var(--accent);
+}
+
+.outil-unite {
+  position: absolute;
+  top: 50%;
+  right: 0.9rem;
+  transform: translateY(-50%);
+  font-size: 0.875rem;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.outil-aide {
+  margin-top: 0.35rem !important;
+}
+
+/* Boutons segmentés (boutons radio natifs, accessibles au clavier) */
+
+.outil-segments {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--outil-segment);
+}
+
+.outil-segments label {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.outil-segments input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.outil-segments span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-size: 0.9375rem;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--muted);
+}
+
+.outil-segments input:checked + span {
+  border-color: var(--line);
+  background: var(--bg);
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.outil-segments input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Résultat */
+
+.outil-sortie {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.outil-resultat {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.outil-etiquette {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.prose .outil .outil-grand {
+  font-family: var(--font-head);
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.outil-detail {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.prose .outil .outil-prochain {
+  margin-top: 0.4rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-image);
+  background: var(--bg);
+  font-weight: 600;
+}
+
+.outil-indice,
+.outil-erreurs {
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.prose .outil .outil-erreurs {
+  margin: 0;
+  padding-left: 1.2rem;
+  color: var(--accent);
+}
+
+.prose .outil .outil-erreurs li {
+  margin: 0;
+}
+
+.outil-note {
+  margin-top: 1.25rem !important;
+}
+
+.outil-source,
+.outil-confidentialite {
+  margin-top: 0.5rem !important;
+}
+
+/* Tuiles de chiffres */
+
+.outil-tuiles {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.outil-tuile {
+  padding: 0.8rem 1rem;
+  border-radius: var(--radius-image);
+  background: var(--bg);
+}
+
+.outil-tuile dt {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.outil-tuile dd {
+  margin: 0;
+}
+
+.outil-tuile-valeur {
+  font-family: var(--font-head);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.outil-tuile-detail {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+/* Jauge : piste, remplissage, repères, épingle (positions en % via --pos) */
+
+.outil-jauge {
+  position: relative;
+  margin: 2.6rem 0.5rem 3.4rem;
+}
+
+.outil-piste {
+  position: relative;
+  height: 0.625rem;
+  border-radius: 999px;
+  background: var(--outil-piste);
+  overflow: hidden;
+}
+
+.outil-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--debut) * 1%);
+  width: calc((var(--fin) - var(--debut)) * 1%);
+  background: color-mix(in srgb, var(--accent-fill) 35%, transparent);
+}
+
+.outil-remplissage {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(var(--pos) * 1%);
+  border-radius: 999px;
+  background: var(--accent-fill);
+}
+
+.outil-repere {
+  position: absolute;
+  top: 0;
+  left: calc(var(--pos) * 1%);
+  width: 0;
+}
+
+.outil-repere-trait {
+  position: absolute;
+  top: -3px;
+  left: -1px;
+  width: 2px;
+  height: calc(0.625rem + 6px);
+  background: var(--fg);
+  opacity: 0.45;
+}
+
+.outil-repere-texte {
+  position: absolute;
+  top: 1.1rem;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(-50%);
+  font-size: 0.75rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.outil-sous {
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+}
+
+.outil-court {
+  display: inline;
+}
+
+.outil-long {
+  display: none;
+}
+
+.outil-pin {
+  position: absolute;
+  top: calc(0.3125rem);
+  left: calc(var(--pos) * 1%);
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 3px solid var(--accent-fill);
+  border-radius: 50%;
+  background: var(--bg);
+  transform: translate(-50%, -50%);
+}
+
+.outil-pin-etiquette {
+  position: absolute;
+  bottom: calc(100% + 0.3rem);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--fg);
+  color: var(--bg);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+/* Verdicts (outil séances) */
+
+.prose .outil .outil-verdicts {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prose .outil .outil-verdicts li,
+.outil-verdict {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  margin: 0;
+  padding: 0.8rem 1rem;
+  border-radius: var(--radius-image);
+  background: var(--bg);
+}
+
+.outil-verdict-titre {
+  font-weight: 600;
+}
+
+.outil-pastille {
+  flex: none;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-top: 0.45rem;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.outil-pastille-dans {
+  background: var(--accent-fill);
+}
+
+.outil-pastille-sous {
+  background: transparent;
+  border: 2px solid var(--accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .outil-remplissage,
+  .outil-pin {
+    transition: left 0.25s ease, width 0.25s ease;
+  }
+}
+
+@media (min-width: 640px) {
+  .outil {
+    padding: 1.75rem;
+  }
+
+  .outil-court {
+    display: none;
+  }
+
+  .outil-long {
+    display: inline;
+  }
+
+  .outil-champs {
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  }
+
+  .outil-tuiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

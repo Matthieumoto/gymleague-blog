@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img">
+<title>Combien de séances de sport par semaine pour progresser</title>
+<desc>Titre « Combien de séances ? » sur fond clair ou sombre selon le thème, au-dessus d’une rangée de sept carrés arrondis représentant les jours de la semaine, dont trois sont orange.</desc>
+<style>svg { font-family: -apple-system, BlinkMacSystemFont, Helvetica Neue, system-ui, sans-serif; } .bg { fill: #ffffff; } .cb { fill: #f5f5f7; } .tr { fill: #ffffff; } .fg { fill: #1d1d1f; } .mu { fill: #6e6e73; } .ac { fill: #ff6a13; } .at { fill: #c2410c; } .on { fill: #1d1d1f; } .ln { stroke: #d2d2d7; } .sf { stroke: #1d1d1f; } .sm { stroke: #6e6e73; }</style>
+<rect class="bg" x="0" y="0" width="800" height="450"/>
+<text class="at" x="60" y="96" font-size="20" font-weight="600">Gym League · Fitness</text>
+<text class="fg" x="60" y="188" font-size="72" font-weight="600" letter-spacing="-1.5">Combien de</text>
+<text class="fg" x="60" y="266" font-size="72" font-weight="600" letter-spacing="-1.5">séances ?</text>
+<rect class="ac" x="60" y="316" width="56" height="56" rx="14"/>
+<rect class="cb" x="140" y="316" width="56" height="56" rx="14"/>
+<rect class="ac" x="220" y="316" width="56" height="56" rx="14"/>
+<rect class="cb" x="300" y="316" width="56" height="56" rx="14"/>
+<rect class="ac" x="380" y="316" width="56" height="56" rx="14"/>
+<rect class="cb" x="460" y="316" width="56" height="56" rx="14"/>
+<rect class="cb" x="540" y="316" width="56" height="56" rx="14"/>
+<text class="mu" x="60" y="428" font-size="18">Les repères pour progresser, par niveau</text>
+</svg>

@@ -1,0 +1,268 @@
+<?php
+
+declare(strict_types=1);
+
+// Tests du dossier static/ : recopie telle quelle dans la sortie, garde-fous, sitemap et lien d'accueil.
+
+/** Dossier static/ temporaire garni de $files (chemin relatif => contenu). */
+function make_static_dir(array $files = []): string
+{
+    $dir = make_temp_dir('static') . '/static';
+    mkdir($dir, 0775, true);
+    foreach ($files as $path => $content) {
+        make_directory(dirname($dir . '/' . $path));
+        file_put_contents($dir . '/' . $path, $content);
+    }
+
+    return $dir;
+}
+
+/** Fichier creux de $size octets (rapide, sans écrire les données). */
+function make_sparse_file(string $path, int $size): void
+{
+    make_directory(dirname($path));
+    $handle = fopen($path, 'wb');
+    ftruncate($handle, $size);
+    fclose($handle);
+}
+
+/** Plan des fixtures avec un dossier static/ donné. */
+function plan_with_static(string $staticDir): array
+{
+    $paths = ['project' => PROJECT_DIR, 'content' => FIXTURE_SITE, 'static' => $staticDir];
+
+    return plan_site($paths, test_config(), ['today' => TEST_TODAY]);
+}
+
+const STATIC_GAME_FILES = [
+    'jeu/index.html' => "<!doctype html><title>Jeu</title>\n",
+    'jeu/js/main.js' => "export const a = 1;\n",
+    'jeu/huss.mp3' => "ID3\x03\0\xff\xfb\x90\0\x00binaire",
+];
+
+test('static : dossier absent ou vide, rien n\'est copié et aucune erreur', function (): void {
+    $missing = collect_static(make_temp_dir('static-absent') . '/static');
+    assert_same([], $missing['files']);
+    assert_no_errors($missing['errors']);
+    $empty = collect_static(make_static_dir());
+    assert_same([], $empty['files']);
+    assert_no_errors($empty['errors']);
+});
+
+test('static : tous les fichiers sont lus octet pour octet, chemins relatifs triés', function (): void {
+    $found = collect_static(make_static_dir(STATIC_GAME_FILES + ['jeu/vendor/three/LICENSE.txt' => 'MIT']));
+    assert_no_errors($found['errors']);
+    assert_same(['jeu/huss.mp3', 'jeu/index.html', 'jeu/js/main.js', 'jeu/vendor/three/LICENSE.txt'], array_keys($found['files']));
+    assert_same(STATIC_GAME_FILES['jeu/huss.mp3'], $found['files']['jeu/huss.mp3']);
+});
+
+test('static : toutes les extensions de la liste blanche sont admises', function (): void {
+    $files = [];
+    foreach (ALLOWED_STATIC_EXTENSIONS as $extension) {
+        $files["jeu/fichier.{$extension}"] = "contenu {$extension}";
+    }
+    assert_same(
+        ['css', 'html', 'jpg', 'js', 'json', 'mjs', 'mp3', 'ogg', 'png', 'svg', 'txt', 'wav', 'webp', 'woff2'],
+        (static function (array $list): array {
+            sort($list);
+
+            return $list;
+        })(ALLOWED_STATIC_EXTENSIONS)
+    );
+    $found = collect_static(make_static_dir($files));
+    assert_no_errors($found['errors']);
+    assert_same(count(ALLOWED_STATIC_EXTENSIONS), count($found['files']));
+});
+
+test('static : extension hors liste, sans extension ou en majuscules, erreur bloquante qui nomme le fichier', function (): void {
+    foreach (['jeu/serveur.php', 'jeu/LISEZMOI', 'jeu/Main.JS', 'jeu/archive.tar.gz', 'jeu/page.htm', 'jeu/favicon.ico'] as $bad) {
+        $found = collect_static(make_static_dir(['jeu/index.html' => '<p>ok</p>', $bad => 'x']));
+        assert_has_error($found['errors'], basename($bad));
+        assert_has_error($found['errors'], 'extension');
+        assert_contains($bad, $found['errors'][0]['file'], "l'erreur doit viser {$bad}");
+    }
+});
+
+test('static : lien symbolique refusé (fichier, dossier, imbriqué, racine)', function (): void {
+    $dir = make_static_dir(['jeu/index.html' => '<p>ok</p>']);
+    $outside = make_temp_dir('static-hors');
+    file_put_contents($outside . '/secret.js', 'secret');
+    symlink($outside . '/secret.js', $dir . '/jeu/lien.js');
+    assert_has_error(collect_static($dir)['errors'], 'lien symbolique');
+    unlink($dir . '/jeu/lien.js');
+
+    symlink($outside, $dir . '/jeu/dossier-lien');
+    $found = collect_static($dir);
+    assert_has_error($found['errors'], 'lien symbolique');
+    assert_same([], $found['files']);
+    unlink($dir . '/jeu/dossier-lien');
+
+    mkdir($dir . '/jeu/a/b', 0775, true);
+    symlink($outside . '/secret.js', $dir . '/jeu/a/b/profond.js');
+    assert_has_error(collect_static($dir)['errors'], 'lien symbolique');
+
+    $root = make_temp_dir('static-racine') . '/static';
+    symlink($outside, $root);
+    assert_has_error(collect_static($root)['errors'], 'lien symbolique');
+});
+
+test('static : fichier ou dossier caché refusé, à tout niveau', function (): void {
+    foreach (['.DS_Store', 'jeu/.env', 'jeu/.git/config.json', 'jeu/js/.cache/a.js'] as $hidden) {
+        $found = collect_static(make_static_dir(['jeu/index.html' => '<p>ok</p>', $hidden => 'x']));
+        assert_has_error($found['errors'], 'caché');
+        assert_same([], $found['files']);
+    }
+});
+
+test('static : taille maximale de 5 Mo par fichier', function (): void {
+    $dir = make_static_dir(['jeu/index.html' => '<p>ok</p>']);
+    make_sparse_file($dir . '/jeu/pile.mp3', MAX_STATIC_FILE_BYTES);
+    assert_no_errors(collect_static($dir)['errors']);
+    make_sparse_file($dir . '/jeu/trop.mp3', MAX_STATIC_FILE_BYTES + 1);
+    $errors = collect_static($dir)['errors'];
+    assert_has_error($errors, 'trop volumineux');
+    assert_contains('trop.mp3', $errors[0]['file']);
+    assert_same(5 * 1024 * 1024, MAX_STATIC_FILE_BYTES);
+});
+
+test('static : taille totale maximale de 30 Mo', function (): void {
+    assert_same(30 * 1024 * 1024, MAX_STATIC_TOTAL_BYTES);
+    $dir = make_static_dir();
+    for ($i = 0; $i < 6; $i++) {
+        make_sparse_file($dir . "/jeu/a{$i}.mp3", MAX_STATIC_FILE_BYTES);
+    }
+    assert_no_errors(collect_static($dir)['errors'], 'exactement 30 Mo : admis');
+    make_sparse_file($dir . '/jeu/b.mp3', 1);
+    $found = collect_static($dir);
+    assert_has_error($found['errors'], 'taille totale');
+    assert_same([], $found['files']);
+});
+
+test('static : chemin non sûr refusé par assert_safe_relative_path', function (): void {
+    $found = collect_static(make_static_dir(["jeu/a\x01b.js" => 'x']));
+    assert_has_error($found['errors'], 'chemin');
+    assert_same([], $found['files']);
+});
+
+test('static : plan_site recopie static/ tel quel et le liste dans le manifeste', function (): void {
+    $plan = plan_with_static(make_static_dir(STATIC_GAME_FILES));
+    assert_no_errors($plan['errors']);
+    foreach (STATIC_GAME_FILES as $path => $content) {
+        assert_same($content, $plan['files'][$path], $path);
+    }
+    $manifest = json_decode($plan['files'][MANIFEST_FILE], true, 512, JSON_THROW_ON_ERROR);
+    $listed = array_column($manifest['files'], null, 'path');
+    assert_same(sha1(STATIC_GAME_FILES['jeu/huss.mp3']), $listed['jeu/huss.mp3']['sha1']);
+    assert_same(strlen(STATIC_GAME_FILES['jeu/index.html']), $listed['jeu/index.html']['size']);
+});
+
+test('static : la sortie écrite sur disque est identique et passe la vérification du manifeste', function (): void {
+    $plan = plan_with_static(make_static_dir(STATIC_GAME_FILES));
+    $out = make_temp_dir('static-out') . '/dist';
+    write_site($plan['files'], $out);
+    foreach (STATIC_GAME_FILES as $path => $content) {
+        assert_same($content, read_file_contents($out . '/' . $path), $path);
+    }
+    verify_site_dir($out);
+});
+
+test('static : un chemin qui entre en collision avec un fichier produit est une erreur bloquante', function (): void {
+    $colliding = [
+        'index.html', 'Index.html', 'robots.txt', 'manifest.json', 'Assets/x.js', 'Musculation/x.js', '404.html', '404/index.html',
+        'assets/style.css', 'assets/nouveau.js', 'musculation/index.html', 'fitness/mobilite-matin/index.html',
+        'fitness/autre.js', 'a-propos/index.html', 'mentions-legales/x.html',
+    ];
+    foreach ($colliding as $path) {
+        $plan = plan_with_static(make_static_dir(['jeu/index.html' => '<p>ok</p>', $path => 'x']));
+        assert_has_error($plan['errors'], 'collision');
+        assert_has_error($plan['errors'], $path);
+        assert_same([], $plan['files'], "{$path} : aucun fichier ne doit être planifié");
+    }
+});
+
+test('static : sitemap.xml dans static/ est refusé (extension et nom réservé), rien n\'est planifié', function (): void {
+    $plan = plan_with_static(make_static_dir(['jeu/index.html' => '<p>ok</p>', 'sitemap.xml' => '<urlset/>']));
+    assert_true($plan['errors'] !== [], 'erreur bloquante attendue');
+    assert_same([], $plan['files']);
+});
+
+test('static : une erreur de static/ bloque le plan avec le nom du fichier', function (): void {
+    $plan = plan_with_static(make_static_dir(['jeu/index.html' => '<p>ok</p>', 'jeu/mauvais.php' => '<?php']));
+    assert_has_error($plan['errors'], 'mauvais.php');
+    assert_same([], $plan['files']);
+});
+
+test('static : sans static/, la sortie ne contient aucun fichier de jeu', function (): void {
+    $plan = plan_with_static(make_temp_dir('static-vide') . '/static');
+    assert_no_errors($plan['errors']);
+    assert_true(!isset($plan['files']['jeu/index.html']));
+});
+
+test('static : sitemap, une entrée par dossier de premier niveau ayant un index.html, après les pages', function (): void {
+    $plan = plan_with_static(make_static_dir(STATIC_GAME_FILES + [
+        'sans-index/page.html' => '<p>x</p>',
+        'autre/index.html' => '<p>autre</p>',
+        'humans.txt' => 'équipe',
+        'jeu/sous/index.html' => '<p>profond</p>',
+    ]));
+    assert_no_errors($plan['errors']);
+    $sitemap = $plan['files']['sitemap.xml'];
+    assert_contains('<loc>https://gymleague.fr/jeu/</loc>', $sitemap);
+    assert_contains('<loc>https://gymleague.fr/autre/</loc>', $sitemap);
+    assert_not_contains('sans-index', $sitemap);
+    assert_not_contains('humans', $sitemap);
+    assert_not_contains('/jeu/sous/', $sitemap);
+    assert_true(
+        strpos($sitemap, 'mentions-legales/</loc>') < strpos($sitemap, '/autre/</loc>')
+        && strpos($sitemap, '/autre/</loc>') < strpos($sitemap, '/jeu/</loc>'),
+        'entrées statiques après les pages, triées'
+    );
+});
+
+test('static : le sitemap sans static/ reste inchangé', function (): void {
+    $plan = plan_with_static(make_temp_dir('static-vide2') . '/static');
+    assert_not_contains('/jeu/', $plan['files']['sitemap.xml']);
+});
+
+test('en-tête : lien « Jouer » vers /jeu/ en haut à droite, sur toutes les pages HTML générées', function (): void {
+    $files = plan_with_static(make_static_dir(STATIC_GAME_FILES))['files'];
+    $pages = array_filter(array_keys($files), fn (string $path): bool => str_ends_with($path, '.html') && !str_starts_with($path, 'jeu/'));
+    assert_true(count($pages) > 1, 'plusieurs pages générées');
+    foreach ($pages as $path) {
+        $html = $files[$path];
+        assert_true(preg_match('~<ul class="nav-list">.*<li class="nav-game"><a href="/jeu/">Jouer</a></li>\s*</ul>~s', $html) === 1, "lien Jouer en dernier dans la navigation : $path");
+    }
+});
+
+test('accueil : plus de gros bloc de promotion du jeu', function (): void {
+    $home = plan_with_static(make_static_dir(STATIC_GAME_FILES))['files']['index.html'];
+    assert_not_contains('game-promo', $home);
+    assert_not_contains('Lancer le jeu', $home);
+});
+
+test('en-tête : pas de lien vers le jeu sans jeu/index.html dans la sortie', function (): void {
+    foreach ([make_temp_dir('static-vide3') . '/static', make_static_dir(['jeu/js/main.js' => 'x']), make_static_dir(['autre/index.html' => 'x'])] as $dir) {
+        $files = plan_with_static($dir)['files'];
+        foreach ($files as $path => $html) {
+            if (str_ends_with($path, '.html')) {
+                assert_not_contains('href="/jeu/"', $html);
+                assert_not_contains('nav-game', $html);
+            }
+        }
+    }
+});
+
+test('static : style du lien Jouer avec les jetons existants', function (): void {
+    $css = read_file_contents(PROJECT_DIR . '/assets/style.css');
+    assert_true(preg_match('~\.nav-game a\s*\{[^}]*var\(--accent\)~', $css) === 1, '.nav-game a en couleur d\'accent');
+    assert_true(preg_match('~\.game-promo|\.button\s*\{~', $css) === 0, 'anciens styles du bloc retirés');
+});
+
+test('static : README documente le dossier static/ et la confiance accordée au HTML du jeu', function (): void {
+    $readme = read_file_contents(PROJECT_DIR . '/README.md');
+    assert_contains('Dossier static/', $readme);
+    assert_contains('ALLOWED_STATIC_EXTENSIONS', $readme);
+    assert_contains('5 Mo', $readme);
+    assert_contains('30 Mo', $readme);
+    assert_contains('code de confiance', $readme);
+});

@@ -1,0 +1,146 @@
+# Revue des 3 articles existants : valeur pour le lecteur
+
+Revue faite le 2026-12-08 contre la liste bloquante de `charte.md` (section 3). Les articles n'ont pas été modifiés. Lecture : articles, `work/<slug>/sources.md` et `plan.md`, outils (`templates/outils`, `assets/outils/lib`).
+
+Étiquettes des améliorations :
+
+- **Restructuration** : réorganiser, relier ou reformuler avec les faits déjà dans l'article ou dans `sources.md`. Aucune nouvelle source.
+- **Fait à sourcer** : demande un fait ou une vérification dans une source ouverte avant d'écrire. Aucun fait n'est donné ici : c'est à la tâche de mise à jour de le lire et de le citer.
+
+## Vue d'ensemble
+
+| Point de la charte | Séances (fitness) | Développé couché (musculation) | Protéines (nutrition) |
+|---|---|---|---|
+| 1. Réponse dans le premier paragraphe | OK | OK | OK |
+| 2. Apprentissages concrets | OK | OK | OK |
+| 3. Élément pratique | OK (tableaux, outil, figure) | OK (tableaux, outil), sans exemple calculé du test de force | OK (tableaux, outil) |
+| 4. Chaque chiffre sourcé | Partiel : l'outil utilise une équivalence absente du texte et des sources ; une étude mal vérifiée | OK, sauf le protocole de test de force, sans source | **Échec** : teneurs des aliments attribuées à Ciqual, jamais lues dans Ciqual |
+| 5. Ce que les preuves ne montrent pas | OK | OK (section solide) | Partiel : incertitude du seuil de Morton non reprise |
+| 6. Pas de remplissage | Partiel : tableau récapitulatif redondant | Partiel : durées de progression sur-interprétées | Partiel : le seuil de Morton est répété 5 fois, dernière puce vide |
+| 7. « Que faire concrètement » | Partiel : pas d'objectif de séries, pas de niveau avancé | Partiel : étapes génériques, pas de section dédiée | Partiel : pas de journée type, conseil de vérification sans source |
+| 8. Chiffres relayés signalés | Partiel (signalé dans `sources.md`, pas dans l'article) | OK | Partiel (signalé dans `sources.md`, pas dans l'article) |
+
+Avec la charte actuelle, l'article protéines échouerait aux points 4 et 8, et l'article séances au point 4 (équivalence de l'outil non sourcée). Le développé couché passerait. Ces corrections se font sans nouvel article.
+
+---
+
+## 1. Combien de séances de sport par semaine pour progresser ? (`combien-de-seances-par-semaine`)
+
+### Ce que le lecteur apprend vraiment
+
+- Les repères de l'OMS (150 à 300 minutes d'endurance modérée, renforcement au moins 2 jours) et ceux de l'ACSM par niveau (2 à 3, 3 à 4, 4 à 5 séances).
+- À volume égal, la fréquence ne change pas significativement le résultat (méta-analyse de 2019) ; chaque série hebdomadaire en plus est associée à un gain relatif de 0,37 %.
+- Il peut organiser ses séances en 2 ou 3 jours par muscle sans perdre de résultat, d'après les études citées.
+
+### Faiblesses
+
+| Faiblesse | Où |
+|---|---|
+| L'outil convertit 1 minute soutenue en 2 minutes modérées. Le texte et `sources.md` ne donnent ni cette règle ni sa source : un lecteur qui lit l'article seul ne la voit pas. | Outil, texte de l'OMS |
+| La section « volume » conclut sans objectif : le lecteur n'apprend pas combien de séries viser par muscle. | « Le volume compte plus que le calendrier » |
+| Le lecteur doit choisir un niveau (novice, intermédiaire, avancé), mais l'article ne dit pas comment le reconnaître. L'article développé couché définit ces mots autrement (durée de pratique et rang). | Tableau ACSM, outil |
+| « Que faire concrètement » couvre débutant et intermédiaire, pas l'avancé, et ne donne ni séries ni répétitions. La figure ne montre que des séances de musculation, pas l'endurance de l'OMS. | Fin d'article |
+| Redondance : chaque étude est décrite en paragraphe, reprise dans un tableau, puis dans le résumé. | Section études, résumé |
+| L'introduction parle de « séries difficiles » : les études citées mesurent des séries hebdomadaires, pas la proximité de l'échec. | Premier paragraphe |
+| L'étude de Grgic (2018) n'a été lue que par un résumé de moteur de recherche (`sources.md`, S6) ; le texte la cite et la range dans le tableau. | Section force, tableau |
+| Titre « séances de sport » et rubrique fitness, mais le contenu est surtout de la fréquence de musculation. La description reprend le titre mot pour mot. | Front matter |
+
+### Améliorations prioritaires
+
+| # | Amélioration | Type |
+|---|---|---|
+| 1 | Sourcer l'équivalence entre minutes soutenues et modérées utilisée par l'outil (lire le texte de l'OMS ou de Bull 2020), l'écrire dans l'article, ou la retirer de l'outil. | Fait à sourcer |
+| 2 | Donner un objectif chiffré de séries par muscle et par semaine, en relisant l'étude de 2017 sur le volume (et ses catégories de volume, s'il y en a). | Fait à sourcer |
+| 3 | Remplacer « Que faire concrètement » par une semaine complète chiffrée par niveau, endurance de l'OMS comprise, avec les chiffres déjà publiés : minutes d'endurance et jours de renforcement de l'OMS, 2 à 3 / 3 à 4 / 4 à 5 séances de l'ACSM. Ajouter l'avancé. Lien vers l'article développé couché en précisant que ses niveaux ont une autre définition. | Restructuration |
+| 4 | Relire Grgic 2018 dans le texte ou un résumé d'éditeur ; si le résultat n'est pas confirmé, retirer sa ligne du tableau et sa phrase. | Fait à sourcer |
+| 5 | Supprimer le tableau récapitulatif des études ou les paragraphes qui le doublent ; remplacer « séries difficiles » par « séries par muscle » ; réécrire la description sans répéter le titre ; décider si la question du titre est la musculation (rubrique) ou le sport en général. | Restructuration |
+
+---
+
+## 2. Développé couché : combien soulever selon son poids et son niveau ? (`developpe-couche-poids-selon-niveau`)
+
+### Ce que le lecteur apprend vraiment
+
+- Les ratios par niveau de Strength Level (novice à 1,00 fois le poids de corps chez l'homme, 0,50 chez la femme, etc.) et ce que « niveau » veut dire : un rang parmi des pratiquants qui notent leurs charges, pas une moyenne.
+- Deux bases publiques ne donnent pas les mêmes charges pour la même personne (l'écart grandit avec le niveau).
+- Chez les femmes, un ratio unique fausse la lecture quand le poids de corps change (d'après StrengthLog).
+- Comment estimer son maximum avec Brzycki, et pourquoi il faut comparer des conditions comparables.
+
+C'est l'article dont le lecteur repart avec le plus de savoir utilisable : la section « Ce que ces chiffres ne disent pas » est un modèle pour la charte.
+
+### Faiblesses
+
+| Faiblesse | Où |
+|---|---|
+| La formule de Brzycki est donnée sans exemple calculé, alors que c'est le geste pratique principal (estimer sans tester). | « Estimer le maximum » |
+| L'article conclut « considère chaque niveau comme une fourchette » mais ne donne jamais les fourchettes, alors que les deux tables sont déjà côte à côte. | « Deux sources, deux réponses » |
+| « Passer au niveau suivant » présente des durées (un mois, six mois, deux ans) comme un rythme. Ce sont les historiques d'entraînement qui définissent chaque niveau, pas des délais pour l'atteindre ; le texte nuance, mais la phrase d'ouverture annonce un rythme. Le conseil de progression est générique. | Avant-dernière section |
+| Le protocole de test de force (échauffement, paliers, repos de plusieurs minutes, partenaire) n'a aucune source. | « Tester un maximum » |
+| Le tableau par poids de corps ne montre que le niveau intermédiaire pour 3 poids par sexe ; un lecteur à 70 ou 90 kg doit sortir de l'article. | « Ton poids de corps change le ratio » |
+| Pas de section nommée « Que faire concrètement » ; les étapes sont réparties entre deux sections. | Structure |
+| Le tableau à 5 colonnes de la section « Deux sources » est dense : 20 chiffres sans lecture guidée. | Même section |
+| Le rythme de progression (petits paliers) est dit sans chiffre, alors que l'article séances en cite un (2 à 10 %, ACSM) : aucun lien entre les deux articles. | Progression |
+
+### Améliorations prioritaires
+
+| # | Amélioration | Type |
+|---|---|---|
+| 1 | Ajouter un exemple calculé de Brzycki avec la formule de l'article : par exemple 80 kg × 8 répétitions, soit 80 × 36 ÷ (37 − 8), environ 99 kg, puis le ratio et le niveau lu dans le tableau. | Restructuration |
+| 2 | Ajouter une ligne ou une colonne « fourchette » par niveau (le plus bas et le plus haut des deux tables, pour les deux profils déjà chiffrés) et une phrase de lecture. | Restructuration |
+| 3 | Réécrire « Passer au niveau suivant » : dire que les durées décrivent des historiques de pratiquants, pas des délais ; renvoyer à l'article séances pour la progression de charge (lien interne) ; grouper les étapes sous un intertitre « Que faire concrètement ». | Restructuration |
+| 4 | Sourcer le protocole de test (prise de position sur les tests de force, à chercher) ou le formuler sans chiffre ni consigne détaillée. | Fait à sourcer |
+| 5 | Compléter le tableau par poids de corps avec d'autres poids et niveaux, en relisant la page StrengthLog et en notant la date de consultation. | Fait à sourcer |
+
+---
+
+## 3. Combien de protéines par jour pour prendre du muscle ? (`proteines-par-jour-prise-de-muscle`)
+
+### Ce que le lecteur apprend vraiment
+
+- Trois repères qui ne mesurent pas la même chose : 0,83 g/kg (adulte en bonne santé), environ 1,6 g/kg (seuil de la méta-analyse de Morton), 1,4 à 2,0 g/kg (ISSN).
+- Sa cible en grammes pour 60 à 90 kg, et la répartition par repas (0,25 g/kg ou 20 à 40 g).
+- Les quantités d'aliments pour environ 30 g de protéines.
+- L'existence d'une fourchette plus haute en déficit calorique (prise de position, pas prescription).
+
+### Faiblesses
+
+| Faiblesse | Où |
+|---|---|
+| **Les teneurs en protéines viennent d'un site relais** (`sources.md`, S4), qui contient lui-même une incohérence (25 g ou 9 g pour les lentilles). L'article les attribue à « la table de composition Ciqual de l'ANSES » et cite ciqual.anses.fr sans que la table ait été lue. Toutes les quantités pour 30 g en dépendent. | Tableau des aliments, sources |
+| L'intervalle d'incertitude du seuil de 1,62 g/kg n'a pas été vérifié (`sources.md`) ; l'article le présente comme un chiffre net en intro, dans le tableau et dans le résumé. | Intro, tableau, résumé |
+| Le seuil de Morton est répété 5 fois (intro, tableau, section dédiée, « Vérifier que ça marche », résumé), avec deux arrondis différents (« environ 1,6 » et « 1,62 »). | Tout l'article |
+| La comparaison animal / végétal ne porte que sur les grammes (« l'écart saute aux yeux ») : rien sur la qualité des protéines ni sur les autres apports, ce qui peut conduire à une mauvaise conclusion. | Section aliments |
+| Pas de journée type : le lecteur a 112 g à répartir mais voit des quantités en grammes d'œuf (215 g) plutôt qu'en œufs. | Section répartition |
+| « Vérifier que ça marche » conseille de regarder calories et récupération avant d'ajouter des protéines, sans source. La dernière puce du résumé (« les quantités varient beaucoup ») n'apprend rien. | Fin d'article |
+| Un seul profil de lecteur, l'adulte en bonne santé : rien pour les végétariens, les plus de 60 ans, les femmes. | Audience |
+| La description reprend le titre mot pour mot. | Front matter |
+
+### Améliorations prioritaires
+
+| # | Amélioration | Type |
+|---|---|---|
+| 1 | Lire les 6 aliments dans la table Ciqual elle-même (le téléchargement du fichier demande l'accord du propriétaire) et corriger les valeurs si besoin. À défaut, écrire dans l'article « valeurs relayées, non recoupées avec Ciqual » et retirer l'attribution à l'ANSES. Priorité absolue : quatre idées du backlog en dépendent (N06, N07, N08, N10). | Fait à sourcer |
+| 2 | Ajouter une journée type à 70 kg (112 g en 4 repas) avec les aliments du tableau, en grammes ; la conversion en unités de ménage (œufs, cuillères) demande une source de poids. | Restructuration (grammes) ; fait à sourcer (unités) |
+| 3 | Ajouter une phrase sur ce que la comparaison animal / végétal ne couvre pas (qualité des protéines, autres nutriments), ou la sourcer pleinement dans un autre article (N08). | Restructuration (phrase) ; fait à sourcer (contenu) |
+| 4 | Ne donner le seuil de Morton qu'une fois en détail, le rappeler ailleurs sans chiffre, harmoniser en « 1,62 », et lire l'intervalle dans le texte complet avant de l'écrire. | Restructuration ; fait à sourcer (intervalle) |
+| 5 | Sourcer ou retirer le conseil de vérification (calories, récupération) ; supprimer la puce finale sans information ; réécrire la description sans répéter le titre. | Fait à sourcer / restructuration |
+
+---
+
+## Entre les 3 articles
+
+| Constat | Amélioration | Type |
+|---|---|---|
+| Aucun lien interne (0 sur 3), alors que séances et développé couché partagent les niveaux et la progression, et que séances et protéines concernent le même lecteur. | Ajouter 1 à 2 liens `/rubrique/slug/` par article, là où un chiffre est déjà expliqué ailleurs. | Restructuration |
+| Même gabarit partout : réponse chiffrée, 3 tableaux, outil « où en suis-je », limites, résumé de 5 puces. Deux guides chiffrés sur trois, un comparatif. | Les prochains articles doivent varier de format (mythe vs preuve, méthode, programme, FAQ) : voir `sujets.md`. | Charte |
+| Même lecteur implicite : adulte en bonne santé, données surtout masculines. | Viser femmes, plus de 40 ans, débutants, petit budget dans les prochaines idées (déjà prévu dans `sujets.md`). | Charte |
+| Deux descriptions sur trois commencent par le titre. | Réécrire en apportant un fait chiffré au lieu de répéter le titre. | Restructuration |
+| Les mots « novice » et « intermédiaire » ont deux définitions (ACSM dans séances, Strength Level dans développé couché) sans que le lecteur le sache. | Un renvoi croisé dans chaque article. | Restructuration |
+| Les trois outils sont tous du type « où en suis-je par rapport à un repère ». | Prévoir un outil d'un autre type (planificateur, convertisseur) parmi les idées « à créer » de `sujets.md`. | Décision du propriétaire |
+
+## Ordre de traitement conseillé
+
+1. Protéines, amélioration 1 (teneurs Ciqual) : faille la plus grave, et le backlog en dépend.
+2. Séances, améliorations 1 et 4 (équivalence de l'outil, étude de Grgic) : cohérence entre l'outil et l'article.
+3. Restructurations sans nouvelle source : séances 3 et 5, développé couché 1 à 3, protéines 2 à 4 (partie grammes), liens internes.
+4. Faits à sourcer restants : séances 2, développé couché 4 et 5, protéines 3 et 5.

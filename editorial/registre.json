@@ -1,0 +1,86 @@
+[
+  {
+    "slug": "combien-de-seances-par-semaine",
+    "rubrique": "fitness",
+    "titre": "Combien de séances de sport par semaine pour progresser ?",
+    "intention": "Combien de séances d'entraînement par semaine me faut-il pour progresser, selon mon niveau ?",
+    "angle": "Met côte à côte les repères de santé de l'OMS (endurance et renforcement) et les repères de musculation de l'ACSM, puis tranche entre fréquence et volume avec cinq méta-analyses et essais.",
+    "audience": "adulte en bonne santé, débutant ou intermédiaire (les études portent surtout sur de jeunes hommes)",
+    "mots_cles": [
+      "combien de séances de sport par semaine",
+      "combien de séances de musculation par semaine",
+      "fréquence d'entraînement musculation",
+      "recommandations OMS activité physique adulte",
+      "entraîner un muscle deux fois par semaine",
+      "volume d'entraînement séries par semaine",
+      "séances par semaine débutant musculation"
+    ],
+    "ce_que_le_lecteur_apprend": [
+      "L'OMS (2020) demande aux adultes de 18 à 64 ans 150 à 300 minutes d'endurance modérée (ou 75 à 150 minutes soutenue) et du renforcement musculaire au moins 2 jours par semaine.",
+      "L'ACSM (2009) associe 2 à 3 séances de musculation par semaine à un novice, 3 à 4 à un intermédiaire et 4 à 5 à un avancé.",
+      "À volume hebdomadaire égal, une méta-analyse de 2019 (25 études) ne trouve pas de différence significative entre fréquences d'entraînement hautes et basses.",
+      "Chaque série hebdomadaire supplémentaire par muscle est associée à un gain de taille musculaire supérieur de 0,37 % (méta-analyse de 2017, 15 études).",
+      "Pour un novice, l'ACSM conseille des charges de 8 à 12 répétitions et d'augmenter la charge de 2 à 10 % quand on dépasse l'objectif d'une ou deux répétitions."
+    ],
+    "format": "guide chiffré",
+    "outil": "seances-semaine",
+    "sources": ["pmc.ncbi.nlm.nih.gov", "doi.org", "pubmed.ncbi.nlm.nih.gov"],
+    "date": "2026-12-08"
+  },
+  {
+    "slug": "developpe-couche-poids-selon-niveau",
+    "rubrique": "musculation",
+    "titre": "Développé couché : combien soulever selon son poids et son niveau ?",
+    "intention": "Combien dois-je soulever au développé couché, par rapport à mon poids de corps, pour savoir à quel niveau je me situe ?",
+    "angle": "Compare deux bases publiques de pratiquants (Strength Level et StrengthLog), montre que leurs charges diffèrent pour la même personne et qu'un ratio unique trompe, surtout chez les femmes.",
+    "audience": "pratiquant de musculation, homme ou femme, qui veut se situer sur une échelle de niveaux",
+    "mots_cles": [
+      "développé couché poids du corps",
+      "charge développé couché selon le poids",
+      "niveau développé couché débutant intermédiaire",
+      "développé couché femme niveau",
+      "strength standards développé couché",
+      "calculer son 1RM développé couché",
+      "ratio développé couché poids de corps"
+    ],
+    "ce_que_le_lecteur_apprend": [
+      "Selon Strength Level, le niveau novice correspond à 1,00 fois le poids de corps chez l'homme et 0,50 fois chez la femme ; l'intermédiaire à 1,25 et 0,75 ; l'élite à 2,00 et 1,45.",
+      "Un niveau est un rang, pas une moyenne : intermédiaire veut dire plus fort que 50 % des pratiquants de la base (Strength Level).",
+      "Deux bases donnent des charges différentes pour la même personne : pour un homme de 80 kg, le niveau intermédiaire est à 100 kg (Strength Level) ou 90 kg (StrengthLog).",
+      "Chez les femmes, le ratio du niveau intermédiaire baisse quand le poids de corps monte : 0,78 à 50 kg, 0,70 à 60 kg, 0,59 à 80 kg (StrengthLog).",
+      "On estime son maximum sur une répétition avec la formule de Brzycki : charge × 36 ÷ (37 − répétitions), pour une série de 1 à 10 répétitions menée près de l'échec."
+    ],
+    "format": "comparatif",
+    "outil": "niveau-developpe-couche",
+    "sources": ["strengthlevel.com", "strengthlog.com", "doi.org"],
+    "date": "2026-12-08"
+  },
+  {
+    "slug": "proteines-par-jour-prise-de-muscle",
+    "rubrique": "nutrition",
+    "titre": "Combien de protéines par jour pour prendre du muscle ?",
+    "intention": "Combien de grammes de protéines dois-je manger par jour pour prendre du muscle ?",
+    "angle": "Trois repères qui ne mesurent pas la même chose (ANSES, méta-analyse de Morton, prise de position de l'ISSN) convertis en grammes selon le poids de corps, par repas et en quantités d'aliments.",
+    "audience": "adulte en bonne santé qui s'entraîne, sans maladie rénale",
+    "mots_cles": [
+      "combien de protéines par jour prise de muscle",
+      "protéines par kilo de poids de corps",
+      "besoin en protéines sportif",
+      "protéines musculation g/kg",
+      "protéines par repas",
+      "quantité de protéines par aliment",
+      "ANSES protéines 0,83 g/kg"
+    ],
+    "ce_que_le_lecteur_apprend": [
+      "L'ISSN (2017) juge 1,4 à 2,0 g de protéines par kg et par jour suffisants pour la plupart des personnes qui s'entraînent ; la référence ANSES pour l'adulte en bonne santé est de 0,83 g/kg/jour.",
+      "Dans la méta-analyse de Morton (2018, 49 essais, 1 863 adultes), le gain de masse maigre n'augmente plus au-delà d'environ 1,62 g/kg/jour.",
+      "Pour 70 kg, 1,6 g/kg font 112 g par jour, soit 28 g par repas répartis en quatre repas.",
+      "L'ISSN recommande 0,25 g de protéines par kg ou 20 à 40 g par repas, environ toutes les 3 à 4 heures.",
+      "L'ISSN indique que les personnes entraînées en force peuvent avoir besoin de 2,3 à 3,1 g/kg/jour pour garder leur masse maigre pendant un déficit calorique, soit 161 à 217 g pour 70 kg (prise de position, pas prescription)."
+    ],
+    "format": "guide chiffré",
+    "outil": "proteines-par-jour",
+    "sources": ["doi.org", "sante.fr", "ciqual.anses.fr"],
+    "date": "2026-12-08"
+  }
+]

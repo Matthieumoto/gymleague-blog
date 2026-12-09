@@ -1,0 +1,37 @@
+{
+  "file": "en-clean.md",
+  "banned_phrase_scan": {
+    "total_violations": 0,
+    "by_severity": {
+      "hard": 0,
+      "soft": 0
+    },
+    "by_category": {},
+    "violations": []
+  },
+  "structure_scan": {
+    "flags": [],
+    "flagged": {},
+    "metrics": {
+      "sentence_burstiness": 0.734,
+      "summary_sandwich": 0.019,
+      "paragraph_cv": 0.495,
+      "sentence_mean_len": 18.6,
+      "triad_density": 0.0,
+      "em_dash_per_1k": 0.0,
+      "bold_colon_listicle_count": 0,
+      "one_line_staccato_share": 0.037,
+      "connective_paragraph_openers": 0,
+      "every_template_openers": 0,
+      "signpost_density": 0.0,
+      "opener_unique_ratio": 0.588,
+      "top_opener_share": 0.118,
+      "max_consecutive_opener": 2,
+      "participial_closer_share": 0.0,
+      "conclusion_coda": false
+    },
+    "genre": "prose",
+    "prose_sentences": 70,
+    "prose_paragraphs": 27
+  }
+}

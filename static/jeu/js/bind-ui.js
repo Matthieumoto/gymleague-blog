@@ -1,0 +1,115 @@
+// Branche les boutons de l'interface (menus, dialogues, son, Rebirth, roue, boutique, pubs) sur le contrôleur.
+import {
+  createDialogs, journalBody, achievementsBody, rivalsBody, shopBody,
+} from './dialogs.js';
+import { openRebirthDialog, openWheelDialog } from './dialog-flow.js';
+import { outfitsBody } from './outfits-ui.js';
+import { startPurchase, shopConfigured, MONETIZATION } from './monetization.js';
+import { rewardLabel } from './rewards.js';
+
+export function bindUi(ctx) {
+  const { doc, ctrl, hud, banners, scene, synth, audio, ads, isReduced, save, route, onRebirth, onReset } = ctx;
+  const $ = (id) => doc.getElementById(id);
+  const dialogs = createDialogs(doc);
+  ctx.dialogs = dialogs;
+
+  $('journal-btn').addEventListener('click', () => dialogs.open({ title: 'Journal', body: journalBody(ctrl.state) }));
+  $('achievements-btn').addEventListener('click', () => dialogs.open({ title: 'Succès', body: achievementsBody(ctrl.state) }));
+  $('rivals-btn').addEventListener('click', () => dialogs.open({ title: 'Rivaux (PNJ)', body: rivalsBody(ctrl.state) }));
+
+  // Tenues : choisir une tenue la porte tout de suite (scène + sauvegarde) et redessine la fenêtre, le focus reste sur la carte.
+  function openOutfits() {
+    return dialogs.open({ title: 'Tenues', body: outfitsBody(ctrl.state, { onPick: pickOutfit }) });
+  }
+  function pickOutfit(id) {
+    if (!ctrl.chooseOutfit(id)) return;
+    scene.setOutfit?.(ctrl.state.outfit);
+    synth.play('coin');
+    save();
+    openOutfits().root.querySelector(`[data-outfit="${id}"]`)?.focus();
+  }
+  $('outfits-btn').addEventListener('click', openOutfits);
+
+  $('rebirth-btn').addEventListener('click', () => {
+    if (!ctrl.canRebirth()) {
+      banners.toast('Pas encore : continue de soulever pour gagner plus de trophées.');
+      return;
+    }
+    openRebirthDialog(dialogs, ctrl.rebirthPreview(), onRebirth);
+  });
+
+  const questsDialog = $('quests-dialog');
+  $('quests-btn').addEventListener('click', () => {
+    audio.unlock();
+    hud.questsSeen(ctrl.state);
+    questsDialog.showModal();
+  });
+  $('quests-close').addEventListener('click', () => questsDialog.close());
+
+  $('wheel-btn').addEventListener('click', () => {
+    audio.unlock();
+    openWheelDialog(dialogs, ctrl.state, {
+      reduced: isReduced(),
+      onSpin: (free) => {
+        const spun = ctrl.spin({ free });
+        if (!spun) return null;
+        synth.play('sparkle');
+        scene.celebrate?.('golden');
+        banners.toast(`Roue : ${rewardLabel(spun.segment.reward)}`);
+        route(spun.events);
+        save();
+        return spun;
+      },
+      adSpin: ads.available('spin') ? () => ads.show('spin') : null,
+    });
+  });
+
+  const adBoost = $('ad-boost-btn');
+  adBoost.addEventListener('click', async () => {
+    adBoost.disabled = true;
+    const rewarded = await ads.show('boost');
+    adBoost.disabled = false;
+    if (rewarded) { ctrl.startAdBoost(); banners.toast('Production ×2 pendant 10 minutes de jeu.'); scene.celebrate?.('upgrade'); synth.play('arpeggio'); }
+  });
+
+  const shopBtn = $('shop-btn');
+  shopBtn.hidden = !shopConfigured(MONETIZATION);
+  shopBtn.addEventListener('click', () => {
+    const body = shopBody(ctrl.state, {
+      onBuy: (id) => {
+        const res = startPurchase(id, { config: MONETIZATION, playerId: ctrl.state.playerId, open: (url) => window.open(url, '_blank', 'noopener,noreferrer') });
+        banners.toast(res.ok ? 'La page de paiement s\'ouvre dans un nouvel onglet.' : 'La boutique n\'est pas disponible pour le moment.');
+      },
+    });
+    dialogs.open({ title: 'Boutique', body });
+  });
+
+  const sound = $('sound');
+  const paintSound = () => {
+    sound.setAttribute('aria-pressed', String(ctrl.state.muted));
+    sound.textContent = ctrl.state.muted ? 'Son coupé' : 'Son activé';
+  };
+  audio.setMuted(ctrl.state.muted);
+  paintSound();
+  sound.addEventListener('click', () => {
+    ctrl.setMuted(!ctrl.state.muted);
+    audio.setMuted(ctrl.state.muted);
+    synth.stopAll();
+    audio.unlock();
+    paintSound();
+    save();
+  });
+
+  const resetDialog = $('reset-dialog');
+  $('reset').addEventListener('click', () => resetDialog.showModal());
+  $('reset-cancel').addEventListener('click', () => resetDialog.close());
+  $('reset-confirm').addEventListener('click', () => { resetDialog.close(); onReset(); paintSound(); });
+
+  const sheetBtn = $('sheet-toggle');
+  sheetBtn.addEventListener('click', () => {
+    const open = sheetBtn.getAttribute('aria-expanded') !== 'true';
+    sheetBtn.setAttribute('aria-expanded', String(open));
+    $('panel').classList.toggle('is-open', open);
+  });
+  return { dialogs, refreshAds() { adBoost.hidden = !ads.available('boost'); } };
+}

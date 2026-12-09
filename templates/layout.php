@@ -1,0 +1,84 @@
+<?php
+/**
+ * Gabarit commun.
+ *
+ * @var array  $config
+ * @var array  $page        Données SEO (voir make_page_record)
+ * @var string $content     HTML du contenu principal (déjà échappé)
+ * @var string $css_version
+ * @var array  $asset_versions Empreintes courtes des assets (chemin => 10 caractères)
+ * @var bool   $hasGame     Vrai si la sortie contient jeu/index.html : lien « Jouer » en fin de navigation
+ */
+$siteName = $config['site_name'];
+?>
+<!DOCTYPE html>
+<html lang="<?= e($config['lang']) ?>">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><?= e($page['title']) ?></title>
+<meta name="description" content="<?= e($page['description']) ?>">
+<link rel="canonical" href="<?= e($page['canonical']) ?>">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:locale" content="<?= e($config['locale']) ?>">
+<meta property="og:site_name" content="<?= e($siteName) ?>">
+<meta property="og:type" content="<?= e($page['og_type']) ?>">
+<meta property="og:title" content="<?= e($page['title']) ?>">
+<meta property="og:description" content="<?= e($page['description']) ?>">
+<meta property="og:url" content="<?= e($page['canonical']) ?>">
+<?php if ($page['og_image'] !== null): ?>
+<meta property="og:image" content="<?= e($page['og_image']) ?>">
+<?php endif; ?>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css?v=<?= e($css_version) ?>">
+<?php foreach ($page['assets']['styles'] as $stylesheet): ?>
+<link rel="stylesheet" href="/<?= e($stylesheet) ?>?v=<?= e($asset_versions[$stylesheet] ?? '') ?>">
+<?php endforeach; ?>
+<?php foreach ($page['assets']['scripts'] as $script): ?>
+<script type="module" src="/<?= e($script) ?>?v=<?= e($asset_versions[$script] ?? '') ?>"></script>
+<?php endforeach; ?>
+<?php foreach ($page['jsonld'] as $block): ?>
+<script type="application/ld+json"><?= $block ?></script>
+<?php endforeach; ?>
+</head>
+<body>
+<a class="skip-link" href="#gl-contenu">Aller au contenu</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="logo" href="/" aria-label="<?= e($siteName) ?>, accueil"><?= e($siteName) ?></a>
+    <nav aria-label="Rubriques">
+      <ul class="nav-list">
+<?php foreach ($config['rubriques'] as $key => $rubrique):
+    $current = $page['path'] === "/{$key}/" ? ' aria-current="page"' : ($page['section'] === $key ? ' aria-current="true"' : '');
+?>
+        <li><a href="/<?= e((string) $key) ?>/"<?= $current ?>><?= e($rubrique['label']) ?></a></li>
+<?php endforeach; ?>
+<?php if (!empty($hasGame)): ?>
+        <li class="nav-game"><a href="/jeu/">Jouer</a></li>
+<?php endif; ?>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="gl-contenu" tabindex="-1">
+<?= $content ?>
+
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <nav aria-label="Pied de page">
+      <ul class="footer-list">
+<?php foreach ($config['rubriques'] as $key => $rubrique): ?>
+        <li><a href="/<?= e((string) $key) ?>/"><?= e($rubrique['label']) ?></a></li>
+<?php endforeach; ?>
+<?php foreach ($config['footer_pages'] as $slug => $label): ?>
+        <li><a href="/<?= e((string) $slug) ?>/"><?= e($label) ?></a></li>
+<?php endforeach; ?>
+      </ul>
+    </nav>
+    <p class="copyright">© <?= e($siteName) ?></p>
+  </div>
+</footer>
+</body>
+</html>
