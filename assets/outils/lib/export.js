@@ -26,7 +26,7 @@ const PAGE = { largeur: 595, hauteur: 842, marge: 50 };
 const INTERLIGNE_TABLEAU = 15;
 const WIN_ANSI = new Map([
   ['’', 0x92], ['‘', 0x91], ['“', 0x93], ['”', 0x94], ['–', 0x96], ['—', 0x97],
-  ['…', 0x85], ['€', 0x80], [' ', 0x20], [' ', 0xA0], ['≈', 0x7E], ['−', 0x2D],
+  ['…', 0x85], ['€', 0x80], [String.fromCharCode(0x202F), 0x20], [String.fromCharCode(0xA0), 0xA0], ['≈', 0x7E], ['−', 0x2D],
 ]);
 
 function octets(texte) {

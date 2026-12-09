@@ -92,7 +92,7 @@ export function evaluer(entree) {
 /** Entrée de journal : une séance d'un exercice (charge commune, répétitions série par série). */
 export function normaliserEntree(brut, aujourdhui) {
   if (!brut || typeof brut !== 'object') return null;
-  const nom = typeof brut.nom === 'string' ? brut.nom.replace(/[\p{Cc}\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu, '').trim().replace(/\s+/g, ' ') : '';
+  const nom = typeof brut.nom === 'string' ? brut.nom.replace(/[\p{Cc}\p{Cf}]/gu, '').trim().replace(/\s+/g, ' ') : '';
   if (nom.length < 1 || nom.length > LONGUEUR_NOM_MAX) return null;
   if (!dateIsoValide(brut.date) || (aujourdhui && brut.date > aujourdhui)) return null;
   const charge = parseNombre(brut.charge);
