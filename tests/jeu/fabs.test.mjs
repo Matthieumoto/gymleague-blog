@@ -24,11 +24,11 @@ test('countUnseen compte les quêtes jamais vues', () => {
 
 test('pastille de la roue : « 1 » quand le tour gratuit est prêt, cachée sinon', () => {
   const hud = createHud(doc, { onBuy() {} });
-  hud.render(settled({ playSeconds: SPIN_INTERVAL_S, lastSpinAt: 0 }));
+  hud.render(settled({ playSeconds: SPIN_INTERVAL_S, lastSpinAt: 0, counters: { ...settled().counters, spins: 1 } }));
   assert.equal(registry.get('wheel-badge').hidden, false);
   assert.equal(registry.get('wheel-badge').textContent, '1');
   assert.ok(registry.get('wheel-btn').classList.contains('is-ready'));
-  hud.render(settled({ playSeconds: 10, lastSpinAt: 0 }));
+  hud.render(settled({ playSeconds: 10, lastSpinAt: 0, counters: { ...settled().counters, spins: 1 } }));
   assert.equal(registry.get('wheel-badge').hidden, true);
   assert.match(registry.get('wheel-label').textContent, /\d/);
 });

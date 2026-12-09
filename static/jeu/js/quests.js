@@ -1,12 +1,12 @@
 // Quêtes : 5 actives à la fois. Une quête terminée est remplacée aussitôt ; sa récompense attend dans `pending` jusqu'à ce que le joueur la réclame.
-// Les objectifs s'adaptent à la vitesse mesurée du joueur : ~3 à 8 minutes par quête, à tout stade du jeu.
+// Les objectifs s'adaptent à la vitesse mesurée du joueur : ~30 s à 2 minutes par quête, à tout stade du jeu.
 import { MAX_PENDING } from './claims.js';
 import { measuredRates } from './rates.js';
 import { repsPerSecond } from './economy.js';
 
 export const QUEST_SLOTS = 5;
-export const QUEST_MIN_MINUTES = 3;
-export const QUEST_MAX_MINUTES = 8;
+export const QUEST_MIN_MINUTES = 0.5;
+export const QUEST_MAX_MINUTES = 2;
 // Récompense en production : de 40 s à 2 min (plus petit que la durée de la quête, pour ne pas fausser le rythme du jeu).
 export const QUEST_LUMP_MIN_S = 40;
 export const QUEST_LUMP_MAX_S = 120;
@@ -22,8 +22,10 @@ const TEMPLATES = Object.freeze([
   { id: 'golden', read: (s) => s.counters.golden, text: (n) => `Attrape ${n} plaque${n > 1 ? 's' : ''} dorée${n > 1 ? 's' : ''}`, rate: () => 0.25, min: 1, max: 2 },
 ]);
 export const QUEST_IDS = Object.freeze(TEMPLATES.map((t) => t.id));
-const REWARD_KINDS = Object.freeze(['lump', 'frenzy']);
-export const isRewardKind = (r) => Boolean(r) && REWARD_KINDS.includes(r.kind) && Number.isFinite(r.seconds) && r.seconds > 0;
+const REWARD_KINDS = Object.freeze(['lump', 'frenzy', 'boost']);
+export const QUEST_BOOST = Object.freeze({ kind: 'boost', seconds: 30, mult: 3 });
+export const isRewardKind = (r) => Boolean(r) && REWARD_KINDS.includes(r.kind) && Number.isFinite(r.seconds) && r.seconds > 0
+  && (r.kind !== 'boost' || (Number.isFinite(r.mult) && r.mult > 1 && r.mult <= 20));
 
 const template = (id) => TEMPLATES.find((t) => t.id === id) ?? null;
 export const questText = (q) => template(q.id)?.text(q.target) ?? '';
@@ -42,9 +44,9 @@ function makeQuest(state, taken, rng) {
   const tpl = pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))];
   const minutes = QUEST_MIN_MINUTES + rng() * (QUEST_MAX_MINUTES - QUEST_MIN_MINUTES);
   const roll = rng();
-  const reward = roll < 0.65
+  const reward = roll < 0.5
     ? { kind: 'lump', seconds: Math.round((QUEST_LUMP_MIN_S + rng() * (QUEST_LUMP_MAX_S - QUEST_LUMP_MIN_S)) / 5) * 5 }
-    : { kind: 'frenzy', seconds: 10 };
+    : roll < 0.75 ? { kind: 'frenzy', seconds: 10 } : { ...QUEST_BOOST };
   const target = questTarget(tpl, measuredRates(state, repsPerSecond(state)), minutes);
   return Object.freeze({ id: tpl.id, target, base: tpl.read(state), reward: Object.freeze(reward) });
 }

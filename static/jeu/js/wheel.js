@@ -1,19 +1,20 @@
-// Roue gratuite (toutes les 4 h de jeu) et cadeau du jour. Pas de minuterie truquée : la roue suit le temps réellement joué.
+// Roue gratuite (premier tour offert, puis toutes les 30 min de jeu) et cadeau du jour. Pas de minuterie truquée : la roue suit le temps réellement joué.
 import { applyReward } from './rewards.js';
 
-export const SPIN_INTERVAL_S = 4 * 3600;
+export const SPIN_INTERVAL_S = 30 * 60;
 export const WHEEL = Object.freeze([
   { label: '2 min de kg', reward: { kind: 'lump', seconds: 120 } },
   { label: 'Production ×7', reward: { kind: 'boost', seconds: 30, mult: 7 } },
   { label: '10 min de kg', reward: { kind: 'lump', seconds: 600 } },
   { label: 'Frénésie', reward: { kind: 'frenzy', seconds: 15 } },
-  { label: '1 min de kg', reward: { kind: 'lump', seconds: 60 } },
+  { label: '30 min de kg', reward: { kind: 'lump', seconds: 1800 } },
   { label: '5 min de kg', reward: { kind: 'lump', seconds: 300 } },
-  { label: 'Production ×7', reward: { kind: 'boost', seconds: 30, mult: 7 } },
+  { label: 'Production ×10', reward: { kind: 'boost', seconds: 45, mult: 10 } },
+  { label: 'JACKPOT 2 h', reward: { kind: 'lump', seconds: 7200 } },
 ].map((s) => Object.freeze(s)));
 
-export const spinReady = (state) => state.playSeconds - state.lastSpinAt >= SPIN_INTERVAL_S;
-export const spinRemaining = (state) => Math.max(0, SPIN_INTERVAL_S - (state.playSeconds - state.lastSpinAt));
+export const spinReady = (state) => state.counters.spins === 0 || state.playSeconds - state.lastSpinAt >= SPIN_INTERVAL_S;
+export const spinRemaining = (state) => state.counters.spins === 0 ? 0 : Math.max(0, SPIN_INTERVAL_S - (state.playSeconds - state.lastSpinAt));
 
 // Tourne la roue : renvoie null si elle n'est pas prête. `free` (tour offert par une pub récompensée) ne touche pas à l'horloge de 4 h.
 export function spinWheel(state, rng = Math.random, free = false) {

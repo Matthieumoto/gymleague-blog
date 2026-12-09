@@ -14,6 +14,7 @@ import { markSeen } from './news.js';
 import { claimPending } from './claims.js';
 import { awayGain, applyAway, doubleGain } from './away.js';
 import { spinWheel, claimDaily } from './wheel.js';
+import { openCrate } from './crates.js';
 import { applyEntitlements } from './monetization.js';
 import { GOLDEN_LIFETIME_S } from './config.js';
 import { PLACEMENTS } from './monetization.js';
@@ -134,6 +135,18 @@ export function createController({ state, rng = Math.random }) {
       s = result.state;
       if (result.effect) boosts = startBoost(boosts, result.effect, s.playSeconds);
       return { ...result, events: settle() };
+    },
+    // Ouvre `count` caisses d'affilée (s'arrête quand les kg manquent). Renvoie les tirages, ou null si aucune n'a pu s'ouvrir.
+    crate(id, count = 1) {
+      const opened = [];
+      for (let i = 0; i < count; i += 1) {
+        const result = openCrate(s, id, rng);
+        if (!result) break;
+        s = result.state;
+        if (result.effect) boosts = startBoost(boosts, result.effect, s.playSeconds);
+        opened.push({ prize: result.prize, cost: result.cost, kg: result.kg });
+      }
+      return opened.length === 0 ? null : { opened, events: settle() };
     },
     dailyGift(nowMs, tzOffset) {
       const result = claimDaily(s, nowMs, tzOffset, rng);

@@ -6,7 +6,7 @@ Document de référence du rythme et des règles. Le simulateur `tools/simulate-
 
 | Principe | Règle |
 |---|---|
-| Durée | environ 50 h pour arriver au Panthéon (chapitre 10), puis une suite sans fin (« Records du monde ») |
+| Durée | environ 26 h (joueur typique, simulateur) pour arriver au Panthéon (chapitre 10), puis une suite sans fin (« Records du monde ») |
 | Aucune perte | les kg ne se perdent jamais, ni en absence, ni onglet masqué ; le lieu, les records et les rivaux ne reculent jamais |
 | Identité visuelle | même direction artistique que le blog : clair, pilules, lignes fines, un accent orange, mouvements discrets |
 | Garde-fous | aucun argent réel dans le jeu, aucune minuterie truquée, aucun compte à rebours poussant à jouer, rappel « Pause ? » après 2 h continues |
@@ -275,3 +275,9 @@ Politique : {"rebirthRatio":1.25,"clicksPerSecond":3,"roiClicks":4.5}
 - Passé le Panthéon, les Rebirths s'espacent (plusieurs dizaines d'heures vers 400 h) : la croissance des trophées est polynomiale. Les records, eux, restent un but régulier.
 - La plus longue attente sans achat, avant le Panthéon, est de 31 min ; au-delà de 300 h elle atteint environ 1 h.
 - Le simulateur n'actionne ni la roue, ni le cadeau du jour, ni les pubs (effet inférieur à 1 %) ; les quêtes y tournent avec leurs récompenses.
+
+## Changements récents
+
+- Clic : vaut au moins 8 % de la production par seconde ; combo jusqu'à ×5 (paliers ×1,5 / ×2 / ×2,5 / ×3,5 / ×5).
+- Coach : ×1,25 aux niveaux 10, 25 et 40.
+- Roue : premier tour offert, puis un tour toutes les 30 min de jeu ; 8 segments dont un jackpot de 2 h de production.

@@ -3,6 +3,7 @@ import {
   createDialogs, journalBody, achievementsBody, shopBody,
 } from './dialogs.js';
 import { openRebirthDialog, openWheelDialog } from './dialog-flow.js';
+import { openCratesDialog } from './crates-ui.js';
 import { outfitsBody } from './outfits-ui.js';
 import { startPurchase, shopConfigured, MONETIZATION } from './monetization.js';
 import { rewardLabel } from './rewards.js';
@@ -65,6 +66,25 @@ export function bindUi(ctx) {
         return spun;
       },
       adSpin: ads.available('spin') ? () => ads.show('spin') : null,
+    });
+  });
+
+  $('crates-btn').addEventListener('click', () => {
+    audio.unlock();
+    openCratesDialog(dialogs, {
+      reduced: isReduced(),
+      getState: () => ctrl.state,
+      open: (id, count) => {
+        const res = ctrl.crate(id, count);
+        if (!res) return null;
+        const best = res.opened.reduce((a, b) => (b.kg / b.cost > a.kg / a.cost ? b : a));
+        const big = best.prize.rarity === 'legendary' || best.prize.rarity === 'epic';
+        synth.play(big ? 'arpeggio' : 'sparkle');
+        if (big) scene.celebrate?.('golden');
+        route(res.events);
+        save();
+        return res;
+      },
     });
   });
 

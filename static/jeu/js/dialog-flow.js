@@ -6,7 +6,7 @@ import { formatKg, formatInt, formatMult, formatDuration, formatTrophies } from 
 
 const ROLL_MS = 1500;
 const SPIN_MS = 3400;
-const SEGMENT_COLORS = Object.freeze(['#fff0cf', '#ffe1c7', '#f5f5f7', '#ffd9bf', '#fff6dc', '#ececf0', '#ffe8d6']);
+const SEGMENT_COLORS = Object.freeze(['#ff6a13', '#ffc247', '#2f9bff', '#34c759', '#af52de', '#ff3b6b', '#00c7be', '#ffd60a']);
 
 // Compteur « qui défile » : de 0 à `to` (instantané si le mouvement est réduit).
 export function rollNumber(node, to, format, reduced, ms = ROLL_MS) {
@@ -38,7 +38,7 @@ export function openRebirthDialog(dialogs, preview, onConfirm) {
   });
 }
 
-// Roue gratuite : 7 segments, tour offert toutes les 4 h de jeu, tour supplémentaire si une pub récompensée est disponible.
+// Roue gratuite : 8 segments, premier tour offert puis toutes les 30 min de jeu, tour supplémentaire si une pub récompensée est disponible.
 export function openWheelDialog(dialogs, state, { onSpin, reduced, adSpin = null }) {
   const size = 200;
   const n = WHEEL.length;
@@ -50,7 +50,7 @@ export function openWheelDialog(dialogs, state, { onSpin, reduced, adSpin = null
     const mid = (a0 + a1) / 2;
     const text = svgEl('text', { x: size / 2 + 62 * Math.cos(mid), y: size / 2 + 62 * Math.sin(mid), 'text-anchor': 'middle', transform: `rotate(${(mid * 180) / Math.PI + 90} ${size / 2 + 62 * Math.cos(mid)} ${size / 2 + 62 * Math.sin(mid)})` });
     text.textContent = seg.label;
-    return [svgEl('path', { d: `M${size / 2} ${size / 2} L${p(a0, 96)} A96 96 0 0 1 ${p(a1, 96)} Z`, fill: SEGMENT_COLORS[i % SEGMENT_COLORS.length], stroke: '#d2d2d7', 'stroke-width': 1 }), text];
+    return [svgEl('path', { d: `M${size / 2} ${size / 2} L${p(a0, 96)} A96 96 0 0 1 ${p(a1, 96)} Z`, fill: SEGMENT_COLORS[i % SEGMENT_COLORS.length], stroke: '#ffffff', 'stroke-width': 2 }), text];
   }).flat();
   const wheel = svgEl('svg', { viewBox: `0 0 ${size} ${size}`, class: 'wheel', role: 'img', 'aria-label': 'Roue de récompenses' }, slices);
   const pointer = h('p', { class: 'dlg-pointer', 'aria-hidden': 'true' }, '▼');
@@ -62,9 +62,10 @@ export function openWheelDialog(dialogs, state, { onSpin, reduced, adSpin = null
     const spun = onSpin(free);
     if (!spun) return;
     busy = true;
+    result.classList.remove('is-won'); wheel.classList.remove('is-won');
     const turn = 360 * 5 - (spun.index * 360) / n;
     wheel.style.transform = reduced ? `rotate(${-(spun.index * 360) / n}deg)` : `rotate(${turn}deg)`;
-    setTimeout(() => { result.textContent = `${spun.segment.label} : ${rewardLabel(spun.segment.reward)}`; busy = false; }, reduced ? 0 : SPIN_MS);
+    setTimeout(() => { result.textContent = `${spun.segment.label} : ${rewardLabel(spun.segment.reward)}`; result.classList.add('is-won'); wheel.classList.add('is-won'); busy = false; }, reduced ? 0 : SPIN_MS);
   };
   const go = h('button', { type: 'button', class: 'chunky chunky-purple', disabled: spinRemaining(state) > 0, onclick: () => run(false) }, 'Tourner la roue');
   const extra = adSpin ? h('button', { type: 'button', class: 'chunky chunky-blue', onclick: async () => { if (await adSpin()) run(true); } }, 'Un tour de plus : regarder une pub') : null;

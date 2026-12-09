@@ -1,7 +1,7 @@
 // Économie du jeu : fonctions pures, état immuable (chaque action renvoie un nouvel objet).
 import {
   BAR_WEIGHT, UPGRADES, GEAR_ORDER, MUSCLE_LEVELS_PER_STAGE, MAX_BUILD_STAGE,
-  CRIT_BASE_CHANCE, CRIT_MAX_CHANCE, BASE_IDLE_RPS,
+  CRIT_BASE_CHANCE, CRIT_MAX_CHANCE, BASE_IDLE_RPS, CLICK_SHARE_OF_RATE, LEVEL_MILESTONES,
 } from './config.js';
 import { achievementBonus, achievementCritBonus } from './achievements.js';
 import { trophyBonus } from './rebirth.js';
@@ -17,7 +17,7 @@ const RPS_PCT_UPS = ofKind('rpsPct');
 const MULT_UPS = ofKind('gainMult');
 const PCT_UPS = ofKind('gainPct');
 
-export const COUNTER_KEYS = Object.freeze(['crits', 'levels', 'plates', 'golden', 'spins', 'quests']);
+export const COUNTER_KEYS = Object.freeze(['crits', 'levels', 'plates', 'golden', 'spins', 'quests', 'crates']);
 
 export function getUpgrade(id) {
   return BY_ID.get(id) ?? null;
@@ -43,15 +43,33 @@ export function upgradeCost(id, level) {
   return Math.round(def.baseCost * def.growth ** level);
 }
 
+// Paliers de niveau (10, 25, 40) : chacun multiplie l'effet de l'amélioration (Coach et Académie ×1,15 ; multiplicateurs de gains ×1,03).
+// Ni la barre (poids réel) ni « Entraînement continu » (sans limite) n'en ont.
+export const milestoneBase = (def) => {
+  if (def.kind === 'rps') return 1.15;
+  if ((def.kind === 'gainMult' || def.kind === 'gainPct') && def.maxLevel >= 27 && def.maxLevel <= 100) return 1.03;
+  return 1;
+};
+export const milestonesReached = (level) => LEVEL_MILESTONES.filter((m) => level >= m).length;
+export const milestoneFactor = (def, level) => milestoneBase(def) ** milestonesReached(level);
+// Prochain palier d'une amélioration : { at, remaining, factor, from } ou null (aucun palier, ou tous atteints).
+export function nextMilestone(def, level) {
+  const base = milestoneBase(def);
+  const at = LEVEL_MILESTONES.find((m) => level < m);
+  if (base === 1 || at === undefined || at > def.maxLevel) return null;
+  const from = [0, ...LEVEL_MILESTONES].filter((m) => m <= level).at(-1);
+  return { at, remaining: at - level, factor: base, from };
+}
+
 export function barWeight(state) {
   return BAR_UPS.reduce((w, u) => w + u.per * state.levels[u.id], BAR_WEIGHT);
 }
 
 export function multiplier(state) {
   let m = 1;
-  MULT_UPS.forEach((u) => { m *= u.per ** state.levels[u.id]; });
+  MULT_UPS.forEach((u) => { m *= u.per ** state.levels[u.id] * milestoneFactor(u, state.levels[u.id]); });
   let pct = 0;
-  PCT_UPS.forEach((u) => { pct += u.per * state.levels[u.id]; });
+  PCT_UPS.forEach((u) => { pct += u.per * state.levels[u.id]; m *= milestoneFactor(u, state.levels[u.id]); });
   return m * (1 + pct) * trophyBonus(state.trophies) * achievementBonus(state.achievements) * entitlementMult(state);
 }
 
@@ -59,7 +77,7 @@ export const repGain = (state) => barWeight(state) * multiplier(state);
 
 export function repsPerSecond(state) {
   let base = BASE_IDLE_RPS;
-  RPS_UPS.forEach((u) => { base += u.per * state.levels[u.id]; });
+  RPS_UPS.forEach((u) => { base += u.per * state.levels[u.id] * milestoneFactor(u, state.levels[u.id]); });
   let pct = 0;
   RPS_PCT_UPS.forEach((u) => { pct += u.per * state.levels[u.id]; });
   return base * (1 + pct);
@@ -93,6 +111,22 @@ export function bulkQuote(state, id, count = 1) {
   return { count: n, cost };
 }
 
+// Plus grand lot de niveaux payable avec les kg actuels (0 si même le premier niveau est trop cher).
+export function maxAffordable(state, id) {
+  const def = BY_ID.get(id);
+  if (!def) return 0;
+  const level = state.levels[id];
+  let budget = state.kg;
+  let n = 0;
+  while (level + n < def.maxLevel && n < 5000) {
+    const cost = upgradeCost(id, level + n);
+    if (cost > budget) break;
+    budget -= cost;
+    n += 1;
+  }
+  return n;
+}
+
 export const isUnlocked = (state, id) => state.stage >= BY_ID.get(id).unlock;
 
 // On n'achète un lot que si on peut le payer en entier (comme le bouton l'affiche).
@@ -119,9 +153,12 @@ export function buy(state, id, count = 1) {
 
 const earn = (state, gain) => ({ kg: state.kg + gain, totalKg: state.totalKg + gain, seasonKg: state.seasonKg + gain });
 
+// Valeur de base d'un clic : la poussée normale, mais jamais moins que CLICK_SHARE_OF_RATE × la production par seconde.
+export const clickGain = (state) => Math.max(repGain(state), kgPerSecond(state) * CLICK_SHARE_OF_RATE);
+
 // Une poussée manuelle. `mult` : combo × plaque dorée ; `crit` : le critique multiplie déjà `mult` côté appelant.
 export function doRep(state, { mult = 1, crit = false } = {}) {
-  const gain = repGain(state) * (Number.isFinite(mult) && mult > 0 ? mult : 1);
+  const gain = clickGain(state) * (Number.isFinite(mult) && mult > 0 ? mult : 1);
   return Object.freeze({
     ...state, ...earn(state, gain), reps: state.reps + 1, manualReps: state.manualReps + 1,
     counters: crit ? Object.freeze({ ...state.counters, crits: state.counters.crits + 1 }) : state.counters,

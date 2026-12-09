@@ -37,7 +37,8 @@ export function createHud(doc, { onBuy, onClaim }) {
       return { ready: true, sub: `+${formatTrophies(p.gain)} → production ×${formatMult(p.bonusAfter).slice(1)}` };
     }
     const need = rebirthNeeds(state);
-    return { ready: false, sub: `Encore ${formatKg(need.remaining)} kg pour le prochain Rebirth` };
+    const pct = Math.min(99, Math.floor((state.totalKg / need.kg) * 100));
+    return { ready: false, sub: `Rebirth à ${pct} % · encore ${formatKg(need.remaining)} kg (+${need.trophies - state.trophies} trophée${need.trophies - state.trophies > 1 ? 's' : ''})` };
   };
 
   function renderStatic(state) {

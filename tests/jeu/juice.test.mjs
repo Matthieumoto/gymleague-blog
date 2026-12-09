@@ -22,11 +22,11 @@ test('combo : +0,1 par poussée, plafonné à 1, retombe de façon exponentielle
   assert.equal(comboDecay(0.5, -3), 0.5);
 });
 
-test('paliers de combo ×1,1 à ×2', () => {
+test('paliers de combo ×1,5 à ×5', () => {
   assert.deepEqual(comboTier(0), { index: -1, mult: 1 });
-  assert.deepEqual(comboTier(0.1), { index: 0, mult: 1.1 });
-  assert.equal(comboTier(0.5).mult, 1.5);
-  assert.equal(comboTier(1).mult, 2);
+  assert.deepEqual(comboTier(0.1), { index: 0, mult: 1.5 });
+  assert.equal(comboTier(0.5).mult, 2.5);
+  assert.equal(comboTier(1).mult, 5);
 });
 
 test('critique ×5 : tirage, frénésie garantie, produit avec le combo', () => {
@@ -34,8 +34,8 @@ test('critique ×5 : tirage, frénésie garantie, produit avec le combo', () => 
   assert.equal(rollRep(0.05, 0, false, () => 0.01).crit, true);
   assert.equal(rollRep(0.05, 0, false, () => 0.01).mult, CRIT_MULTIPLIER);
   assert.equal(rollRep(0, 0, true, () => 0.99).crit, true);
-  assert.equal(rollRep(0.05, 1, false, () => 0.99).mult, 2);
-  assert.equal(rollRep(0.05, 1, false, () => 0.01).mult, 10);
+  assert.equal(rollRep(0.05, 1, false, () => 0.99).mult, 5);
+  assert.equal(rollRep(0.05, 1, false, () => 0.01).mult, 25);
   let crits = 0;
   let seed = 42;
   const rng = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -119,8 +119,10 @@ test('récompenses : cadeau de kg, effets temporaires, libellés', () => {
   assert.ok(rewardLabel({ kind: 'frenzy', seconds: 12 }).includes('Frénésie'));
 });
 
-test('roue gratuite : toutes les 4 h de temps de jeu, pas de minuterie truquée', () => {
-  const s = createInitialState(0);
+test('roue gratuite : premier tour offert, puis toutes les 30 min de temps de jeu, pas de minuterie truquée', () => {
+  const first = createInitialState(0);
+  assert.equal(spinReady(first), true);
+  const s = { ...first, counters: { ...first.counters, spins: 1 } };
   assert.equal(spinReady(s), false);
   assert.equal(spinWheel(s), null);
   const ready = { ...s, playSeconds: SPIN_INTERVAL_S };
@@ -128,7 +130,7 @@ test('roue gratuite : toutes les 4 h de temps de jeu, pas de minuterie truquée'
   const r = spinWheel(ready, () => 0.5);
   assert.ok(WHEEL.includes(r.segment));
   assert.equal(r.state.lastSpinAt, SPIN_INTERVAL_S);
-  assert.equal(r.state.counters.spins, 1);
+  assert.equal(r.state.counters.spins, 2);
   assert.equal(spinReady(r.state), false);
   assert.equal(spinRemaining(r.state), SPIN_INTERVAL_S);
   assert.equal(spinRemaining({ ...ready, playSeconds: 1e9 }), 0);

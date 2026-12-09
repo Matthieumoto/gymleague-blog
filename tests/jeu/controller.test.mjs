@@ -12,7 +12,7 @@ test('poussée manuelle : kg gagnés, combo qui monte, critique tiré avec la ch
   const c = make({}, () => 0.01);
   const r = c.rep(1000);
   assert.equal(r.crit, true);
-  assert.ok(r.gain >= 100 && r.gain <= 20 * 5 * 1.1 + 1e-9);
+  assert.ok(r.gain >= 100 && r.gain <= 20 * 5 * 1.5 + 1e-9);
   assert.equal(c.state.counters.crits, 1);
   assert.equal(c.state.manualReps, 1);
   assert.ok(c.combo > 0);
@@ -114,13 +114,14 @@ test('absence : gains appliqués d\'un coup, plafonnés ; « ×2 » ajoute seule
 
 test('roue : prête après 4 h de jeu ; le tour gratuit ne remet pas l\'horloge à zéro', () => {
   const c = make({});
+  assert.ok(c.spin(), 'premier tour offert');
   assert.equal(c.spin(), null);
   const free = c.spin({ free: true });
   assert.ok(free.segment);
   assert.equal(c.state.lastSpinAt, 0);
-  const ready = make({ playSeconds: 4 * 3600 });
+  const ready = make({ playSeconds: 30 * 60, counters: { ...make({}).state.counters, spins: 1 } });
   assert.ok(ready.spin());
-  assert.equal(ready.state.lastSpinAt, 4 * 3600);
+  assert.equal(ready.state.lastSpinAt, 30 * 60);
 });
 
 test('boost publicitaire ×2 pendant 10 min de temps de jeu, cumulable avec les autres', () => {
