@@ -13,7 +13,7 @@ const MAX_TOTAL = 100;
 const CHAIN_REEL_MS = 2000;
 const easeOut = (u) => 1 - (1 - u) ** 4;
 
-const tile = (prize, winner = false) => h('div', { class: `reel-tile rarity-${prize.rarity}${winner ? ' is-winner' : ''}`, style: `--tile: ${prize.color}` }, h('span', {}, prize.tile));
+const tile = (prize, winner = false) => h('div', { class: `reel-tile rarity-${prize.rarity}`, 'data-win': winner ? '1' : null, style: `--tile: ${prize.color}` }, h('span', {}, prize.tile));
 
 // Meilleur tirage d'un lot d'ouvertures (celui qui rapporte le plus par rapport à son prix).
 const bestOf = (opened) => opened.reduce((a, b) => (b.kg / b.cost > a.kg / a.cost ? b : a));
@@ -79,7 +79,7 @@ export function openCratesDialog(dialogs, { getState, open, reduced, sound = () 
         if (running && reels.isConnected) requestAnimationFrame(frame); else resolve();
       };
       requestAnimationFrame(frame);
-    });
+    }).then(() => built.forEach((r) => r.track.querySelector('[data-win]')?.classList.add('is-winner')));
   }
 
   function reveal(all) {
