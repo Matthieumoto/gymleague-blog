@@ -1,5 +1,5 @@
 // Caisses : on les paie en kg du jeu (jamais d'argent réel), le contenu est tiré au sort. Fonctions pures, état immuable.
-// Chaque caisse coûte N secondes de production ; les lots sont exprimés en multiples du prix (espérance ≈ 1,1 × le prix).
+// Chaque caisse coûte N secondes de production ; les lots sont exprimés en multiples du prix (la moitié des tirages perd le prix, sans jamais descendre sous 0 kg).
 import { grantKg, lumpAmount } from './economy.js';
 
 export const CRATES = Object.freeze([
@@ -10,10 +10,11 @@ export const CRATES = Object.freeze([
 
 // weight : probabilité relative ; lump : multiple du prix rendu en kg ; boost : production ×mult pendant `seconds`.
 export const PRIZES = Object.freeze([
-  Object.freeze({ rarity: 'common', label: 'Commun', weight: 55, lump: 0.6 }),
-  Object.freeze({ rarity: 'rare', label: 'Rare', weight: 30, lump: 1.5 }),
-  Object.freeze({ rarity: 'epic', label: 'Épique', weight: 12, lump: 0.5, boost: Object.freeze({ kind: 'boost', seconds: 60, mult: 5 }) }),
-  Object.freeze({ rarity: 'legendary', label: 'LÉGENDAIRE', weight: 3, lump: 8 }),
+  Object.freeze({ rarity: 'lose', label: 'Perdu', tile: 'PERDU', weight: 56, lump: 0, color: '#4a4a50' }),
+  Object.freeze({ rarity: 'common', label: 'Gagné', tile: '×1,2', weight: 25, lump: 1.2, color: '#34c759' }),
+  Object.freeze({ rarity: 'rare', label: 'Rare', tile: '×2,5', weight: 12, lump: 2.5, color: '#2f9bff' }),
+  Object.freeze({ rarity: 'epic', label: 'Épique', tile: '×6', weight: 5, lump: 6, color: '#af52de', boost: Object.freeze({ kind: 'boost', seconds: 60, mult: 5 }) }),
+  Object.freeze({ rarity: 'legendary', label: 'LÉGENDAIRE', tile: '×15', weight: 2, lump: 15, color: '#ffd60a' }),
 ]);
 const TOTAL_WEIGHT = PRIZES.reduce((n, p) => n + p.weight, 0);
 

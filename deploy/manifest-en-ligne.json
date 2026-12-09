@@ -298,8 +298,8 @@
     },
     {
       "path": "jeu/jeu-ui.css",
-      "sha1": "60e8349da6773142e576b1f3ad9e8b9b10bbd63f",
-      "size": 23456
+      "sha1": "f103b8224fc089b1f3412da3854799d99c5b6640",
+      "size": 24795
     },
     {
       "path": "jeu/jeu.css",
@@ -328,8 +328,8 @@
     },
     {
       "path": "jeu/js/bind-ui.js",
-      "sha1": "38f3a08c1af04c1b289f2f10b19d5af7b65a5601",
-      "size": 5625
+      "sha1": "d63d08faefd6bbaa54d860d69366aeca302e7fc2",
+      "size": 5872
     },
     {
       "path": "jeu/js/claim-fx.js",
@@ -353,18 +353,18 @@
     },
     {
       "path": "jeu/js/crates-ui.js",
-      "sha1": "f4f02d61ba1499bf36eb554e0324b48345e1c1d0",
-      "size": 3499
+      "sha1": "0afdbc8f85e7cc863323140597d019700c95cea0",
+      "size": 4531
     },
     {
       "path": "jeu/js/crates.js",
-      "sha1": "41ebb6d491624571659f5e73b6650562adb79944",
-      "size": 2388
+      "sha1": "d59f03fc6374fb249c73b8096432dc6ed69a8b13",
+      "size": 2661
     },
     {
       "path": "jeu/js/dialog-flow.js",
-      "sha1": "ada19787bb1423f5d0564363b499b06babb2fdbd",
-      "size": 6141
+      "sha1": "334ec49fc6d17953a1837bf41ede7ca3311bab2d",
+      "size": 8112
     },
     {
       "path": "jeu/js/dialogs.js",
@@ -658,8 +658,8 @@
     },
     {
       "path": "jeu/js/synth.js",
-      "sha1": "67845b182768db99d6633e5a3004be5216f734e0",
-      "size": 3030
+      "sha1": "c728db6dd7045113d85fd15fc46c22c57b8dc7bc",
+      "size": 3812
     },
     {
       "path": "jeu/js/three-setup.js",
@@ -683,8 +683,8 @@
     },
     {
       "path": "jeu/js/wheel.js",
-      "sha1": "16defe0da02f7750b51b42c87526fbcf67741f77",
-      "size": 2755
+      "sha1": "4ca9dc7e24b9fff16a5f604677c5c512ebaac8e8",
+      "size": 3248
     },
     {
       "path": "jeu/js/words.js",

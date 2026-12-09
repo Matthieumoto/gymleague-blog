@@ -129,8 +129,10 @@
 .dlg-two ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
 .dlg-hero { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; text-align: center; margin: 14px 0; }
 .dlg-pointer { text-align: center; color: var(--accent-text); margin: 0; line-height: 1; }
-.wheel { display: block; margin: 8px auto 12px; width: min(100%, 280px); transition: transform 3400ms cubic-bezier(.12, .7, .1, 1); }
-.wheel text { font-size: 9px; font-weight: 700; fill: #fff; paint-order: stroke; stroke: rgba(0, 0, 0, 0.45); stroke-width: 2px; }
+.wheel-wrap { position: relative; width: min(100%, 300px); margin: 8px auto 12px; }
+.wheel { display: block; width: 100%; margin: 0; will-change: transform; }
+.wheel-pointer { position: absolute; right: -14px; top: 50%; translate: 0 -50%; font-size: 26px; line-height: 1; color: #1d1d1f; filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.9)); }
+.wheel text { font-size: 12px; font-weight: 800; fill: #fff; paint-order: stroke; stroke: rgba(0, 0, 0, 0.5); stroke-width: 2.5px; letter-spacing: 0.02em; }
 .wheel { filter: drop-shadow(0 0 10px rgba(255, 106, 19, 0.55)); border-radius: 50%; }
 .wheel.is-won { animation: wheel-win 900ms ease-out; }
 .dlg-hero.is-won { background: linear-gradient(90deg, #ff6a13, #ffc247, #34c759, #2f9bff, #af52de, #ff6a13); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: jackpot-shine 1.2s linear infinite, pop 500ms ease-out; }
@@ -165,7 +167,6 @@
   .banner.is-on { animation: none !important; opacity: 1; transform: translate(-50%, 0); }
   .shine.is-on { animation: none !important; opacity: 1; transform: translate(-50%, 0); }
   .flash.is-on { animation: none !important; opacity: 0; }
-  .wheel { transition: none; }
   .wheel.is-won, .dlg-hero.is-won { animation: none; }
 }
 
@@ -333,3 +334,15 @@ body { display: flex; flex-direction: column; height: 100dvh; }
 @keyframes crate-shake { 0%, 100% { transform: rotate(0); } 15% { transform: rotate(-12deg) scale(1.05); } 30% { transform: rotate(10deg) scale(1.1); } 45% { transform: rotate(-14deg) scale(1.15); } 60% { transform: rotate(12deg) scale(1.2); } 80% { transform: rotate(-6deg) scale(1.25); } }
 @keyframes crate-pop { 0% { transform: scale(1.2); } 50% { transform: scale(1.6); } 100% { transform: scale(1.15); } }
 @media (prefers-reduced-motion: reduce) { .crate-stage.is-shaking .crate-svg, .crate-prize.is-revealed, .crate-prize.rarity-legendary, .crate-stage[data-rarity] .crate-svg { animation: none; } }
+
+.dlg-hero.is-lost { color: #8e8e93; animation: lose-shake 450ms ease-out; }
+@keyframes lose-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
+/* Bandeau de caisses */
+.reel { position: relative; overflow: hidden; height: 104px; border-radius: 16px; background: #1d1d1f; padding: 8px 0; }
+.reel-track { display: flex; gap: 0; will-change: transform; }
+.reel-tile { flex: 0 0 92px; height: 88px; display: grid; place-items: center; border-right: 2px solid #1d1d1f; background: var(--tile); color: #fff; font-weight: 800; font-size: 18px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
+.reel-tile.rarity-lose { color: #a1a1a6; font-size: 14px; }
+.reel-marker { position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: #ffffff; box-shadow: 0 0 10px 2px rgba(255, 255, 255, 0.85); }
+.crate-prize.rarity-lose { color: #8e8e93; }
+.crate-prize.rarity-common { color: #34c759; }
+@media (prefers-reduced-motion: reduce) { .dlg-hero.is-lost { animation: none; } }

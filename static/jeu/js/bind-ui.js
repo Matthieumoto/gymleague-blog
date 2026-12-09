@@ -58,13 +58,12 @@ export function bindUi(ctx) {
       onSpin: (free) => {
         const spun = ctrl.spin({ free });
         if (!spun) return null;
-        synth.play('sparkle');
-        scene.celebrate?.('golden');
-        banners.toast(`Roue : ${rewardLabel(spun.segment.reward)}`);
+        if (spun.won) { scene.celebrate?.('golden'); banners.toast(`Roue : ${rewardLabel(spun.segment.reward)}`); }
         route(spun.events);
         save();
         return spun;
       },
+      sound: (name) => synth.play(name),
       adSpin: ads.available('spin') ? () => ads.show('spin') : null,
     });
   });
@@ -73,19 +72,23 @@ export function bindUi(ctx) {
     audio.unlock();
     openCratesDialog(dialogs, {
       reduced: isReduced(),
+      sound: (name) => synth.play(name),
       getState: () => ctrl.state,
       open: (id, count) => {
         const res = ctrl.crate(id, count);
         if (!res) return null;
         const best = res.opened.reduce((a, b) => (b.kg / b.cost > a.kg / a.cost ? b : a));
-        const big = best.prize.rarity === 'legendary' || best.prize.rarity === 'epic';
-        synth.play(big ? 'arpeggio' : 'sparkle');
-        if (big) scene.celebrate?.('golden');
+        if (best.prize.rarity === 'legendary' || best.prize.rarity === 'epic') scene.celebrate?.('golden');
         route(res.events);
         save();
         return res;
       },
     });
+  });
+
+  // Petit « clic » sur les boutons des fenêtres, des pastilles et du sélecteur de lot (les achats ont leur propre son).
+  doc.addEventListener('pointerdown', (e) => {
+    if (e.target.closest?.('#dialog button, .fab, .amount')) synth.play('click');
   });
 
   const adBoost = $('ad-boost-btn');
