@@ -169,3 +169,113 @@ th { font-weight: 500; color: var(--muted); }
 .legal-page h2 { margin-top: 2.5rem; }
 .legal-page h3 { margin-top: 1.75rem; }
 .legal-page ul { padding-left: 1.25rem; }
+
+/* ── Chiffres : même police que le texte, en chiffres tabulaires ─────── */
+:root, [data-theme] {
+    --font-mono: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+}
+
+/* ── Barre du haut : boutons Se connecter / S'inscrire à taille normale ─ */
+@media (min-width: 1024px) {
+    .nav > a.btn-primary,
+    .nav > a.btn-ghost {
+        min-height: 36px;
+        padding: 0 var(--space-4);
+    }
+    .nav > a.btn-ghost { color: var(--text); background: transparent; }
+    .nav > a.btn-ghost:hover { background: var(--bg-2); }
+    .nav > a.btn-primary, .nav > a.btn-ghost { margin-left: calc(-1 * var(--space-2)); }
+    .nav > a.btn-primary { margin-left: 0; }
+}
+
+/* ── Séance : chaque exercice est une carte arrondie ─────────────────── */
+.session-list { border-top: 0; gap: var(--space-3); }
+.session-card {
+    background: var(--bg-2);
+    border: 0;
+    border-radius: var(--radius-card);
+    overflow: hidden;
+}
+.session-item,
+.session-item:hover {
+    padding: var(--space-4) var(--space-5) var(--space-3);
+    border: 0;
+    border-radius: 0;
+}
+.session-item:hover { background: var(--bg-3); }
+.session-item-name { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; }
+.session-item-sets { font-size: 0.9333rem; }
+.session-item-gain { font-weight: 600; }
+.session-pr, .session-tracked, .badge-best, .badge-principal, .badge-duration {
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 0.75rem;
+    letter-spacing: 0;
+    font-weight: 600;
+}
+.session-muscle-tag {
+    border: 0;
+    border-radius: 999px;
+    background: var(--bg);
+    color: var(--muted);
+    padding: 3px 11px;
+    font-size: 0.8125rem;
+    letter-spacing: 0;
+}
+.set-stepper { padding: var(--space-1) var(--space-5) var(--space-4); gap: var(--space-2); }
+.set-btn {
+    min-width: 40px; min-height: 40px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--bg);
+    font-size: 1.125rem;
+}
+.set-btn:hover:not(:disabled) { border-color: var(--accent); background: var(--bg); }
+.set-count { font-size: 0.9333rem; min-width: 7ch; }
+.set-stepper .btn-icon, .ex-actions .btn-icon {
+    width: 40px; height: 40px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--bg);
+}
+.set-stepper .btn-icon:hover { border-color: var(--danger); color: var(--danger); }
+.session-continue .btn-primary { width: auto; min-width: 12rem; }
+.session-tabs { border: 0; border-radius: 999px; background: var(--bg-2); padding: 3px; overflow: hidden; }
+.session-tab { border: 0; border-radius: 999px; }
+.session-tab--active { background: var(--text); color: var(--bg); }
+.session-day { border-radius: 999px; }
+
+/* ── Fiches d'exercices ──────────────────────────────────────────────── */
+.ex-card { border: 0; border-radius: var(--radius-card); }
+.ex-card--best { border: 1.5px solid var(--accent); }
+
+/* ── Classement et amis ──────────────────────────────────────────────── */
+.lb-list { border-top: 0; }
+.lb-row { border-left: 0; border-radius: var(--radius); padding-inline: var(--space-3); }
+.lb-row--me { background: var(--accent-dim); }
+.lb-pos-1 { color: #b7791f; }
+.lb-pos-2 { color: #8e8e93; }
+.lb-pos-3 { color: #9c5a30; }
+.friend-list { border-top: 0; }
+.friends-lb-list { gap: var(--space-3); }
+.friends-lb-item {
+    border: 0;
+    border-radius: var(--radius-card);
+    background: var(--bg-2);
+    overflow: hidden;
+}
+.friends-lb-item .lb-row { padding: var(--space-4) var(--space-5) var(--space-3); border-bottom: 0; }
+.friends-lb-actions {
+    display: flex;
+    gap: var(--space-2);
+    padding: 0 var(--space-5) var(--space-4);
+    background: none;
+}
+.friends-lb-actions .btn-ghost {
+    flex: 1 1 0;
+    min-height: 40px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--bg);
+}
+.friends-lb-actions .btn-ghost:hover { background: var(--bg-3); border-color: var(--border); }
