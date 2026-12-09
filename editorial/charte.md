@@ -34,7 +34,8 @@ Champs d'une entrée du registre (tous obligatoires, `outil` vaut `null` sans ou
    - 3 mots-clés normalisés (minuscules, sans accents ni ponctuation) en commun, ou le mot-clé principal de l'un est un mot-clé de l'autre ;
    - plus d'un apprentissage reformule un apprentissage existant.
    Un chiffre déjà expliqué dans un article se cite par un lien interne `/rubrique/slug/`, il ne s'explique pas deux fois.
-4. **Faire tourner** : ne pas reprendre le format, la rubrique ou l'audience de l'article publié juste avant ; viser un format et une audience absents des trois derniers articles du registre.
+4. **Équilibrer les rubriques** : compter les articles du registre par rubrique (musculation, fitness, nutrition). Écrire dans la rubrique qui en a le moins ; à égalité, prendre celle qui n'a pas été utilisée le plus récemment. Les trois rubriques doivent rester à peu près égales (écart maximal : 1 article). Choisir l'idée du backlog (préfixe M, F ou N) de cette rubrique, jamais d'une autre.
+4 bis. **Faire tourner** : ne pas reprendre le format ou l'audience de l'article publié juste avant ; viser un format et une audience absents des trois derniers articles du registre.
 5. Si le sujet dépend d'un outil à créer ou d'un domaine hors liste (voir `sujets.md`), publier sans l'outil ou choisir une autre idée.
 
 ## 3. Valeur pour le lecteur : liste bloquante
