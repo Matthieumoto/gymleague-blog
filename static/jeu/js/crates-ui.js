@@ -8,7 +8,9 @@ const REEL_MS = 4200;
 const STAGGER_MS = 140;
 const TILES = 48;
 const WIN_TILE = 40;
-const MULTI = 10;
+const BATCH = 10;
+const MAX_TOTAL = 100;
+const CHAIN_REEL_MS = 2000;
 const easeOut = (u) => 1 - (1 - u) ** 4;
 
 const tile = (prize, winner = false) => h('div', { class: `reel-tile rarity-${prize.rarity}${winner ? ' is-winner' : ''}`, style: `--tile: ${prize.color}` }, h('span', {}, prize.tile));
@@ -31,63 +33,88 @@ export function openCratesDialog(dialogs, { getState, open, reduced, sound = () 
     return { box, track };
   };
 
+  const affordable = () => {
+    const state = getState();
+    const cost = crateCost(state, CRATES[0]);
+    return Math.min(MAX_TOTAL, Math.floor(state.kg / cost));
+  };
+
   const paintRows = () => {
     const state = getState();
     const crate = CRATES[0];
     const cost = crateCost(state, crate);
+    const n = affordable();
     rows.replaceChildren(h('li', { class: 'crate-buy' },
       h('div', { class: 'crate-buttons' },
-        h('button', { type: 'button', class: 'crate-open', disabled: busy || state.kg < cost, onclick: () => run(crate, 1) }, 'Ouvrir'),
-        h('button', { type: 'button', class: 'crate-x10', disabled: busy || state.kg < cost * MULTI, onclick: () => run(crate, MULTI) }, `×${MULTI}`)),
-      h('p', { class: 'crate-price num' }, `Prix : ${formatKg(cost)} kg · ×${MULTI} : ${formatKg(cost * MULTI)} kg`),
-      h('p', { class: 'muted crate-how' }, `Le prix = ${crate.seconds / 60} minutes de ta production actuelle (il grimpe avec elle). Tu peux tout perdre, ou gagner jusqu'à ×15.`)));
+        h('button', { type: 'button', class: 'crate-open', disabled: busy || n < 1, onclick: () => run(1) }, 'Ouvrir'),
+        h('button', { type: 'button', class: 'crate-x10', disabled: busy || n < 2, onclick: () => run(MAX_TOTAL) }, n > 1 ? `MAX · ${n}` : 'MAX')),
+      h('p', { class: 'crate-price num' }, `Prix : ${formatKg(cost)} kg la caisse`),
+      h('p', { class: 'muted crate-how' }, `Le prix = ${crate.seconds / 60} minutes de ta production actuelle (il grimpe avec elle). MAX ouvre tout ce que tu peux payer, par lots de ${BATCH} bandeaux. Tu peux tout perdre, ou gagner jusqu'à ×15.`)));
   };
 
-  function reveal(result) {
-    const best = bestOf(result.opened);
-    const total = result.opened.reduce((n, o) => n + o.kg, 0);
-    const wins = result.opened.filter((o) => o.kg > 0).length;
-    prize.className = `crate-prize is-revealed rarity-${best.prize.rarity}`;
-    prize.textContent = result.opened.length > 1 ? (total > 0 ? `+${formatKg(total)} kg` : 'Tout perdu') : best.prize.rarity === 'lose' ? 'Perdu' : `${best.prize.label} !`;
-    detail.textContent = `${result.opened.length > 1 ? `${wins} gagnée${wins > 1 ? 's' : ''} sur ${result.opened.length} · ` : ''}+${formatKg(total)} kg${result.opened.some((o) => o.prize.boost) ? ' + Production ×5 (60 s)' : ''}`;
-    sound(total > 0 ? soundFor(best.prize) : 'lose');
-    busy = false;
-    paintRows();
-  }
-
-  function run(crate, count) {
-    if (busy) return;
-    const result = open(crate.id, count);
-    if (!result) return;
-    busy = true;
-    paintRows();
-    prize.className = 'crate-prize';
-    prize.textContent = '…';
-    detail.textContent = '';
+  // Anime un lot de bandeaux ; se résout quand le dernier s'arrête.
+  function animate(result, duration) {
     const compact = result.opened.length > 1;
     const built = result.opened.map((o) => makeReel(o.prize, compact));
     reels.replaceChildren(...built.map((r) => r.box));
     const tileW = compact ? 56 : 92;
     built.forEach((r) => r.box.style.setProperty('--tile-w', `${tileW}px`));
     const place = (r, x) => { r.track.style.transform = `translateX(${-x}px)`; };
-    if (reduced) { built.forEach((r) => place(r, WIN_TILE * tileW)); reveal(result); return; }
-    const width = built[0].box.clientWidth || 320;
-    const targets = built.map(() => WIN_TILE * tileW + tileW / 2 - width / 2 + (Math.random() - 0.5) * tileW * 0.6);
-    const start = performance.now();
-    let lastTick = -1;
-    const frame = (now) => {
-      let running = false;
-      built.forEach((r, i) => {
-        const u = Math.min(1, Math.max(0, (now - start - i * STAGGER_MS) / REEL_MS));
-        if (u < 1) running = true;
-        place(r, targets[i] * easeOut(u));
-      });
-      const lead = targets[0] * easeOut(Math.min(1, (now - start) / REEL_MS));
-      const index = Math.floor((lead + width / 2) / tileW);
-      if (index !== lastTick) { lastTick = index; if (running) sound('tick'); }
-      if (running && reels.isConnected) requestAnimationFrame(frame); else reveal(result);
-    };
-    requestAnimationFrame(frame);
+    if (reduced) { built.forEach((r) => place(r, WIN_TILE * tileW)); return Promise.resolve(); }
+    return new Promise((resolve) => {
+      const width = built[0].box.clientWidth || 320;
+      const targets = built.map(() => WIN_TILE * tileW + tileW / 2 - width / 2 + (Math.random() - 0.5) * tileW * 0.6);
+      const start = performance.now();
+      let lastTick = -1;
+      const frame = (now) => {
+        let running = false;
+        built.forEach((r, i) => {
+          const u = Math.min(1, Math.max(0, (now - start - i * STAGGER_MS) / duration));
+          if (u < 1) running = true;
+          place(r, targets[i] * easeOut(u));
+        });
+        const lead = targets[0] * easeOut(Math.min(1, (now - start) / duration));
+        const index = Math.floor((lead + width / 2) / tileW);
+        if (index !== lastTick) { lastTick = index; if (running) sound('tick'); }
+        if (running && reels.isConnected) requestAnimationFrame(frame); else resolve();
+      };
+      requestAnimationFrame(frame);
+    });
+  }
+
+  function reveal(all) {
+    const best = bestOf(all);
+    const total = all.reduce((n, o) => n + o.kg, 0);
+    const wins = all.filter((o) => o.kg > 0).length;
+    prize.className = `crate-prize is-revealed rarity-${best.prize.rarity}`;
+    prize.textContent = all.length > 1 ? (total > 0 ? `+${formatKg(total)} kg` : 'Tout perdu') : best.prize.rarity === 'lose' ? 'Perdu' : `${best.prize.label} !`;
+    detail.textContent = `${all.length > 1 ? `${all.length} caisses · ${wins} gagnée${wins > 1 ? 's' : ''} · meilleur lot : ${best.prize.tile} · ` : ''}+${formatKg(total)} kg${all.some((o) => o.prize.boost) ? ' + Production ×5 (60 s)' : ''}`;
+    sound(total > 0 ? soundFor(best.prize) : 'lose');
+  }
+
+  // `count` : 1 = une caisse ; MAX_TOTAL = tout ce qui est payable, enchaîné par lots de BATCH.
+  async function run(count) {
+    if (busy) return;
+    busy = true;
+    paintRows();
+    prize.className = 'crate-prize';
+    prize.textContent = '…';
+    detail.textContent = '';
+    const all = [];
+    let left = Math.min(count, affordable());
+    while (left > 0) {
+      const result = open(CRATES[0].id, Math.min(BATCH, left));
+      if (!result) break;
+      left -= result.opened.length;
+      all.push(...result.opened);
+      detail.textContent = count > 1 ? `${all.length} caisses ouvertes…` : '';
+      await animate(result, count > 1 ? CHAIN_REEL_MS : REEL_MS);
+      if (!reels.isConnected) break;
+      if (count > 1) left = Math.min(left, affordable());
+    }
+    busy = false;
+    if (all.length) reveal(all);
+    paintRows();
   }
 
   const idle = makeReel(PRIZES[1], false);
