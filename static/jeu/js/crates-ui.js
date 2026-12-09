@@ -35,10 +35,12 @@ export function openCratesDialog(dialogs, { getState, open, reduced, sound = () 
     const state = getState();
     const crate = CRATES[0];
     const cost = crateCost(state, crate);
-    rows.replaceChildren(h('li', { class: 'crate-row', style: `--crate: ${crate.color}` },
-      h('div', { class: 'crate-info' }, h('strong', {}, crate.name), h('small', { class: 'num' }, `Prix ${formatKg(cost)} kg`)),
-      h('button', { type: 'button', class: 'chunky chunky-purple', disabled: busy || state.kg < cost, onclick: () => run(crate, 1) }, 'Ouvrir'),
-      h('button', { type: 'button', class: 'chunky chunky-blue', disabled: busy || state.kg < cost * MULTI, onclick: () => run(crate, MULTI) }, `×${MULTI}`)));
+    rows.replaceChildren(h('li', { class: 'crate-buy' },
+      h('div', { class: 'crate-buttons' },
+        h('button', { type: 'button', class: 'crate-open', disabled: busy || state.kg < cost, onclick: () => run(crate, 1) }, 'Ouvrir'),
+        h('button', { type: 'button', class: 'crate-x10', disabled: busy || state.kg < cost * MULTI, onclick: () => run(crate, MULTI) }, `×${MULTI}`)),
+      h('p', { class: 'crate-price num' }, `Prix : ${formatKg(cost)} kg · ×${MULTI} : ${formatKg(cost * MULTI)} kg`),
+      h('p', { class: 'muted crate-how' }, `Le prix = ${crate.seconds / 60} minutes de ta production actuelle (il grimpe avec elle). Tu peux tout perdre, ou gagner jusqu'à ×15.`)));
   };
 
   function reveal(result) {

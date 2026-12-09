@@ -351,3 +351,12 @@ body { display: flex; flex-direction: column; height: 100dvh; }
 .crate-prize.rarity-lose { color: #8e8e93; }
 .crate-prize.rarity-common { color: #34c759; }
 @media (prefers-reduced-motion: reduce) { .dlg-hero.is-lost { animation: none; } }
+
+.crate-buy { list-style: none; display: grid; gap: 6px; }
+.crate-buttons { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.crate-open { font: inherit; font-weight: 700; font-size: 1.05rem; min-height: 52px; border: 0; border-radius: 999px; background: var(--accent); color: var(--on-accent); cursor: pointer; transition: transform 160ms var(--ease); }
+.crate-x10 { font: inherit; font-weight: 700; min-height: 52px; padding: 0 22px; border: 0; border-radius: 999px; background: #1d1d1f; color: #fff; cursor: pointer; transition: transform 160ms var(--ease); }
+.crate-open:active, .crate-x10:active { transform: scale(0.97); }
+.crate-open:disabled, .crate-x10:disabled { background: var(--surface); color: var(--muted); cursor: default; }
+.crate-price { margin: 0; text-align: center; font-weight: 600; }
+.crate-how { margin: 0; text-align: center; font-size: 0.85rem; }
