@@ -35,6 +35,12 @@
     --radius:       12px;
     --radius-card:  18px;
 
+    /* Échelle typographique : titres plus sobres, même hiérarchie que le blog */
+    --text-3xl: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
+    --text-2xl: clamp(1.6rem, 1.2rem + 1.6vw, 2.25rem);
+    --text-xl:  1.375rem;
+    --text-lg:  1.125rem;
+
     --leading-display: 1.1;
     --leading-body:    1.6;
     --track-display:   -0.02em;
@@ -45,11 +51,7 @@
 }
 
 /* ── Texte : plus de capitales ni d'interlettrage large ──────────────── */
-html body [class],
-html body h1, html body h2, html body h3, html body h4,
-html body th, html body label, html body legend, html body button {
-    text-transform: none;
-}
+html body, html body * { text-transform: none !important; }
 
 h1, h2, h3, h4 {
     font-weight: 600;
@@ -107,13 +109,17 @@ a.btn-primary:hover, a.btn-ghost:hover, .nav a:hover, .burger-link:hover { text-
 }
 
 @media (min-width: 1024px) {
+    .nav { gap: var(--space-4); }
     .nav > a,
     .nav-menu-btn {
-        font-size: 0.9333rem;
+        font-size: 0.875rem;
         font-weight: 500;
         letter-spacing: 0;
     }
-    .nav-account-name { font-size: 0.9333rem; font-weight: 500; letter-spacing: 0; padding-top: 0; }
+    .nav-account-name { font-size: 0.875rem; font-weight: 500; letter-spacing: 0; padding-top: 0; }
+}
+@media (min-width: 1280px) {
+    .nav { gap: 28px; }
 }
 
 /* ── Boutons : pastilles ─────────────────────────────────────────────── */
