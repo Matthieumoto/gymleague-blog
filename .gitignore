@@ -4,3 +4,6 @@ dist.new/
 tests/.tmp/
 .DS_Store
 node_modules/
+
+# Prospection : données de contact (RGPD), jamais versionnées
+growth/data/
