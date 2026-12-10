@@ -41,7 +41,7 @@ test('seo : titre au plus 60 caractères (suffixe omis s\'il dépasse), jamais t
     assert_same($long, full_title($config, $long));
 });
 
-test('seo : chaque page générée a title ≤ 60, description 50 à 155, et les 4 balises Open Graph', function (): void {
+test('seo : chaque page générée a title ≤ 60, description 50 à 155, Open Graph et Twitter Card', function (): void {
     $out = built_site()['out'];
     foreach (html_files($out) as $page) {
         $dom = load_dom($out . '/' . $page);
@@ -52,6 +52,12 @@ test('seo : chaque page générée a title ≤ 60, description 50 à 155, et les
         foreach (['og:title', 'og:description', 'og:image', 'og:url'] as $property) {
             $tag = $dom->querySelector('meta[property="' . $property . '"]');
             assert_true($tag !== null && trim($tag->getAttribute('content')) !== '', "{$page} : {$property} absent");
+        }
+        assert_same('summary_large_image', $dom->querySelector('meta[name="twitter:card"]')?->getAttribute('content'), "{$page} : twitter:card");
+        foreach (['title', 'description', 'image'] as $field) {
+            $tag = $dom->querySelector('meta[name="twitter:' . $field . '"]');
+            $og = $dom->querySelector('meta[property="og:' . $field . '"]');
+            assert_true($tag !== null && $tag->getAttribute('content') === $og->getAttribute('content'), "{$page} : twitter:{$field} absent ou différent d'og:{$field}");
         }
     }
 });
@@ -78,6 +84,8 @@ test('seo : le jeu déclare un WebApplication GameApplication valide, en URL abs
     assert_same('GameApplication', $app['applicationCategory']);
     assert_same('https://gymleague.fr/jeu/', $app['url']);
     assert_same('https://gymleague.fr/#organization', $app['publisher']['@id']);
+    assert_same('https://gymleague.fr/assets/logo.png', $app['publisher']['logo']);
+    assert_true(!array_key_exists('offers', $app), 'pas d\'offre : évite la détection « page produit »');
 });
 
 test('seo : le jeu a une section HTML statique de 300 à 400 mots, titres H2/H3 et liens internes', function (): void {

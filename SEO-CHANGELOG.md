@@ -48,3 +48,16 @@ Les pages `/simulateur.php`, `/muscles/*.php` et `/exercices/*.php` ne sont pas 
 3. Explorateur de pages : `/jeu/` doit montrer environ 300 mots de contenu HTML.
 4. Liens internes : les nouveaux liens vers `app.gymleague.fr` sont comptés comme sortants vers un sous-domaine ; vérifier qu'aucun ne retourne un 3XX (les 8 URL liées répondent 200 au 2026-12-10).
 5. Brand Radar : suivre les citations de « Gym League » une fois l'`Organization` indexée.
+
+## Finition (2026-12-10)
+
+| Fichier | Changement |
+|---|---|
+| `templates/layout.php` | Twitter Card sur toutes les pages : `twitter:card` (`summary_large_image`), `title`, `description`, `image` (couverture ou `/assets/og-default.png`). |
+| `content/articles/*` (5) | `updated: 2026-12-10`, donc `dateModified` reflète l'ajout du maillage. |
+| `static/jeu/index.html` | `offers` retiré du JSON-LD (prix à 0 : signal « page produit » possible pour Ahrefs) ; type `WebApplication` conservé ; `logo` corrigé vers `/assets/logo.png`. |
+| `tests/seo_tests.php` | Contrôle Twitter Card sur chaque page, logo et absence d'`offers` sur `/jeu/`. |
+
+Liens vers des redirections : aucun lien interne ne pointe vers `gymleague.fr/simulateur.php`, `/muscles/`, `/exercices/` ni une autre route de `redirects.php`. Tous les liens vers ces pages utilisent déjà `https://app.gymleague.fr/...` (HTTP 200).
+
+Alerte Ahrefs « Product page missing Product schema » : non vérifiable (l'API Site Audit exige un plan supérieur). Seule page avec un signal de prix : `/jeu/` ; corrigé ci-dessus. Si l'alerte persiste après le prochain crawl, relever l'URL citée.

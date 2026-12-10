@@ -30,6 +30,12 @@ $siteName = $config['site_name'];
 <?php if ($page['og_image'] !== null): ?>
 <meta property="og:image" content="<?= e($page['og_image']) ?>">
 <?php endif; ?>
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="<?= e($page['title']) ?>">
+<meta name="twitter:description" content="<?= e($page['description']) ?>">
+<?php if ($page['og_image'] !== null): ?>
+<meta name="twitter:image" content="<?= e($page['og_image']) ?>">
+<?php endif; ?>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/style.css?v=<?= e($css_version) ?>">
 <?php foreach ($page['assets']['styles'] as $stylesheet): ?>
