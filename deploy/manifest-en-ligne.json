@@ -1,885 +1,910 @@
 {
-  "version": 1,
-  "files": [
-    {
-      "path": "a-propos/index.html",
-      "sha1": "2e1864134798e95d1a4d9b380cb8d17e44dacf9f",
-      "size": 4146
-    },
-    {
-      "path": "actus.php",
-      "sha1": "459c8c1cb63f7a09de7bce8d7333eb8903fce311",
-      "size": 675
-    },
-    {
-      "path": "assets/favicon.svg",
-      "sha1": "4d6a38714b7bd3cdc4b180017794d1a5e0b3675d",
-      "size": 501
-    },
-    {
-      "path": "assets/outils/double-progression.js",
-      "sha1": "3a48697f8ae948b0237305b00bf70e0f4efd2cb1",
-      "size": 10341
-    },
-    {
-      "path": "assets/outils/lib/commun.js",
-      "sha1": "d4ae267ec566e64353d05f891db67b88a8555c6e",
-      "size": 2443
-    },
-    {
-      "path": "assets/outils/lib/dom.js",
-      "sha1": "64e1894d979e7106499cce3aaf7ef35a82e93482",
-      "size": 5948
-    },
-    {
-      "path": "assets/outils/lib/double-progression-calc.js",
-      "sha1": "0497ffae4dc498830daa4998f66f85194ea7fbca",
-      "size": 6987
-    },
-    {
-      "path": "assets/outils/lib/export.js",
-      "sha1": "8e22495e9dfc6da9b27685714abde244ef032a52",
-      "size": 8189
-    },
-    {
-      "path": "assets/outils/lib/graphique-dom.js",
-      "sha1": "7276083de10c992b603d10d77b2031151f4cad2e",
-      "size": 4038
-    },
-    {
-      "path": "assets/outils/lib/graphique.js",
-      "sha1": "436db87f7427bf68e51d9913a7d42079492800b7",
-      "size": 2348
-    },
-    {
-      "path": "assets/outils/lib/journal.js",
-      "sha1": "0192a00e290360b8dca6d1a7ec97fa2676a617b6",
-      "size": 2864
-    },
-    {
-      "path": "assets/outils/lib/mesure.js",
-      "sha1": "260bb4844ea73a0904cd8ace7149f5c0e2df09d2",
-      "size": 777
-    },
-    {
-      "path": "assets/outils/lib/niveau-developpe-couche-calc.js",
-      "sha1": "8d7eb420adbbda0a6d2ad1a828b49f46a16967db",
-      "size": 4418
-    },
-    {
-      "path": "assets/outils/lib/proteines-par-jour-calc.js",
-      "sha1": "911a71da2be4628e8628e905f42abcf03ecd156c",
-      "size": 2374
-    },
-    {
-      "path": "assets/outils/lib/seances-semaine-calc.js",
-      "sha1": "dfe6d92a75937099a443bd8a1c5256d56725f4c3",
-      "size": 3175
-    },
-    {
-      "path": "assets/outils/lib/suivi-developpe-couche-calc.js",
-      "sha1": "c5f8ba2705a041d5813daed63e2fcfca44736023",
-      "size": 5391
-    },
-    {
-      "path": "assets/outils/lib/suivi-developpe-couche-export.js",
-      "sha1": "9d15bd6abca8589a90c03faff3e784d2c0945609",
-      "size": 2480
-    },
-    {
-      "path": "assets/outils/lib/telechargement.js",
-      "sha1": "9fd17aa507961d6d63851196940d591f37e70dca",
-      "size": 703
-    },
-    {
-      "path": "assets/outils/niveau-developpe-couche.js",
-      "sha1": "8b53dfd76d5815ce8bb8b79ae78b9a2cf516f446",
-      "size": 2020
-    },
-    {
-      "path": "assets/outils/outils.css",
-      "sha1": "46e82275c92ee158634e749deb8d47710720d64b",
-      "size": 11646
-    },
-    {
-      "path": "assets/outils/proteines-par-jour.js",
-      "sha1": "2adc7b95ed5f23fa742921b7bd4ddc826069f7e1",
-      "size": 3220
-    },
-    {
-      "path": "assets/outils/seances-semaine.js",
-      "sha1": "82b92b66e56881ef2e0fb2d9cf47d1a000dffaa8",
-      "size": 4152
-    },
-    {
-      "path": "assets/outils/suivi-developpe-couche.js",
-      "sha1": "7a6f68187961793849a48f75a88ea21126f1483f",
-      "size": 7949
-    },
-    {
-      "path": "assets/style.css",
-      "sha1": "9e4dd75e22a405a5db1b7975dccc50012845fe15",
-      "size": 11184
-    },
-    {
-      "path": "exercices/barre-au-front.php",
-      "sha1": "c52899e454a580a73b25aef9710d693182404fc2",
-      "size": 694
-    },
-    {
-      "path": "exercices/calf-raise-debout.php",
-      "sha1": "7fafb43842274073034165bb6bf6e84c45612b21",
-      "size": 697
-    },
-    {
-      "path": "exercices/close-grip-bench.php",
-      "sha1": "a3146399b487ee78f73e7b5e33659d9dc04583aa",
-      "size": 696
-    },
-    {
-      "path": "exercices/crunch-leste.php",
-      "sha1": "68b5c89cca8f11fbcc04bfa6e56a2770c2f01411",
-      "size": 692
-    },
-    {
-      "path": "exercices/curl-barre.php",
-      "sha1": "7d25bc6114f82b73294de76d7e373e13551f6b0c",
-      "size": 690
-    },
-    {
-      "path": "exercices/curl-halteres.php",
-      "sha1": "4a20fd644d19425588a8451ced8e3ab0ea954b0a",
-      "size": 693
-    },
-    {
-      "path": "exercices/developpe-couche-halteres.php",
-      "sha1": "513d3eabf8c474966601040a75a09d570d9bd305",
-      "size": 705
-    },
-    {
-      "path": "exercices/developpe-couche.php",
-      "sha1": "20147d36be09e2ce06c6a7e34461febea434a3d9",
-      "size": 696
-    },
-    {
-      "path": "exercices/developpe-incline-barre.php",
-      "sha1": "179b2ce956f973e39fb69abedc5b121240b0cce5",
-      "size": 703
-    },
-    {
-      "path": "exercices/developpe-militaire.php",
-      "sha1": "6fce4ccc567df35b5559975d33967443348a302a",
-      "size": 699
-    },
-    {
-      "path": "exercices/elevations-laterales.php",
-      "sha1": "4649d11be57845c660619ab8a89650b6efc0076e",
-      "size": 700
-    },
-    {
-      "path": "exercices/front-squat.php",
-      "sha1": "690d65c8778c0f08ac71681c49b3253e4bb014c0",
-      "size": 691
-    },
-    {
-      "path": "exercices/haussements-epaules.php",
-      "sha1": "1e2a7913e5a2c5df221461d99ed3044436ff9900",
-      "size": 699
-    },
-    {
-      "path": "exercices/hip-thrust.php",
-      "sha1": "dd9c4462c8d10565df10eb3f8f03a3df9061719f",
-      "size": 690
-    },
-    {
-      "path": "exercices/index.php",
-      "sha1": "e804c6095225b911e19b995abe3748198506369a",
-      "size": 676
-    },
-    {
-      "path": "exercices/machine_adducteurs.php",
-      "sha1": "9a556f6cbee0bbd6f853ae0b7f88c5623d164c5f",
-      "size": 698
-    },
-    {
-      "path": "exercices/rowing-barre.php",
-      "sha1": "9efc1f852afd1d052bdd35f339490cd3a519bfee",
-      "size": 692
-    },
-    {
-      "path": "exercices/sdt-classique.php",
-      "sha1": "bbe17c89204b357d21c5c9471788ac1184e87bed",
-      "size": 693
-    },
-    {
-      "path": "exercices/sdt-roumain.php",
-      "sha1": "b38179caec190fcddae50e6fa38432c8bcd8f633",
-      "size": 691
-    },
-    {
-      "path": "exercices/squat.php",
-      "sha1": "8dd14701023f5211f75cdbceb2ab24dbbe762057",
-      "size": 685
-    },
-    {
-      "path": "exercices/tirage-vertical.php",
-      "sha1": "99c625647fd1771876e3978e498e14488baaa449",
-      "size": 695
-    },
-    {
-      "path": "exercices/tractions-lestees.php",
-      "sha1": "a481912ac394e871a7f7c7ea4f97fbc3e89e3c3c",
-      "size": 697
-    },
-    {
-      "path": "exercices/wrist_curl.php",
-      "sha1": "bb49a390c733bf40e4ba15b779b2dcd8bb6b1d64",
-      "size": 690
-    },
-    {
-      "path": "fitness/combien-de-seances-par-semaine/couverture.png",
-      "sha1": "2d651853995b479bafbef563615f4768ed65c05c",
-      "size": 47354
-    },
-    {
-      "path": "fitness/combien-de-seances-par-semaine/couverture.svg",
-      "sha1": "1a6f319ffe47af8edea24c90523eb9b267a553d9",
-      "size": 1665
-    },
-    {
-      "path": "fitness/combien-de-seances-par-semaine/index.html",
-      "sha1": "5cf046b5102db78569ecd42cb1889609953551aa",
-      "size": 19892
-    },
-    {
-      "path": "fitness/combien-de-seances-par-semaine/semaine-type-debutant.svg",
-      "sha1": "fd3b1650c263e7f66545f025fa56c875a5f91d42",
-      "size": 3630
-    },
-    {
-      "path": "fitness/index.html",
-      "sha1": "0ae62df664c835aa61214334aca04b727939e99e",
-      "size": 3319
-    },
-    {
-      "path": "guides/comprendre-le-1rm-estime.php",
-      "sha1": "255e127a434e59707b9a2fad27871f3171cc18ad",
-      "size": 701
-    },
-    {
-      "path": "guides/comprendre-le-score.php",
-      "sha1": "3ba56ad3d38f98c439c88aab68cfa1902f2e43e7",
-      "size": 696
-    },
-    {
-      "path": "guides/index.php",
-      "sha1": "aebb0fac897d2b9f77583273d68fab9c437982be",
-      "size": 673
-    },
-    {
-      "path": "guides/machines-ou-poids-libres.php",
-      "sha1": "fb6c66da7ba454fb1cd9201a06f86698ddabb716",
-      "size": 701
-    },
-    {
-      "path": "guides/passer-de-silver-a-gold.php",
-      "sha1": "a51478863f034ab72941221f5def561df0c4a2a3",
-      "size": 700
-    },
-    {
-      "path": "index.html",
-      "sha1": "2893dbc50c67fe6209454d8530efc787b29008b1",
-      "size": 7686
-    },
-    {
-      "path": "jeu/index.html",
-      "sha1": "a471029bce433d10ca2b624d1671ab854e0192cb",
-      "size": 9770
-    },
-    {
-      "path": "jeu/jeu-ui.css",
-      "sha1": "9e9a8f813e0befc7676d8d36bb57837ca5fd7b31",
-      "size": 25994
-    },
-    {
-      "path": "jeu/jeu.css",
-      "sha1": "41aa17fedda5fa1ab48b8e973b91f7993ccf127d",
-      "size": 8823
-    },
-    {
-      "path": "jeu/js/achievements.js",
-      "sha1": "a8a4980ab43fa5a236303c3520c06e4134cae653",
-      "size": 5842
-    },
-    {
-      "path": "jeu/js/audio.js",
-      "sha1": "b91a763828d375e9428661c7916104815814d4aa",
-      "size": 5308
-    },
-    {
-      "path": "jeu/js/away.js",
-      "sha1": "37411de7e02769032ac977defe275012673e9615",
-      "size": 2457
-    },
-    {
-      "path": "jeu/js/banners.js",
-      "sha1": "4e72568e1fca96ca9d20916d097674b5ef8e909b",
-      "size": 3238
-    },
-    {
-      "path": "jeu/js/bind-ui.js",
-      "sha1": "d63d08faefd6bbaa54d860d69366aeca302e7fc2",
-      "size": 5872
-    },
-    {
-      "path": "jeu/js/claim-fx.js",
-      "sha1": "0faffd76c4d7c1f2be41bc09c1a9ea77a9e6e7b2",
-      "size": 2672
-    },
-    {
-      "path": "jeu/js/claims.js",
-      "sha1": "e86dd113e28aaaf37fc823db77d294309f78b3ef",
-      "size": 1313
-    },
-    {
-      "path": "jeu/js/config.js",
-      "sha1": "ebdb52ea0c563ca1916b1817feb42d18d0ba56c4",
-      "size": 6365
-    },
-    {
-      "path": "jeu/js/controller.js",
-      "sha1": "faad7cb733a8783646660eecc01b0c0a3b414979",
-      "size": 8085
-    },
-    {
-      "path": "jeu/js/crates-ui.js",
-      "sha1": "83231c2443cdc45afd950095bc6bcf389740a27e",
-      "size": 6464
-    },
-    {
-      "path": "jeu/js/crates.js",
-      "sha1": "86d05c390a60e4c6c20ab01e0bec1aab46f42a1c",
-      "size": 2478
-    },
-    {
-      "path": "jeu/js/dialog-flow.js",
-      "sha1": "334ec49fc6d17953a1837bf41ede7ca3311bab2d",
-      "size": 8112
-    },
-    {
-      "path": "jeu/js/dialogs.js",
-      "sha1": "64ae10ec1eef1520490c3c31a28263ef8509b5ae",
-      "size": 3685
-    },
-    {
-      "path": "jeu/js/dom.js",
-      "sha1": "781983b25db055b6746fcfd4fecf364b127b16b9",
-      "size": 1160
-    },
-    {
-      "path": "jeu/js/economy.js",
-      "sha1": "821ebda92dcc59a0404457496e9f5a3926c794c1",
-      "size": 9289
-    },
-    {
-      "path": "jeu/js/entitlements.js",
-      "sha1": "1adbc9d6c8a7e3a57ca5982c2e380328b9df3be2",
-      "size": 1438
-    },
-    {
-      "path": "jeu/js/feedback.js",
-      "sha1": "9f48fb9da64908682b1fb2db0a5f1f5e62dae3b2",
-      "size": 1343
-    },
-    {
-      "path": "jeu/js/format.js",
-      "sha1": "bb43d873d56bf1fb50aa135fbc1bd76ccd2e4a55",
-      "size": 2888
-    },
-    {
-      "path": "jeu/js/geometry.js",
-      "sha1": "ad94d46ca4ac75369de483243c94d3f2dff73750",
-      "size": 1763
-    },
-    {
-      "path": "jeu/js/hud.js",
-      "sha1": "e3a2ba0700b2dd34298bca6585e4657e2ce5985a",
-      "size": 7602
-    },
-    {
-      "path": "jeu/js/huss-data.js",
-      "sha1": "141efa69ce02469d91dba89d7285bf7074cdaeaf",
-      "size": 4343
-    },
-    {
-      "path": "jeu/js/juice.js",
-      "sha1": "66fe62bfff026ea90f0bdbfbfce3634638dfe01a",
-      "size": 3086
-    },
-    {
-      "path": "jeu/js/kinematics.js",
-      "sha1": "2df79bc82c452d84b6f213ea610a3dec4d1b7bfe",
-      "size": 2608
-    },
-    {
-      "path": "jeu/js/main.js",
-      "sha1": "6651ecc30e58b8a8703cce4c99feca6c813d41f2",
-      "size": 14946
-    },
-    {
-      "path": "jeu/js/monetization.js",
-      "sha1": "bc84d5dfaf794adbb2a4cc64dec28b3fa1a50745",
-      "size": 6294
-    },
-    {
-      "path": "jeu/js/news.js",
-      "sha1": "554fea949f04e00e8423773f0b9634704f3417bc",
-      "size": 915
-    },
-    {
-      "path": "jeu/js/numbers.js",
-      "sha1": "e6d5f03d4be8edd861f14796121f6b10dc6e5e55",
-      "size": 2333
-    },
-    {
-      "path": "jeu/js/outfits-ui.js",
-      "sha1": "91465d1b5454750b18afa2ce8aa80f1af47934a4",
-      "size": 3305
-    },
-    {
-      "path": "jeu/js/outfits.js",
-      "sha1": "6a0b532da75d88fde7641ffde895b12322cf6522",
-      "size": 5573
-    },
-    {
-      "path": "jeu/js/pause.js",
-      "sha1": "fc33cf24fbe63c05ef955205c8ff5e846b672109",
-      "size": 804
-    },
-    {
-      "path": "jeu/js/plates.js",
-      "sha1": "cf8ebe6a02ce762aa46fd372c7361a0fbd8af82c",
-      "size": 1573
-    },
-    {
-      "path": "jeu/js/poster-image.js",
-      "sha1": "22e0d39b31c1fe7790be218a3bb807c36a2623fb",
-      "size": 1634
-    },
-    {
-      "path": "jeu/js/progress.js",
-      "sha1": "0a05fd51efef6519084cef7a17f5c6070eab0dcc",
-      "size": 1724
-    },
-    {
-      "path": "jeu/js/quests-ui.js",
-      "sha1": "b131e819cb93017d1b981634b91f82d99521dd75",
-      "size": 5246
-    },
-    {
-      "path": "jeu/js/quests.js",
-      "sha1": "3b452f11dab86700630166b68b223aea710c5efa",
-      "size": 4858
-    },
-    {
-      "path": "jeu/js/ranks.js",
-      "sha1": "8f168872e871644ec9693d93822689920731398b",
-      "size": 1328
-    },
-    {
-      "path": "jeu/js/rates.js",
-      "sha1": "5f5c687bfe18501f7a8d941d713f1abb23304f98",
-      "size": 1639
-    },
-    {
-      "path": "jeu/js/rebirth.js",
-      "sha1": "3dfccb4efa9e53dbdd2e52734a670afabd94d055",
-      "size": 2197
-    },
-    {
-      "path": "jeu/js/rewards.js",
-      "sha1": "4342bc88b4f450a04a25869ad85c82ac6195fbe2",
-      "size": 1034
-    },
-    {
-      "path": "jeu/js/rivals.js",
-      "sha1": "cc60c666464d7d536b4468d25d2971f64a624a60",
-      "size": 1279
-    },
-    {
-      "path": "jeu/js/save.js",
-      "sha1": "701e2f2f7adecc31710380c9d5086c7db62c018f",
-      "size": 8961
-    },
-    {
-      "path": "jeu/js/scene-barbell.js",
-      "sha1": "11c812bf2be019b3094683c28872ab38685ddad6",
-      "size": 6713
-    },
-    {
-      "path": "jeu/js/scene-blocks.js",
-      "sha1": "cafc1bf44054be7e3f4713e45282bc38cec5d397",
-      "size": 1048
-    },
-    {
-      "path": "jeu/js/scene-build.js",
-      "sha1": "5dafdeeabd9974eee49878966c3dbcc0b9c8cb07",
-      "size": 1417
-    },
-    {
-      "path": "jeu/js/scene-character.js",
-      "sha1": "7c911d3596ed7370eaaaa57b4f68c83ad180d904",
-      "size": 13079
-    },
-    {
-      "path": "jeu/js/scene-coach3d.js",
-      "sha1": "681dcca10cb0dfa40159a2baa1f6bb7f32e0161a",
-      "size": 3802
-    },
-    {
-      "path": "jeu/js/scene-face.js",
-      "sha1": "3570535ac2dd1a680e5668c75549ac651eb5f91b",
-      "size": 2477
-    },
-    {
-      "path": "jeu/js/scene-framing.js",
-      "sha1": "3519af64f1aaaa7c517dc958dddb0faa1b6e2491",
-      "size": 4137
-    },
-    {
-      "path": "jeu/js/scene-furniture.js",
-      "sha1": "5dd9b287909e1a43f1c71bb0699edcfa35f0f1f6",
-      "size": 2789
-    },
-    {
-      "path": "jeu/js/scene-fx.js",
-      "sha1": "8a1aa52f3b01215ad70fca8cfc56f345a3d57bb7",
-      "size": 7435
-    },
-    {
-      "path": "jeu/js/scene-gear.js",
-      "sha1": "c101a44664f5540742262e2c631e65532b577f30",
-      "size": 5437
-    },
-    {
-      "path": "jeu/js/scene-outfit.js",
-      "sha1": "31221b332a2aa6c0e08c1f59a7f20238f3d96c45",
-      "size": 1810
-    },
-    {
-      "path": "jeu/js/scene-particles.js",
-      "sha1": "f1be6a35540a9fd1e237daba2a50c8c767f664d8",
-      "size": 3830
-    },
-    {
-      "path": "jeu/js/scene-plate-tiers.js",
-      "sha1": "06333767fb7514f443e261328557db7d9c2ce2a1",
-      "size": 2337
-    },
-    {
-      "path": "jeu/js/scene-pose.js",
-      "sha1": "6a6ff6d6e9c5f40122442b295b72c357600dbc6c",
-      "size": 4485
-    },
-    {
-      "path": "jeu/js/scene-poster.js",
-      "sha1": "45cbba9397b590192839344674d7a2a28c8a6129",
-      "size": 7459
-    },
-    {
-      "path": "jeu/js/scene-props-arena.js",
-      "sha1": "2b21fd63f7039de1854207c5a3d7eead895efdad",
-      "size": 4966
-    },
-    {
-      "path": "jeu/js/scene-props-grand.js",
-      "sha1": "c1b39e6b1699bc6e185b1e5ceefa4a761a4e7f8f",
-      "size": 6436
-    },
-    {
-      "path": "jeu/js/scene-props-home.js",
-      "sha1": "e8c17795cd47afcd21db52aa647d4402d749daaf",
-      "size": 8038
-    },
-    {
-      "path": "jeu/js/scene-props-pro.js",
-      "sha1": "888f4369ae3d4672e0f19cd90a78dff9e5286250",
-      "size": 4675
-    },
-    {
-      "path": "jeu/js/scene-props-stage.js",
-      "sha1": "70d2cfa381ac76aacf77a6d0ee0b65b981c82eb9",
-      "size": 6885
-    },
-    {
-      "path": "jeu/js/scene-textures.js",
-      "sha1": "825a75ea01fdefb7a59b29fdec1bdc58c6599a5f",
-      "size": 4144
-    },
-    {
-      "path": "jeu/js/scene-trophies.js",
-      "sha1": "8aea8b5f7e42e99046e0b6f7d39d854a34aee8c7",
-      "size": 3823
-    },
-    {
-      "path": "jeu/js/scene-venue-data.js",
-      "sha1": "8d7ecc890ceef6f4726dd40021fd954bffd11732",
-      "size": 6123
-    },
-    {
-      "path": "jeu/js/scene-venue-kit.js",
-      "sha1": "580b259d9c05ec768483e6a72cdf6f1898663471",
-      "size": 6013
-    },
-    {
-      "path": "jeu/js/scene-venues.js",
-      "sha1": "985833668d46a902544cf41194e7656342ace0e1",
-      "size": 3810
-    },
-    {
-      "path": "jeu/js/scene.js",
-      "sha1": "edec087f32bf325ba5f30a9cfa644d9163ca091b",
-      "size": 8163
-    },
-    {
-      "path": "jeu/js/storage.js",
-      "sha1": "7bb590ccc3fd469621a415ae868f0ba659b03b3f",
-      "size": 513
-    },
-    {
-      "path": "jeu/js/story.js",
-      "sha1": "2e93e11057ff44030ee3c006ef516b94894bfcac",
-      "size": 5192
-    },
-    {
-      "path": "jeu/js/svg.js",
-      "sha1": "864d7b1aee0975e5e3826aec337a2bec6903cbc2",
-      "size": 1804
-    },
-    {
-      "path": "jeu/js/synth.js",
-      "sha1": "c728db6dd7045113d85fd15fc46c22c57b8dc7bc",
-      "size": 3812
-    },
-    {
-      "path": "jeu/js/three-setup.js",
-      "sha1": "bae4f27191439cf0a1c82a7080334952c5029805",
-      "size": 4209
-    },
-    {
-      "path": "jeu/js/ui-events.js",
-      "sha1": "5dacb1a8416d5c3e1daa2dec9b45b956ec10036a",
-      "size": 1440
-    },
-    {
-      "path": "jeu/js/upgrade-text.js",
-      "sha1": "51c2850ab922a5076fc75982526a0dc47f34bfbe",
-      "size": 2303
-    },
-    {
-      "path": "jeu/js/upgrades-ui.js",
-      "sha1": "fba04b5b44c22eacb0ef41dd5a753f866d4d04d3",
-      "size": 4228
-    },
-    {
-      "path": "jeu/js/wheel.js",
-      "sha1": "4ca9dc7e24b9fff16a5f604677c5c512ebaac8e8",
-      "size": 3248
-    },
-    {
-      "path": "jeu/js/words.js",
-      "sha1": "7fd66e14c41042530de5728b196dc35947966b11",
-      "size": 3779
-    },
-    {
-      "path": "jeu/vendor/three/LICENSE.txt",
-      "sha1": "7293d37daed3d6714b36d830e30c9614a5e268ec",
-      "size": 1081
-    },
-    {
-      "path": "jeu/vendor/three/three.core.js",
-      "sha1": "1e20be272cbf5147754f015224b508badc7ac2e8",
-      "size": 1474799
-    },
-    {
-      "path": "jeu/vendor/three/three.module.js",
-      "sha1": "6396ccd61f1f35a989a3a4f314af247e8e5f3bb8",
-      "size": 658900
-    },
-    {
-      "path": "leaderboard.php",
-      "sha1": "81521efe120b9947eb6380d4fa06e20d88ba12c1",
-      "size": 716
-    },
-    {
-      "path": "mentions-legales.php",
-      "sha1": "3248511a2eb13e776480525b394b0a9de78e268b",
-      "size": 686
-    },
-    {
-      "path": "mentions-legales/index.html",
-      "sha1": "621995d100768e4744f158571f1e67ff743d6f4f",
-      "size": 7374
-    },
-    {
-      "path": "muscles/abdos.php",
-      "sha1": "303cc7e4a22e83ca869d9016d6f0f13c8df2267e",
-      "size": 683
-    },
-    {
-      "path": "muscles/adducteurs.php",
-      "sha1": "e3d49e8773a10bf269ad6589aba9b1f9e7d8be1b",
-      "size": 688
-    },
-    {
-      "path": "muscles/avant_bras.php",
-      "sha1": "790234ed0c1f425b99af80961f3fe963b75d5ffc",
-      "size": 688
-    },
-    {
-      "path": "muscles/biceps.php",
-      "sha1": "2809f508145e3daf4c1d81ea756677012bc4f890",
-      "size": 684
-    },
-    {
-      "path": "muscles/dos.php",
-      "sha1": "533a878ef5c33f543b399d093e90c9b0698a66fd",
-      "size": 681
-    },
-    {
-      "path": "muscles/epaules.php",
-      "sha1": "2293940e30706fba938cc54f2c3e513e51eb4f76",
-      "size": 685
-    },
-    {
-      "path": "muscles/fessiers.php",
-      "sha1": "af83a72e84740538c2395b6eb2a0795ebccc9c59",
-      "size": 686
-    },
-    {
-      "path": "muscles/index.php",
-      "sha1": "1eaef7d84aaee183c2c30b653781998b1844c6f2",
-      "size": 674
-    },
-    {
-      "path": "muscles/ischios.php",
-      "sha1": "e36790271f7d93ad6c4cf27790faa0f43aa0bc86",
-      "size": 685
-    },
-    {
-      "path": "muscles/lombaires.php",
-      "sha1": "158f6158307c0d5fe828753ab0a074249e7975f8",
-      "size": 687
-    },
-    {
-      "path": "muscles/mollets.php",
-      "sha1": "5ac6796fdf0ffe7ce054df953eb8bd5687e4dc2a",
-      "size": 685
-    },
-    {
-      "path": "muscles/pectoraux.php",
-      "sha1": "17f7fb5608db43f4f8432f486951197d1c5683a4",
-      "size": 687
-    },
-    {
-      "path": "muscles/quadriceps.php",
-      "sha1": "f50a9efe0a76b50de3cd302195e8bf42f8c56605",
-      "size": 688
-    },
-    {
-      "path": "muscles/trapeze.php",
-      "sha1": "f07e941c726b65b013bce37d1658b2645790ae92",
-      "size": 685
-    },
-    {
-      "path": "muscles/triceps.php",
-      "sha1": "4159fa583f9280e5a1739df5d596488b1b3e7af6",
-      "size": 685
-    },
-    {
-      "path": "musculation/developpe-couche-poids-selon-niveau/couverture.png",
-      "sha1": "072550b52da045e862318ee1ae76589996e01536",
-      "size": 44811
-    },
-    {
-      "path": "musculation/developpe-couche-poids-selon-niveau/couverture.svg",
-      "sha1": "681d7bce252d1be752ef478a7a681c4fe911ec8e",
-      "size": 1634
-    },
-    {
-      "path": "musculation/developpe-couche-poids-selon-niveau/index.html",
-      "sha1": "daa90d3018d1b1adf835b6d8c9f4c5903d583d7b",
-      "size": 27939
-    },
-    {
-      "path": "musculation/developpe-couche-poids-selon-niveau/ratios-developpe-couche.svg",
-      "sha1": "27885a69bdf4aabc71982c049eb6a8b1b514df3e",
-      "size": 3990
-    },
-    {
-      "path": "musculation/double-progression-musculation/couverture.svg",
-      "sha1": "f9c73ae3ca30c99a10a132e08b561aa3b8c85bbe",
-      "size": 1434
-    },
-    {
-      "path": "musculation/double-progression-musculation/index.html",
-      "sha1": "b305f840c78326b92c1c0fe5da9c4fe624046a8f",
-      "size": 24152
-    },
-    {
-      "path": "musculation/index.html",
-      "sha1": "f065da004ab20c20b1f47ee2b2b5df48a4990d5b",
-      "size": 4694
-    },
-    {
-      "path": "musculation/tableau-progression-developpe-couche/couverture.svg",
-      "sha1": "b556771f35bf67977eb3ebc69c3d6948612ed07c",
-      "size": 1573
-    },
-    {
-      "path": "musculation/tableau-progression-developpe-couche/index.html",
-      "sha1": "7902b6966eb609637a4f7c973499b062938aaac7",
-      "size": 20069
-    },
-    {
-      "path": "nutrition/index.html",
-      "sha1": "81765a2c4bd00c13a8108b26aa922c2f5e9fb74f",
-      "size": 3356
-    },
-    {
-      "path": "nutrition/proteines-par-jour-prise-de-muscle/couverture.png",
-      "sha1": "daad2d9855358072cea235ccc43b86f43c7be328",
-      "size": 46787
-    },
-    {
-      "path": "nutrition/proteines-par-jour-prise-de-muscle/couverture.svg",
-      "sha1": "c2ce962ffabbcd2a9a90a29ed066b5973c635f25",
-      "size": 1517
-    },
-    {
-      "path": "nutrition/proteines-par-jour-prise-de-muscle/index.html",
-      "sha1": "b334c329855b4c75afb16a0c1c61e4ad34ed3926",
-      "size": 17498
-    },
-    {
-      "path": "nutrition/proteines-par-jour-prise-de-muscle/reperes-proteines.svg",
-      "sha1": "35ba2a8ea8010402523f2c1371369d8ea2db508c",
-      "size": 3083
-    },
-    {
-      "path": "robots.txt",
-      "sha1": "edc03f0179b2efedf401d534c34c682ce06d6631",
-      "size": 65
-    },
-    {
-      "path": "simulateur.php",
-      "sha1": "2bc89e13e48f7884f34cca5782b7f99280d9a208",
-      "size": 680
-    },
-    {
-      "path": "sitemap.xml",
-      "sha1": "607a089765ea7ed2eedf0ddcd64ed681bf158f37",
-      "size": 1348
-    }
-  ]
+    "version": 1,
+    "files": [
+        {
+            "path": "a-propos/index.html",
+            "sha1": "e480bcd43c62cb3ec1b5ec5c90aadbc446cbedfb",
+            "size": 5299
+        },
+        {
+            "path": "actus.php",
+            "sha1": "459c8c1cb63f7a09de7bce8d7333eb8903fce311",
+            "size": 675
+        },
+        {
+            "path": "assets/favicon.svg",
+            "sha1": "4d6a38714b7bd3cdc4b180017794d1a5e0b3675d",
+            "size": 501
+        },
+        {
+            "path": "assets/logo.png",
+            "sha1": "b2b9b4a6063222ab9f34118364a43572f4c3df44",
+            "size": 12348
+        },
+        {
+            "path": "assets/og-default.png",
+            "sha1": "2f93aa384409b9e850e60a70925d5de9ae4bee1c",
+            "size": 30474
+        },
+        {
+            "path": "assets/outils/double-progression.js",
+            "sha1": "3a48697f8ae948b0237305b00bf70e0f4efd2cb1",
+            "size": 10341
+        },
+        {
+            "path": "assets/outils/lib/commun.js",
+            "sha1": "d4ae267ec566e64353d05f891db67b88a8555c6e",
+            "size": 2443
+        },
+        {
+            "path": "assets/outils/lib/dom.js",
+            "sha1": "64e1894d979e7106499cce3aaf7ef35a82e93482",
+            "size": 5948
+        },
+        {
+            "path": "assets/outils/lib/double-progression-calc.js",
+            "sha1": "0497ffae4dc498830daa4998f66f85194ea7fbca",
+            "size": 6987
+        },
+        {
+            "path": "assets/outils/lib/export.js",
+            "sha1": "8e22495e9dfc6da9b27685714abde244ef032a52",
+            "size": 8189
+        },
+        {
+            "path": "assets/outils/lib/graphique-dom.js",
+            "sha1": "7276083de10c992b603d10d77b2031151f4cad2e",
+            "size": 4038
+        },
+        {
+            "path": "assets/outils/lib/graphique.js",
+            "sha1": "436db87f7427bf68e51d9913a7d42079492800b7",
+            "size": 2348
+        },
+        {
+            "path": "assets/outils/lib/journal.js",
+            "sha1": "0192a00e290360b8dca6d1a7ec97fa2676a617b6",
+            "size": 2864
+        },
+        {
+            "path": "assets/outils/lib/mesure.js",
+            "sha1": "260bb4844ea73a0904cd8ace7149f5c0e2df09d2",
+            "size": 777
+        },
+        {
+            "path": "assets/outils/lib/niveau-developpe-couche-calc.js",
+            "sha1": "8d7eb420adbbda0a6d2ad1a828b49f46a16967db",
+            "size": 4418
+        },
+        {
+            "path": "assets/outils/lib/proteines-par-jour-calc.js",
+            "sha1": "911a71da2be4628e8628e905f42abcf03ecd156c",
+            "size": 2374
+        },
+        {
+            "path": "assets/outils/lib/seances-semaine-calc.js",
+            "sha1": "dfe6d92a75937099a443bd8a1c5256d56725f4c3",
+            "size": 3175
+        },
+        {
+            "path": "assets/outils/lib/suivi-developpe-couche-calc.js",
+            "sha1": "c5f8ba2705a041d5813daed63e2fcfca44736023",
+            "size": 5391
+        },
+        {
+            "path": "assets/outils/lib/suivi-developpe-couche-export.js",
+            "sha1": "9d15bd6abca8589a90c03faff3e784d2c0945609",
+            "size": 2480
+        },
+        {
+            "path": "assets/outils/lib/telechargement.js",
+            "sha1": "9fd17aa507961d6d63851196940d591f37e70dca",
+            "size": 703
+        },
+        {
+            "path": "assets/outils/niveau-developpe-couche.js",
+            "sha1": "8b53dfd76d5815ce8bb8b79ae78b9a2cf516f446",
+            "size": 2020
+        },
+        {
+            "path": "assets/outils/outils.css",
+            "sha1": "46e82275c92ee158634e749deb8d47710720d64b",
+            "size": 11646
+        },
+        {
+            "path": "assets/outils/proteines-par-jour.js",
+            "sha1": "2adc7b95ed5f23fa742921b7bd4ddc826069f7e1",
+            "size": 3220
+        },
+        {
+            "path": "assets/outils/seances-semaine.js",
+            "sha1": "82b92b66e56881ef2e0fb2d9cf47d1a000dffaa8",
+            "size": 4152
+        },
+        {
+            "path": "assets/outils/suivi-developpe-couche.js",
+            "sha1": "7a6f68187961793849a48f75a88ea21126f1483f",
+            "size": 7949
+        },
+        {
+            "path": "assets/style.css",
+            "sha1": "9e4dd75e22a405a5db1b7975dccc50012845fe15",
+            "size": 11184
+        },
+        {
+            "path": "cde3016bd9920c097cbda59353eed0ae.txt",
+            "sha1": "4252860fc01f0fb078d4556e6eb20f19cbabe374",
+            "size": 33
+        },
+        {
+            "path": "exercices/barre-au-front.php",
+            "sha1": "c52899e454a580a73b25aef9710d693182404fc2",
+            "size": 694
+        },
+        {
+            "path": "exercices/calf-raise-debout.php",
+            "sha1": "7fafb43842274073034165bb6bf6e84c45612b21",
+            "size": 697
+        },
+        {
+            "path": "exercices/close-grip-bench.php",
+            "sha1": "a3146399b487ee78f73e7b5e33659d9dc04583aa",
+            "size": 696
+        },
+        {
+            "path": "exercices/crunch-leste.php",
+            "sha1": "68b5c89cca8f11fbcc04bfa6e56a2770c2f01411",
+            "size": 692
+        },
+        {
+            "path": "exercices/curl-barre.php",
+            "sha1": "7d25bc6114f82b73294de76d7e373e13551f6b0c",
+            "size": 690
+        },
+        {
+            "path": "exercices/curl-halteres.php",
+            "sha1": "4a20fd644d19425588a8451ced8e3ab0ea954b0a",
+            "size": 693
+        },
+        {
+            "path": "exercices/developpe-couche-halteres.php",
+            "sha1": "513d3eabf8c474966601040a75a09d570d9bd305",
+            "size": 705
+        },
+        {
+            "path": "exercices/developpe-couche.php",
+            "sha1": "20147d36be09e2ce06c6a7e34461febea434a3d9",
+            "size": 696
+        },
+        {
+            "path": "exercices/developpe-incline-barre.php",
+            "sha1": "179b2ce956f973e39fb69abedc5b121240b0cce5",
+            "size": 703
+        },
+        {
+            "path": "exercices/developpe-militaire.php",
+            "sha1": "6fce4ccc567df35b5559975d33967443348a302a",
+            "size": 699
+        },
+        {
+            "path": "exercices/elevations-laterales.php",
+            "sha1": "4649d11be57845c660619ab8a89650b6efc0076e",
+            "size": 700
+        },
+        {
+            "path": "exercices/front-squat.php",
+            "sha1": "690d65c8778c0f08ac71681c49b3253e4bb014c0",
+            "size": 691
+        },
+        {
+            "path": "exercices/haussements-epaules.php",
+            "sha1": "1e2a7913e5a2c5df221461d99ed3044436ff9900",
+            "size": 699
+        },
+        {
+            "path": "exercices/hip-thrust.php",
+            "sha1": "dd9c4462c8d10565df10eb3f8f03a3df9061719f",
+            "size": 690
+        },
+        {
+            "path": "exercices/index.php",
+            "sha1": "e804c6095225b911e19b995abe3748198506369a",
+            "size": 676
+        },
+        {
+            "path": "exercices/machine_adducteurs.php",
+            "sha1": "9a556f6cbee0bbd6f853ae0b7f88c5623d164c5f",
+            "size": 698
+        },
+        {
+            "path": "exercices/rowing-barre.php",
+            "sha1": "9efc1f852afd1d052bdd35f339490cd3a519bfee",
+            "size": 692
+        },
+        {
+            "path": "exercices/sdt-classique.php",
+            "sha1": "bbe17c89204b357d21c5c9471788ac1184e87bed",
+            "size": 693
+        },
+        {
+            "path": "exercices/sdt-roumain.php",
+            "sha1": "b38179caec190fcddae50e6fa38432c8bcd8f633",
+            "size": 691
+        },
+        {
+            "path": "exercices/squat.php",
+            "sha1": "8dd14701023f5211f75cdbceb2ab24dbbe762057",
+            "size": 685
+        },
+        {
+            "path": "exercices/tirage-vertical.php",
+            "sha1": "99c625647fd1771876e3978e498e14488baaa449",
+            "size": 695
+        },
+        {
+            "path": "exercices/tractions-lestees.php",
+            "sha1": "a481912ac394e871a7f7c7ea4f97fbc3e89e3c3c",
+            "size": 697
+        },
+        {
+            "path": "exercices/wrist_curl.php",
+            "sha1": "bb49a390c733bf40e4ba15b779b2dcd8bb6b1d64",
+            "size": 690
+        },
+        {
+            "path": "fitness/combien-de-seances-par-semaine/couverture.png",
+            "sha1": "2d651853995b479bafbef563615f4768ed65c05c",
+            "size": 47354
+        },
+        {
+            "path": "fitness/combien-de-seances-par-semaine/couverture.svg",
+            "sha1": "1a6f319ffe47af8edea24c90523eb9b267a553d9",
+            "size": 1665
+        },
+        {
+            "path": "fitness/combien-de-seances-par-semaine/index.html",
+            "sha1": "c0498d7e481123b558673d12830b396e2fd3146d",
+            "size": 21651
+        },
+        {
+            "path": "fitness/combien-de-seances-par-semaine/semaine-type-debutant.svg",
+            "sha1": "fd3b1650c263e7f66545f025fa56c875a5f91d42",
+            "size": 3630
+        },
+        {
+            "path": "fitness/index.html",
+            "sha1": "087222d582ad33a9e219d0d5bd097893f5f80027",
+            "size": 4451
+        },
+        {
+            "path": "guides/comprendre-le-1rm-estime.php",
+            "sha1": "255e127a434e59707b9a2fad27871f3171cc18ad",
+            "size": 701
+        },
+        {
+            "path": "guides/comprendre-le-score.php",
+            "sha1": "3ba56ad3d38f98c439c88aab68cfa1902f2e43e7",
+            "size": 696
+        },
+        {
+            "path": "guides/index.php",
+            "sha1": "aebb0fac897d2b9f77583273d68fab9c437982be",
+            "size": 673
+        },
+        {
+            "path": "guides/machines-ou-poids-libres.php",
+            "sha1": "fb6c66da7ba454fb1cd9201a06f86698ddabb716",
+            "size": 701
+        },
+        {
+            "path": "guides/passer-de-silver-a-gold.php",
+            "sha1": "a51478863f034ab72941221f5def561df0c4a2a3",
+            "size": 700
+        },
+        {
+            "path": "index.html",
+            "sha1": "7a3aa5bc79c04c27ffa30b8aa3b7c62c9e43b76e",
+            "size": 9171
+        },
+        {
+            "path": "jeu/affiche.png",
+            "sha1": "36f66c904073de5b0579c92cfb1ac522a12d1410",
+            "size": 106944
+        },
+        {
+            "path": "jeu/index.html",
+            "sha1": "893b629d38061450a9a1d3a5288859f37279680f",
+            "size": 14150
+        },
+        {
+            "path": "jeu/jeu-ui.css",
+            "sha1": "a0f2d9753b44d85c3a129f8785a3c7a9dd4ff912",
+            "size": 26698
+        },
+        {
+            "path": "jeu/jeu.css",
+            "sha1": "41aa17fedda5fa1ab48b8e973b91f7993ccf127d",
+            "size": 8823
+        },
+        {
+            "path": "jeu/js/achievements.js",
+            "sha1": "a8a4980ab43fa5a236303c3520c06e4134cae653",
+            "size": 5842
+        },
+        {
+            "path": "jeu/js/audio.js",
+            "sha1": "b91a763828d375e9428661c7916104815814d4aa",
+            "size": 5308
+        },
+        {
+            "path": "jeu/js/away.js",
+            "sha1": "37411de7e02769032ac977defe275012673e9615",
+            "size": 2457
+        },
+        {
+            "path": "jeu/js/banners.js",
+            "sha1": "4e72568e1fca96ca9d20916d097674b5ef8e909b",
+            "size": 3238
+        },
+        {
+            "path": "jeu/js/bind-ui.js",
+            "sha1": "d63d08faefd6bbaa54d860d69366aeca302e7fc2",
+            "size": 5872
+        },
+        {
+            "path": "jeu/js/claim-fx.js",
+            "sha1": "0faffd76c4d7c1f2be41bc09c1a9ea77a9e6e7b2",
+            "size": 2672
+        },
+        {
+            "path": "jeu/js/claims.js",
+            "sha1": "e86dd113e28aaaf37fc823db77d294309f78b3ef",
+            "size": 1313
+        },
+        {
+            "path": "jeu/js/config.js",
+            "sha1": "ebdb52ea0c563ca1916b1817feb42d18d0ba56c4",
+            "size": 6365
+        },
+        {
+            "path": "jeu/js/controller.js",
+            "sha1": "faad7cb733a8783646660eecc01b0c0a3b414979",
+            "size": 8085
+        },
+        {
+            "path": "jeu/js/crates-ui.js",
+            "sha1": "83231c2443cdc45afd950095bc6bcf389740a27e",
+            "size": 6464
+        },
+        {
+            "path": "jeu/js/crates.js",
+            "sha1": "86d05c390a60e4c6c20ab01e0bec1aab46f42a1c",
+            "size": 2478
+        },
+        {
+            "path": "jeu/js/dialog-flow.js",
+            "sha1": "334ec49fc6d17953a1837bf41ede7ca3311bab2d",
+            "size": 8112
+        },
+        {
+            "path": "jeu/js/dialogs.js",
+            "sha1": "64ae10ec1eef1520490c3c31a28263ef8509b5ae",
+            "size": 3685
+        },
+        {
+            "path": "jeu/js/dom.js",
+            "sha1": "781983b25db055b6746fcfd4fecf364b127b16b9",
+            "size": 1160
+        },
+        {
+            "path": "jeu/js/economy.js",
+            "sha1": "821ebda92dcc59a0404457496e9f5a3926c794c1",
+            "size": 9289
+        },
+        {
+            "path": "jeu/js/entitlements.js",
+            "sha1": "1adbc9d6c8a7e3a57ca5982c2e380328b9df3be2",
+            "size": 1438
+        },
+        {
+            "path": "jeu/js/feedback.js",
+            "sha1": "9f48fb9da64908682b1fb2db0a5f1f5e62dae3b2",
+            "size": 1343
+        },
+        {
+            "path": "jeu/js/format.js",
+            "sha1": "bb43d873d56bf1fb50aa135fbc1bd76ccd2e4a55",
+            "size": 2888
+        },
+        {
+            "path": "jeu/js/geometry.js",
+            "sha1": "ad94d46ca4ac75369de483243c94d3f2dff73750",
+            "size": 1763
+        },
+        {
+            "path": "jeu/js/hud.js",
+            "sha1": "e3a2ba0700b2dd34298bca6585e4657e2ce5985a",
+            "size": 7602
+        },
+        {
+            "path": "jeu/js/huss-data.js",
+            "sha1": "141efa69ce02469d91dba89d7285bf7074cdaeaf",
+            "size": 4343
+        },
+        {
+            "path": "jeu/js/juice.js",
+            "sha1": "66fe62bfff026ea90f0bdbfbfce3634638dfe01a",
+            "size": 3086
+        },
+        {
+            "path": "jeu/js/kinematics.js",
+            "sha1": "2df79bc82c452d84b6f213ea610a3dec4d1b7bfe",
+            "size": 2608
+        },
+        {
+            "path": "jeu/js/main.js",
+            "sha1": "6651ecc30e58b8a8703cce4c99feca6c813d41f2",
+            "size": 14946
+        },
+        {
+            "path": "jeu/js/monetization.js",
+            "sha1": "bc84d5dfaf794adbb2a4cc64dec28b3fa1a50745",
+            "size": 6294
+        },
+        {
+            "path": "jeu/js/news.js",
+            "sha1": "554fea949f04e00e8423773f0b9634704f3417bc",
+            "size": 915
+        },
+        {
+            "path": "jeu/js/numbers.js",
+            "sha1": "e6d5f03d4be8edd861f14796121f6b10dc6e5e55",
+            "size": 2333
+        },
+        {
+            "path": "jeu/js/outfits-ui.js",
+            "sha1": "91465d1b5454750b18afa2ce8aa80f1af47934a4",
+            "size": 3305
+        },
+        {
+            "path": "jeu/js/outfits.js",
+            "sha1": "6a0b532da75d88fde7641ffde895b12322cf6522",
+            "size": 5573
+        },
+        {
+            "path": "jeu/js/pause.js",
+            "sha1": "fc33cf24fbe63c05ef955205c8ff5e846b672109",
+            "size": 804
+        },
+        {
+            "path": "jeu/js/plates.js",
+            "sha1": "cf8ebe6a02ce762aa46fd372c7361a0fbd8af82c",
+            "size": 1573
+        },
+        {
+            "path": "jeu/js/poster-image.js",
+            "sha1": "22e0d39b31c1fe7790be218a3bb807c36a2623fb",
+            "size": 1634
+        },
+        {
+            "path": "jeu/js/progress.js",
+            "sha1": "0a05fd51efef6519084cef7a17f5c6070eab0dcc",
+            "size": 1724
+        },
+        {
+            "path": "jeu/js/quests-ui.js",
+            "sha1": "b131e819cb93017d1b981634b91f82d99521dd75",
+            "size": 5246
+        },
+        {
+            "path": "jeu/js/quests.js",
+            "sha1": "3b452f11dab86700630166b68b223aea710c5efa",
+            "size": 4858
+        },
+        {
+            "path": "jeu/js/ranks.js",
+            "sha1": "8f168872e871644ec9693d93822689920731398b",
+            "size": 1328
+        },
+        {
+            "path": "jeu/js/rates.js",
+            "sha1": "5f5c687bfe18501f7a8d941d713f1abb23304f98",
+            "size": 1639
+        },
+        {
+            "path": "jeu/js/rebirth.js",
+            "sha1": "3dfccb4efa9e53dbdd2e52734a670afabd94d055",
+            "size": 2197
+        },
+        {
+            "path": "jeu/js/rewards.js",
+            "sha1": "4342bc88b4f450a04a25869ad85c82ac6195fbe2",
+            "size": 1034
+        },
+        {
+            "path": "jeu/js/save.js",
+            "sha1": "701e2f2f7adecc31710380c9d5086c7db62c018f",
+            "size": 8961
+        },
+        {
+            "path": "jeu/js/scene-barbell.js",
+            "sha1": "11c812bf2be019b3094683c28872ab38685ddad6",
+            "size": 6713
+        },
+        {
+            "path": "jeu/js/scene-blocks.js",
+            "sha1": "cafc1bf44054be7e3f4713e45282bc38cec5d397",
+            "size": 1048
+        },
+        {
+            "path": "jeu/js/scene-build.js",
+            "sha1": "5dafdeeabd9974eee49878966c3dbcc0b9c8cb07",
+            "size": 1417
+        },
+        {
+            "path": "jeu/js/scene-character.js",
+            "sha1": "7c911d3596ed7370eaaaa57b4f68c83ad180d904",
+            "size": 13079
+        },
+        {
+            "path": "jeu/js/scene-coach3d.js",
+            "sha1": "681dcca10cb0dfa40159a2baa1f6bb7f32e0161a",
+            "size": 3802
+        },
+        {
+            "path": "jeu/js/scene-face.js",
+            "sha1": "3570535ac2dd1a680e5668c75549ac651eb5f91b",
+            "size": 2477
+        },
+        {
+            "path": "jeu/js/scene-framing.js",
+            "sha1": "3519af64f1aaaa7c517dc958dddb0faa1b6e2491",
+            "size": 4137
+        },
+        {
+            "path": "jeu/js/scene-furniture.js",
+            "sha1": "5dd9b287909e1a43f1c71bb0699edcfa35f0f1f6",
+            "size": 2789
+        },
+        {
+            "path": "jeu/js/scene-fx.js",
+            "sha1": "8a1aa52f3b01215ad70fca8cfc56f345a3d57bb7",
+            "size": 7435
+        },
+        {
+            "path": "jeu/js/scene-gear.js",
+            "sha1": "c101a44664f5540742262e2c631e65532b577f30",
+            "size": 5437
+        },
+        {
+            "path": "jeu/js/scene-outfit.js",
+            "sha1": "31221b332a2aa6c0e08c1f59a7f20238f3d96c45",
+            "size": 1810
+        },
+        {
+            "path": "jeu/js/scene-particles.js",
+            "sha1": "f1be6a35540a9fd1e237daba2a50c8c767f664d8",
+            "size": 3830
+        },
+        {
+            "path": "jeu/js/scene-plate-tiers.js",
+            "sha1": "06333767fb7514f443e261328557db7d9c2ce2a1",
+            "size": 2337
+        },
+        {
+            "path": "jeu/js/scene-pose.js",
+            "sha1": "6a6ff6d6e9c5f40122442b295b72c357600dbc6c",
+            "size": 4485
+        },
+        {
+            "path": "jeu/js/scene-poster.js",
+            "sha1": "45cbba9397b590192839344674d7a2a28c8a6129",
+            "size": 7459
+        },
+        {
+            "path": "jeu/js/scene-props-arena.js",
+            "sha1": "2b21fd63f7039de1854207c5a3d7eead895efdad",
+            "size": 4966
+        },
+        {
+            "path": "jeu/js/scene-props-grand.js",
+            "sha1": "c1b39e6b1699bc6e185b1e5ceefa4a761a4e7f8f",
+            "size": 6436
+        },
+        {
+            "path": "jeu/js/scene-props-home.js",
+            "sha1": "e8c17795cd47afcd21db52aa647d4402d749daaf",
+            "size": 8038
+        },
+        {
+            "path": "jeu/js/scene-props-pro.js",
+            "sha1": "888f4369ae3d4672e0f19cd90a78dff9e5286250",
+            "size": 4675
+        },
+        {
+            "path": "jeu/js/scene-props-stage.js",
+            "sha1": "70d2cfa381ac76aacf77a6d0ee0b65b981c82eb9",
+            "size": 6885
+        },
+        {
+            "path": "jeu/js/scene-textures.js",
+            "sha1": "825a75ea01fdefb7a59b29fdec1bdc58c6599a5f",
+            "size": 4144
+        },
+        {
+            "path": "jeu/js/scene-trophies.js",
+            "sha1": "8aea8b5f7e42e99046e0b6f7d39d854a34aee8c7",
+            "size": 3823
+        },
+        {
+            "path": "jeu/js/scene-venue-data.js",
+            "sha1": "8d7ecc890ceef6f4726dd40021fd954bffd11732",
+            "size": 6123
+        },
+        {
+            "path": "jeu/js/scene-venue-kit.js",
+            "sha1": "580b259d9c05ec768483e6a72cdf6f1898663471",
+            "size": 6013
+        },
+        {
+            "path": "jeu/js/scene-venues.js",
+            "sha1": "985833668d46a902544cf41194e7656342ace0e1",
+            "size": 3810
+        },
+        {
+            "path": "jeu/js/scene.js",
+            "sha1": "edec087f32bf325ba5f30a9cfa644d9163ca091b",
+            "size": 8163
+        },
+        {
+            "path": "jeu/js/storage.js",
+            "sha1": "7bb590ccc3fd469621a415ae868f0ba659b03b3f",
+            "size": 513
+        },
+        {
+            "path": "jeu/js/story.js",
+            "sha1": "2e93e11057ff44030ee3c006ef516b94894bfcac",
+            "size": 5192
+        },
+        {
+            "path": "jeu/js/svg.js",
+            "sha1": "864d7b1aee0975e5e3826aec337a2bec6903cbc2",
+            "size": 1804
+        },
+        {
+            "path": "jeu/js/synth.js",
+            "sha1": "c728db6dd7045113d85fd15fc46c22c57b8dc7bc",
+            "size": 3812
+        },
+        {
+            "path": "jeu/js/three-setup.js",
+            "sha1": "bae4f27191439cf0a1c82a7080334952c5029805",
+            "size": 4209
+        },
+        {
+            "path": "jeu/js/ui-events.js",
+            "sha1": "5dacb1a8416d5c3e1daa2dec9b45b956ec10036a",
+            "size": 1440
+        },
+        {
+            "path": "jeu/js/upgrade-text.js",
+            "sha1": "51c2850ab922a5076fc75982526a0dc47f34bfbe",
+            "size": 2303
+        },
+        {
+            "path": "jeu/js/upgrades-ui.js",
+            "sha1": "fba04b5b44c22eacb0ef41dd5a753f866d4d04d3",
+            "size": 4228
+        },
+        {
+            "path": "jeu/js/wheel.js",
+            "sha1": "4ca9dc7e24b9fff16a5f604677c5c512ebaac8e8",
+            "size": 3248
+        },
+        {
+            "path": "jeu/js/words.js",
+            "sha1": "7fd66e14c41042530de5728b196dc35947966b11",
+            "size": 3779
+        },
+        {
+            "path": "jeu/vendor/three/LICENSE.txt",
+            "sha1": "7293d37daed3d6714b36d830e30c9614a5e268ec",
+            "size": 1081
+        },
+        {
+            "path": "jeu/vendor/three/three.core.js",
+            "sha1": "1e20be272cbf5147754f015224b508badc7ac2e8",
+            "size": 1474799
+        },
+        {
+            "path": "jeu/vendor/three/three.module.js",
+            "sha1": "6396ccd61f1f35a989a3a4f314af247e8e5f3bb8",
+            "size": 658900
+        },
+        {
+            "path": "leaderboard.php",
+            "sha1": "81521efe120b9947eb6380d4fa06e20d88ba12c1",
+            "size": 716
+        },
+        {
+            "path": "mentions-legales.php",
+            "sha1": "3248511a2eb13e776480525b394b0a9de78e268b",
+            "size": 686
+        },
+        {
+            "path": "mentions-legales/index.html",
+            "sha1": "7c5cf4c2909c8542dac3bb88666ffcecbbdd1b86",
+            "size": 8482
+        },
+        {
+            "path": "muscles/abdos.php",
+            "sha1": "303cc7e4a22e83ca869d9016d6f0f13c8df2267e",
+            "size": 683
+        },
+        {
+            "path": "muscles/adducteurs.php",
+            "sha1": "e3d49e8773a10bf269ad6589aba9b1f9e7d8be1b",
+            "size": 688
+        },
+        {
+            "path": "muscles/avant_bras.php",
+            "sha1": "790234ed0c1f425b99af80961f3fe963b75d5ffc",
+            "size": 688
+        },
+        {
+            "path": "muscles/biceps.php",
+            "sha1": "2809f508145e3daf4c1d81ea756677012bc4f890",
+            "size": 684
+        },
+        {
+            "path": "muscles/dos.php",
+            "sha1": "533a878ef5c33f543b399d093e90c9b0698a66fd",
+            "size": 681
+        },
+        {
+            "path": "muscles/epaules.php",
+            "sha1": "2293940e30706fba938cc54f2c3e513e51eb4f76",
+            "size": 685
+        },
+        {
+            "path": "muscles/fessiers.php",
+            "sha1": "af83a72e84740538c2395b6eb2a0795ebccc9c59",
+            "size": 686
+        },
+        {
+            "path": "muscles/index.php",
+            "sha1": "1eaef7d84aaee183c2c30b653781998b1844c6f2",
+            "size": 674
+        },
+        {
+            "path": "muscles/ischios.php",
+            "sha1": "e36790271f7d93ad6c4cf27790faa0f43aa0bc86",
+            "size": 685
+        },
+        {
+            "path": "muscles/lombaires.php",
+            "sha1": "158f6158307c0d5fe828753ab0a074249e7975f8",
+            "size": 687
+        },
+        {
+            "path": "muscles/mollets.php",
+            "sha1": "5ac6796fdf0ffe7ce054df953eb8bd5687e4dc2a",
+            "size": 685
+        },
+        {
+            "path": "muscles/pectoraux.php",
+            "sha1": "17f7fb5608db43f4f8432f486951197d1c5683a4",
+            "size": 687
+        },
+        {
+            "path": "muscles/quadriceps.php",
+            "sha1": "f50a9efe0a76b50de3cd302195e8bf42f8c56605",
+            "size": 688
+        },
+        {
+            "path": "muscles/trapeze.php",
+            "sha1": "f07e941c726b65b013bce37d1658b2645790ae92",
+            "size": 685
+        },
+        {
+            "path": "muscles/triceps.php",
+            "sha1": "4159fa583f9280e5a1739df5d596488b1b3e7af6",
+            "size": 685
+        },
+        {
+            "path": "musculation/developpe-couche-poids-selon-niveau/couverture.png",
+            "sha1": "072550b52da045e862318ee1ae76589996e01536",
+            "size": 44811
+        },
+        {
+            "path": "musculation/developpe-couche-poids-selon-niveau/couverture.svg",
+            "sha1": "681d7bce252d1be752ef478a7a681c4fe911ec8e",
+            "size": 1634
+        },
+        {
+            "path": "musculation/developpe-couche-poids-selon-niveau/index.html",
+            "sha1": "25c62e33b33f16438c93d5a98a7f366ed1f48f7d",
+            "size": 29569
+        },
+        {
+            "path": "musculation/developpe-couche-poids-selon-niveau/ratios-developpe-couche.svg",
+            "sha1": "27885a69bdf4aabc71982c049eb6a8b1b514df3e",
+            "size": 3990
+        },
+        {
+            "path": "musculation/double-progression-musculation/couverture.png",
+            "sha1": "242399a18bc0a8070b073ffbf923cfb8120b43a2",
+            "size": 46945
+        },
+        {
+            "path": "musculation/double-progression-musculation/couverture.svg",
+            "sha1": "f9c73ae3ca30c99a10a132e08b561aa3b8c85bbe",
+            "size": 1434
+        },
+        {
+            "path": "musculation/double-progression-musculation/index.html",
+            "sha1": "ebc0417e8a535c1da8cfb4956af5fc0e9c88324c",
+            "size": 25859
+        },
+        {
+            "path": "musculation/index.html",
+            "sha1": "33f9056297ed8b26ca097718f49e51dab90f862e",
+            "size": 5811
+        },
+        {
+            "path": "musculation/tableau-progression-developpe-couche/couverture.png",
+            "sha1": "099dd257e24328e9a3dd9b6a50539148e5f66bbe",
+            "size": 55227
+        },
+        {
+            "path": "musculation/tableau-progression-developpe-couche/couverture.svg",
+            "sha1": "b556771f35bf67977eb3ebc69c3d6948612ed07c",
+            "size": 1573
+        },
+        {
+            "path": "musculation/tableau-progression-developpe-couche/index.html",
+            "sha1": "16e93d836922de6535e130fb7553b1396c031f17",
+            "size": 21794
+        },
+        {
+            "path": "nutrition/index.html",
+            "sha1": "9aec26136d6ebbe621fc514b863a0e0bc4e54f70",
+            "size": 4495
+        },
+        {
+            "path": "nutrition/proteines-par-jour-prise-de-muscle/couverture.png",
+            "sha1": "daad2d9855358072cea235ccc43b86f43c7be328",
+            "size": 46787
+        },
+        {
+            "path": "nutrition/proteines-par-jour-prise-de-muscle/couverture.svg",
+            "sha1": "c2ce962ffabbcd2a9a90a29ed066b5973c635f25",
+            "size": 1517
+        },
+        {
+            "path": "nutrition/proteines-par-jour-prise-de-muscle/index.html",
+            "sha1": "505cfe8cb4033ca645c924633137de63a3d771f7",
+            "size": 19162
+        },
+        {
+            "path": "nutrition/proteines-par-jour-prise-de-muscle/reperes-proteines.svg",
+            "sha1": "35ba2a8ea8010402523f2c1371369d8ea2db508c",
+            "size": 3083
+        },
+        {
+            "path": "robots.txt",
+            "sha1": "edc03f0179b2efedf401d534c34c682ce06d6631",
+            "size": 65
+        },
+        {
+            "path": "simulateur.php",
+            "sha1": "2bc89e13e48f7884f34cca5782b7f99280d9a208",
+            "size": 680
+        },
+        {
+            "path": "sitemap.xml",
+            "sha1": "44964a08b02283f55466f73f2c9139d3266174e1",
+            "size": 1348
+        }
+    ]
 }
