@@ -30,7 +30,7 @@
   {
     "slug": "developpe-couche-poids-selon-niveau",
     "rubrique": "musculation",
-    "titre": "Développé couché : poids moyen et charge selon ton poids de corps",
+    "titre": "Développé couché : poids moyen selon ton poids de corps",
     "intention": "Combien dois-je soulever au développé couché, par rapport à mon poids de corps, pour savoir à quel niveau je me situe ?",
     "angle": "Répond à « poids moyen » (96 kg hommes, 51 kg femmes selon Strength Level) en montrant ce que ce chiffre est (le milieu du classement d'utilisateurs d'une application) et ce qu'il n'est pas ; compare deux bases publiques, montre que leurs charges diffèrent pour la même personne, que l'âge et le poids de corps comptent et qu'un ratio unique trompe, surtout chez les femmes.",
     "audience": "pratiquant de musculation, homme ou femme, qui veut se situer sur une échelle de niveaux",
@@ -87,7 +87,7 @@
   {
     "slug": "double-progression-musculation",
     "rubrique": "musculation",
-    "titre": "Double progression en musculation : méthode, exemples et outil",
+    "titre": "Double progression en musculation : méthode et outil",
     "intention": "Comment augmenter mes charges d'une semaine à l'autre sans stagner, avec la double progression ?",
     "angle": "Méthode pas à pas de la double progression (monter les répétitions, puis la charge) avec deux exemples calculés et un outil qui décide de la séance suivante ; la règle est présentée comme une convention d'entraîneur, la seule donnée sourcée étant le repère ACSM de 2 à 10 %.",
     "audience": "novice ou intermédiaire dont les charges stagnent",
@@ -114,7 +114,7 @@
   {
     "slug": "tableau-progression-developpe-couche",
     "rubrique": "musculation",
-    "titre": "Tableau de progression au développé couché : gratuit, CSV et PDF",
+    "titre": "Tableau de progression au développé couché, CSV et PDF",
     "intention": "Comment suivre ma progression au développé couché avec un tableau et un graphique, sans m'inscrire quelque part ?",
     "angle": "Un tableau de suivi qui reste sur l'appareil de l'utilisateur, avec graphique, 1RM estimé par la formule de Brzycki et export gratuit ; l'article apprend à lire la courbe (le 1RM estimé peut baisser quand la charge monte) et ne promet aucune progression.",
     "audience": "pratiquant de développé couché qui note ses séances sur téléphone ou ordinateur, sans compte",

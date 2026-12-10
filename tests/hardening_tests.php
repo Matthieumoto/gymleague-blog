@@ -114,9 +114,9 @@ test('domaines : parse_cli_args et usage connaissent --allow-untrusted-domains',
     assert_contains('--allow-untrusted-domains', USAGE);
 });
 
-test('domaines : config.php fournit reviewed_domains (vide) et valide les entrées', function (): void {
+test('domaines : config.php fournit reviewed_domains (sous-domaine app) et valide les entrées', function (): void {
     $config = require PROJECT_DIR . '/config.php';
-    assert_same([], $config['reviewed_domains']);
+    assert_same(['app.gymleague.fr'], $config['reviewed_domains']);
     assert_no_errors(validate_config($config, 'config.php'));
     assert_has_error(validate_config(['reviewed_domains' => ['Pas Valide']] + $config, 'config.php'), 'reviewed_domains');
     assert_has_error(validate_config(['reviewed_domains' => 'who.int'] + $config, 'config.php'), 'reviewed_domains');
@@ -169,14 +169,14 @@ test('pages : aucun lien externe sur les mentions légales', function (): void {
     assert_no_errors(plan_with_page('mentions-legales', page_text(link_paragraph('mailto:contact@gymleague.fr') . link_paragraph('/a-propos/'), ['title' => 'Mentions légales']))['errors']);
 });
 
-test('pages : description de 120 à 160 caractères comme les articles', function (): void {
+test('pages : description de 120 à 155 caractères comme les articles', function (): void {
     assert_has_error(plan_with_page('a-propos', page_text('<p>x</p>', ['description' => 'Trop courte.']))['errors'], 'longueur');
-    assert_has_error(plan_with_page('a-propos', page_text('<p>x</p>', ['description' => str_repeat('a', 161)]))['errors'], 'longueur');
+    assert_has_error(plan_with_page('a-propos', page_text('<p>x</p>', ['description' => str_repeat('a', 156)]))['errors'], 'longueur');
     assert_no_errors(plan_with_page('a-propos', page_text('<p>x</p>', ['description' => str_repeat('a', 120)]))['errors']);
-    assert_no_errors(plan_with_page('a-propos', page_text('<p>x</p>', ['description' => str_repeat('a', 160)]))['errors']);
+    assert_no_errors(plan_with_page('a-propos', page_text('<p>x</p>', ['description' => str_repeat('a', 155)]))['errors']);
 });
 
-test('pages : les deux pages réelles du projet respectent la description de 120 à 160 caractères', function (): void {
+test('pages : les deux pages réelles du projet respectent la description de 120 à 155 caractères', function (): void {
     foreach (['a-propos', 'mentions-legales'] as $slug) {
         $doc = parse_document(read_file_contents(PROJECT_DIR . "/content/pages/{$slug}.html"), $slug);
         assert_no_errors(validate_description($doc['meta'], $slug));

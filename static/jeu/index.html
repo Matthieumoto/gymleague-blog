@@ -14,7 +14,38 @@
   <meta property="og:title" content="Bench Clicker — Gym League">
   <meta property="og:description" content="Pousse la barre, ajoute des disques, engage un coach et fais évoluer ta salle de sport.">
   <meta property="og:url" content="https://gymleague.fr/jeu/">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="https://gymleague.fr/jeu/affiche.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Bench Clicker — Gym League">
+  <meta name="twitter:description" content="Pousse la barre, ajoute des disques, engage un coach et fais évoluer ta salle de sport.">
+  <meta name="twitter:image" content="https://gymleague.fr/jeu/affiche.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Bench Clicker",
+    "url": "https://gymleague.fr/jeu/",
+    "description": "Bench Clicker : un jeu de développé couché dans ton navigateur. Clique pour pousser, ajoute des disques, engage un coach et fais évoluer ta salle.",
+    "applicationCategory": "GameApplication",
+    "operatingSystem": "Any",
+    "browserRequirements": "Requires JavaScript",
+    "inLanguage": "fr",
+    "isAccessibleForFree": true,
+    "image": "https://gymleague.fr/jeu/affiche.png",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "EUR"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "@id": "https://gymleague.fr/#organization",
+      "name": "Gym League",
+      "url": "https://gymleague.fr/",
+      "logo": "https://gymleague.fr/assets/favicon.svg"
+    }
+  }
+  </script>
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="jeu.css">
   <link rel="stylesheet" href="jeu-ui.css">
@@ -118,6 +149,40 @@
       </div>
     </aside>
   </main>
+
+  <section class="guide" aria-labelledby="guide-title">
+    <h2 id="guide-title">Bench Clicker : comment fonctionne le jeu ?</h2>
+    <p>Bench Clicker est un jeu gratuit de développé couché qui se joue dans le navigateur, sans compte ni téléchargement. Chaque poussée soulève la barre et ajoute des kilos à ton total. Ta progression est enregistrée dans ton navigateur : tu peux fermer l'onglet et reprendre plus tard, ta salle continue de produire pendant ton absence.</p>
+
+    <h3>Pousser et progresser</h3>
+    <p>Clique sur la scène, ou appuie sur Espace ou Entrée, pour faire une répétition. Chaque répétition rapporte le poids de la barre multiplié par tes bonus. Les disques ajoutent 5 kg à la barre par niveau, un coach enchaîne des répétitions à ta place, et d'autres améliorations (pré-workout, nutrition, récupération, kiné) multiplient tes gains. Les quêtes, la roue gratuite et les caisses ajoutent des récompenses.</p>
+
+    <h3>Le combo et les critiques</h3>
+    <p>Plus tu pousses vite, plus la jauge de combo monte : chaque poussée la remplit un peu, mais elle redescend dès que tu ralentis. Cinq paliers de combo multiplient tes gains. Certaines poussées sont des critiques et rapportent cinq fois plus. Une plaque dorée apparaît de temps en temps : clique dessus avant qu'elle disparaisse pour gagner un bonus.</p>
+
+    <h3>Rangs et trophées</h3>
+    <p>Ton rang dépend du total de kilos soulevés depuis le début : Untrained, Novice, Bronze, Argent, Or, Platine, Diamant, Légende, puis des rangs de plus en plus rares jusqu'à Éternel, le seizième. Quand tu es prêt, le Rebirth recommence une saison et te donne des trophées. Chaque trophée ajoute 25 % de gains, pour toujours.</p>
+
+    <h3>Du jeu à la vraie salle</h3>
+    <p>Dans Bench Clicker, la progression est une affaire de patience et de régularité. C'est aussi vrai à la salle. Pour progresser pour de vrai au développé couché, lis notre guide de la <a href="/musculation/double-progression-musculation/">double progression</a>, note tes séries avec le <a href="/musculation/tableau-progression-developpe-couche/">tableau de progression</a> et situe-toi grâce au <a href="/musculation/developpe-couche-poids-selon-niveau/">poids moyen selon ton niveau</a>. Pour estimer ton niveau muscle par muscle, essaie le <a href="https://app.gymleague.fr/simulateur.php">simulateur Gym League</a>.</p>
+  </section>
+
+  <footer class="site-links">
+    <nav aria-label="Gym League">
+      <ul>
+        <li><a href="/">Accueil</a></li>
+        <li><a href="/musculation/">Musculation</a></li>
+        <li><a href="/fitness/">Fitness</a></li>
+        <li><a href="/nutrition/">Nutrition</a></li>
+        <li><a href="https://app.gymleague.fr/leaderboard.php">Classement</a></li>
+        <li><a href="https://app.gymleague.fr/simulateur.php">Simulateur</a></li>
+        <li><a href="https://app.gymleague.fr/muscles/">Muscles</a></li>
+        <li><a href="https://app.gymleague.fr/exercices/">Exercices</a></li>
+        <li><a href="/a-propos/">À propos</a></li>
+        <li><a href="/mentions-legales/">Mentions légales</a></li>
+      </ul>
+    </nav>
+  </footer>
 
   <div id="toast" class="toast" aria-hidden="true"></div>
   <div id="shine" class="shine" aria-hidden="true"></div>

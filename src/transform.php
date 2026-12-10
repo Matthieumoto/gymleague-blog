@@ -65,7 +65,10 @@ function is_external_link(string $href, string $siteHost): bool
     }
     $decoded = html_entity_decode($href, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
-    return link_host($decoded) !== $siteHost;
+    $host = link_host($decoded);
+
+    // Un sous-domaine du site (ex. app.gymleague.fr) est un lien interne : pas de nofollow.
+    return $host !== $siteHost && !($siteHost !== '' && str_ends_with($host, '.' . $siteHost));
 }
 
 /** Impose nofollow, noopener et noreferrer sur un lien externe sans toucher aux autres attributs. */

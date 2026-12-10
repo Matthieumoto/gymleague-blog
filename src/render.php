@@ -71,7 +71,7 @@ function render_home(array $site, array $config, array $env): array
         $config['description'],
         'website',
         null,
-        [json_ld(jsonld_website($config))],
+        [json_ld(jsonld_organization($config)), json_ld(jsonld_website($config))],
         null
     );
 

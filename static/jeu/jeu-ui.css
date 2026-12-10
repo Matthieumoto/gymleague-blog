@@ -360,3 +360,13 @@ body { display: flex; flex-direction: column; height: 100dvh; }
 .crate-open:disabled, .crate-x10:disabled { background: var(--surface); color: var(--muted); cursor: default; }
 .crate-price { margin: 0; text-align: center; font-weight: 600; }
 .crate-how { margin: 0; text-align: center; font-size: 0.85rem; }
+
+/* Section éditoriale statique sous le jeu (lisible sans JavaScript) */
+.guide { max-width: 760px; margin: 0 auto; padding: 32px 24px 24px; display: grid; gap: 12px; border-top: 1px solid var(--line); }
+.guide h2 { font-size: 1.5rem; }
+.guide h3 { font-size: 1.125rem; margin-top: 8px; }
+.guide a { color: var(--accent-text); }
+.site-links { max-width: 760px; margin: 0 auto; padding: 8px 24px 96px; }
+.site-links ul { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 0; padding: 0; list-style: none; }
+.site-links a { display: inline-flex; align-items: center; min-height: 44px; font-size: 0.875rem; color: var(--muted); text-decoration: none; }
+.site-links a:hover { color: var(--accent-text); }

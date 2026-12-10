@@ -306,7 +306,7 @@ test('couverture : og:image et JSON-LD n\'utilisent jamais un SVG (raster de mê
     assert_same('photo.webp', og_image_file('photo.webp', ['photo.webp']));
 });
 
-test('couverture : SVG sans raster -> page sans og:image, JSON-LD sans image, avertissement', function (): void {
+test('couverture : SVG sans raster -> og:image par défaut, JSON-LD sans image, avertissement', function (): void {
     $plan = plan_with_article(article_text());
     assert_no_errors($plan['errors']);
     $warnings = implode("\n", $plan['warnings']);
@@ -314,7 +314,7 @@ test('couverture : SVG sans raster -> page sans og:image, JSON-LD sans image, av
     $out = make_temp_dir('og-omis') . '/site';
     write_site($plan['files'], $out);
     $html = read_file_contents($out . '/fitness/nouveau/index.html');
-    assert_not_contains('og:image', $html);
+    assert_contains('<meta property="og:image" content="https://gymleague.fr/assets/og-default.png">', $html);
     preg_match_all('~<script type="application/ld\+json">(.*?)</script>~s', $html, $blocks);
     $article = json_decode($blocks[1][0], true, 512, JSON_THROW_ON_ERROR);
     assert_same(false, array_key_exists('image', $article));
@@ -324,11 +324,11 @@ test('couverture : SVG sans raster -> page sans og:image, JSON-LD sans image, av
 
 // --- 15 : titres et descriptions ---------------------------------------------------------------
 
-test('titre de plus de 70 caractères refusé (mb_strlen), 70 admis', function (): void {
-    assert_has_error(article_plan_errors(['title' => str_repeat('é', 71)]), 'maximum 70');
-    assert_no_errors(article_plan_errors(['title' => str_repeat('é', 70)]));
-    $pageErrors = validate_page_meta(['title' => str_repeat('a', 71), 'description' => 'D'], 'p.html');
-    assert_has_error($pageErrors, 'maximum 70');
+test('titre de plus de 60 caractères refusé (mb_strlen), 60 admis', function (): void {
+    assert_has_error(article_plan_errors(['title' => str_repeat('é', 61)]), 'maximum 60');
+    assert_no_errors(article_plan_errors(['title' => str_repeat('é', 60)]));
+    $pageErrors = validate_page_meta(['title' => str_repeat('a', 61), 'description' => 'D'], 'p.html');
+    assert_has_error($pageErrors, 'maximum 60');
 });
 
 test('descriptions identiques entre articles refusées', function (): void {

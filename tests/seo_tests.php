@@ -1,0 +1,95 @@
+<?php
+
+declare(strict_types=1);
+
+// Tests SEO et lisibilité machine : JSON-LD, titres et descriptions, Open Graph, liens vers l'application, page du jeu.
+
+const SEO_GAME_FILE = PROJECT_DIR . '/static/jeu/index.html';
+
+/** @return list<array<string, mixed>> blocs JSON-LD décodés d'un HTML */
+function seo_jsonld_blocks(string $html): array
+{
+    preg_match_all('~<script type="application/ld\+json">(.*?)</script>~s', $html, $found);
+
+    return array_map(static fn(string $json): array => json_decode($json, true, 512, JSON_THROW_ON_ERROR), $found[1]);
+}
+
+test('seo : la date ISO 8601 porte 9 h et le décalage réel de Paris (hiver +01:00, été +02:00)', function (): void {
+    assert_same('2026-12-08T09:00:00+01:00', iso_datetime('2026-12-08'));
+    assert_same('2026-07-01T09:00:00+02:00', iso_datetime('2026-07-01'));
+});
+
+test('seo : accueil, Organization avec @id stable, nom, url et logo', function (): void {
+    $html = read_file_contents(built_site()['out'] . '/index.html');
+    $organization = null;
+    foreach (seo_jsonld_blocks($html) as $block) {
+        if ($block['@type'] === 'Organization') {
+            $organization = $block;
+        }
+    }
+    assert_true($organization !== null, 'bloc Organization absent de l\'accueil');
+    assert_same('https://gymleague.fr/#organization', $organization['@id']);
+    assert_same('Gym League', $organization['name']);
+    assert_same('https://gymleague.fr/', $organization['url']);
+    assert_same('https://gymleague.fr/assets/logo.png', $organization['logo']);
+});
+
+test('seo : titre au plus 60 caractères (suffixe omis s\'il dépasse), jamais tronqué', function (): void {
+    $config = test_config();
+    assert_same('Court — ' . $config['site_name'], full_title($config, 'Court'));
+    $long = str_repeat('a', 55);
+    assert_same($long, full_title($config, $long));
+});
+
+test('seo : chaque page générée a title ≤ 60, description 50 à 155, et les 4 balises Open Graph', function (): void {
+    $out = built_site()['out'];
+    foreach (html_files($out) as $page) {
+        $dom = load_dom($out . '/' . $page);
+        $title = $dom->querySelector('title')->textContent;
+        assert_true(mb_strlen($title) <= 60, "{$page} : title de " . mb_strlen($title) . ' caractères');
+        $length = mb_strlen($dom->querySelector('meta[name="description"]')->getAttribute('content'));
+        assert_true($length >= 50 && $length <= 155, "{$page} : description de {$length} caractères");
+        foreach (['og:title', 'og:description', 'og:image', 'og:url'] as $property) {
+            $tag = $dom->querySelector('meta[property="' . $property . '"]');
+            assert_true($tag !== null && trim($tag->getAttribute('content')) !== '', "{$page} : {$property} absent");
+        }
+    }
+});
+
+test('seo : un lien vers app.gymleague.fr est interne (sans nofollow), un autre domaine reste externe', function (): void {
+    $html = transform_body('<p><a href="https://app.gymleague.fr/simulateur.php">s</a> <a href="https://who.int/x">o</a></p>', 'https://gymleague.fr');
+    assert_contains('<a href="https://app.gymleague.fr/simulateur.php">s</a>', $html);
+    assert_contains('href="https://who.int/x" rel="nofollow noopener noreferrer"', $html);
+});
+
+test('seo : navigation et pied de page relient les outils de l\'application', function (): void {
+    $html = read_file_contents(built_site()['out'] . '/index.html');
+    foreach (['leaderboard.php', 'simulateur.php', 'muscles/', 'exercices/'] as $path) {
+        assert_true(substr_count($html, 'href="https://app.gymleague.fr/' . $path . '"') === 2, "{$path} attendu dans l'en-tête et le pied de page");
+    }
+});
+
+test('seo : le jeu déclare un WebApplication GameApplication valide, en URL absolues', function (): void {
+    $blocks = seo_jsonld_blocks(read_file_contents(SEO_GAME_FILE));
+    assert_same(1, count($blocks));
+    $app = $blocks[0];
+    assert_same('https://schema.org', $app['@context']);
+    assert_same('WebApplication', $app['@type']);
+    assert_same('GameApplication', $app['applicationCategory']);
+    assert_same('https://gymleague.fr/jeu/', $app['url']);
+    assert_same('https://gymleague.fr/#organization', $app['publisher']['@id']);
+});
+
+test('seo : le jeu a une section HTML statique de 300 à 400 mots, titres H2/H3 et liens internes', function (): void {
+    $html = read_file_contents(SEO_GAME_FILE);
+    assert_true(preg_match('~<section class="guide".*?</section>~s', $html, $section) === 1, 'section guide absente');
+    $words = preg_match_all("/[\\p{L}\\p{N}]+(?:['’-][\\p{L}\\p{N}]+)*/u", strip_tags(str_replace('<', ' <', $section[0])));
+    assert_true($words >= 300 && $words <= 400, "section de {$words} mots");
+    assert_contains('<h2 id="guide-title">', $section[0]);
+    assert_true(substr_count($section[0], '<h3>') >= 3, 'au moins 3 sous-titres H3');
+    assert_contains('href="https://app.gymleague.fr/simulateur.php"', $section[0]);
+    assert_contains('href="/musculation/double-progression-musculation/"', $section[0]);
+    foreach (['og:title', 'og:description', 'og:image', 'og:url'] as $property) {
+        assert_contains('property="' . $property . '"', $html);
+    }
+});

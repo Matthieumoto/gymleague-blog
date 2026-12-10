@@ -103,7 +103,7 @@ test('intégration : fichiers attendus présents (pages, images, assets, sitemap
         'musculation/proteines-par-jour/couverture.png', 'musculation/proteines-par-jour/schema.svg', 'musculation/squat-technique/index.html',
         'musculation/squat-technique/couverture.svg', 'fitness/mobilite-matin/index.html',
         'fitness/mobilite-matin/couverture.svg', 'a-propos/index.html', 'mentions-legales/index.html',
-        'assets/style.css', 'assets/favicon.svg', 'sitemap.xml', 'robots.txt', 'manifest.json', OUTPUT_MARKER,
+        'assets/style.css', 'assets/favicon.svg', 'assets/logo.png', 'assets/og-default.png', 'sitemap.xml', 'robots.txt', 'manifest.json', OUTPUT_MARKER,
         (require __DIR__ . '/../config.php')['indexnow_key'] . '.txt',
         ...tool_asset_files(),
     ];
@@ -202,17 +202,20 @@ test('intégration : JSON-LD de chaque page est du JSON valide et du bon type', 
             $data = json_decode($block->textContent, true, 512, JSON_THROW_ON_ERROR);
             assert_same('https://schema.org', $data['@context'], "{$page} @context");
             $types[$page][] = $data['@type'];
-            if ($page === 'musculation/proteines-par-jour/index.html' && $data['@type'] === 'Article') {
+            if ($page === 'musculation/proteines-par-jour/index.html' && $data['@type'] === 'BlogPosting') {
                 $articleData = $data;
             }
         }
     }
-    assert_same(['WebSite'], $types['index.html']);
-    assert_same(['Article', 'BreadcrumbList'], $types['musculation/proteines-par-jour/index.html']);
-    assert_same('2026-12-08', $articleData['datePublished']);
-    assert_same('2026-12-09', $articleData['dateModified']);
+    assert_same(['Organization', 'WebSite'], $types['index.html']);
+    assert_same(['BlogPosting', 'BreadcrumbList'], $types['musculation/proteines-par-jour/index.html']);
+    assert_same('2026-12-08T09:00:00+01:00', $articleData['datePublished']);
+    assert_same('2026-12-09T09:00:00+01:00', $articleData['dateModified']);
     assert_same('https://gymleague.fr/musculation/proteines-par-jour/couverture.png', $articleData['image'], 'jamais un SVG');
     assert_same('Gym League', $articleData['publisher']['name']);
+    assert_same('https://gymleague.fr/#organization', $articleData['publisher']['@id']);
+    assert_same('https://gymleague.fr/#organization', $articleData['author']['@id']);
+    assert_same('https://gymleague.fr/assets/logo.png', $articleData['publisher']['logo']);
 });
 
 test('intégration : SEO de base sur chaque page (lang, title unique, description, canonical, Open Graph)', function (): void {
