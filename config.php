@@ -52,13 +52,6 @@ return [
         'double-progression' => 'Prochaine séance : monter les répétitions ou la charge ?',
         'suivi-developpe-couche' => 'Ton tableau de progression au développé couché',
     ],
-    // Outils de l'application (app.gymleague.fr), liés dans l'en-tête et le pied de page : libellé => URL absolue.
-    'app_links' => [
-        'Classement' => 'https://app.gymleague.fr/leaderboard.php',
-        'Simulateur' => 'https://app.gymleague.fr/simulateur.php',
-        'Muscles' => 'https://app.gymleague.fr/muscles/',
-        'Exercices' => 'https://app.gymleague.fr/exercices/',
-    ],
     // Pages obligatoires (liées dans le pied de page) : slug => libellé.
     'footer_pages' => [
         'a-propos' => 'À propos',

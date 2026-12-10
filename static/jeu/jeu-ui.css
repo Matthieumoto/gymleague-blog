@@ -173,7 +173,7 @@
 /* Plein écran : la page ne défile pas. La scène prend la place qui reste,
    les améliorations défilent dans leur propre cadre. Si l'écran est trop petit
    pour les hauteurs minimales, la page redevient défilable (secours). */
-body { display: flex; flex-direction: column; height: 100dvh; }
+.app { display: flex; flex-direction: column; height: 100dvh; }
 .top { flex: none; width: 100%; }
 .game { flex: 1 1 auto; min-height: 0; width: 100%; }
 .stage { display: flex; flex-direction: column; align-items: center; min-height: 0; }

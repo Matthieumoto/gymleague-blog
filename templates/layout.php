@@ -64,9 +64,6 @@ $siteName = $config['site_name'];
 <?php if (!empty($hasGame)): ?>
         <li class="nav-game"><a href="/jeu/">Jouer</a></li>
 <?php endif; ?>
-<?php foreach ($config['app_links'] as $label => $url): ?>
-        <li><a href="<?= e($url) ?>"><?= e((string) $label) ?></a></li>
-<?php endforeach; ?>
         <li class="nav-member"><a href="https://app.gymleague.fr">Espace membre</a></li>
       </ul>
     </nav>
@@ -86,9 +83,6 @@ $siteName = $config['site_name'];
 <?php if (!empty($hasGame)): ?>
         <li><a href="/jeu/">Jouer</a></li>
 <?php endif; ?>
-<?php foreach ($config['app_links'] as $label => $url): ?>
-        <li><a href="<?= e($url) ?>"><?= e((string) $label) ?></a></li>
-<?php endforeach; ?>
 <?php foreach ($config['footer_pages'] as $slug => $label): ?>
         <li><a href="/<?= e((string) $slug) ?>/"><?= e($label) ?></a></li>
 <?php endforeach; ?>

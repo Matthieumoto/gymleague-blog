@@ -68,11 +68,9 @@ test('seo : un lien vers app.gymleague.fr est interne (sans nofollow), un autre 
     assert_contains('href="https://who.int/x" rel="nofollow noopener noreferrer"', $html);
 });
 
-test('seo : navigation et pied de page relient les outils de l\'application', function (): void {
+test('seo : la navigation du blog ne contient aucun lien vers l\'application hors « Espace membre »', function (): void {
     $html = read_file_contents(built_site()['out'] . '/index.html');
-    foreach (['leaderboard.php', 'simulateur.php', 'muscles/', 'exercices/'] as $path) {
-        assert_true(substr_count($html, 'href="https://app.gymleague.fr/' . $path . '"') === 2, "{$path} attendu dans l'en-tête et le pied de page");
-    }
+    assert_same(1, substr_count($html, 'href="https://app.gymleague.fr'), 'seul « Espace membre » mène à l\'application');
 });
 
 test('seo : le jeu déclare un WebApplication GameApplication valide, en URL absolues', function (): void {
