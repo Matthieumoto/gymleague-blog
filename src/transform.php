@@ -106,7 +106,7 @@ function replace_rel_attribute(string $attributes, array $rel): string
         $merged = [...$tokens, ...array_values(array_diff($rel, $present))];
 
         return substr($attributes, 0, $set[0][1])
-            . 'rel="' . implode(' ', $merged) . '"'
+            . 'rel="' . e(implode(' ', $merged)) . '"'
             . substr($attributes, $set[0][1] + strlen($set[0][0]));
     }
 

@@ -80,3 +80,18 @@ test('sponsorisé : exclu de la mémoire éditoriale', function (): void {
     file_put_contents("{$dir}/fitness/maison.html", article_text());
     assert_same(['maison'], array_keys(editorial_read_articles($dir)));
 });
+
+test('rel : un guillemet ou un chevron dans rel est refusé, sponsorisé ou non', function (): void {
+    $pieges = [
+        '<p><a href="https://annonceur.example/offre" rel=\'"><script src=//evil.example/x.js></script>\'>cette offre</a></p>',
+        '<p><a rel=\'"href="https://evil.example/\' href="https://annonceur.example/offre">cette offre</a></p>',
+    ];
+    foreach ($pieges as $piege) {
+        assert_has_error(sponsored_plan(body: sponsored_body($piege))['errors'], 'rel');
+    }
+});
+
+test('rel : la réécriture échappe la valeur fusionnée', function (): void {
+    $html = transform_body('<a href="https://annonceur.example/" rel=\'a"b\'>x</a>', 'https://gymleague.fr', true);
+    assert_contains('rel="a&quot;b sponsored', $html);
+});

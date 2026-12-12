@@ -310,6 +310,9 @@ function value_reasons(string $tagName, string $attr, string $value): array
     if ($tagName === 'a' && $attr === 'href') {
         return href_reasons($value);
     }
+    if ($attr === 'rel' && preg_match('/^\s*[a-z-]+(\s+[a-z-]+)*\s*$/iD', $value) !== 1) {
+        return ['attribut « rel » : mots simples séparés par des espaces uniquement'];
+    }
     if (in_array($attr, INTEGER_ATTRIBUTES, true) && preg_match('/^\d+$/D', $value) !== 1) {
         return ["attribut « {$attr} » doit être un nombre entier"];
     }
