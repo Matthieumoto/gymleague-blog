@@ -13,3 +13,4 @@
 
 ## Fichiers clés
 - static/jeu/js/{calendar,calendar-ui,perks,burst,scene-golden}.js, docs/jeu/game-design.md
+- Avant le prochain envoi du jeu : fusionner fix/semrush-audit (jeu/index.html en ligne a son JSON-LD « Game » ; manifeste à jour sur cette branche).
