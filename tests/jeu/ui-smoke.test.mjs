@@ -44,7 +44,7 @@ test('combo : jauge et libellé suivent le palier ; bonus actifs listés', () =>
   const hud = createHud(doc, { onBuy() {} });
   const c = createController({ state: createInitialState(0), rng: () => 0.9 });
   for (let i = 0; i < 12; i += 1) c.rep(i * 80);
-  hud.frame(c.state, 0.016, { combo: c.combo, tier: c.comboTier, boost: { ...c.boostInfo(), boostLeft: 20, frenzyLeft: 5, adLeft: 100 }, reduced: false });
+  hud.frame(c.state, 0.016, { combo: c.combo, tier: c.comboTier, boost: { ...c.boostInfo(), boosts: [{ mult: 7, left: 20 }], frenzyLeft: 5, adLeft: 100 }, reduced: false });
   assert.ok(registry.get('combo').classList.contains('is-on'));
   assert.match(registry.get('combo-label').textContent, /COMBO ×/);
   assert.equal(registry.get('boosts').children.length, 3);

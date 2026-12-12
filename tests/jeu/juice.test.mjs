@@ -155,3 +155,15 @@ test('cadeau du jour : série qui repart à 1 sans aucune punition', () => {
   assert.equal(dayNumber(day(5), 0), 5);
   assert.equal(dayNumber(86400000 * 5 + 60000, 120), 4, 'fuseau en retard sur UTC');
 });
+
+test('les bonus se cumulent : même multiplicateur = durée ajoutée, différents = multiplicateurs additionnés', () => {
+  const b3 = { kind: 'boost', seconds: 30, mult: 3 };
+  const twice = startBoost(startBoost(noBoosts, b3, 0), b3, 0);
+  assert.equal(boostFactor(twice, 59), 3);
+  assert.equal(boostFactor(twice, 61), 1);
+  const mixed = startBoost(twice, { kind: 'boost', seconds: 10, mult: 7 }, 0);
+  assert.equal(boostFactor(mixed, 5), 10);
+  assert.equal(boostFactor(mixed, 20), 3);
+  const frenzy = { kind: 'frenzy', seconds: 10 };
+  assert.equal(frenzyActive(startBoost(startBoost(noBoosts, frenzy, 0), frenzy, 0), 19), true);
+});

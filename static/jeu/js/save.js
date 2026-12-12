@@ -3,7 +3,7 @@
 import { SAVE_KEY, LEGACY_SAVE_KEY, SAVE_VERSION, UPGRADES } from './config.js';
 import { createInitialState, COUNTER_KEYS } from './economy.js';
 import { ACHIEVEMENT_IDS } from './achievements.js';
-import { QUEST_IDS, QUEST_SLOTS, isRewardKind } from './quests.js';
+import { QUEST_IDS, QUEST_SLOTS, QUEST_BOOST, isRewardKind } from './quests.js';
 import { MAX_PENDING } from './claims.js';
 import { MAX_SAMPLES } from './rates.js';
 import { ENTITLEMENT_IDS } from './entitlements.js';
@@ -39,12 +39,15 @@ export function migrate(data) {
   return cur.v === SAVE_VERSION ? cur : null;
 }
 
+// Le multiplicateur d'un bonus doit survivre à la sauvegarde, sinon la récompense réclamée ne fait rien.
+const multOf = (r) => (r.kind === 'boost' ? { mult: isNum(r.mult) && r.mult > 1 && r.mult <= 20 ? r.mult : QUEST_BOOST.mult } : {});
+
 function cleanQuests(list) {
   if (!Array.isArray(list)) return [];
   return list.filter((q) => isObject(q) && QUEST_IDS.includes(q.id) && isNum(q.target) && q.target > 0 && isNum(q.base) && q.base >= 0
-    && isObject(q.reward) && isRewardKind(q.reward))
+    && isObject(q.reward) && isRewardKind({ mult: QUEST_BOOST.mult, ...q.reward }))
     .slice(0, QUEST_SLOTS)
-    .map((q) => Object.freeze({ id: q.id, target: q.target, base: q.base, reward: Object.freeze({ kind: q.reward.kind, seconds: q.reward.seconds }) }));
+    .map((q) => Object.freeze({ id: q.id, target: q.target, base: q.base, reward: Object.freeze({ kind: q.reward.kind, seconds: q.reward.seconds, ...multOf(q.reward) }) }));
 }
 
 const MAX_PENDING_SECONDS = 600;
@@ -53,8 +56,8 @@ const cleanOrigin = (q) => (isObject(q) && QUEST_IDS.includes(q.id) && isNum(q.t
   ? { quest: Object.freeze({ id: q.id, target: q.target }) } : {});
 function cleanPending(list) {
   if (!Array.isArray(list)) return [];
-  return list.filter((r) => isObject(r) && isRewardKind(r)).slice(0, MAX_PENDING)
-    .map((r) => Object.freeze({ kind: r.kind, seconds: Math.min(MAX_PENDING_SECONDS, r.seconds), ...cleanOrigin(r.quest) }));
+  return list.filter((r) => isObject(r) && isRewardKind({ mult: QUEST_BOOST.mult, ...r })).slice(0, MAX_PENDING)
+    .map((r) => Object.freeze({ kind: r.kind, seconds: Math.min(MAX_PENDING_SECONDS, r.seconds), ...multOf(r), ...cleanOrigin(r.quest) }));
 }
 
 function cleanSamples(list) {

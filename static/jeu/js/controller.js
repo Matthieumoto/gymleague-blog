@@ -5,7 +5,7 @@ import {
 } from './economy.js';
 import { advance } from './progress.js';
 import {
-  comboHit, comboDecay, comboTier, rollRep, goldenDelay, goldenReward, noBoosts, startBoost, boostFactor, frenzyActive,
+  comboHit, comboDecay, comboTier, rollRep, goldenDelay, goldenReward, noBoosts, startBoost, boostFactor, frenzyActive, activeBoosts,
 } from './juice.js';
 import { createFeedback, noteManual, planAuto } from './feedback.js';
 import { rebirthPreview, startRebirth, canRebirth } from './rebirth.js';
@@ -50,9 +50,10 @@ export function createController({ state, rng = Math.random }) {
     get golden() { return goldenUntil > 0; },
     get frenzy() { return frenzyActive(boosts, s.playSeconds); },
     boostInfo() {
+      const list = activeBoosts(boosts, s.playSeconds).map((b) => ({ mult: b.mult, left: b.until - s.playSeconds }));
       return {
-        mult: factor(), frenzy: frenzyActive(boosts, s.playSeconds),
-        boostLeft: Math.max(0, boosts.boostUntil - s.playSeconds), frenzyLeft: Math.max(0, boosts.frenzyUntil - s.playSeconds),
+        mult: factor(), frenzy: frenzyActive(boosts, s.playSeconds), boosts: list,
+        boostLeft: list.reduce((max, b) => Math.max(max, b.left), 0), frenzyLeft: Math.max(0, boosts.frenzyUntil - s.playSeconds),
         adLeft: Math.max(0, adBoostUntil - s.playSeconds),
       };
     },

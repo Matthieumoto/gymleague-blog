@@ -105,7 +105,8 @@ export function createHud(doc, { onBuy, onClaim }) {
       refs.combo.dataset.tier = String(tier.index);
       if (on) setText(refs.comboLabel, `COMBO ${formatMult(tier.mult)}`);
       const items = [];
-      if (boost.boostLeft > 0) items.push(['boost', `Production ×7 · ${formatDuration(boost.boostLeft)}`]);
+      (boost.boosts ?? []).forEach((b) => items.push(['boost', `Production ×${b.mult} · ${formatDuration(b.left)}`]));
+      if ((boost.boosts ?? []).length > 1) items.push(['boost', `Total ×${boost.boosts.reduce((sum, b) => sum + b.mult, 0)}`]);
       if (boost.frenzyLeft > 0) items.push(['frenzy', `Frénésie · ${formatDuration(boost.frenzyLeft)}`]);
       if (boost.adLeft > 0) items.push(['ad', `Production ×2 · ${formatDuration(boost.adLeft)}`]);
       const sig = items.map((i) => i.join(':')).join('|');
