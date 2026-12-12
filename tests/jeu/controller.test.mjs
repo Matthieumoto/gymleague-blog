@@ -141,11 +141,16 @@ test('droits achetés : appliqués une fois, événements d\'avancement', () => 
   assert.equal(c.state.entitlements.boost2x, true);
 });
 
-test('cadeau du jour', () => {
-  const c = make({});
-  const r = c.dailyGift(20000 * 86400000, 0);
-  assert.equal(r.streak, 1);
-  assert.equal(c.dailyGift(20000 * 86400000, 0), null);
+test('calendrier : une case par jour, ses bonus démarrent ; bonus à achat unique payé une fois', () => {
+  const c = make({ kg: 1000 });
+  const r = c.calendar(Date.UTC(2026, 0, 5, 12), 0);
+  assert.equal(r.cell.day, 1);
+  assert.equal(c.calendar(Date.UTC(2026, 0, 5, 18), 0), null);
+  const before = c.state.kg;
+  assert.ok(c.buyPerk('click-1'));
+  assert.equal(c.state.kg, before - 500);
+  assert.equal(c.buyPerk('click-1'), null);
+  assert.equal(c.buyPerk('click-3'), null, 'dans l’ordre');
 });
 
 test('replaceState (recommencer) remet les effets temporaires à zéro', () => {

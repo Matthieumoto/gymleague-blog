@@ -7,6 +7,8 @@ import { achievementBonus, achievementCritBonus } from './achievements.js';
 import { trophyBonus } from './rebirth.js';
 import { entitlementMult } from './entitlements.js';
 import { DEFAULT_OUTFIT } from './outfits.js';
+import { perkMult } from './perks.js';
+import { EMPTY_CALENDAR } from './calendar.js';
 
 export const UPGRADE_IDS = Object.freeze(UPGRADES.map((u) => u.id));
 const BY_ID = new Map(UPGRADES.map((u) => [u.id, u]));
@@ -34,6 +36,7 @@ export function createInitialState(now = 0) {
     lastSeen: now, muted: false,
     entitlements: Object.freeze({}), playerId: '', outfit: DEFAULT_OUTFIT, outfitsSeen: Object.freeze([DEFAULT_OUTFIT]),
     achievementsSeen: Object.freeze([]), journalSeen: 0,
+    perks: Object.freeze({}), calendar: EMPTY_CALENDAR,
   });
 }
 
@@ -70,7 +73,7 @@ export function multiplier(state) {
   MULT_UPS.forEach((u) => { m *= u.per ** state.levels[u.id] * milestoneFactor(u, state.levels[u.id]); });
   let pct = 0;
   PCT_UPS.forEach((u) => { pct += u.per * state.levels[u.id]; m *= milestoneFactor(u, state.levels[u.id]); });
-  return m * (1 + pct) * trophyBonus(state.trophies) * achievementBonus(state.achievements) * entitlementMult(state);
+  return m * (1 + pct) * trophyBonus(state.trophies) * achievementBonus(state.achievements) * entitlementMult(state) * perkMult(state, 'all');
 }
 
 export const repGain = (state) => barWeight(state) * multiplier(state);
@@ -80,7 +83,7 @@ export function repsPerSecond(state) {
   RPS_UPS.forEach((u) => { base += u.per * state.levels[u.id] * milestoneFactor(u, state.levels[u.id]); });
   let pct = 0;
   RPS_PCT_UPS.forEach((u) => { pct += u.per * state.levels[u.id]; });
-  return base * (1 + pct);
+  return base * (1 + pct) * perkMult(state, 'auto');
 }
 
 export const kgPerSecond = (state) => repsPerSecond(state) * repGain(state);
@@ -154,7 +157,7 @@ export function buy(state, id, count = 1) {
 const earn = (state, gain) => ({ kg: state.kg + gain, totalKg: state.totalKg + gain, seasonKg: state.seasonKg + gain });
 
 // Valeur de base d'un clic : la poussée normale, mais jamais moins que CLICK_SHARE_OF_RATE × la production par seconde.
-export const clickGain = (state) => Math.max(repGain(state), kgPerSecond(state) * CLICK_SHARE_OF_RATE);
+export const clickGain = (state) => Math.max(repGain(state), kgPerSecond(state) * CLICK_SHARE_OF_RATE) * perkMult(state, 'click');
 
 // Une poussée manuelle. `mult` : combo × plaque dorée ; `crit` : le critique multiplie déjà `mult` côté appelant.
 export function doRep(state, { mult = 1, crit = false } = {}) {

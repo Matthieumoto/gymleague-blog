@@ -10,6 +10,8 @@ import { ENTITLEMENT_IDS } from './entitlements.js';
 import { chapterFor } from './story.js';
 import { awayGain, applyAway } from './away.js';
 import { validOutfit, unlockedOutfitIds } from './outfits.js';
+import { PERK_IDS } from './perks.js';
+import { EMPTY_CALENDAR, CALENDAR_DAYS } from './calendar.js';
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const nonNeg = (v, fallback = 0) => (isNum(v) && v >= 0 ? v : fallback);
@@ -69,6 +71,15 @@ function cleanSamples(list) {
 
 const pickKnown = (obj, ids, convert) => Object.freeze(Object.fromEntries(ids.map((id) => [id, convert(obj?.[id])])));
 
+// Champ facultatif : absent des anciennes sauvegardes.
+function cleanCalendar(cal) {
+  if (!isObject(cal)) return EMPTY_CALENDAR;
+  return Object.freeze({
+    month: isNum(cal.month) ? Math.floor(cal.month) : -1, days: Math.min(CALENDAR_DAYS, count(cal.days)),
+    total: count(cal.total), day: isNum(cal.day) ? Math.floor(cal.day) : -1, streak: count(cal.streak),
+  });
+}
+
 // Nettoie une sauvegarde de version courante : valeurs bornées, jamais d'exception.
 export function sanitize(data, now) {
   const base = createInitialState(now);
@@ -78,8 +89,11 @@ export function sanitize(data, now) {
   const totalKg = Math.max(nonNeg(data.totalKg), kg); // les kg d'un joueur ne se perdent jamais
   const owned = Array.isArray(data.achievements) ? data.achievements : [];
   const ownedEntitlements = Array.isArray(data.entitlements) ? data.entitlements : [];
+  const perks = Array.isArray(data.perks) ? data.perks : [];
   const next = {
     ...base,
+    perks: Object.freeze(Object.fromEntries(PERK_IDS.filter((id) => perks.includes(id)).map((id) => [id, true]))),
+    calendar: cleanCalendar(data.calendar),
     kg, totalKg, seasonKg: Math.min(nonNeg(data.seasonKg), totalKg),
     reps: count(data.reps), repFrac: Math.min(0.999, nonNeg(data.repFrac)), manualReps: count(data.manualReps),
     levels: Object.freeze(capped),
@@ -114,6 +128,7 @@ export function serialize(state, now) {
     counters: state.counters, quests: state.quests, pending: state.pending, samples: state.samples, lastSpinAt: state.lastSpinAt, lastDay: state.lastDay,
     streak: state.streak, lastSeen: now, muted: state.muted, entitlements: Object.keys(state.entitlements), playerId: state.playerId, outfit: state.outfit, outfitsSeen: state.outfitsSeen,
     achievementsSeen: state.achievementsSeen, journalSeen: state.journalSeen,
+    perks: Object.keys(state.perks), calendar: state.calendar,
   });
 }
 

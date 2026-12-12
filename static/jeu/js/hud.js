@@ -1,5 +1,7 @@
 // En-tête : rang, compteurs (kg lissé), objectif, Rebirth, combo, bonus actifs. Délègue améliorations et quêtes.
-import { barWeight, kgPerSecond } from './economy.js';
+import { barWeight, kgPerSecond, clickGain } from './economy.js';
+import { calendarView } from './calendar.js';
+import { createPerksUi } from './perks-ui.js';
 import { rankFor } from './ranks.js';
 import { nextGoal } from './story.js';
 import { rebirthPreview, rebirthNeeds, canRebirth, trophyBonus } from './rebirth.js';
@@ -16,9 +18,10 @@ import { h, setText } from './dom.js';
 
 const SMOOTH_PER_S = 9;
 
-export function createHud(doc, { onBuy, onClaim }) {
+export function createHud(doc, { onBuy, onClaim, onPerk = () => {} }) {
   const $ = (id) => doc.getElementById(id);
   const refs = {
+    click: $('stat-click'), calendar: $('calendar-btn'), calendarBadge: $('calendar-badge'),
     kg: $('stat-kg'), reps: $('stat-reps'), rate: $('stat-rate'), bar: $('stat-bar'),
     rank: $('rank-name'), rankNext: $('rank-next'), meter: $('rank-meter'), badge: $('sheet-count'),
     goalLabel: $('goal-label'), goalMeter: $('goal-meter'), goalRemaining: $('goal-remaining'),
@@ -28,6 +31,7 @@ export function createHud(doc, { onBuy, onClaim }) {
     wheel: $('wheel-btn'), wheelBadge: $('wheel-badge'), cratesBadge: $('crates-badge'), wheelLabel: $('wheel-label'), outfitsBadge: $('outfits-badge'), journalBadge: $('journal-badge'), achievementsBadge: $('achievements-badge'), adBoost: $('ad-boost-btn'),
   };
   const upgrades = createUpgrades(doc, { onBuy });
+  const perks = createPerksUi(doc, { onBuy: onPerk });
   const quests = createQuestsUi(doc, { onClaim });
   let shownKg = 0;
   let animating = false;
@@ -46,6 +50,13 @@ export function createHud(doc, { onBuy, onClaim }) {
     setText(refs.reps, formatInt(state.reps));
     setText(refs.rate, formatRate(kgPerSecond(state)));
     setText(refs.bar, `${formatKg(barWeight(state))} kg`);
+    if (refs.click) setText(refs.click, formatKg(clickGain(state)));
+    if (refs.calendarBadge) {
+      const open = calendarView(state, Date.now(), new Date().getTimezoneOffset()).canClaim;
+      refs.calendarBadge.hidden = !open;
+      setText(refs.calendarBadge, open ? '1' : '');
+      refs.calendar.classList.toggle('is-ready', open);
+    }
     const rank = rankFor(state.totalKg);
     setText(refs.rank, rank.name);
     setText(refs.rankNext, rank.next ? `${rank.next.name} dans ${formatKg(rank.remaining)} kg` : 'Rang maximum');
@@ -85,6 +96,7 @@ export function createHud(doc, { onBuy, onClaim }) {
     // Rendu complet (état modifié). Le compteur de kg est lissé dans frame().
     render(state) {
       renderStatic(state);
+      perks.render(state);
       const n = upgrades.render(state);
       setText(refs.badge, n > 0 ? String(n) : '');
       quests.render(state);

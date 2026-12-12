@@ -1,4 +1,4 @@
-// Roue gratuite (premier tour offert, puis toutes les 30 min de jeu) et cadeau du jour. Pas de minuterie truquée : la roue suit le temps réellement joué.
+// Roue gratuite (premier tour offert, puis toutes les 30 min de jeu) (le calendrier est dans calendar.js). Pas de minuterie truquée : la roue suit le temps réellement joué.
 import { applyReward } from './rewards.js';
 
 export const SPIN_INTERVAL_S = 30 * 60;
@@ -40,16 +40,3 @@ export function spinWheel(state, rng = Math.random, free = false) {
 
 // Numéro du jour calendaire local (jours depuis 1970), à partir d'un horodatage et du décalage fuseau (minutes, comme getTimezoneOffset).
 export const dayNumber = (nowMs, tzOffsetMinutes = 0) => Math.floor((nowMs - tzOffsetMinutes * 60000) / 86400000);
-
-export const GIFT_MAX_STREAK_DAYS = 7;
-export const giftReward = (streak) => ({ kind: 'lump', seconds: 120 * Math.min(streak, GIFT_MAX_STREAK_DAYS) });
-
-// Première visite d'une journée : cadeau, série (elle repart simplement à 1 si elle est brisée, sans aucune perte).
-export function claimDaily(state, nowMs, tzOffsetMinutes = 0, rng = Math.random) {
-  const day = dayNumber(nowMs, tzOffsetMinutes);
-  if (!Number.isFinite(day) || day <= state.lastDay) return null;
-  const streak = day === state.lastDay + 1 ? state.streak + 1 : 1;
-  const base = Object.freeze({ ...state, lastDay: day, streak });
-  const lump = applyReward(base, giftReward(streak), rng);
-  return { state: lump.state, streak, kg: lump.kg };
-}

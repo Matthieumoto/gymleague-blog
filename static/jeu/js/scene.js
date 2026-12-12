@@ -7,6 +7,7 @@ import { createFurniture } from './scene-furniture.js';
 import { createCoach } from './scene-coach3d.js';
 import { createTrophyShelf } from './scene-trophies.js';
 import { createFx } from './scene-fx.js';
+import { createGoldenPlate } from './scene-golden.js';
 import { buildVenue } from './scene-venues.js';
 import { VENUES, clampStage, venueName } from './scene-venue-data.js';
 
@@ -91,6 +92,8 @@ export function createScene(root) {
     overlayFlash: (a) => { flashLevel = a; },
   });
 
+  const golden = createGoldenPlate(scene, rigCam.camera, { reduced: isReduced });
+
   const view = { stage: -1, build: -1, venue: null, label: '', w: 0, h: 0, buildNow: 0 };
   let flashLevel = 0;
   let lastT = performance.now() / 1000;
@@ -149,6 +152,7 @@ export function createScene(root) {
     coach.update(t);
     view.venue?.update(t, dt, calm);
     fxSys.update(now, dt);
+    golden.update(now, dt, view.w, view.h);
     renderer.toneMappingExposure = exposureBase + exposureBoost;
     if (flashLevel > 0.001) {
       flashLevel = Math.max(0, flashLevel - dt * 1.8);
@@ -176,6 +180,11 @@ export function createScene(root) {
     setOutfit: (id) => lifter.setOutfit(id),
     onRep: () => view.venue?.onRep(performance.now() / 1000),
     celebrate: (kind, power = 1) => fxSys.celebrate(kind, power),
+    golden: {
+      show: (x, y) => golden.show(x, y),
+      hide: () => golden.hide(),
+      catch: () => { golden.catch(); fxSys.pickup(golden.position); },
+    },
     describe(kg) {
       const label = `Un pratiquant fait du développé couché avec ${kg} kg, dans un décor : ${venueName(Math.max(0, view.stage)).toLowerCase()}.`;
       if (label !== view.label) { view.label = label; root.setAttribute('aria-label', label); }

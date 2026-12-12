@@ -14,7 +14,7 @@ const { OUTFITS } = await import('../../static/jeu/js/outfits.js');
 const state = (extra = {}) => ({ ...createInitialState(0), ...extra });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-test('grille : six cartes avec aperçu, nom et état', () => {
+test('grille : une carte par tenue, avec aperçu, nom et état', () => {
   const body = outfitsBody(state(), { onPick() {} });
   const cards = body.querySelectorAll('button');
   assert.equal(cards.length, OUTFITS.length);

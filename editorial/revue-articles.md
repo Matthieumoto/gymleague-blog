@@ -150,3 +150,16 @@ C'est l'article dont le lecteur repart avec le plus de savoir utilisable : la se
 ## Mise à jour du 2026-12-09 (phase de croissance SEO)
 
 L'article développé couché a été optimisé : requête « poids moyen » (96 kg hommes, 51 kg femmes, avec âge, poids de corps et représentativité), tableau intermédiaire par poids de corps dans les deux sources, exemple de Brzycki calculé, section « Que faire concrètement » et liens internes vers le guide double progression et le tableau de suivi. Cela traite les points « Restructuration » de sa revue (étapes génériques, pas de section dédiée). Les revues des articles séances et protéines ne sont pas concernées et restent à traiter.
+
+## Revue SEO du 2026-12-12 : double progression (`double-progression-musculation`)
+
+Source : Semrush SEO Writing Assistant (note 5,6/10), traité avec `/seo-revue`.
+
+| Changement | Détail |
+|---|---|
+| Mots-clés ajoutés | « long terme », « mis en place », « dynamic double progression » |
+| Déjà présents | « double progression », « la fourchette », « une série », « la charge », « une charge », « le palier », 60 kg, 1 kg, 10 kg, 12 kg |
+| Écartés | « lave linge 12 kg », « quantité de linge », « classe énergétique », « 18 ans », « prendre en charge », « add weight », « rep range », « working sets », « rep target », « add reps », « top of the rep » |
+| Contenu | Section sur la variante dynamique, présentée comme une convention d'entraîneurs, sans étude. Définition lue le 2026-12-12 sur strive-workout.com (blog d'une application), non citée en source |
+| Image | Schéma `progression-60kg.svg` avec `alt` descriptif (le corps n'avait aucune image) |
+| Lisibilité | Phrases longues découpées dans l'introduction, la recherche et les limites |

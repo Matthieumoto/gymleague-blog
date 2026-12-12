@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img">
+<title>Sept séances en double progression, de 60 à 62,5 kg</title>
+<desc>Histogramme de la série la plus faible à chaque séance : 8, 9, 10, 10, 11 puis 12 répétitions à 60 kg, puis retour à 8 répétitions à 62,5 kg.</desc>
+<style>svg { font-family: -apple-system, BlinkMacSystemFont, Helvetica Neue, system-ui, sans-serif; } .bg { fill: #ffffff; } .fg { fill: #1d1d1f; } .mu { fill: #6e6e73; } .b1 { fill: #ff6a13; } .b2 { fill: #c2410c; } .ln { stroke: #d2d2d7; }</style>
+<rect class="bg" x="0" y="0" width="800" height="450"/>
+<text class="fg" x="40" y="48" font-size="24" font-weight="600">Série la plus faible, séance par séance</text>
+<text class="mu" x="40" y="76" font-size="16">Développé couché, 3 séries de 8 à 12 répétitions (exemple inventé)</text>
+<line class="ln" x1="40" y1="370" x2="760" y2="370" stroke-width="2"/>
+<rect class="b1" x="60" y="210" width="68" height="160"/>
+<rect class="b1" x="160" y="190" width="68" height="180"/>
+<rect class="b1" x="260" y="170" width="68" height="200"/>
+<rect class="b1" x="360" y="170" width="68" height="200"/>
+<rect class="b1" x="460" y="150" width="68" height="220"/>
+<rect class="b1" x="560" y="130" width="68" height="240"/>
+<rect class="b2" x="660" y="210" width="68" height="160"/>
+<text class="fg" x="94" y="200" font-size="20" font-weight="600" text-anchor="middle">8</text>
+<text class="fg" x="194" y="180" font-size="20" font-weight="600" text-anchor="middle">9</text>
+<text class="fg" x="294" y="160" font-size="20" font-weight="600" text-anchor="middle">10</text>
+<text class="fg" x="394" y="160" font-size="20" font-weight="600" text-anchor="middle">10</text>
+<text class="fg" x="494" y="140" font-size="20" font-weight="600" text-anchor="middle">11</text>
+<text class="fg" x="594" y="120" font-size="20" font-weight="600" text-anchor="middle">12</text>
+<text class="fg" x="694" y="200" font-size="20" font-weight="600" text-anchor="middle">8</text>
+<text class="mu" x="94" y="394" font-size="16" text-anchor="middle">Séance 1</text>
+<text class="mu" x="194" y="394" font-size="16" text-anchor="middle">Séance 2</text>
+<text class="mu" x="294" y="394" font-size="16" text-anchor="middle">Séance 3</text>
+<text class="mu" x="394" y="394" font-size="16" text-anchor="middle">Séance 4</text>
+<text class="mu" x="494" y="394" font-size="16" text-anchor="middle">Séance 5</text>
+<text class="mu" x="594" y="394" font-size="16" text-anchor="middle">Séance 6</text>
+<text class="mu" x="694" y="394" font-size="16" text-anchor="middle">Séance 7</text>
+<text class="fg" x="344" y="426" font-size="18" text-anchor="middle">60 kg</text>
+<text class="fg" x="694" y="426" font-size="18" font-weight="600" text-anchor="middle">62,5 kg</text>
+</svg>

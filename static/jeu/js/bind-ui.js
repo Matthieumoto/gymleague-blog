@@ -4,12 +4,14 @@ import {
 } from './dialogs.js';
 import { openRebirthDialog, openWheelDialog } from './dialog-flow.js';
 import { openCratesDialog } from './crates-ui.js';
+import { openCalendarDialog, calendarRewardText } from './calendar-ui.js';
 import { outfitsBody } from './outfits-ui.js';
 import { startPurchase, shopConfigured, MONETIZATION } from './monetization.js';
 import { rewardLabel } from './rewards.js';
+import { formatKg } from './format.js';
 
 export function bindUi(ctx) {
-  const { doc, ctrl, hud, banners, scene, synth, audio, ads, isReduced, save, route, onRebirth, onReset } = ctx;
+  const { doc, ctrl, hud, banners, scene, synth, audio, ads, isReduced, save, route, onRebirth, onReset, onReward = () => {} } = ctx;
   const $ = (id) => doc.getElementById(id);
   const dialogs = createDialogs(doc);
   ctx.dialogs = dialogs;
@@ -43,6 +45,23 @@ export function bindUi(ctx) {
     openRebirthDialog(dialogs, ctrl.rebirthPreview(), onRebirth);
   });
 
+  function openCalendar() {
+    const shown = openCalendarDialog(dialogs, ctrl.state, {
+      nowMs: Date.now(), tzOffset: new Date().getTimezoneOffset(),
+      onClaim: () => {
+        const res = ctrl.calendar(Date.now(), new Date().getTimezoneOffset());
+        if (!res) return;
+        dialogs.close();
+        onReward({ big: res.cell.big, title: `JOUR ${res.cell.day}${res.cell.big ? ' · GROS LOT' : ''}`, sub: res.kg > 0 ? `+${formatKg(res.kg)} kg` : calendarRewardText(res.cell) });
+        banners.toast(`Calendrier : ${calendarRewardText(res.cell)}`);
+        route(res.events);
+        save();
+      },
+    });
+    shown.root.querySelector('.cal-claim')?.focus();
+  }
+  $('calendar-btn')?.addEventListener('click', () => { audio.unlock(); openCalendar(); });
+
   const questsDialog = $('quests-dialog');
   $('quests-btn').addEventListener('click', () => {
     audio.unlock();
@@ -58,7 +77,7 @@ export function bindUi(ctx) {
       onSpin: (free) => {
         const spun = ctrl.spin({ free });
         if (!spun) return null;
-        if (spun.won) { scene.celebrate?.('golden'); banners.toast(`Roue : ${rewardLabel(spun.segment.reward)}`); }
+        if (spun.won) { onReward({ delay: 4200 }); banners.toast(`Roue : ${rewardLabel(spun.segment.reward)}`); }
         route(spun.events);
         save();
         return spun;
@@ -78,7 +97,7 @@ export function bindUi(ctx) {
         const res = ctrl.crate(id, count);
         if (!res) return null;
         const best = res.opened.reduce((a, b) => (b.kg / b.cost > a.kg / a.cost ? b : a));
-        if (best.prize.rarity === 'legendary' || best.prize.rarity === 'epic') scene.celebrate?.('golden');
+        if (best.prize.rarity === 'legendary' || best.prize.rarity === 'epic') onReward({ delay: 4200 });
         route(res.events);
         save();
         return res;
@@ -138,5 +157,5 @@ export function bindUi(ctx) {
     sheetBtn.setAttribute('aria-expanded', String(open));
     $('panel').classList.toggle('is-open', open);
   });
-  return { dialogs, refreshAds() { adBoost.hidden = !ads.available('boost'); } };
+  return { dialogs, openCalendar, refreshAds() { adBoost.hidden = !ads.available('boost'); } };
 }

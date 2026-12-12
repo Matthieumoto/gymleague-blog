@@ -12,6 +12,7 @@ const free = Object.freeze({ kind: 'free' });
 const chapter = (at) => Object.freeze({ kind: 'chapter', at });
 const rank = (at) => Object.freeze({ kind: 'rank', at });
 const rebirth = (at) => Object.freeze({ kind: 'rebirth', at });
+const days = (at) => Object.freeze({ kind: 'days', at }); // cases du calendrier réclamées, tous mois confondus
 
 /* look : shirt (haut), trim (col, ourlet, liserés), shorts, stripe (liseré du short), sock, sockStripe (rayures, ou null),
    chest (bande sur la poitrine, ou null), cap / capBand (casquette, ou null), sleeves (manches courtes), sockHigh (chaussettes hautes),
@@ -46,6 +47,22 @@ export const OUTFITS = Object.freeze([
     id: 'dore', name: 'Doré', blurb: 'De l’or de la tête aux chaussettes. Réservé aux légendes.', unlock: chapter(GYM_STAGES.length - 1),
     look: { shirt: '#e0b030', trim: '#f7e08a', shorts: '#e0b030', stripe: '#1d1d1f', sock: '#e0b030', sockStripe: '#1d1d1f', chest: '#1d1d1f', sockHigh: true, metal: 0.8 },
   }),
+  outfit({
+    id: 'flamme', name: 'Flamme', blurb: 'Rouge et jaune, pour les fidèles des premiers jours.', unlock: days(3),
+    look: { shirt: '#e8341c', trim: '#ffc247', shorts: '#2a0f0b', stripe: '#ffc247', sock: '#e8341c', sockStripe: '#ffc247', chest: '#ffc247', sockHigh: true },
+  }),
+  outfit({
+    id: 'glacier', name: 'Glacier', blurb: 'Bleu glace, une semaine de calendrier.', unlock: days(7),
+    look: { shirt: '#9fe6ff', trim: '#ffffff', shorts: '#1b6fa8', stripe: '#ffffff', sock: '#ffffff', chest: '#ffffff', cap: '#1b6fa8', capBand: '#ffffff', metal: 0.3 },
+  }),
+  outfit({
+    id: 'neon', name: 'Néon', blurb: 'Rose et vert fluo, deux semaines de calendrier.', unlock: days(14),
+    look: { shirt: '#ff2d8a', trim: '#39ff88', shorts: '#14141a', stripe: '#39ff88', sock: '#14141a', sockStripe: '#ff2d8a', chest: '#39ff88', sockHigh: true, shiny: ['stripe', 'chest', 'sockStripe'] },
+  }),
+  outfit({
+    id: 'galaxie', name: 'Galaxie', blurb: 'Violet étoilé, pour un calendrier entier.', unlock: days(28),
+    look: { shirt: '#3b1d73', trim: '#b88cff', shorts: '#1a0f38', stripe: '#6fe3ff', sock: '#3b1d73', sockStripe: '#6fe3ff', chest: '#b88cff', cap: '#1a0f38', capBand: '#6fe3ff', sockHigh: true, metal: 0.5, shiny: ['stripe', 'sockStripe', 'chest', 'capBand'] },
+  }),
 ]);
 
 export const OUTFIT_IDS = Object.freeze(OUTFITS.map((o) => o.id));
@@ -57,6 +74,7 @@ const MET = {
   chapter: (s, at) => s.stage >= at,
   rank: (s, at) => rankFor(s.totalKg).index >= at,
   rebirth: (s, at) => s.rebirths >= at,
+  days: (s, at) => (s.calendar?.total ?? 0) >= at,
 };
 
 export function isOutfitUnlocked(state, id) {
@@ -90,6 +108,7 @@ export function unlockText(o) {
   if (kind === 'chapter') return `Atteindre le lieu : ${GYM_STAGES[at]}`;
   if (kind === 'rank') return `Atteindre le rang ${RANK_NAMES[at]}`;
   if (kind === 'rebirth') return `Faire ${at} Rebirths`;
+  if (kind === 'days') return `Réclamer ${at} cases du calendrier`;
   return 'Disponible dès le départ';
 }
 

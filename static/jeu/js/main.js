@@ -18,6 +18,8 @@ import { createSynth } from './synth.js';
 import { createHud } from './hud.js';
 import { createBanners } from './banners.js';
 import { createClaimFx } from './claim-fx.js';
+import { createBurst } from './burst.js';
+import { calendarView } from './calendar.js';
 import { safeStorage } from './storage.js';
 import { createController } from './controller.js';
 import { createEventRouter } from './ui-events.js';
@@ -55,7 +57,8 @@ const ads = createAds({ config: MONETIZATION });
 const route = createEventRouter({ banners, scene, synth });
 const breaker = createBreakReminder({ startMs: Date.now() });
 const claimFx = createClaimFx(doc);
-const hud = createHud(doc, { onBuy: purchase, onClaim: claim });
+const hud = createHud(doc, { onBuy: purchase, onClaim: claim, onPerk: buyPerk });
+const burst = createBurst(doc, { ping: (rate) => synth.play('tick', rate), reduced: isReduced });
 const goldenEl = doc.getElementById('golden');
 
 let anim = null;
@@ -133,6 +136,29 @@ function purchase(id, amount) {
   lastRender = 0;
 }
 
+function buyPerk(id) {
+  const result = ctrl.buyPerk(id);
+  if (!result) return;
+  scene.celebrate?.('upgrade');
+  synth.play('sparkle');
+  route(result.events);
+  checkProgress();
+  save();
+  lastRender = 0;
+}
+
+// Grosse récompense (calendrier, roue, caisse) : pluie d'or, pièces vers le compteur, bannière.
+function reward({ title = null, sub = '', big = false, delay = 0 }) {
+  setTimeout(() => {
+    scene.celebrate?.(big ? 'rebirth' : 'golden');
+    synth.play(big ? 'jackpot' : 'arpeggio');
+    if (title) banners.banner(title, { sub, kind: 'gold' });
+    burst.play(claimOrigin(), big ? 30 : 16);
+    checkProgress();
+    lastRender = 0;
+  }, delay);
+}
+
 // Point écran de l'animation de réclamation : au centre de la fenêtre du pratiquant (la scène), taille adaptée à la scène.
 const CLAIM_Y_RATIO = 0.42; // un peu au-dessus du milieu, pour ne pas cacher le pratiquant
 const CLAIM_REF_PX = 560; // taille de scène pour laquelle l'animation est à 100 %
@@ -157,6 +183,7 @@ function claim(index) {
   claimFx.play({ kg: result.kg, count: result.count, frenzy: result.effects.length > 0, reduced: isReduced(), origin: claimOrigin() });
   synth.play(result.count > 1 ? 'arpeggio' : 'coin');
   scene.celebrate?.(result.kg > 0 ? 'golden' : 'upgrade');
+  burst.play(claimOrigin());
   hud.popStat();
   route(result.events);
   checkProgress();
@@ -213,13 +240,18 @@ function showGolden() {
   goldenEl.style.left = `${x0 + Math.random() * (x1 - x0)}%`;
   goldenEl.style.top = `${y0 + Math.random() * (y1 - y0)}%`;
   goldenEl.hidden = false;
+  goldenEl.classList.toggle('is-3d', Boolean(scene.golden));
+  scene.golden?.show(parseFloat(goldenEl.style.left), parseFloat(goldenEl.style.top));
 }
-function hideGolden() { goldenEl.hidden = true; }
+function hideGolden() { goldenEl.hidden = true; scene.golden?.hide(); }
 
 function catchGolden() {
   const got = ctrl.claimGolden();
-  hideGolden();
-  if (!got) return;
+  if (!got) { hideGolden(); return; }
+  const box = goldenEl.getBoundingClientRect?.();
+  goldenEl.hidden = true;
+  scene.golden?.catch();
+  if (box) burst.play({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
   scene.celebrate?.('golden');
   synth.play('sparkle');
   banners.banner('PLAQUE DORÉE !', { sub: got.kg > 0 ? `+${formatKg(got.kg)} kg` : rewardLabel(got.reward), kind: 'gold' });
@@ -322,19 +354,16 @@ async function syncEntitlements() {
   if (result.changed) { banners.toast('Tes achats ont été appliqués.'); route(result.events); save(); lastRender = 0; }
 }
 
-function dailyGift() {
-  const gift = ctrl.dailyGift(Date.now(), new Date().getTimezoneOffset());
-  if (!gift) return;
-  banners.banner(`CADEAU DU JOUR : SÉRIE ${gift.streak}`, { sub: `+${formatKg(gift.kg)} kg`, kind: 'gold' });
-  synth.play('coin');
-  route(gift.events);
+// Première visite du jour : le calendrier s'ouvre tout seul (pas pour une toute première partie).
+function offerCalendar() {
+  if (ctrl.state.reps > 0 && calendarView(ctrl.state, Date.now(), new Date().getTimezoneOffset()).canClaim) ui.openCalendar();
 }
 
 function start() {
   new ResizeObserver(() => scene.fit()).observe(doc.getElementById('scene'));
   scene.fit();
   bindInput();
-  ui = bindUi({ doc, ctrl, hud, banners, scene, synth, audio, ads, isReduced, save, route, onRebirth, onReset });
+  ui = bindUi({ doc, ctrl, hud, banners, scene, synth, audio, ads, isReduced, save, route, onRebirth, onReset, onReward: reward });
   doc.addEventListener('visibilitychange', onVisibility);
   window.addEventListener('pagehide', () => { hiddenAt = Date.now(); save(); });
   window.addEventListener('pageshow', (e) => { if (e.persisted && hiddenAt) { const was = hiddenAt; hiddenAt = 0; absence(was); } });
@@ -348,7 +377,7 @@ function start() {
   route(ctrl.settle());
   if (ctrl.state.totalKg === 0 && ctrl.state.reps === 0) banners.toast(CHAPTERS[0].text, { big: true, ms: 9000 });
   const gain = loaded.offline;
-  if (gain && gain.seconds >= OFFLINE_MIN_ANNOUNCE_SECONDS) showAway(gain, dailyGift); else dailyGift();
+  if (gain && gain.seconds >= OFFLINE_MIN_ANNOUNCE_SECONDS) showAway(gain, () => setTimeout(offerCalendar, 0)); else offerCalendar();
   syncEntitlements();
   requestAnimationFrame(frame);
 }

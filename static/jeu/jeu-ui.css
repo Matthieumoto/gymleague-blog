@@ -370,3 +370,34 @@
 .site-links ul { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 0; padding: 0; list-style: none; }
 .site-links a { display: inline-flex; align-items: center; min-height: 44px; font-size: 0.875rem; color: var(--muted); text-decoration: none; }
 .site-links a:hover { color: var(--accent-text); }
+
+/* Plaque dorée en 3D : le bouton reste la zone cliquable, le disque est dessiné par la scène. */
+.golden.is-3d { background: transparent; border-color: transparent; color: transparent; width: 96px; height: 96px; animation: none; box-shadow: none; }
+.golden.is-3d:focus-visible { outline: 3px solid var(--focus); }
+
+/* Pièces qui filent vers le compteur */
+.coin { position: fixed; left: -10px; top: -10px; width: 20px; height: 20px; border-radius: 50%; border: 2px solid #b97d00; background: radial-gradient(circle at 35% 30%, #fff4b0, #ffc62e 55%, #d99a12); box-shadow: 0 0 10px rgb(255 198 46 / 0.8); pointer-events: none; z-index: 50; }
+
+/* Bonus à achat unique */
+.perks-title { margin-bottom: 6px; }
+.perks { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; }
+.perk { position: relative; width: 52px; height: 52px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 24px; cursor: pointer; transition: transform 160ms var(--ease); }
+.perk[aria-disabled="true"] { opacity: 0.45; cursor: default; }
+.perk.is-affordable { border-color: var(--accent); box-shadow: 0 0 0 3px rgb(255 106 19 / 0.25); }
+.perk.is-affordable:hover { transform: translateY(-3px) scale(1.06); }
+.perk-level { position: absolute; right: 4px; bottom: 2px; font-size: 11px; font-weight: 700; }
+.perk-info { margin: 6px 0 14px; font-size: 12px; min-height: 2.6em; }
+
+/* Calendrier */
+.cal-grid { list-style: none; margin: 12px 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.cal-cell { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 58px; padding: 4px 2px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); text-align: center; }
+.cal-day { font-size: 11px; color: var(--muted); }
+.cal-reward { font-size: 12px; font-weight: 600; line-height: 1.15; }
+.cal-cell.is-big { background: var(--gold-soft); border-color: var(--gold-line); }
+.cal-cell.is-done { opacity: 0.55; }
+.cal-cell.is-done .cal-reward { color: var(--accent-text); font-size: 18px; }
+.cal-cell.is-today { border: 2px solid var(--accent); background: var(--bg); animation: cal-today 1.2s ease-in-out infinite; }
+@keyframes cal-today { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgb(255 106 19 / 0.5); } 50% { transform: scale(1.07); box-shadow: 0 0 0 6px rgb(255 106 19 / 0); } }
+.cal-info, .cal-wait { text-align: center; }
+.cal-claim { display: block; margin: 0 auto; }
+@media (prefers-reduced-motion: reduce) { .cal-cell.is-today { animation: none; } .coin { display: none; } }

@@ -6,7 +6,7 @@ import {
 import { createFeedback, noteManual, planAuto } from '../../static/jeu/js/feedback.js';
 import { applyReward, rewardLabel } from '../../static/jeu/js/rewards.js';
 import {
-  spinReady, spinRemaining, spinWheel, claimDaily, dayNumber, SPIN_INTERVAL_S, WHEEL, giftReward, GIFT_MAX_STREAK_DAYS,
+  spinReady, spinRemaining, spinWheel, SPIN_INTERVAL_S, WHEEL,
 } from '../../static/jeu/js/wheel.js';
 import { createInitialState } from '../../static/jeu/js/economy.js';
 import {
@@ -134,26 +134,6 @@ test('roue gratuite : premier tour offert, puis toutes les 30 min de temps de je
   assert.equal(spinReady(r.state), false);
   assert.equal(spinRemaining(r.state), SPIN_INTERVAL_S);
   assert.equal(spinRemaining({ ...ready, playSeconds: 1e9 }), 0);
-});
-
-test('cadeau du jour : série qui repart à 1 sans aucune punition', () => {
-  const day = (d) => d * 86400000 + 3600000;
-  let s = createInitialState(0);
-  const a = claimDaily(s, day(20000), 0);
-  assert.equal(a.streak, 1);
-  assert.ok(a.kg > 0);
-  s = a.state;
-  assert.equal(claimDaily(s, day(20000) + 1000, 0), null, 'un seul cadeau par jour');
-  const b = claimDaily(s, day(20001), 0);
-  assert.equal(b.streak, 2);
-  assert.ok(b.kg > a.kg);
-  const reset = claimDaily(b.state, day(20010), 0);
-  assert.equal(reset.streak, 1);
-  assert.ok(reset.state.kg >= b.state.kg, 'rien n\'est retiré');
-  assert.equal(claimDaily(s, day(19000), 0), null, 'horloge reculée : rien');
-  assert.equal(giftReward(99).seconds, giftReward(GIFT_MAX_STREAK_DAYS).seconds);
-  assert.equal(dayNumber(day(5), 0), 5);
-  assert.equal(dayNumber(86400000 * 5 + 60000, 120), 4, 'fuseau en retard sur UTC');
 });
 
 test('les bonus se cumulent : même multiplicateur = durée ajoutée, différents = multiplicateurs additionnés', () => {

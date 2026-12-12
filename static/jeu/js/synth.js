@@ -25,9 +25,10 @@ export function createSynth({ getContext, isMuted = () => false, maxVoices = MAX
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     const start = t0 + note.at;
+    const rate = note.rate ?? 1;
     osc.type = note.type;
-    osc.frequency.setValueAtTime(note.f, start);
-    if (note.slide) osc.frequency.exponentialRampToValueAtTime(note.slide, start + note.len);
+    osc.frequency.setValueAtTime(note.f * rate, start);
+    if (note.slide) osc.frequency.exponentialRampToValueAtTime(note.slide * rate, start + note.len);
     gain.gain.setValueAtTime(0.0001, start);
     gain.gain.exponentialRampToValueAtTime(note.vol, start + 0.012);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + note.len);
@@ -40,7 +41,8 @@ export function createSynth({ getContext, isMuted = () => false, maxVoices = MAX
   }
 
   return {
-    play(name) {
+    // `rate` : hauteur relative (les pièces d'une gerbe montent d'un cran à chaque arrivée).
+    play(name, rate = 1) {
       const notes = SOUNDS[name];
       const ctx = getContext();
       if (!notes || !ctx || isMuted()) return false;
@@ -50,7 +52,7 @@ export function createSynth({ getContext, isMuted = () => false, maxVoices = MAX
       const t0 = ctx.currentTime ?? 0;
       let last = null;
       try {
-        notes.forEach((note) => { last = playNote(ctx, t0, note, stoppers); });
+        notes.forEach((note) => { last = playNote(ctx, t0, rate === 1 ? note : { ...note, rate }, stoppers); });
       } catch {
         return false; // le jeu reste jouable sans ces sons
       }
