@@ -313,8 +313,8 @@
         },
         {
             "path": "jeu/index.html",
-            "sha1": "59f60efc366313e20ab715290f152ce7dc206c06",
-            "size": 14970
+            "sha1": "1912d3467a28ab50578d5961e022c9b89432b9ec",
+            "size": 14835
         },
         {
             "path": "jeu/jeu-ui.css",
@@ -328,8 +328,8 @@
         },
         {
             "path": "jeu/js/achievements.js",
-            "sha1": "80e9ee446e3cf66a0daa4503bc0f4134b2904a4d",
-            "size": 7026
+            "sha1": "c93c7d4756980d2547024bad8d15786344f8f5c1",
+            "size": 7011
         },
         {
             "path": "jeu/js/audio.js",
@@ -458,8 +458,8 @@
         },
         {
             "path": "jeu/js/main.js",
-            "sha1": "5c6a06420a7f04063777398aa027829f0a481071",
-            "size": 16572
+            "sha1": "cd39aa952e0e357a2d9dc09d3ace49628d1a9f45",
+            "size": 16573
         },
         {
             "path": "jeu/js/monetization.js",
@@ -523,8 +523,8 @@
         },
         {
             "path": "jeu/js/quests.js",
-            "sha1": "3b452f11dab86700630166b68b223aea710c5efa",
-            "size": 4858
+            "sha1": "3067d8d3bf457bd443858c4e86bd0a0b126b77a2",
+            "size": 4840
         },
         {
             "path": "jeu/js/ranks.js",
@@ -603,8 +603,8 @@
         },
         {
             "path": "jeu/js/scene-golden.js",
-            "sha1": "ca826240ffd890b5fc9f6221edcaa058ce8336cc",
-            "size": 4212
+            "sha1": "b77af18b51f48c88e82ba24ea644ca29a7af361a",
+            "size": 3389
         },
         {
             "path": "jeu/js/scene-outfit.js",
