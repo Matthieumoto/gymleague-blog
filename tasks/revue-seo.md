@@ -10,7 +10,7 @@
 - Les commits SEO sont sur `feat/jeu-calendrier`, mêlés à ceux du jeu ; `f4a45da` contient des fichiers du jeu.
 
 ## Reste
-- Linkavista : clé dans le Trousseau puis régénérée, annonce en nofollow, connecteur à configurer avec l'utilisateur.
+- Linkavista : connecteur `linkavista-editeur` ajouté (local, clé au Trousseau, bac à sable). Reste : annonce en nofollow, essayer `get_ping` puis `get_orders` dans une nouvelle session.
 - Semrush : recibler sur les URL du blog ; vérifier les 2 données structurées invalides ; phase « site » (Site Audit).
 - Fusion dans `main` à décider.
 

@@ -1,4 +1,4 @@
-// Gerbe de pièces : elles jaillissent d'un point et filent une à une vers le compteur de kg, avec un « ding » qui monte.
+// Gerbe d'haltères : ils jaillissent d'un point et filent un à un vers le compteur de kg, avec un « ding » qui monte.
 const COINS = 14;
 const BASE_MS = 620;
 const STAGGER_MS = 45;
@@ -38,9 +38,9 @@ export function createBurst(doc, { ping = () => {}, reduced = () => false } = {}
         if (!coin.animate) { coin.remove(); return; }
         const angle = Math.random() * Math.PI * 2;
         const r = SPREAD_PX * (0.35 + Math.random() * 0.65);
-        const at = (x, y, s, turn) => ({ transform: `translate(${x}px, ${y}px) scale(${s}) rotateY(${turn}deg)` });
+        const at = (x, y, s, turn) => ({ transform: `translate(${x}px, ${y}px) scale(${s}) rotate(${turn - 20}deg)` });
         const anim = coin.animate(
-          [at(origin.x, origin.y, 0.3, 0), { ...at(origin.x + Math.cos(angle) * r, origin.y + Math.sin(angle) * r, 1.15, 360), offset: 0.38 }, at(tx, ty, 0.6, 1080)],
+          [at(origin.x, origin.y, 0.3, 0), { ...at(origin.x + Math.cos(angle) * r, origin.y + Math.sin(angle) * r, 1.3, 360), offset: 0.38 }, at(tx, ty, 0.7, 720)],
           { duration: BASE_MS + i * STAGGER_MS, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'both' },
         );
         anim.onfinish = () => {
