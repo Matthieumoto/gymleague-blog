@@ -19,7 +19,7 @@ const TEMPLATES = Object.freeze([
   { id: 'crits', read: (s) => s.counters.crits, text: (n) => `Réussis ${n} critiques`, rate: (r) => r.critsPerMin, min: 2, max: 400 },
   { id: 'plates', read: (s) => s.counters.plates, text: (n) => `Achète ${n} niveaux de disques`, rate: (r) => r.levelsPerMin * 0.3, min: 2, max: 40 },
   { id: 'levels', read: (s) => s.counters.levels, text: (n) => `Achète ${n} niveaux d'amélioration`, rate: (r) => r.levelsPerMin, min: 3, max: 400 },
-  { id: 'golden', read: (s) => s.counters.golden, text: (n) => `Attrape ${n} plaque${n > 1 ? 's' : ''} dorée${n > 1 ? 's' : ''}`, rate: () => 0.25, min: 1, max: 2 },
+  { id: 'golden', read: (s) => s.counters.golden, text: (n) => `Attrape ${n} haltère${n > 1 ? 's' : ''} bonus`, rate: () => 0.25, min: 1, max: 2 },
 ]);
 export const QUEST_IDS = Object.freeze(TEMPLATES.map((t) => t.id));
 const REWARD_KINDS = Object.freeze(['lump', 'frenzy', 'boost']);

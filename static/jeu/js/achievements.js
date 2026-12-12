@@ -16,7 +16,7 @@ const DESCRIBE = Object.freeze({
   rebirths: (n) => `Faire ${n} Rebirth${n > 1 ? 's' : ''}`,
   trophies: (n) => `Posséder ${formatTrophies(n)}`,
   crits: (n) => `Réussir ${nice(n)} critiques`,
-  golden: (n) => `Attraper ${n} plaque${n > 1 ? 's' : ''} dorée${n > 1 ? 's' : ''}`,
+  golden: (n) => `Attraper ${n} haltère${n > 1 ? 's' : ''} bonus`,
   quests: (n) => `Terminer ${n} quêtes`,
   playMinutes: (n) => `Jouer ${nice(n)} minutes`,
   count: (n) => `Débloquer ${n} autres succès`,
@@ -51,7 +51,7 @@ export const ACHIEVEMENTS = Object.freeze([
   def('reb-15', 'Phénix', 'rebirths', 15, 2), def('reb-50', 'Éternel recommencement', 'rebirths', 50, 3),
   def('crit-1', 'Coup de foudre', 'crits', 1),
   def('crit-1k', 'Pluie de critiques', 'crits', 1000, 2),
-  def('gold-1', 'Plaque dorée', 'golden', 1), def('gold-25', 'Chasseur d\'or', 'golden', 25, 2),
+  def('gold-1', 'Haltère bonus', 'golden', 1), def('gold-25', 'Chasseur d\'or', 'golden', 25, 2),
   def('quest-10', 'Chasseur de quêtes', 'quests', 10),
   def('time-1h', 'Une heure de fonte', 'playMinutes', 60), def('time-10h', 'Dix heures de fonte', 'playMinutes', 600),
   def('time-50h', 'Résident du Panthéon', 'playMinutes', 3000, 3),
@@ -63,7 +63,7 @@ export const ACHIEVEMENTS = Object.freeze([
   def('day-1', 'Premier rendez-vous', 'days', 1), def('day-3', 'Ça devient sérieux', 'days', 3), def('day-7', 'Une semaine de fonte', 'days', 7),
   def('day-14', 'Deux semaines sans faute', 'days', 14), def('day-28', 'Mois complet', 'days', 28), def('day-100', 'Pilier de la salle', 'days', 100, 2),
   def('perk-1', 'Petit plus', 'perks', 1), def('perk-8', 'Collectionneur de détails', 'perks', 8), def('perk-18', 'Perfectionniste', 'perks', 18),
-  def('gold-100', 'Fortune en plaques', 'golden', 100),
+  def('gold-100', 'Fortune en haltères', 'golden', 100),
 ]);
 
 export const ACHIEVEMENT_IDS = Object.freeze(ACHIEVEMENTS.map((a) => a.id));

@@ -260,7 +260,7 @@ function catchGolden() {
   if (box) burst.play({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
   scene.celebrate?.('golden');
   synth.play('sparkle');
-  banners.banner('PLAQUE DORÉE !', { sub: got.kg > 0 ? `+${formatKg(got.kg)} kg` : rewardLabel(got.reward), kind: 'gold' });
+  banners.banner('HALTÈRE BONUS !', { sub: got.kg > 0 ? `+${formatKg(got.kg)} kg` : rewardLabel(got.reward), kind: 'gold' });
   route(got.events);
 }
 

@@ -1,4 +1,4 @@
-// Plaque dorée en 3D : un vrai disque de fonte en or qui tourne sur son axe vertical ; attrapé, il fait trois tours, monte et file.
+// Haltère bonus en 3D (le « golden » du code) : il tourne sur son axe vertical ; attrapé, il fait trois tours, monte et file.
 import { THREE } from './three-setup.js';
 
 const DISTANCE = 3.2;
@@ -7,44 +7,36 @@ const IDLE_SPEED = 2.2; // rad/s
 const CATCH_MS = 850;
 const CATCH_TURNS = 3;
 
-const gold = new THREE.MeshStandardMaterial({ color: '#ffc62e', metalness: 1, roughness: 0.2, emissive: '#6b4300', emissiveIntensity: 0.55 });
-const goldDark = new THREE.MeshStandardMaterial({ color: '#d99a12', metalness: 1, roughness: 0.32, emissive: '#3d2600', emissiveIntensity: 0.5 });
-const shine = new THREE.MeshStandardMaterial({ color: '#fff0a8', metalness: 1, roughness: 0.1, emissive: '#8a6a10', emissiveIntensity: 0.7 });
+const mat = (color, extra) => new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.25, ...extra });
+const orange = mat('#ff6a13', { emissive: '#7a2c00', emissiveIntensity: 0.45 });
+const steel = mat('#e8e8ed', { metalness: 0.8, roughness: 0.25, emissive: '#55555c', emissiveIntensity: 0.35 });
+const dark = mat('#1d1d1f');
+const TILT = 0.6; // rad : penché, l'haltère reste lisible pendant tout le tour
 
-// Profil tourné d'un disque olympique de rayon 1 : moyeu, voile en creux, jante épaisse.
-function plateGeometry() {
-  const half = [[0.17, 0.17], [0.3, 0.17], [0.34, 0.09], [0.76, 0.09], [0.8, 0.19], [0.95, 0.19], [1, 0.13]];
-  const points = [...half.map(([r, y]) => new THREE.Vector2(r, -y)), ...half.slice().reverse().map(([r, y]) => new THREE.Vector2(r, y)), new THREE.Vector2(0.17, -0.17)];
-  const geo = new THREE.LatheGeometry(points, 40);
-  geo.rotateX(Math.PI / 2); // la face regarde la caméra, la rotation Y montre la tranche
-  return geo;
-}
-
-function starGeometry() {
-  const shape = new THREE.Shape();
-  for (let i = 0; i < 10; i += 1) {
-    const r = i % 2 ? 0.09 : 0.21;
-    const a = (i / 10) * Math.PI * 2 + Math.PI / 2;
-    if (i === 0) shape.moveTo(Math.cos(a) * r, Math.sin(a) * r); else shape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-  }
-  return new THREE.ExtrudeGeometry(shape, { depth: 0.05, bevelEnabled: false });
+// Haltère le long de l'axe X : poignée, puis de chaque côté un gros disque, un petit et un embout. Demi-longueur ≈ 1,2.
+function dumbbell() {
+  const group = new THREE.Group();
+  const add = (radius, length, x, material) => {
+    const geo = new THREE.CylinderGeometry(radius, radius, length, 28);
+    geo.rotateZ(Math.PI / 2);
+    const mesh = new THREE.Mesh(geo, material);
+    mesh.position.x = x;
+    group.add(mesh);
+  };
+  add(0.13, 1.3, 0, steel);
+  [-1, 1].forEach((side) => {
+    add(0.62, 0.26, side * 0.66, orange);
+    add(0.45, 0.2, side * 0.93, orange);
+    add(0.17, 0.14, side * 1.12, dark);
+  });
+  group.rotation.z = TILT;
+  return group;
 }
 
 export function createGoldenPlate(scene, camera, { reduced }) {
   const root = new THREE.Group();
   const spin = new THREE.Group();
-  spin.add(new THREE.Mesh(plateGeometry(), gold));
-  const ringGeo = new THREE.TorusGeometry(0.56, 0.035, 8, 40);
-  const star = starGeometry();
-  [1, -1].forEach((side) => {
-    const ring = new THREE.Mesh(ringGeo, shine); ring.position.z = side * 0.095; spin.add(ring);
-    [0, 1, 2].forEach((k) => {
-      const mark = new THREE.Mesh(star, k === 0 ? shine : goldDark);
-      const a = Math.PI / 2 + (k * Math.PI * 2) / 3;
-      mark.position.set(Math.cos(a) * 0.56, Math.sin(a) * 0.56, side > 0 ? 0.08 : -0.13);
-      spin.add(mark);
-    });
-  });
+  spin.add(dumbbell());
   root.add(spin);
   root.visible = false;
   scene.add(root);

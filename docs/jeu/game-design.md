@@ -234,7 +234,7 @@ Light uniquement, mêmes jetons que `assets/style.css` (fond #ffffff, surface #f
 | Tenues du calendrier | Flamme (3 cases au total), Glacier (7), Néon (14), Galaxie (28) ; le total ne recule jamais |
 | Bonus à achat unique | 24 : 8 « main », 8 « coach », 8 « tout », +2 % chacun, achetés dans l'ordre ; remis à zéro au Rebirth |
 | Bonus temporaires | même multiplicateur : la durée s'ajoute ; multiplicateurs différents : ils s'additionnent (×3 et ×7 = ×10) |
-| Plaque dorée | disque 3D qui tourne ; attrapé, il fait trois tours, monte et lâche des pièces vers le compteur |
+| Haltère bonus (ex-plaque dorée) | haltère 3D orange qui tourne ; attrapé, il fait trois tours, monte et lâche des pièces vers le compteur |
 
 ## Rythme prouvé (simulateur)
 
