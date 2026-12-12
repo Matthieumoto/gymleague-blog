@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 420" width="600" height="420" role="img">
+<title>Même volume hebdomadaire réparti sur une ou deux séances</title>
+<desc>12 séries de pectoraux en une séance, ou deux séances de 6 séries : le total de la semaine est de 12 dans les deux cas.</desc>
+<style>svg { font-family: -apple-system, BlinkMacSystemFont, Helvetica Neue, system-ui, sans-serif; } .bg { fill: #f5f5f7; } .tr { fill: #ffffff; } .fg { fill: #1d1d1f; } .mu { fill: #6e6e73; } .ac { fill: #ff6a13; } .ln { stroke: #d2d2d7; }</style>
+<rect class="bg" x="0" y="0" width="600" height="420"/>
+<text class="fg" x="30" y="50" font-size="30" font-weight="600">Même volume, deux calendriers</text>
+<text class="fg" x="30" y="110" font-size="24" font-weight="600">1 séance : 12 séries</text>
+<rect class="ac" x="30" y="128" width="39" height="60" rx="8"/>
+<rect class="ac" x="75" y="128" width="39" height="60" rx="8"/>
+<rect class="ac" x="120" y="128" width="39" height="60" rx="8"/>
+<rect class="ac" x="165" y="128" width="39" height="60" rx="8"/>
+<rect class="ac" x="210" y="128" width="39" height="60" rx="8"/>
+<rect class="ac" x="255" y="128" width="39" height="60" rx="8"/>
+<rect class="ac" x="300" y="128" width="39" height="60" rx="8"/>
+<rect class="ac" x="345" y="128" width="39" height="60" rx="8"/>
+<rect class="ac" x="390" y="128" width="39" height="60" rx="8"/>
+<rect class="ac" x="435" y="128" width="39" height="60" rx="8"/>
+<rect class="ac" x="480" y="128" width="39" height="60" rx="8"/>
+<rect class="ac" x="525" y="128" width="39" height="60" rx="8"/>
+<text class="fg" x="30" y="250" font-size="24" font-weight="600">2 séances : 6 + 6 séries</text>
+<rect class="ac" x="30" y="268" width="37" height="60" rx="8"/>
+<rect class="ac" x="73" y="268" width="37" height="60" rx="8"/>
+<rect class="ac" x="116" y="268" width="37" height="60" rx="8"/>
+<rect class="ac" x="159" y="268" width="37" height="60" rx="8"/>
+<rect class="ac" x="202" y="268" width="37" height="60" rx="8"/>
+<rect class="ac" x="245" y="268" width="37" height="60" rx="8"/>
+<text class="mu" x="156" y="358" font-size="22" text-anchor="middle">Séance 1</text>
+<rect class="ac" x="318" y="268" width="37" height="60" rx="8"/>
+<rect class="ac" x="361" y="268" width="37" height="60" rx="8"/>
+<rect class="ac" x="404" y="268" width="37" height="60" rx="8"/>
+<rect class="ac" x="447" y="268" width="37" height="60" rx="8"/>
+<rect class="ac" x="490" y="268" width="37" height="60" rx="8"/>
+<rect class="ac" x="533" y="268" width="37" height="60" rx="8"/>
+<text class="mu" x="444" y="358" font-size="22" text-anchor="middle">Séance 2</text>
+<text class="fg" x="30" y="400" font-size="22">Total par semaine : 12 dans les deux cas</text>
+</svg>

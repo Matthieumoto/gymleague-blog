@@ -163,3 +163,19 @@ Source : Semrush SEO Writing Assistant (note 5,6/10), traité avec `/seo-revue`.
 | Contenu | Section sur la variante dynamique, présentée comme une convention d'entraîneurs, sans étude. Définition lue le 2026-12-12 sur strive-workout.com (blog d'une application), non citée en source |
 | Image | Schéma `progression-60kg.svg` avec `alt` descriptif (le corps n'avait aucune image) |
 | Lisibilité | Phrases longues découpées dans l'introduction, la recherche et les limites |
+
+## Revue SEO du 2026-12-12 : tableau et niveaux au développé couché
+
+| Point | Détail |
+|---|---|
+| Expressions | feuille de suivi, carnet d'entraînement, suivi des charges, poids du corps |
+| Contenu | « En bref » à la place de « En résumé », 4 schémas SVG, lien vers l'article séances |
+| 4 axes | OK sur les deux (auto-contrôle, note Semrush non mesurée) |
+
+## Revue SEO du 2026-12-12 : séances et protéines
+
+| Point | Détail |
+|---|---|
+| Contenu | « En bref », un schéma chacun, liens internes ; protéines : risque (ISSN) et dose chez les personnes âgées |
+| 4 axes | OK sur les deux (auto-contrôle, note Semrush non mesurée) |
+| À revoir | valeurs Ciqual relayées, intervalle du seuil de Morton, objectif de séries hebdomadaires |
