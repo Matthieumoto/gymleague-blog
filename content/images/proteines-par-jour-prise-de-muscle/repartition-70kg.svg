@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 420" width="600" height="420" role="img">
+<title>Répartition de 112 g de protéines pour une personne de 70 kg</title>
+<desc>Trois répartitions de 112 g par jour : 3 repas d’environ 37 g, 4 repas de 28 g ou 5 repas d’environ 22 g.</desc>
+<style>svg { font-family: -apple-system, BlinkMacSystemFont, Helvetica Neue, system-ui, sans-serif; } .bg { fill: #f5f5f7; } .tr { fill: #ffffff; } .fg { fill: #1d1d1f; } .mu { fill: #6e6e73; } .ac { fill: #ff6a13; } .ln { stroke: #d2d2d7; }</style>
+<rect class="bg" x="0" y="0" width="600" height="420"/>
+<text class="fg" x="30" y="50" font-size="30" font-weight="600">112 g par jour pour 70 kg</text>
+<text class="mu" x="30" y="84" font-size="22">Protéines par repas</text>
+<text class="fg" x="30" y="130" font-size="22" font-weight="600">3 repas</text>
+<rect class="ac" x="30" y="140" width="174" height="44" rx="8"/>
+<text class="fg" x="117" y="170" font-size="22" font-weight="600" text-anchor="middle">37 g</text>
+<rect class="ac" x="210" y="140" width="174" height="44" rx="8"/>
+<text class="fg" x="297" y="170" font-size="22" font-weight="600" text-anchor="middle">37 g</text>
+<rect class="ac" x="390" y="140" width="174" height="44" rx="8"/>
+<text class="fg" x="477" y="170" font-size="22" font-weight="600" text-anchor="middle">37 g</text>
+<text class="fg" x="30" y="218" font-size="22" font-weight="600">4 repas</text>
+<rect class="ac" x="30" y="228" width="129" height="44" rx="8"/>
+<text class="fg" x="94.5" y="258" font-size="22" font-weight="600" text-anchor="middle">28 g</text>
+<rect class="ac" x="165" y="228" width="129" height="44" rx="8"/>
+<text class="fg" x="229.5" y="258" font-size="22" font-weight="600" text-anchor="middle">28 g</text>
+<rect class="ac" x="300" y="228" width="129" height="44" rx="8"/>
+<text class="fg" x="364.5" y="258" font-size="22" font-weight="600" text-anchor="middle">28 g</text>
+<rect class="ac" x="435" y="228" width="129" height="44" rx="8"/>
+<text class="fg" x="499.5" y="258" font-size="22" font-weight="600" text-anchor="middle">28 g</text>
+<text class="fg" x="30" y="306" font-size="22" font-weight="600">5 repas</text>
+<rect class="ac" x="30" y="316" width="102" height="44" rx="8"/>
+<text class="fg" x="81" y="346" font-size="22" font-weight="600" text-anchor="middle">22 g</text>
+<rect class="ac" x="138" y="316" width="102" height="44" rx="8"/>
+<text class="fg" x="189" y="346" font-size="22" font-weight="600" text-anchor="middle">22 g</text>
+<rect class="ac" x="246" y="316" width="102" height="44" rx="8"/>
+<text class="fg" x="297" y="346" font-size="22" font-weight="600" text-anchor="middle">22 g</text>
+<rect class="ac" x="354" y="316" width="102" height="44" rx="8"/>
+<text class="fg" x="405" y="346" font-size="22" font-weight="600" text-anchor="middle">22 g</text>
+<rect class="ac" x="462" y="316" width="102" height="44" rx="8"/>
+<text class="fg" x="513" y="346" font-size="22" font-weight="600" text-anchor="middle">22 g</text>
+<text class="mu" x="30" y="400" font-size="22">Dose par repas citée par l’ISSN : 20 à 40 g</text>
+</svg>
