@@ -147,13 +147,19 @@ function buyPerk(id) {
   lastRender = 0;
 }
 
+// Les pièces partent de la fenêtre ouverte s'il y en a une, sinon du milieu de la scène.
+function coinOrigin() {
+  const box = doc.querySelector('dialog[open]')?.getBoundingClientRect?.();
+  return box ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : claimOrigin();
+}
+
 // Grosse récompense (calendrier, roue, caisse) : pluie d'or, pièces vers le compteur, bannière.
-function reward({ title = null, sub = '', big = false, delay = 0 }) {
+function reward({ title = null, sub = '', big = false, delay = 0, origin = null }) {
   setTimeout(() => {
     scene.celebrate?.(big ? 'rebirth' : 'golden');
     synth.play(big ? 'jackpot' : 'arpeggio');
     if (title) banners.banner(title, { sub, kind: 'gold' });
-    burst.play(claimOrigin(), big ? 30 : 16);
+    burst.play(origin ?? coinOrigin(), big ? 30 : 16);
     checkProgress();
     lastRender = 0;
   }, delay);
@@ -276,7 +282,7 @@ function showAway(gain, then) {
   } : null;
   openAwayDialog(ui.dialogs, gain, {
     reduced: isReduced(), adDouble,
-    onCollect: () => { scene.celebrate?.('golden'); synth.play('coin'); save(); then?.(); },
+    onCollect: () => { scene.celebrate?.('golden'); synth.play('coin'); burst.play(claimOrigin(), 24); save(); then?.(); },
   });
 }
 

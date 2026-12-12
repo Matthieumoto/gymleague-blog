@@ -94,6 +94,7 @@ export function sanitize(data, now) {
     ...base,
     perks: Object.freeze(Object.fromEntries(PERK_IDS.filter((id) => perks.includes(id)).map((id) => [id, true]))),
     calendar: cleanCalendar(data.calendar),
+    bonusSpins: count(data.bonusSpins),
     kg, totalKg, seasonKg: Math.min(nonNeg(data.seasonKg), totalKg),
     reps: count(data.reps), repFrac: Math.min(0.999, nonNeg(data.repFrac)), manualReps: count(data.manualReps),
     levels: Object.freeze(capped),
@@ -128,7 +129,7 @@ export function serialize(state, now) {
     counters: state.counters, quests: state.quests, pending: state.pending, samples: state.samples, lastSpinAt: state.lastSpinAt, lastDay: state.lastDay,
     streak: state.streak, lastSeen: now, muted: state.muted, entitlements: Object.keys(state.entitlements), playerId: state.playerId, outfit: state.outfit, outfitsSeen: state.outfitsSeen,
     achievementsSeen: state.achievementsSeen, journalSeen: state.journalSeen,
-    perks: Object.keys(state.perks), calendar: state.calendar,
+    perks: Object.keys(state.perks), calendar: state.calendar, bonusSpins: state.bonusSpins,
   });
 }
 

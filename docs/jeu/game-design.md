@@ -282,7 +282,7 @@ Politique : {"rebirthRatio":1.25,"clicksPerSecond":3,"roiClicks":4.5}
 
 ### Lecture
 
-Le Panthéon tombe en 11 h 01 (joueur typique). L'objectif initial (45 à 55 h) n'est plus tenu : il l'était déjà plus avant le calendrier (13 h 35, mesuré le 2026-12-12), et les bonus à achat unique accélèrent encore. Rééquilibrage à décider.
+Le Panthéon tombe en 11 h 01 (joueur typique). L'objectif initial (45 à 55 h) n'est plus tenu : il ne l'était déjà plus avant le calendrier et les bonus (13 h 33, mesuré le 2026-12-12 sur le commit 4b9d9ba), et les bonus à achat unique accélèrent encore. Rééquilibrage à décider.
 
 ### Écarts assumés
 

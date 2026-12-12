@@ -45,14 +45,18 @@ export function bindUi(ctx) {
     openRebirthDialog(dialogs, ctrl.rebirthPreview(), onRebirth);
   });
 
-  function openCalendar() {
+  function openCalendar(revealed = 0) {
     const shown = openCalendarDialog(dialogs, ctrl.state, {
-      nowMs: Date.now(), tzOffset: new Date().getTimezoneOffset(),
+      nowMs: Date.now(), tzOffset: new Date().getTimezoneOffset(), revealed,
       onClaim: () => {
         const res = ctrl.calendar(Date.now(), new Date().getTimezoneOffset());
         if (!res) return;
-        dialogs.close();
-        onReward({ big: res.cell.big, title: `JOUR ${res.cell.day}${res.cell.big ? ' · GROS LOT' : ''}`, sub: res.kg > 0 ? `+${formatKg(res.kg)} kg` : calendarRewardText(res.cell) });
+        openCalendar(res.cell.day); // la case se retourne sous les yeux du joueur
+        const box = dialogs.open ? doc.querySelector('.cal-cell.is-revealed')?.getBoundingClientRect?.() : null;
+        onReward({
+          big: res.cell.big, origin: box ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : null,
+          title: `JOUR ${res.cell.day}${res.cell.big ? ' · GROS LOT' : ''}`, sub: res.kg > 0 ? `+${formatKg(res.kg)} kg` : calendarRewardText(res.cell),
+        });
         banners.toast(`Calendrier : ${calendarRewardText(res.cell)}`);
         route(res.events);
         save();
@@ -77,7 +81,7 @@ export function bindUi(ctx) {
       onSpin: (free) => {
         const spun = ctrl.spin({ free });
         if (!spun) return null;
-        if (spun.won) { onReward({ delay: 4200 }); banners.toast(`Roue : ${rewardLabel(spun.segment.reward)}`); }
+        if (spun.won) { onReward({ delay: 4300 }); banners.toast(`Roue : ${rewardLabel(spun.segment.reward)}`); }
         route(spun.events);
         save();
         return spun;
@@ -97,7 +101,7 @@ export function bindUi(ctx) {
         const res = ctrl.crate(id, count);
         if (!res) return null;
         const best = res.opened.reduce((a, b) => (b.kg / b.cost > a.kg / a.cost ? b : a));
-        if (best.prize.rarity === 'legendary' || best.prize.rarity === 'epic') onReward({ delay: 4200 });
+        if (res.opened.some((o) => o.kg > 0)) onReward({ delay: 4300 });
         route(res.events);
         save();
         return res;
@@ -157,5 +161,5 @@ export function bindUi(ctx) {
     sheetBtn.setAttribute('aria-expanded', String(open));
     $('panel').classList.toggle('is-open', open);
   });
-  return { dialogs, openCalendar, refreshAds() { adBoost.hidden = !ads.available('boost'); } };
+  return { dialogs, openCalendar: () => openCalendar(), refreshAds() { adBoost.hidden = !ads.available('boost'); } };
 }

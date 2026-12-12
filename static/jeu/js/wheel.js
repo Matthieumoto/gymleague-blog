@@ -18,8 +18,11 @@ export const WHEEL = Object.freeze([
 ]);
 export const WHEEL_WEIGHT = WHEEL.reduce((n, w) => n + w.weight, 0);
 
-export const spinReady = (state) => state.counters.spins === 0 || state.playSeconds - state.lastSpinAt >= SPIN_INTERVAL_S;
-export const spinRemaining = (state) => state.counters.spins === 0 ? 0 : Math.max(0, SPIN_INTERVAL_S - (state.playSeconds - state.lastSpinAt));
+// `bonusSpins` : tours offerts par le calendrier, gardés tant qu'ils ne sont pas joués.
+const timerReady = (state) => state.counters.spins === 0 || state.playSeconds - state.lastSpinAt >= SPIN_INTERVAL_S;
+export const spinsAvailable = (state) => (state.bonusSpins ?? 0) + (timerReady(state) ? 1 : 0);
+export const spinReady = (state) => spinsAvailable(state) > 0;
+export const spinRemaining = (state) => (spinReady(state) ? 0 : Math.max(0, SPIN_INTERVAL_S - (state.playSeconds - state.lastSpinAt)));
 
 // Tourne la roue : renvoie null si elle n'est pas prête. `free` (tour offert par une pub récompensée) ne touche pas à l'horloge de 4 h.
 export function spinWheel(state, rng = Math.random, free = false) {
@@ -30,8 +33,10 @@ export function spinWheel(state, rng = Math.random, free = false) {
     pick -= WHEEL[i].weight;
     if (pick < 0) { index = i; break; }
   }
+  const timed = !free && timerReady(state);
   const base = Object.freeze({
-    ...state, lastSpinAt: free ? state.lastSpinAt : state.playSeconds,
+    ...state, lastSpinAt: timed ? state.playSeconds : state.lastSpinAt,
+    bonusSpins: !free && !timed ? state.bonusSpins - 1 : state.bonusSpins ?? 0,
     counters: Object.freeze({ ...state.counters, spins: state.counters.spins + 1 }),
   });
   const reward = WHEEL[index].reward;

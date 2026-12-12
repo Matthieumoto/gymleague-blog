@@ -5,7 +5,7 @@ import { createPerksUi } from './perks-ui.js';
 import { rankFor } from './ranks.js';
 import { nextGoal } from './story.js';
 import { rebirthPreview, rebirthNeeds, canRebirth, trophyBonus } from './rebirth.js';
-import { spinReady, spinRemaining } from './wheel.js';
+import { spinReady, spinRemaining, spinsAvailable } from './wheel.js';
 import { canOpenCrate } from './crates.js';
 import { unseenOutfits } from './outfits.js';
 import { unseenChapters, unseenAchievements } from './news.js';
@@ -82,7 +82,7 @@ export function createHud(doc, { onBuy, onClaim, onPerk = () => {} }) {
     const ready = spinReady(state);
     refs.wheel.classList.toggle('is-ready', ready);
     refs.wheel.setAttribute('aria-label', ready ? 'Roue gratuite : un tour prêt' : `Roue gratuite dans ${formatDuration(spinRemaining(state))}`);
-    if (refs.wheelBadge) { refs.wheelBadge.hidden = !ready; setText(refs.wheelBadge, ready ? '1' : ''); }
+    if (refs.wheelBadge) { refs.wheelBadge.hidden = !ready; setText(refs.wheelBadge, ready ? String(spinsAvailable(state)) : ''); }
     // Pastille de la caisse : au moins une caisse est payable.
     if (refs.cratesBadge) { const can = canOpenCrate(state, 'crate'); refs.cratesBadge.hidden = !can; setText(refs.cratesBadge, can ? '1' : ''); }
     // Pastilles orange des boutons du menu : nouveautés pas encore vues.

@@ -36,7 +36,7 @@ export function createInitialState(now = 0) {
     lastSeen: now, muted: false,
     entitlements: Object.freeze({}), playerId: '', outfit: DEFAULT_OUTFIT, outfitsSeen: Object.freeze([DEFAULT_OUTFIT]),
     achievementsSeen: Object.freeze([]), journalSeen: 0,
-    perks: Object.freeze({}), calendar: EMPTY_CALENDAR,
+    perks: Object.freeze({}), calendar: EMPTY_CALENDAR, bonusSpins: 0,
   });
 }
 

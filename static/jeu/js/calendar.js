@@ -1,7 +1,7 @@
 // Calendrier mensuel : une case par jour de visite, 28 cases, remis à zéro à chaque nouveau mois.
 // 28 et non 31 : quelques jours ratés ne rendent jamais le mois impossible. Aucune perte, aucun compte à rebours. Pur.
 import { applyReward } from './rewards.js';
-import { dayNumber, SPIN_INTERVAL_S } from './wheel.js';
+import { dayNumber } from './wheel.js';
 
 export const CALENDAR_DAYS = 28;
 export const EMPTY_CALENDAR = Object.freeze({ month: -1, days: 0, total: 0, day: -1, streak: 0 });
@@ -50,7 +50,7 @@ export function claimCalendar(state, nowMs, tzOffsetMinutes = 0, rng = Math.rand
   let kg = 0;
   const effects = [];
   cell.rewards.forEach((reward) => {
-    if (reward.kind === 'spin') { next = Object.freeze({ ...next, lastSpinAt: Math.max(0, next.playSeconds - SPIN_INTERVAL_S) }); return; }
+    if (reward.kind === 'spin') { next = Object.freeze({ ...next, bonusSpins: (next.bonusSpins ?? 0) + 1 }); return; }
     const result = applyReward(next, reward, rng);
     next = result.state;
     if (result.kg) kg += result.kg;

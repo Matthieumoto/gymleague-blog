@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createInitialState, multiplier, repsPerSecond, clickGain } from '../../static/jeu/js/economy.js';
 import { CELLS, CALENDAR_DAYS, calendarView, claimCalendar } from '../../static/jeu/js/calendar.js';
+import { spinWheel, spinsAvailable } from '../../static/jeu/js/wheel.js';
 import { PERKS, buyPerk, nextPerks } from '../../static/jeu/js/perks.js';
 import { isOutfitUnlocked } from '../../static/jeu/js/outfits.js';
 import { startRebirth } from '../../static/jeu/js/rebirth.js';
@@ -30,6 +31,18 @@ test('28 cases, puis plus rien jusqu’au mois suivant ; le total des visites co
   assert.equal(next.cell.day, 1);
   assert.equal(next.state.calendar.total, 29);
   assert.ok(isOutfitUnlocked(next.state, 'galaxie'));
+});
+
+test('case « roue » : un tour de plus même quand la roue est déjà prête, et il survit au rechargement', () => {
+  let s = createInitialState(0);
+  for (let d = 1; d <= 4; d += 1) s = claimCalendar(s, at(d), 0).state;
+  assert.equal(spinsAvailable(s), 2);
+  const first = spinWheel(s, () => 0);
+  assert.equal(spinsAvailable(first.state), 1);
+  const second = spinWheel(first.state, () => 0);
+  assert.equal(spinsAvailable(second.state), 0);
+  assert.equal(spinWheel(second.state, () => 0), null);
+  assert.equal(parse(serialize(s, 1), 2).state.bonusSpins, 1);
 });
 
 test('sauvegarde : calendrier, bonus et tenue du calendrier survivent au rechargement', () => {
