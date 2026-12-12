@@ -843,8 +843,8 @@
         },
         {
             "path": "musculation/double-progression-musculation/index.html",
-            "sha1": "ead1f4ddbb88097d3a352bd4a4ccb78dc642dbdd",
-            "size": 25229
+            "sha1": "e1fa191cb456ecae78fc1267d1aa37ebcd91c3d0",
+            "size": 26336
         },
         {
             "path": "musculation/index.html",
@@ -903,8 +903,13 @@
         },
         {
             "path": "sitemap.xml",
-            "sha1": "44964a08b02283f55466f73f2c9139d3266174e1",
+            "sha1": "e01fa62e896380b1051b82399558903ea3a639ce",
             "size": 1348
+        },
+        {
+            "path": "musculation/double-progression-musculation/progression-60kg.svg",
+            "sha1": "1cfc2346e5233cef659e3bb2cae26a08e455a51a",
+            "size": 2831
         }
     ]
 }
