@@ -62,7 +62,8 @@ export function bindUi(ctx) {
         save();
       },
     });
-    shown.root.querySelector('.cal-claim')?.focus();
+    shown.root.setAttribute('tabindex', '-1');
+    shown.root.focus(); // pas de contour sur le bouton à l'ouverture ; Tab y mène au clavier
   }
   $('calendar-btn')?.addEventListener('click', () => { audio.unlock(); openCalendar(); });
 
