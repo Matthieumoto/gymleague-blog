@@ -45,7 +45,7 @@ test('sauvegarde : calendrier, bonus et tenue du calendrier survivent au recharg
 test('bonus à achat unique : poussée, coach et tout sont séparés ; remis à zéro au Rebirth', () => {
   const base = { ...createInitialState(0), kg: 1e20 };
   const click = buyPerk(base, 'click-1');
-  assert.ok(Math.abs(clickGain(click) / clickGain(base) - 1.05) < 1e-9);
+  assert.ok(Math.abs(clickGain(click) / clickGain(base) - 1.02) < 1e-9);
   assert.equal(repsPerSecond(click), repsPerSecond(base));
   assert.ok(repsPerSecond(buyPerk(base, 'auto-1')) > repsPerSecond(base));
   assert.ok(multiplier(buyPerk(base, 'all-1')) > multiplier(base));

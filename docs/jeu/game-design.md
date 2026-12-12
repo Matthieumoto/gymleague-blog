@@ -6,7 +6,7 @@ Document de référence du rythme et des règles. Le simulateur `tools/simulate-
 
 | Principe | Règle |
 |---|---|
-| Durée | environ 26 h (joueur typique, simulateur) pour arriver au Panthéon (chapitre 10), puis une suite sans fin (« Records du monde ») |
+| Durée | environ 11 h (joueur typique, simulateur) pour arriver au Panthéon (chapitre 10), puis une suite sans fin (« Records du monde ») |
 | Aucune perte | les kg ne se perdent jamais, ni en absence, ni onglet masqué ; le lieu, les records et les rivaux ne reculent jamais |
 | Identité visuelle | même direction artistique que le blog : clair, pilules, lignes fines, un accent orange, mouvements discrets |
 | Garde-fous | aucun argent réel dans le jeu, aucune minuterie truquée, aucun compte à rebours poussant à jouer, rappel « Pause ? » après 2 h continues |
@@ -78,7 +78,7 @@ Document de référence du rythme et des règles. Le simulateur `tools/simulate-
 
 ### Succès
 
-45 succès, chacun donne +1 / +2 / +3 % de gains permanents (conservés par le Rebirth) et +0,1 % de chance de critique. Bonus total maximal : +66 % de gains.
+58 succès, chacun donne +1 / +2 / +3 % de gains permanents (conservés par le Rebirth) et +0,1 % de chance de critique. Bonus total maximal : +79 % de gains.
 
 | Succès | Condition | Bonus |
 |---|---|---|
@@ -119,14 +119,27 @@ Document de référence du rythme et des règles. Le simulateur `tools/simulate-
 | Une heure de fonte | Jouer 60 minutes | +1 % |
 | Dix heures de fonte | Jouer 600 minutes | +1 % |
 | Résident du Panthéon | Jouer 3000 minutes | +3 % |
-| Dans la course | Dépasser 5 rivaux | +1 % |
-| Mi-parcours | Dépasser 10 rivaux | +1 % |
-| Numéro 1 | Dépasser 20 rivaux | +2 % |
 | Premier physique | Atteindre le niveau 9 en Muscles | +1 % |
 | Bien reposé | Atteindre le niveau 20 en Récupération | +1 % |
 | Toujours plus | Atteindre le niveau 100 en Entraînement continu | +1 % |
 | Salle ouverte la nuit | Atteindre le niveau 6 en Salle ouverte la nuit | +1 % |
 | Un million de tonnes de fonte | Soulever 1,00 Bd kg au total | +2 % |
+| Première caisse | Ouvrir 1 caisse | +1 % |
+| Curieux | Ouvrir 10 caisses | +1 % |
+| Déballeur en série | Ouvrir 100 caisses | +1 % |
+| Ça tourne | Tourner la roue 1 fois | +1 % |
+| Habitué de la roue | Tourner la roue 10 fois | +1 % |
+| Roue libre | Tourner la roue 50 fois | +1 % |
+| Premier rendez-vous | Réclamer 1 case du calendrier | +1 % |
+| Ça devient sérieux | Réclamer 3 cases du calendrier | +1 % |
+| Une semaine de fonte | Réclamer 7 cases du calendrier | +1 % |
+| Deux semaines sans faute | Réclamer 14 cases du calendrier | +1 % |
+| Mois complet | Réclamer 28 cases du calendrier | +1 % |
+| Pilier de la salle | Réclamer 100 cases du calendrier | +2 % |
+| Petit plus | Acheter 1 bonus à achat unique en une saison | +1 % |
+| Collectionneur de détails | Acheter 8 bonus à achat unique en une saison | +1 % |
+| Perfectionniste | Acheter 18 bonus à achat unique en une saison | +1 % |
+| Fortune en plaques | Attraper 100 plaques dorées | +1 % |
 
 ### Rivaux (PNJ)
 
@@ -213,6 +226,16 @@ Clé `gl-clicker-v2`. La version 1 (`gl-clicker-v1`) est lue à défaut, jamais 
 Light uniquement, mêmes jetons que `assets/style.css` (fond #ffffff, surface #f5f5f7, texte #1d1d1f, accent #ff6a13, rayon 18 px, polices système). Quantité d'achat ×1 / ×10 / ×100 en contrôle segmenté (toast « Disques : +10 niveaux »). Les mots HUSS et les nombres restent blancs avec un contour sombre, uniquement par-dessus la scène 3D (`--sc-word`, `--sc-word-stroke`).
 
 
+## Calendrier, bonus et plaque dorée
+
+| Élément | Règle |
+|---|---|
+| Calendrier | 28 cases, une par jour de visite, remis à zéro chaque mois ; gros lots aux jours 7, 14, 21, 28 ; aucune perte si un jour est raté |
+| Tenues du calendrier | Flamme (3 cases au total), Glacier (7), Néon (14), Galaxie (28) ; le total ne recule jamais |
+| Bonus à achat unique | 24 : 8 « main », 8 « coach », 8 « tout », +2 % chacun, achetés dans l'ordre ; remis à zéro au Rebirth |
+| Bonus temporaires | même multiplicateur : la durée s'ajoute ; multiplicateurs différents : ils s'additionnent (×3 et ×7 = ×10) |
+| Plaque dorée | disque 3D qui tourne ; attrapé, il fait trois tours, monte et lâche des pièces vers le compteur |
+
 ## Rythme prouvé (simulateur)
 
 Joueur typique : jeu ouvert, 3 poussées par seconde, achats au meilleur retour sur investissement, plaques dorées attrapées, Rebirth dès que le bonus de trophées est multiplié par au moins 1,25. Joueur passif : aucune poussée, le coach seul. Commande : `node tools/simulate-jeu.mjs` (graine fixe, résultats reproductibles).
@@ -224,57 +247,49 @@ Politique : {"rebirthRatio":1.25,"clicksPerSecond":3,"roiClicks":4.5}
 |---|---|---|---|
 | 1 | Garage | 0 min | 0.0e+0 |
 | 2 | Salle de quartier | 3 min | 1.7e+6 |
-| 3 | Club municipal | 21 min | 7.6e+7 |
-| 4 | Salle premium | 1 h 32 | 9.0e+9 |
-| 5 | Centre de performance | 6 h 00 | 2.8e+11 |
-| 6 | Compétition régionale | 11 h 36 | 1.9e+12 |
-| 7 | Championnat national | 19 h 52 | 3.2e+13 |
-| 8 | Championnat d'Europe | 29 h 02 | 3.0e+15 |
-| 9 | Championnat du monde | 38 h 28 | 4.5e+18 |
-| 10 | Panthéon | 47 h 33 | 7.0e+19 |
+| 3 | Club municipal | 14 min | 7.6e+7 |
+| 4 | Salle premium | 54 min | 9.0e+9 |
+| 5 | Centre de performance | 2 h 38 | 2.8e+11 |
+| 6 | Compétition régionale | 4 h 10 | 1.9e+12 |
+| 7 | Championnat national | 6 h 19 | 3.2e+13 |
+| 8 | Championnat d'Europe | 8 h 19 | 3.0e+15 |
+| 9 | Championnat du monde | 9 h 53 | 4.5e+18 |
+| 10 | Panthéon | 11 h 01 | 7.0e+19 |
 
-- Premier Rebirth : 1 h 36 ; Rebirths : 37 ; intervalle moyen : 10 h 05 (min 36 min, max 92 h 35).
-- Records du monde : 19 ; #1 à 54 h 11, #2 à 72 h 26, #5 à 131 h 45, #10 à 240 h 33 ; intervalle 18 h 15 (début) → 22 h 38 (fin).
-- Plus longue attente sans achat ni déblocage : 1 h 01 (à partir de 363 h 55).
-- Fin de simulation : 450 h 00, 42 succès, 7718 quêtes.
+- Premier Rebirth : 33 min ; Rebirths : 40 ; intervalle moyen : 1 h 32 (min 6 min, max 14 h 01).
+- Records du monde : 25 ; #1 à 11 h 54, #2 à 14 h 05, #5 à 21 h 30, #10 à 34 h 22, #20 à 61 h 35 ; intervalle 2 h 10 (début) → 2 h 37 (fin).
+- Plus longue attente sans achat ni déblocage : 10 min (à partir de 57 h 12).
+- Fin de simulation : 75 h 07, 44 succès, 30 quêtes.
 
 ## Joueur passif (0 poussée, le coach seul), 600 h max
 | Chapitre | Lieu | Atteint à | kg à vie |
 |---|---|---|---|
 | 1 | Garage | 0 min | 0.0e+0 |
 | 2 | Salle de quartier | 10 min | 1.7e+6 |
-| 3 | Club municipal | 56 min | 7.6e+7 |
-| 4 | Salle premium | 4 h 01 | 9.0e+9 |
-| 5 | Centre de performance | 16 h 04 | 2.8e+11 |
-| 6 | Compétition régionale | 30 h 02 | 1.9e+12 |
-| 7 | Championnat national | 49 h 38 | 3.2e+13 |
-| 8 | Championnat d'Europe | 72 h 24 | 3.0e+15 |
-| 9 | Championnat du monde | 94 h 18 | 4.5e+18 |
-| 10 | Panthéon | 116 h 55 | 7.0e+19 |
+| 3 | Club municipal | 44 min | 7.6e+7 |
+| 4 | Salle premium | 2 h 30 | 9.0e+9 |
+| 5 | Centre de performance | 7 h 41 | 2.8e+11 |
+| 6 | Compétition régionale | 12 h 17 | 1.9e+12 |
+| 7 | Championnat national | 19 h 14 | 3.2e+13 |
+| 8 | Championnat d'Europe | 25 h 59 | 3.0e+15 |
+| 9 | Championnat du monde | 30 h 45 | 4.5e+18 |
+| 10 | Panthéon | 34 h 49 | 7.0e+19 |
 
-- Premier Rebirth : 4 h 11 ; Rebirths : 35 ; intervalle moyen : 13 h 58 (min 1 h 38, max 109 h 09).
-- Records du monde : 10 ; #1 à 132 h 38, #2 à 175 h 47, #5 à 315 h 06, #10 à 563 h 03 ; intervalle 43 h 08 (début) → 48 h 35 (fin).
-- Plus longue attente sans achat ni déblocage : 1 h 11 (à partir de 119 h 16).
-- Fin de simulation : 600 h 00, 34 succès, 8 quêtes.
+- Premier Rebirth : 1 h 29 ; Rebirths : 40 ; intervalle moyen : 4 h 46 (min 22 min, max 44 h 21).
+- Records du monde : 25 ; #1 à 37 h 40, #2 à 45 h 04, #5 à 68 h 48, #10 à 110 h 56, #20 à 203 h 26 ; intervalle 7 h 23 (début) → 9 h 09 (fin).
+- Plus longue attente sans achat ni déblocage : 36 min (à partir de 247 h 49).
+- Fin de simulation : 248 h 36, 36 succès, 30 quêtes.
 
 ### Lecture
 
-| Objectif | Résultat typique |
-|---|---|
-| Chapitre 2 entre 2 et 5 min | 3 min |
-| Chapitre 3 entre 15 et 30 min | 21 min |
-| Panthéon entre 45 et 55 h | 47 h 33 |
-| Premier Rebirth entre 1 h 30 et 3 h | 1 h 36 |
-| Pas de zone morte de plus de 45 min avant le Panthéon | 31 min au plus |
-| Records sans fin, intervalle qui grandit lentement | 18 h puis 23 h entre deux records à 450 h |
-| Joueur passif | environ 2,5 fois plus lent : viable, jamais bloqué |
+Le Panthéon tombe en 11 h 01 (joueur typique). L'objectif initial (45 à 55 h) n'est plus tenu : il l'était déjà plus avant le calendrier (13 h 35, mesuré le 2026-12-12), et les bonus à achat unique accélèrent encore. Rééquilibrage à décider.
 
 ### Écarts assumés
 
 - La récompense d'une quête vaut 40 à 120 s de production, pas 5 à 15 min : trois quêtes en parallèle auraient sinon doublé le revenu.
 - Passé le Panthéon, les Rebirths s'espacent (plusieurs dizaines d'heures vers 400 h) : la croissance des trophées est polynomiale. Les records, eux, restent un but régulier.
 - La plus longue attente sans achat, avant le Panthéon, est de 31 min ; au-delà de 300 h elle atteint environ 1 h.
-- Le simulateur n'actionne ni la roue, ni le cadeau du jour, ni les pubs (effet inférieur à 1 %) ; les quêtes y tournent avec leurs récompenses.
+- Le simulateur n'actionne ni la roue, ni le calendrier, ni les pubs (effet inférieur à 1 %) ; les quêtes y tournent avec leurs récompenses.
 
 ## Changements récents
 

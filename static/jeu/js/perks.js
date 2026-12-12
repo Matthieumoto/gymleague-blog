@@ -2,7 +2,7 @@
 const COSTS = Object.freeze([500, 2e4, 1e6, 5e7, 3e9, 2e11, 2e13, 1e15]);
 
 const FAMILIES = Object.freeze([
-  Object.freeze({ kind: 'click', per: 0.05, icon: '☝', label: 'poussées à la main', costFactor: 1, names: ['Index renforcé', 'Prise marteau', 'Gants cousus', 'Poignets serrés', 'Coudes rentrés', 'Dos arqué', 'Drive des jambes', 'Main de fonte'] }),
+  Object.freeze({ kind: 'click', per: 0.02, icon: '☝', label: 'poussées à la main', costFactor: 1, names: ['Index renforcé', 'Prise marteau', 'Gants cousus', 'Poignets serrés', 'Coudes rentrés', 'Dos arqué', 'Drive des jambes', 'Main de fonte'] }),
   Object.freeze({ kind: 'auto', per: 0.02, icon: '⏱', label: 'reps du coach', costFactor: 2.5, names: ['Sifflet neuf', 'Chronomètre', 'Carnet de séances', 'Playlist du coach', 'Double café', 'Planning affiché', 'Caméra ralentie', 'Coach en chef'] }),
   Object.freeze({ kind: 'all', per: 0.02, icon: '✦', label: 'tous les gains', costFactor: 6, names: ['Gourde pleine', 'Serviette propre', 'Banc stable', 'Barre graissée', 'Miroir géant', 'Sol neuf', 'Néons orange', 'Salle légendaire'] }),
 ]);
