@@ -103,7 +103,7 @@ test('intégration : fichiers attendus présents (pages, images, assets, sitemap
         'musculation/proteines-par-jour/couverture.png', 'musculation/proteines-par-jour/schema.svg', 'musculation/squat-technique/index.html',
         'musculation/squat-technique/couverture.svg', 'fitness/mobilite-matin/index.html',
         'fitness/mobilite-matin/couverture.svg', 'a-propos/index.html', 'mentions-legales/index.html',
-        'assets/style.css', 'assets/favicon.svg', 'assets/logo.png', 'assets/og-default.png', 'sitemap.xml', 'robots.txt', 'manifest.json', OUTPUT_MARKER,
+        'assets/style.css', 'assets/favicon.svg', 'assets/logo.png', 'assets/og-default.png', 'sitemap.xml', 'robots.txt', 'llms.txt', 'manifest.json', OUTPUT_MARKER,
         (require __DIR__ . '/../config.php')['indexnow_key'] . '.txt',
         ...tool_asset_files(),
     ];

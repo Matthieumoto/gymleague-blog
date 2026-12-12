@@ -117,10 +117,11 @@ Garde-fous (chacun est une erreur bloquante qui nomme le fichier ; rien n'est é
 | Extensions | liste blanche en minuscules, `ALLOWED_STATIC_EXTENSIONS` (`src/static_files.php`) : `html`, `css`, `js`, `mjs`, `json`, `svg`, `png`, `webp`, `jpg`, `mp3`, `ogg`, `wav`, `txt`, `woff2`. Tout autre fichier, sans extension ou en majuscules compris, est refusé |
 | Tailles | 5 Mo par fichier (`MAX_STATIC_FILE_BYTES`) et 30 Mo au total (`MAX_STATIC_TOTAL_BYTES`) |
 | Chemins | mêmes contrôles que la sortie (`assert_safe_relative_path`) : relatif, sans `..`, sans segment vide, sans caractère de contrôle |
-| Collisions | un chemin de `static/` ne peut pas avoir comme premier segment un nom produit par le générateur : accueil (`index.html`), rubriques, pages, `assets/`, `sitemap.xml`, `robots.txt`, `manifest.json`, `404` |
+| Collisions | un chemin de `static/` ne peut pas avoir comme premier segment un nom produit par le générateur : accueil (`index.html`), rubriques, pages, `assets/`, `sitemap.xml`, `robots.txt`, `llms.txt`, `manifest.json`, `404` |
 
 `static/` absent ou vide : rien n'est copié, ce n'est pas une erreur.
 
+- **llms.txt** : généré à chaque build (résumé du site, articles, rubriques, pages, dossiers de `static/`) ; ne pas l'écrire à la main.
 - **Sitemap** : une entrée par dossier de premier niveau de `static/` qui contient un `index.html` (ici `/jeu/`), après les pages. Les fichiers isolés et les sous-dossiers plus profonds n'y figurent pas.
 - **En-tête** : un lien « Jouer » (`/jeu/`) termine la navigation, en haut à droite de toutes les pages, uniquement si la sortie contient `jeu/index.html` (le gabarit `templates/layout.php` reçoit `$hasGame`). Le site ne renvoie donc jamais vers une page absente.
 - Les pages du jeu portent leur propre `<head>` : elles n'utilisent pas le gabarit du site.
