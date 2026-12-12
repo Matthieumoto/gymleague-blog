@@ -121,3 +121,11 @@ test('seo : llms.txt liste le nom, le résumé, chaque article et chaque page en
 test('seo : llms.txt échappe les crochets et l\'antislash d\'un titre (lien Markdown intact)', function (): void {
     assert_same('[a \\[b\\](c) \\\\](https://gymleague.fr/x/)', markdown_link('a [b](c) \\', 'https://gymleague.fr/x/'));
 });
+
+test('seo : llms.txt neutralise les liens cachés dans une description et signale un article sponsorisé', function (): void {
+    $article = ['rubrique' => 'fitness', 'slug' => 'x', 'title' => 'Titre', 'sponsored' => true,
+        'description' => 'Voir [ici](https://spam.example) <https://spam.example> `x`'];
+    $text = build_llms(['articles' => [$article], 'pages' => []], test_config());
+    assert_contains('Voir \\[ici\\](https://spam.example) \\<https://spam.example\\> \\`x\\`', $text);
+    assert_contains('/fitness/x/) (Article sponsorisé): ', $text);
+});
