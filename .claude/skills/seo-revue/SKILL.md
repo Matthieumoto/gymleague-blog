@@ -24,6 +24,10 @@ Présente le tri dans un tableau (mot-clé, gardé ou écarté, raison) avant d'
 - Chiffres sourcés ou calculés, exemples inventés signalés comme tels, phrases courtes et actives.
 - Ne modifie pas un tableau lié à un outil sans lancer `node --test tests/outils/*.test.mjs`.
 
+## Lisibilité (obligatoire)
+
+Tout le monde doit comprendre, même un lecteur peu à l'aise : une idée par phrase, mots courants, termes techniques expliqués, listes pour les énumérations. 15 mots par phrase en moyenne, 22 au plus ; 3 phrases et 55 mots au plus par paragraphe. Ne retire ni chiffre, ni source, ni nuance. Contrôle : `php tools/lisibilite.php <article>` doit annoncer 0 problème.
+
 ## 3. Images
 
 - Chaque image a un `alt` qui dit ce qu'elle montre (15 caractères au moins, pas de nom de fichier). Le build le contrôle.
