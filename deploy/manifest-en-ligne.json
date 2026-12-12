@@ -3,8 +3,8 @@
     "files": [
         {
             "path": "a-propos/index.html",
-            "sha1": "e480bcd43c62cb3ec1b5ec5c90aadbc446cbedfb",
-            "size": 5299
+            "sha1": "22fadb0d2fd6449fe830504bddc774ad61c13c88",
+            "size": 4669
         },
         {
             "path": "actus.php",
@@ -263,8 +263,8 @@
         },
         {
             "path": "fitness/combien-de-seances-par-semaine/index.html",
-            "sha1": "c0498d7e481123b558673d12830b396e2fd3146d",
-            "size": 21651
+            "sha1": "2990e110be300ed9bf75d528a7a9d5bb4095157f",
+            "size": 21021
         },
         {
             "path": "fitness/combien-de-seances-par-semaine/semaine-type-debutant.svg",
@@ -273,8 +273,8 @@
         },
         {
             "path": "fitness/index.html",
-            "sha1": "087222d582ad33a9e219d0d5bd097893f5f80027",
-            "size": 4451
+            "sha1": "0075962ad03e7a29107b4421a9d2398b32d026fc",
+            "size": 3821
         },
         {
             "path": "guides/comprendre-le-1rm-estime.php",
@@ -303,8 +303,8 @@
         },
         {
             "path": "index.html",
-            "sha1": "7a3aa5bc79c04c27ffa30b8aa3b7c62c9e43b76e",
-            "size": 9171
+            "sha1": "77d2faeab23c1ca7caaf429e70e05fbbcbc9d6db",
+            "size": 8541
         },
         {
             "path": "jeu/affiche.png",
@@ -313,12 +313,12 @@
         },
         {
             "path": "jeu/index.html",
-            "sha1": "893b629d38061450a9a1d3a5288859f37279680f",
-            "size": 14150
+            "sha1": "8e94df7d59ff9919dd2d66ba7f205270f6eddd88",
+            "size": 13864
         },
         {
             "path": "jeu/jeu-ui.css",
-            "sha1": "a0f2d9753b44d85c3a129f8785a3c7a9dd4ff912",
+            "sha1": "74212b227136cc4c4a301da041dd9eb18bd1f180",
             "size": 26698
         },
         {
@@ -733,8 +733,8 @@
         },
         {
             "path": "mentions-legales/index.html",
-            "sha1": "7c5cf4c2909c8542dac3bb88666ffcecbbdd1b86",
-            "size": 8482
+            "sha1": "5db26154bb6d155ab54ac73298b850412dce48f6",
+            "size": 7852
         },
         {
             "path": "muscles/abdos.php",
@@ -823,8 +823,8 @@
         },
         {
             "path": "musculation/developpe-couche-poids-selon-niveau/index.html",
-            "sha1": "25c62e33b33f16438c93d5a98a7f366ed1f48f7d",
-            "size": 29569
+            "sha1": "960d4e400293be0b64f2ee0b205f52f606e15dbe",
+            "size": 28939
         },
         {
             "path": "musculation/developpe-couche-poids-selon-niveau/ratios-developpe-couche.svg",
@@ -843,13 +843,13 @@
         },
         {
             "path": "musculation/double-progression-musculation/index.html",
-            "sha1": "ebc0417e8a535c1da8cfb4956af5fc0e9c88324c",
-            "size": 25859
+            "sha1": "ead1f4ddbb88097d3a352bd4a4ccb78dc642dbdd",
+            "size": 25229
         },
         {
             "path": "musculation/index.html",
-            "sha1": "33f9056297ed8b26ca097718f49e51dab90f862e",
-            "size": 5811
+            "sha1": "3df36d534cb3d89ddf1185cf5d6755471ce5c309",
+            "size": 5181
         },
         {
             "path": "musculation/tableau-progression-developpe-couche/couverture.png",
@@ -863,13 +863,13 @@
         },
         {
             "path": "musculation/tableau-progression-developpe-couche/index.html",
-            "sha1": "16e93d836922de6535e130fb7553b1396c031f17",
-            "size": 21794
+            "sha1": "6200d146c0342ed22c828f99410a03f0172bd23a",
+            "size": 21164
         },
         {
             "path": "nutrition/index.html",
-            "sha1": "9aec26136d6ebbe621fc514b863a0e0bc4e54f70",
-            "size": 4495
+            "sha1": "90e0b1b72704d04053d03edd58487316f84a7dec",
+            "size": 3865
         },
         {
             "path": "nutrition/proteines-par-jour-prise-de-muscle/couverture.png",
@@ -883,8 +883,8 @@
         },
         {
             "path": "nutrition/proteines-par-jour-prise-de-muscle/index.html",
-            "sha1": "505cfe8cb4033ca645c924633137de63a3d771f7",
-            "size": 19162
+            "sha1": "562305e011250295848bba7ec3fcc084dc449352",
+            "size": 18532
         },
         {
             "path": "nutrition/proteines-par-jour-prise-de-muscle/reperes-proteines.svg",
