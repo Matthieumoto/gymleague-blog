@@ -14,7 +14,7 @@
 - Semrush : recibler sur les URL du blog ; vérifier les 2 données structurées invalides ; phase « site » (Site Audit).
 - Fusion dans `main` à décider.
 
-## Phase site : audit Semrush du 11/12 (2026-12-12, branche `fix/semrush-audit`, non déployée)
+## Phase site : audit Semrush du 11/12 (2026-12-12, branche `fix/semrush-audit`)
 `www.gymleague.fr` répond 200 sans redirection : le crawl compte sans doute chaque page deux fois (2 = `/jeu/` x2, 10 = 5 articles x2, 24 = 12 URL x2). Déduit des totaux, à confirmer par l'export CSV.
 
 | Point | Verdict |
@@ -27,3 +27,5 @@
 | Ressources bloquées (24) | Ignoré : `analytics.ahrefs.com` interdit les robots. |
 | HSTS (2) | Hébergeur : 301 de `www` vers l'apex, puis HSTS. |
 | Liens nofollow (40) | Voulu. |
+
+**Déployé le 2026-12-12** : `llms.txt` et `jeu/index.html`. Reste côté hébergeur : 301 de `www` et HSTS.
