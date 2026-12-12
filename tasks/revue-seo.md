@@ -15,13 +15,15 @@
 - Fusion dans `main` à décider.
 
 ## Phase site : audit Semrush du 11/12 (2026-12-12, branche `fix/semrush-audit`, non déployée)
+`www.gymleague.fr` répond 200 sans redirection : le crawl compte sans doute chaque page deux fois (2 = `/jeu/` x2, 10 = 5 articles x2, 24 = 12 URL x2). Déduit des totaux, à confirmer par l'export CSV.
+
 | Point | Verdict |
 |---|---|
-| Données structurées (2) | Jeu : `WebApplication` devient `Game` (Google exige offre et note). Second élément non identifié : export CSV Semrush à fournir. Non testé dans Rich Results Test. |
-| llms.txt | Généré à chaque build. |
+| Données structurées (2) | Corrigé : jeu en `Game` au lieu de `WebApplication` (Google exige offre et note). Non testé dans Rich Results Test. |
+| llms.txt | Corrigé : généré à chaque build. |
 | JS/CSS non minifiés (48) | Ignoré : brotli actif. |
-| H1 = title (10) | Les 5 articles sur le blog : décision du propriétaire (nouvelle clé front matter `seo_title`). |
-| Peu de mots (10) | Accueil et rubriques : ignoré (pas de remplissage). `login.php`, `register.php` : à voir côté app (noindex). |
+| H1 = title (10) | Décision du propriétaire (nouvelle clé front matter `seo_title`), sinon ignoré. |
+| Peu de mots (10) | Ignoré : accueil et rubriques sont des pages de liens, pas de remplissage. |
 | Ressources bloquées (24) | Ignoré : `analytics.ahrefs.com` interdit les robots. |
-| HSTS (2) | À régler côté hébergeur pour `gymleague.fr` et `www` (avec 301 de `www` vers l'apex). |
+| HSTS (2) | Hébergeur : 301 de `www` vers l'apex, puis HSTS. |
 | Liens nofollow (40) | Voulu. |
