@@ -318,8 +318,8 @@
         },
         {
             "path": "jeu/jeu-ui.css",
-            "sha1": "245df39f715606771739bd95a708a65383921de4",
-            "size": 32886
+            "sha1": "cd14f0a0d529f11e59d5854540a6cede32395a85",
+            "size": 32924
         },
         {
             "path": "jeu/jeu.css",
@@ -348,8 +348,8 @@
         },
         {
             "path": "jeu/js/bind-ui.js",
-            "sha1": "315380216379969d5d022ade9080b7b5afd414ad",
-            "size": 7085
+            "sha1": "ebbcbf6232c42bbfd904d23f5ded36f5332f88b2",
+            "size": 7175
         },
         {
             "path": "jeu/js/burst.js",
