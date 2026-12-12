@@ -18,6 +18,9 @@ $siteName = $config['site_name'];
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($page['title']) ?></title>
 <meta name="description" content="<?= e($page['description']) ?>">
+<?php if ($page['path'] === '/' && !empty($config['linkavista_verification'])): ?>
+<meta name="linkavista" content="<?= e($config['linkavista_verification']) ?>">
+<?php endif; ?>
 <link rel="canonical" href="<?= e($page['canonical']) ?>">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">

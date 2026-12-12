@@ -99,3 +99,9 @@ test('seo : le jeu a une section HTML statique de 300 à 400 mots, titres H2/H3 
         assert_contains('property="' . $property . '"', $html);
     }
 });
+
+test('seo : la balise de vérification Linkavista figure sur l\'accueil seulement', function (): void {
+    $out = built_site()['out'];
+    assert_contains('<meta name="linkavista" content="31beb1b4876602e8d731b104da9739eba3881b6e">', read_file_contents($out . '/index.html'));
+    assert_not_contains('linkavista', read_file_contents($out . '/a-propos/index.html'));
+});
