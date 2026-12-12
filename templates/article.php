@@ -24,6 +24,9 @@ $rubriqueUrl = '/' . $rubrique['key'] . '/';
       <header class="article-header">
         <p class="eyebrow"><?= e($rubrique['label']) ?></p>
         <h1><?= e($article['title']) ?></h1>
+<?php if (!empty($article['sponsored'])): ?>
+        <p class="article-meta"><span><strong>Article sponsorisé</strong> : contenu payé par un annonceur, liens commerciaux.</span></p>
+<?php endif; ?>
         <p class="article-meta">
           <span>Publié le <time datetime="<?= e($article['date']) ?>"><?= e(french_date($article['date'])) ?></time></span>
           <span>Mis à jour le <time datetime="<?= e($article['updated']) ?>"><?= e(french_date($article['updated'])) ?></time></span>

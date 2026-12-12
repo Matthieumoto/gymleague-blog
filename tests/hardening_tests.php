@@ -212,7 +212,7 @@ test('images : seules les images référencées sont copiées, les autres donnen
 
 test('images : couverture, <img src> du corps et équivalent og:image sont copiés', function (): void {
     $cover = read_file_contents(FIXTURE_SITE . '/images/squat-technique/couverture.svg');
-    $body = body_with('<figure><img src="schema.png" alt="Schéma" width="160" height="90"></figure>');
+    $body = body_with('<figure><img src="schema.png" alt="Schéma de progression de test" width="160" height="90"></figure>');
     $plan = plan_with_images(['couverture.png' => make_png(160, 90), 'schema.png' => make_png(160, 90), 'schema.svg' => $cover], $body);
     assert_no_errors($plan['errors']);
     foreach (['couverture.svg', 'couverture.png', 'schema.png'] as $name) {

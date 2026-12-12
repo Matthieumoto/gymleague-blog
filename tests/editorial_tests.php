@@ -82,6 +82,10 @@ function editorial_read_articles(string $articlesDir): array
                 continue;
             }
             $document = parse_document(read_file_contents($articlesDir . '/' . $rubrique . '/' . $file), $file);
+            // Article d'annonceur : hors mémoire éditoriale (charte, section 7).
+            if (is_sponsored($document['meta'])) {
+                continue;
+            }
             $body = $document['body'];
             preg_match_all('/<div data-outil="([a-z0-9-]+)"><\/div>/', $body, $markers);
             $articles[substr($file, 0, -5)] = [

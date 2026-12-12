@@ -14,7 +14,7 @@ $label = $config['rubriques'][$article['rubrique']]['label'];
     <img src="<?= e($url . $article['image']) ?>" alt="<?= e($article['image_alt']) ?>" width="800" height="450" loading="lazy" decoding="async">
   </div>
   <div class="card-body">
-    <p class="card-rubrique"><?= e($label) ?></p>
+    <p class="card-rubrique"><?= e($label) ?><?= empty($article['sponsored']) ? '' : ' · Article sponsorisé' ?></p>
     <h<?= $level ?> class="card-title"><a href="<?= e($url) ?>"><?= e($article['title']) ?></a></h<?= $level ?>>
     <p class="card-date"><time datetime="<?= e($article['date']) ?>"><?= e(french_date($article['date'])) ?></time></p>
   </div>
