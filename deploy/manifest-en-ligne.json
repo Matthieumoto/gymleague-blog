@@ -313,13 +313,13 @@
         },
         {
             "path": "jeu/index.html",
-            "sha1": "8e94df7d59ff9919dd2d66ba7f205270f6eddd88",
-            "size": 13864
+            "sha1": "59f60efc366313e20ab715290f152ce7dc206c06",
+            "size": 14970
         },
         {
             "path": "jeu/jeu-ui.css",
-            "sha1": "74212b227136cc4c4a301da041dd9eb18bd1f180",
-            "size": 26698
+            "sha1": "822732f7725e5dafc80aba46c402ccc2acff2ecf",
+            "size": 32841
         },
         {
             "path": "jeu/jeu.css",
@@ -328,8 +328,8 @@
         },
         {
             "path": "jeu/js/achievements.js",
-            "sha1": "a8a4980ab43fa5a236303c3520c06e4134cae653",
-            "size": 5842
+            "sha1": "80e9ee446e3cf66a0daa4503bc0f4134b2904a4d",
+            "size": 7026
         },
         {
             "path": "jeu/js/audio.js",
@@ -348,8 +348,23 @@
         },
         {
             "path": "jeu/js/bind-ui.js",
-            "sha1": "d63d08faefd6bbaa54d860d69366aeca302e7fc2",
-            "size": 5872
+            "sha1": "315380216379969d5d022ade9080b7b5afd414ad",
+            "size": 7085
+        },
+        {
+            "path": "jeu/js/burst.js",
+            "sha1": "ed0591387eeed7f303c29fa481e461afd670c0f1",
+            "size": 2265
+        },
+        {
+            "path": "jeu/js/calendar-ui.js",
+            "sha1": "27d66de06db00baee12531d91047b9e043c04cf7",
+            "size": 3584
+        },
+        {
+            "path": "jeu/js/calendar.js",
+            "sha1": "749707ea61842b9de6492c237aefe27f800fc630",
+            "size": 2797
         },
         {
             "path": "jeu/js/claim-fx.js",
@@ -368,8 +383,8 @@
         },
         {
             "path": "jeu/js/controller.js",
-            "sha1": "faad7cb733a8783646660eecc01b0c0a3b414979",
-            "size": 8085
+            "sha1": "e4a12856fc513cdda8bc3ed075b505f9f023550e",
+            "size": 8617
         },
         {
             "path": "jeu/js/crates-ui.js",
@@ -398,8 +413,8 @@
         },
         {
             "path": "jeu/js/economy.js",
-            "sha1": "821ebda92dcc59a0404457496e9f5a3926c794c1",
-            "size": 9289
+            "sha1": "288816ebc93a43f1d5fa35bf635500ae74b668ff",
+            "size": 9525
         },
         {
             "path": "jeu/js/entitlements.js",
@@ -423,8 +438,8 @@
         },
         {
             "path": "jeu/js/hud.js",
-            "sha1": "e3a2ba0700b2dd34298bca6585e4657e2ce5985a",
-            "size": 7602
+            "sha1": "998082f344414fd81d5bb81d94f914e781001e75",
+            "size": 8429
         },
         {
             "path": "jeu/js/huss-data.js",
@@ -433,8 +448,8 @@
         },
         {
             "path": "jeu/js/juice.js",
-            "sha1": "66fe62bfff026ea90f0bdbfbfce3634638dfe01a",
-            "size": 3086
+            "sha1": "b7bdf10c2243ed35d4ef000202db59e6ed1b55f5",
+            "size": 3723
         },
         {
             "path": "jeu/js/kinematics.js",
@@ -443,8 +458,8 @@
         },
         {
             "path": "jeu/js/main.js",
-            "sha1": "6651ecc30e58b8a8703cce4c99feca6c813d41f2",
-            "size": 14946
+            "sha1": "5c6a06420a7f04063777398aa027829f0a481071",
+            "size": 16572
         },
         {
             "path": "jeu/js/monetization.js",
@@ -468,13 +483,23 @@
         },
         {
             "path": "jeu/js/outfits.js",
-            "sha1": "6a0b532da75d88fde7641ffde895b12322cf6522",
-            "size": 5573
+            "sha1": "2bec683e19454699d7ea100982d4c26fff228270",
+            "size": 7103
         },
         {
             "path": "jeu/js/pause.js",
             "sha1": "fc33cf24fbe63c05ef955205c8ff5e846b672109",
             "size": 804
+        },
+        {
+            "path": "jeu/js/perks-ui.js",
+            "sha1": "d8648980e9594c097d1a3f3a97c958ecb7eb25b3",
+            "size": 2107
+        },
+        {
+            "path": "jeu/js/perks.js",
+            "sha1": "6f1721437f2a2961b7c08dfff73a4a5c9cc5905a",
+            "size": 2124
         },
         {
             "path": "jeu/js/plates.js",
@@ -513,8 +538,8 @@
         },
         {
             "path": "jeu/js/rebirth.js",
-            "sha1": "3dfccb4efa9e53dbdd2e52734a670afabd94d055",
-            "size": 2197
+            "sha1": "b2bf31252d047212f0755831231045e0a73aa4ed",
+            "size": 2257
         },
         {
             "path": "jeu/js/rewards.js",
@@ -523,8 +548,8 @@
         },
         {
             "path": "jeu/js/save.js",
-            "sha1": "701e2f2f7adecc31710380c9d5086c7db62c018f",
-            "size": 8961
+            "sha1": "49606762b1639dcc165b86aed0feae5ec15dde5f",
+            "size": 10145
         },
         {
             "path": "jeu/js/scene-barbell.js",
@@ -568,13 +593,18 @@
         },
         {
             "path": "jeu/js/scene-fx.js",
-            "sha1": "8a1aa52f3b01215ad70fca8cfc56f345a3d57bb7",
-            "size": 7435
+            "sha1": "7e64f1fd14327a47f80f2b40c952cc88185afabc",
+            "size": 7720
         },
         {
             "path": "jeu/js/scene-gear.js",
             "sha1": "c101a44664f5540742262e2c631e65532b577f30",
             "size": 5437
+        },
+        {
+            "path": "jeu/js/scene-golden.js",
+            "sha1": "ca826240ffd890b5fc9f6221edcaa058ce8336cc",
+            "size": 4212
         },
         {
             "path": "jeu/js/scene-outfit.js",
@@ -633,8 +663,8 @@
         },
         {
             "path": "jeu/js/scene-trophies.js",
-            "sha1": "8aea8b5f7e42e99046e0b6f7d39d854a34aee8c7",
-            "size": 3823
+            "sha1": "87bfff7ff141557f17e398e4efb109e7f8a6f93a",
+            "size": 4431
         },
         {
             "path": "jeu/js/scene-venue-data.js",
@@ -653,8 +683,8 @@
         },
         {
             "path": "jeu/js/scene.js",
-            "sha1": "edec087f32bf325ba5f30a9cfa644d9163ca091b",
-            "size": 8163
+            "sha1": "4ba0a2216954b867047965b06274d87bfae21040",
+            "size": 8511
         },
         {
             "path": "jeu/js/storage.js",
@@ -673,8 +703,8 @@
         },
         {
             "path": "jeu/js/synth.js",
-            "sha1": "c728db6dd7045113d85fd15fc46c22c57b8dc7bc",
-            "size": 3812
+            "sha1": "89e17779ac67fe8eb14bc109031569ba90713cf0",
+            "size": 3999
         },
         {
             "path": "jeu/js/three-setup.js",
@@ -698,8 +728,8 @@
         },
         {
             "path": "jeu/js/wheel.js",
-            "sha1": "4ca9dc7e24b9fff16a5f604677c5c512ebaac8e8",
-            "size": 3248
+            "sha1": "7dad220010f1bc822905bff49e7b9bd62ec4801c",
+            "size": 2907
         },
         {
             "path": "jeu/js/words.js",
