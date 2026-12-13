@@ -41,3 +41,5 @@
 - Rythme : lundi, mercredi et vendredi à 9 h (choisi le 2026-12-13).
 - La tâche ajoute au moins 5 questions à la banque à chaque article (pas encore essayé sur un vrai passage).
 - Reste : article manqué du 11 à lancer à la main si voulu.
+- `fix/semrush-audit` fusionnée dans `feat/jeu-calendrier` ; `llms.txt` à jour en ligne.
+- Audit SEO/GEO : priorités = prospection (10 brouillons), auteur nommé, pages rubriques, 301 de `www`.
