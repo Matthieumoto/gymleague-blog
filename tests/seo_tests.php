@@ -73,13 +73,12 @@ test('seo : la navigation du blog ne contient aucun lien vers l\'application hor
     assert_same(1, substr_count($html, 'href="https://app.gymleague.fr'), 'seul « Espace membre » mène à l\'application');
 });
 
-test('seo : le jeu déclare un WebApplication GameApplication valide, en URL absolues', function (): void {
+test('seo : le jeu déclare un Game (pas une application : Google exigerait offre et note), en URL absolues', function (): void {
     $blocks = seo_jsonld_blocks(read_file_contents(SEO_GAME_FILE));
     assert_same(1, count($blocks));
     $app = $blocks[0];
     assert_same('https://schema.org', $app['@context']);
-    assert_same('WebApplication', $app['@type']);
-    assert_same('GameApplication', $app['applicationCategory']);
+    assert_same('Game', $app['@type']);
     assert_same('https://gymleague.fr/jeu/', $app['url']);
     assert_same('https://gymleague.fr/#organization', $app['publisher']['@id']);
     assert_same('https://gymleague.fr/assets/logo.png', $app['publisher']['logo']);
@@ -104,4 +103,29 @@ test('seo : la balise de vérification Linkavista figure sur l\'accueil seulemen
     $out = built_site()['out'];
     assert_contains('<meta name="linkavista" content="31beb1b4876602e8d731b104da9739eba3881b6e">', read_file_contents($out . '/index.html'));
     assert_not_contains('linkavista', read_file_contents($out . '/a-propos/index.html'));
+});
+
+test('seo : llms.txt liste le nom, le résumé, chaque article et chaque page en URL absolues', function (): void {
+    $out = built_site()['out'];
+    $text = read_file_contents($out . '/llms.txt');
+    $config = test_config();
+    assert_true(str_starts_with($text, "# {$config['site_name']}\n\n> {$config['description']}\n"), 'en-tête llms.txt');
+    $sitemap = simplexml_load_string(read_file_contents($out . '/sitemap.xml'));
+    foreach ($sitemap->url as $url) {
+        if ((string) $url->loc !== 'https://gymleague.fr/') {
+            assert_contains('(' . $url->loc . ')', $text);
+        }
+    }
+});
+
+test('seo : llms.txt échappe les crochets et l\'antislash d\'un titre (lien Markdown intact)', function (): void {
+    assert_same('[a \\[b\\](c) \\\\](https://gymleague.fr/x/)', markdown_link('a [b](c) \\', 'https://gymleague.fr/x/'));
+});
+
+test('seo : llms.txt neutralise les liens cachés dans une description et signale un article sponsorisé', function (): void {
+    $article = ['rubrique' => 'fitness', 'slug' => 'x', 'title' => 'Titre', 'sponsored' => true,
+        'description' => 'Voir [ici](https://spam.example) <https://spam.example> `x`'];
+    $text = build_llms(['articles' => [$article], 'pages' => []], test_config());
+    assert_contains('Voir \\[ici\\](https://spam.example) \\<https://spam.example\\> \\`x\\`', $text);
+    assert_contains('/fitness/x/) (Article sponsorisé): ', $text);
 });

@@ -60,6 +60,47 @@ function build_sitemap(array $entries): string
     return implode("\n", $lines) . "\n";
 }
 
+/** Neutralise le Markdown d'un texte venu du contenu (non fiable) : ni lien, ni HTML, ni bloc de code. */
+function markdown_text(string $text): string
+{
+    return addcslashes($text, '\\[]<>`');
+}
+
+function markdown_link(string $label, string $url): string
+{
+    return '[' . markdown_text($label) . '](' . $url . ')';
+}
+
+/**
+ * llms.txt (https://llmstxt.org) : résumé du site et liens, régénéré à chaque build.
+ *
+ * @param list<string> $staticPaths URL des dossiers de static/
+ */
+function build_llms(array $site, array $config, array $staticPaths = []): string
+{
+    $lines = ["# {$config['site_name']}", '', "> {$config['description']}", '', '## Articles', ''];
+    foreach ($site['articles'] as $article) {
+        $link = markdown_link($article['title'], absolute_url($config, article_path($article)));
+        $sponsored = empty($article['sponsored']) ? '' : ' (Article sponsorisé)';
+        $lines[] = "- {$link}{$sponsored}: " . markdown_text($article['description']);
+    }
+    array_push($lines, '', '## Rubriques', '');
+    foreach ($config['rubriques'] as $key => $rubrique) {
+        $link = markdown_link($rubrique['label'], absolute_url($config, "/{$key}/"));
+        $lines[] = "- {$link}: " . markdown_text($rubrique['description']);
+    }
+    array_push($lines, '', '## Pages', '');
+    foreach ($site['pages'] as $page) {
+        $link = markdown_link($page['title'], absolute_url($config, "/{$page['slug']}/"));
+        $lines[] = "- {$link}: " . markdown_text($page['description']);
+    }
+    foreach ($staticPaths as $path) {
+        $lines[] = '- ' . markdown_link(ucfirst(trim($path, '/')), absolute_url($config, $path));
+    }
+
+    return implode("\n", $lines) . "\n";
+}
+
 function build_robots(array $config): string
 {
     return "User-agent: *\nAllow: /\nSitemap: " . absolute_url($config, '/sitemap.xml') . "\n";

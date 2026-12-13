@@ -168,7 +168,7 @@ test('static : la sortie écrite sur disque est identique et passe la vérificat
 
 test('static : un chemin qui entre en collision avec un fichier produit est une erreur bloquante', function (): void {
     $colliding = [
-        'index.html', 'Index.html', 'robots.txt', 'manifest.json', 'Assets/x.js', 'Musculation/x.js', '404.html', '404/index.html',
+        'index.html', 'Index.html', 'robots.txt', 'llms.txt', 'manifest.json', 'Assets/x.js', 'Musculation/x.js', '404.html', '404/index.html',
         'assets/style.css', 'assets/nouveau.js', 'musculation/index.html', 'fitness/mobilite-matin/index.html',
         'fitness/autre.js', 'a-propos/index.html', 'mentions-legales/x.html',
     ];

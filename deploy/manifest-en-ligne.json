@@ -757,6 +757,11 @@
             "size": 716
         },
         {
+            "path": "llms.txt",
+            "sha1": "9ab277fd5e96238f67c737a3e051c1b89d389029",
+            "size": 2626
+        },
+        {
             "path": "mentions-legales.php",
             "sha1": "3248511a2eb13e776480525b394b0a9de78e268b",
             "size": 686
