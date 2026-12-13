@@ -19,3 +19,7 @@
 - Tâche planifiée mise à jour ; le nouvel article est à lancer à la main par l'utilisateur.
 - Brouillon arrêté (10 000 pas) : `work/10000-pas-par-jour/` dans la copie temporaire du scratchpad.
 - Reste : note Semrush à remesurer ; sommaire et auteur nommé (gabarit) ; `fix/semrush-audit` et `main` à fusionner.
+
+## 2026-12-13
+- Banque de questions `editorial/questions.md` (AlsoAsked), branchée sur la charte (point 10) et la tâche planifiée ; idées F11, F12, N11 ajoutées.
+- Reste : rythme de publication à choisir (actuel : mardi et vendredi) ; article de vendredi à lancer à la main.
