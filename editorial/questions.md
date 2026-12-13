@@ -10,6 +10,7 @@ Seules les questions ont été lues : les réponses affichées par Google ne son
 - Ne pas recopier une question mal écrite : corriger la langue, garder le sens.
 - Ne pas traiter une question sans source fiable. Pas de bloc FAQ de remplissage.
 - **Après publication** : écrire le slug dans la colonne « Traitée ».
+- **Remplissage** : chaque publication ajoute au moins 5 questions, marquées *(recherche)*. Elles viennent d'une recherche web, pas d'AlsoAsked : leur fréquence réelle n'est pas mesurée.
 
 ## Fitness
 
