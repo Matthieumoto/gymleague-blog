@@ -8,6 +8,7 @@
 |---|---|
 | `editorial/registre.json` | Un objet par article publié. Liste JSON (tableau à la racine). |
 | `editorial/sujets.md` | Backlog d'idées (M01…, F01…, N01…), avec statut. |
+| `editorial/questions.md` | Questions réelles des lecteurs (Google), rattachées aux idées du backlog. |
 | `editorial/revue-articles.md` | Revue des articles existants : améliorations à traiter par des tâches de mise à jour. |
 | `tests/editorial_tests.php` | Vérifie le registre et le backlog (`php tests/run.php`). |
 
@@ -54,6 +55,7 @@ Un article qui échoue à un seul point ne se publie pas. Cocher chaque point da
 | 7 | Une section « Que faire concrètement » : actions, quantités, ordre, pour au moins un profil nommé. |
 | 8 | `sources.md` indique pour chaque chiffre s'il a été lu dans la source primaire ou relayé. Un chiffre relayé et non recoupé est retiré ou signalé dans l'article. |
 | 9 | 3 liens internes vers des articles existants, dans le corps du texte (voir « Maillage interne » ci-dessous). |
+| 10 | Au moins 2 titres `<h2>` ou `<h3>` sont des questions réelles de lecteurs (`editorial/questions.md`, ou les « Autres questions posées » notées dans `seo.md`). La première phrase sous chacun répond directement. |
 
 ### Maillage interne (point 9)
 

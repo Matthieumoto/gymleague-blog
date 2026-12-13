@@ -1,0 +1,56 @@
+# Questions réelles des lecteurs (Google « Autres questions posées »)
+
+Source : exports AlsoAsked du 2026-12-13 (France, français ; termes « Fitness », « Musculation », « Nutrition »).
+Seules les questions ont été lues : les réponses affichées par Google ne sont pas des sources.
+
+## Mode d'emploi
+
+- **Choisir un sujet** : à rubrique égale selon la charte, préférer une idée de `sujets.md` qui a des questions ici.
+- **Dans l'article** : 2 à 4 questions deviennent des `<h2>` ou `<h3>`. La première phrase sous le titre répond directement (chiffre, oui ou non), puis explique.
+- Ne pas recopier une question mal écrite : corriger la langue, garder le sens.
+- Ne pas traiter une question sans source fiable. Pas de bloc FAQ de remplissage.
+- **Après publication** : écrire le slug dans la colonne « Traitée ».
+
+## Fitness
+
+| Question | Idée | Traitée |
+|---|---|---|
+| Quelle est la différence entre le fitness et la musculation ? (revient 3 fois) | F11 | |
+| Quel est le meilleur moment pour faire du fitness ? | F12 | |
+| Quel sport pour les plus de 50 ans ? | F05 | |
+| Comment bien commencer le fitness ? | F03, M04 | |
+| Quel sport quand on est seul ? | F03 | |
+| Comment faire un programme de fitness ? | F03, M04 | |
+| Comment progresser en fitness ? | M10 | |
+| Comment faire une bonne séance de fitness ? | F03 | |
+| Est-ce que le fitness fait perdre du poids ? | N01, F10 | |
+| Quelle activité sportive pour perdre du poids ? | F10, N01 | |
+| Quels sont les bienfaits de l'activité physique ? | F01, F08 | |
+| Qu'arrive-t-il à ton corps quand tu commences à faire de l'exercice ? | M09, M04 | |
+
+## Musculation
+
+| Question | Idée | Traitée |
+|---|---|---|
+| Est-il possible de se muscler après 60 ans (ou 70 ans) ? | M07 | |
+| Comment ne pas perdre de masse musculaire en vieillissant ? | M07 | |
+| À quel âge cesse-t-on de gagner du muscle ? | M07 | |
+| Est-il possible de se muscler en 10 minutes par jour ? | F10 | |
+| Quel exercice muscle tout le corps ? | F03 | |
+| Quelle est la durée d'un cycle de musculation ? | M10 | |
+| Quel muscle se développe le plus vite ? | | |
+| Quels sont les grands principes d'entraînement ? | M02, M03 | |
+
+## Nutrition
+
+| Question | Idée | Traitée |
+|---|---|---|
+| Quels aliments faut-il manger tous les jours ? | N11 | |
+| Quels sont les groupes d'aliments dont le corps a besoin ? | N11 | |
+| Quels sont les nutriments essentiels ? | N11 | |
+| Quelle alimentation pour perdre du poids ? | N01, N02 | |
+| Quels aliments font vraiment maigrir ? | N01 | |
+
+## Écartées
+
+Hors sujet (tenue, inventeur, « LA Fitness »), promesses non prouvées (brûle-graisse, aliment « qui nettoie le foie », « 33 minutes de vie », perdre 10 kilos très vite, méthodes « 12 5 30 » et « 1 2 3 4 ») et classements invérifiables (« le plus beau corps », « le plus sain du monde »).

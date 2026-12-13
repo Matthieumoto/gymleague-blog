@@ -267,6 +267,28 @@ Dépendances : N01 après N02 ; N06, N08 et N10 après la vérification des tene
 - **Sources à vérifier** : méta-analyses HIIT contre cardio continu (PubMed : « high-intensity interval training versus moderate-intensity continuous training meta-analysis ») ; OMS 2020.
 - **Statut** : à faire
 
+### F11 Fitness ou musculation : quelle différence ?
+- **Intention** : Quelle est la différence entre le fitness et la musculation, et lequel choisir selon mon objectif ?
+- **Angle** : Compare les deux selon l'objectif (force, muscle, endurance, santé) à partir des repères officiels, avec un tableau de choix.
+- **Format** : comparatif
+- **Audience** : débutant qui hésite avant de s’inscrire en salle
+- **Mots-clés** : différence fitness musculation ; fitness ou musculation ; choisir entre fitness et musculation ; cours de fitness débutant
+- **Pas de chevauchement** : aucun article du registre ne compare deux pratiques ; l'article séances donne la fréquence, qui se cite par lien interne.
+- **Outil** : aucun
+- **Sources à vérifier** : OMS 2020 sur l’activité physique ; positions ACSM sur la force et l’endurance.
+- **Statut** : à faire
+
+### F12 Quel est le meilleur moment pour s’entraîner ?
+- **Intention** : Vaut-il mieux s'entraîner le matin, le midi ou le soir pour progresser ?
+- **Angle** : Sépare ce que montrent les essais comparant matin et soir de la préférence personnelle et de la régularité.
+- **Format** : mythe vs preuve
+- **Audience** : actifs et étudiants qui cherchent un créneau
+- **Mots-clés** : meilleur moment pour faire du sport ; sport le matin ou le soir ; heure idéale pour s’entraîner ; sport et horaires
+- **Pas de chevauchement** : aucun article du registre ne traite de l'horaire ; l'article séances traite de la fréquence.
+- **Outil** : aucun
+- **Sources à vérifier** : PubMed : « morning versus evening exercise training meta-analysis ».
+- **Statut** : à faire
+
 ---
 
 ## Nutrition
@@ -379,4 +401,15 @@ Dépendances : N01 après N02 ; N06, N08 et N10 après la vérification des tene
 - **Pas de chevauchement** : N06 compare des prix poudre et aliments ; N10 explique la lecture légale d'une étiquette ; l'article protéines ne traite pas des produits transformés. Dépend de la vérification des teneurs Ciqual.
 - **Outil** : à créer : lecteur d'étiquette (saisie des valeurs nutritionnelles, calcul de la part de l'énergie)
 - **Sources à vérifier** : règlement européen sur les allégations nutritionnelles (eur-lex.europa.eu hors liste : passer par un document de l'ANSES ou de sante.fr, ou attendre une relecture humaine) ; table Ciqual.
+- **Statut** : à faire
+
+### N11 Que faut-il manger chaque jour ?
+- **Intention** : Quels groupes d'aliments faut-il manger chaque jour quand on fait du sport ?
+- **Angle** : Traduit les repères nutritionnels officiels en une journée type, sans « super-aliment » ni régime.
+- **Format** : checklist
+- **Audience** : adulte sportif qui veut des repères simples
+- **Mots-clés** : aliments à manger tous les jours ; groupes d’aliments ; alimentation équilibrée sportif ; nutriments essentiels
+- **Pas de chevauchement** : l'article protéines traite d'un seul nutriment, cité par lien interne ; aucun article ne traite de l'équilibre d'une journée.
+- **Outil** : aucun
+- **Sources à vérifier** : ANSES (repères alimentaires) ; Santé publique France, via des domaines de la liste autorisée.
 - **Statut** : à faire
