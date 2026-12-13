@@ -22,4 +22,6 @@
 
 ## 2026-12-13
 - Banque de questions `editorial/questions.md` (AlsoAsked), branchée sur la charte (point 10) et la tâche planifiée ; idées F11, F12, N11 ajoutées.
-- Reste : rythme de publication à choisir (actuel : mardi et vendredi) ; article de vendredi à lancer à la main.
+- Rythme : lundi, mercredi et vendredi à 9 h (choisi le 2026-12-13).
+- La tâche ajoute au moins 5 questions à la banque à chaque article (pas encore essayé sur un vrai passage).
+- Reste : article manqué du 11 à lancer à la main si voulu.
