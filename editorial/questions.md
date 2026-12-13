@@ -26,8 +26,14 @@ Seules les questions ont été lues : les réponses affichées par Google ne son
 | Comment faire une bonne séance de fitness ? | F03 | |
 | Est-ce que le fitness fait perdre du poids ? | N01, F10 | |
 | Quelle activité sportive pour perdre du poids ? | F10, N01 | |
-| Quels sont les bienfaits de l'activité physique ? | F01, F08 | |
+| Quels sont les bienfaits de l'activité physique ? | F01, F08 |10000-pas-par-jour |
 | Qu'arrive-t-il à ton corps quand tu commences à faire de l'exercice ? | M09, M04 | |
+| À quelle vitesse faut-il marcher pour que ce soit une marche rapide ? *(recherche)* | F02 | |
+| Un tapis de marche sous le bureau est-il utile ? *(recherche)* | F08 | |
+| Marcher après le repas fait-il du bien ? *(recherche)* | F08 | |
+| Faut-il s'étirer juste après la séance ? *(recherche)* | F04 | |
+| Combien de séances de HIIT par semaine au maximum ? *(recherche)* | F10 | |
+| Faut-il un bilan médical avant de reprendre le sport après 50 ans ? *(recherche)* | F05 | |
 
 ## Musculation
 

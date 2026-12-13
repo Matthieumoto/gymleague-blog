@@ -166,7 +166,7 @@ Dépendances : N01 après N02 ; N06, N08 et N10 après la vérification des tene
 - **Pas de chevauchement** : l'article séances compte en minutes d'endurance (OMS) et ne parle pas de pas ; ses 150 à 300 minutes se citent par lien interne sans être réexpliquées.
 - **Outil** : à créer : conversion pas et minutes, seulement si une cadence est sourcée ; sinon aucun
 - **Sources à vérifier** : méta-analyses de cohortes sur les pas et la mortalité (PubMed : « daily steps all-cause mortality meta-analysis ») ; OMS 2020.
-- **Statut** : à faire
+- **Statut** : fait (10000-pas-par-jour, 2026-12-13)
 
 ### F02 Intensité modérée ou soutenue : comment le savoir ?
 - **Intention** : Comment savoir si je fais du cardio d'intensité modérée ou soutenue, sans montre connectée ?
@@ -287,6 +287,17 @@ Dépendances : N01 après N02 ; N06, N08 et N10 après la vérification des tene
 - **Pas de chevauchement** : aucun article du registre ne traite de l'horaire ; l'article séances traite de la fréquence.
 - **Outil** : aucun
 - **Sources à vérifier** : PubMed : « morning versus evening exercise training meta-analysis ».
+- **Statut** : à faire
+
+### F13 Bracelet connecté : fait-il bouger plus ?
+- **Intention** : Un podomètre ou une montre connectée aide-t-il vraiment à bouger davantage sur la durée ?
+- **Angle** : Examine les essais sur les appareils qui comptent l'activité, leur effet dans le temps et leurs limites de précision.
+- **Format** : comparatif
+- **Audience** : personnes qui hésitent à acheter un appareil
+- **Mots-clés** : montre connectée motivation sport ; podomètre efficacité ; bracelet connecté activité physique ; précision compteur de pas
+- **Pas de chevauchement** : l'article sur les 10 000 pas traite du nombre de pas et de la santé, pas de l'effet des appareils ; lien interne.
+- **Outil** : aucun
+- **Sources à vérifier** : PubMed : « wearable activity trackers physical activity meta-analysis ».
 - **Statut** : à faire
 
 ---

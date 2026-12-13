@@ -179,3 +179,21 @@ Source : Semrush SEO Writing Assistant (note 5,6/10), traité avec `/seo-revue`.
 | Contenu | « En bref », un schéma chacun, liens internes ; protéines : risque (ISSN) et dose chez les personnes âgées |
 | 4 axes | OK sur les deux (auto-contrôle, note Semrush non mesurée) |
 | À revoir | valeurs Ciqual relayées, intervalle du seuil de Morton, objectif de séries hebdomadaires |
+
+## 2026-12-13 : 10000-pas-par-jour (article neuf, revue SEO)
+
+| Mot-clé | Décision |
+|---|---|
+| 10 000 pas par jour | gardé : titre, description, premier paragraphe, H2 |
+| combien de pas par jour | gardé : H2 « Combien de pas par jour après 60 ans ? » |
+| marcher / marche au quotidien | gardé : H2 bienfaits |
+| 10 000 pas en calories, perte de poids | écarté : non mesuré par les sources lues |
+
+| Axe | Résultat |
+|---|---|
+| Lisibilité | OK : 0 problème (12 mots par phrase) |
+| SEO | OK : requête dans titre, description, intro et H2 ; 3 liens internes ; 2 schémas avec alt |
+| Originalité | OK : tableaux, calcul minutes-pas, 2 schémas, plan de départ ; aucune phrase reprise |
+| Ton | OK : tutoiement, sans promesse |
+
+Images : couverture + 2 schémas SVG. Liens PMC préférés au DOI quand le texte y a été lu.

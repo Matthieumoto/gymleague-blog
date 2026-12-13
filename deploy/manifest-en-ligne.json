@@ -273,8 +273,8 @@
         },
         {
             "path": "fitness/index.html",
-            "sha1": "0075962ad03e7a29107b4421a9d2398b32d026fc",
-            "size": 3821
+            "sha1": "ddeab6b1c3863a34c805401af5433b141b490dc3",
+            "size": 4378
         },
         {
             "path": "guides/comprendre-le-1rm-estime.php",
@@ -303,8 +303,8 @@
         },
         {
             "path": "index.html",
-            "sha1": "47f3b9f1d613dc73955f1a954baae8b7f10156b5",
-            "size": 8617
+            "sha1": "db032fdf03abe8f4ab81b4b026cd6a0f58a853fa",
+            "size": 9175
         },
         {
             "path": "jeu/affiche.png",
@@ -933,8 +933,8 @@
         },
         {
             "path": "sitemap.xml",
-            "sha1": "a350e62268ebdb2c050e34a885a68f34e835f307",
-            "size": 1348
+            "sha1": "dc96c6f55e63c86a3a2d8d4037d8813acda7322e",
+            "size": 1463
         },
         {
             "path": "musculation/double-progression-musculation/progression-60kg.svg",
@@ -970,6 +970,26 @@
             "path": "nutrition/proteines-par-jour-prise-de-muscle/repartition-70kg.svg",
             "sha1": "0a4e03bb868ad31c2a0033de284f575444c209e9",
             "size": 3110
+        },
+        {
+            "path": "fitness/10000-pas-par-jour/couverture.svg",
+            "sha1": "6a47e50b498d6f4ae4b2709c26b31ab7859e7b8f",
+            "size": 1456
+        },
+        {
+            "path": "fitness/10000-pas-par-jour/pas-selon-age.svg",
+            "sha1": "1ce5808d7ef47fba2ca3383b221e0886a7ead92b",
+            "size": 1943
+        },
+        {
+            "path": "fitness/10000-pas-par-jour/risques-7000-pas.svg",
+            "sha1": "5e20c85e2f350c3e8d318552f08fb93591fbc956",
+            "size": 2196
+        },
+        {
+            "path": "fitness/10000-pas-par-jour/index.html",
+            "sha1": "bc48b7227a0781433df874844f3cb06d5a487618",
+            "size": 14455
         }
     ]
 }
