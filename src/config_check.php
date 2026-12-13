@@ -6,7 +6,7 @@ declare(strict_types=1);
 function validate_config(array $config, string $file): array
 {
     $reasons = [];
-    foreach (['base_url', 'site_name', 'lang', 'locale', 'tagline', 'description', 'home_intro'] as $key) {
+    foreach (['base_url', 'site_name', 'author', 'lang', 'locale', 'tagline', 'description', 'home_intro'] as $key) {
         if (!isset($config[$key]) || !is_string($config[$key]) || trim($config[$key]) === '') {
             $reasons[$key] = 'valeur texte obligatoire';
         }

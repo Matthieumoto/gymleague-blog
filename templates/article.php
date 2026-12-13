@@ -40,6 +40,7 @@ $rubriqueUrl = '/' . $rubrique['key'] . '/';
 <?= $body ?>
 
       </div>
+      <p class="article-meta article-author">Par <a href="/a-propos/" rel="author"><?= e($config['author']) ?></a></p>
     </div>
   </article>
 <?php if ($related_cards !== ''): ?>

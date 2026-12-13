@@ -129,3 +129,25 @@ test('seo : llms.txt neutralise les liens cachés dans une description et signal
     assert_contains('Voir \\[ici\\](https://spam.example) \\<https://spam.example\\> \\`x\\`', $text);
     assert_contains('/fitness/x/) (Article sponsorisé): ', $text);
 });
+
+test('seo : chaque article est signé en fin d\'article et son auteur est une Person', function (): void {
+    $out = built_site()['out'];
+    $name = test_config()['author'];
+    assert_same('Matthieu KREMER', $name);
+    $articles = 0;
+    foreach (html_files($out) as $page) {
+        $html = read_file_contents($out . '/' . $page);
+        $posts = array_values(array_filter(seo_jsonld_blocks($html), static fn(array $b): bool => $b['@type'] === 'BlogPosting'));
+        if ($posts === []) {
+            assert_true(!str_contains($html, 'class="article-meta article-author"'), "{$page} : signature hors article");
+            continue;
+        }
+        $articles++;
+        assert_same('Person', $posts[0]['author']['@type']);
+        assert_same($name, $posts[0]['author']['name']);
+        assert_same('https://gymleague.fr/a-propos/', $posts[0]['author']['url']);
+        assert_same('Organization', $posts[0]['publisher']['@type']);
+        assert_contains('<p class="article-meta article-author">Par <a href="/a-propos/" rel="author">' . $name . '</a></p>', $html);
+    }
+    assert_true($articles > 0, 'aucun article construit');
+});

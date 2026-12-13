@@ -9,6 +9,8 @@ return [
     'linkavista_verification' => '31beb1b4876602e8d731b104da9739eba3881b6e',
     'indexnow_key' => 'cde3016bd9920c097cbda59353eed0ae',
     'site_name' => 'Gym League',
+    // Signature en fin d'article et auteur des données structurées.
+    'author' => 'Matthieu KREMER',
     'lang' => 'fr',
     'locale' => 'fr_FR',
     'tagline' => 'Musculation, fitness et nutrition',

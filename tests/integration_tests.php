@@ -214,7 +214,7 @@ test('intégration : JSON-LD de chaque page est du JSON valide et du bon type', 
     assert_same('https://gymleague.fr/musculation/proteines-par-jour/couverture.png', $articleData['image'], 'jamais un SVG');
     assert_same('Gym League', $articleData['publisher']['name']);
     assert_same('https://gymleague.fr/#organization', $articleData['publisher']['@id']);
-    assert_same('https://gymleague.fr/#organization', $articleData['author']['@id']);
+    assert_same('Person', $articleData['author']['@type']);
     assert_same('https://gymleague.fr/assets/logo.png', $articleData['publisher']['logo']);
 });
 

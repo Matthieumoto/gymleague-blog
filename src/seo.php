@@ -123,7 +123,7 @@ function jsonld_article(array $config, array $article): array
         'image' => $image,
         'inLanguage' => $config['lang'],
         'mainEntityOfPage' => ['@type' => 'WebPage', '@id' => $url],
-        'author' => jsonld_publisher($config),
+        'author' => ['@type' => 'Person', 'name' => $config['author'], 'url' => absolute_url($config, '/a-propos/')],
         'publisher' => jsonld_publisher($config),
     ], static fn(mixed $value): bool => $value !== null);
 }
