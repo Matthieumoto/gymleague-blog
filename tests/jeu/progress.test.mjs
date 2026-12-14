@@ -44,10 +44,10 @@ test('pas de record avant le Panthéon', () => {
   assert.equal(advance(at(1e15, { stage: 7 }), rng).state.records, 0);
 });
 
-test('succès et quêtes : débloqués une fois, cinq quêtes toujours actives', () => {
+test('succès et quêtes : débloqués une fois, huit quêtes toujours actives', () => {
   const first = advance({ ...createInitialState(0), reps: 1 }, rng);
   assert.ok(first.events.some((e) => e.type === 'achievement' && e.id === 'rep-1'));
-  assert.equal(first.state.quests.length, 5);
+  assert.equal(first.state.quests.length, 8);
   const second = advance(first.state, rng);
   assert.equal(second.events.filter((e) => e.type === 'achievement').length, 0);
 });

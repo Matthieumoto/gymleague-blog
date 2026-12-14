@@ -64,6 +64,7 @@ export const ACHIEVEMENTS = Object.freeze([
   def('day-14', 'Deux semaines sans faute', 'days', 14), def('day-28', 'Mois complet', 'days', 28), def('day-100', 'Pilier de la salle', 'days', 100, 2),
   def('perk-1', 'Petit plus', 'perks', 1), def('perk-8', 'Collectionneur de détails', 'perks', 8), def('perk-18', 'Perfectionniste', 'perks', 18),
   def('gold-100', 'Fortune en haltères', 'golden', 100),
+  def('rec-100', 'Centurion', 'records', 100), def('rec-250', 'Collectionneur de records', 'records', 250), def('rec-500', 'Demi-millier', 'records', 500), def('rec-1000', 'Millième record', 'records', 1000), def('rec-1500', 'Gros tryhard', 'records', 1500), def('rec-2000', 'Hors catégorie', 'records', 2000), def('rec-3000', 'Hors du temps', 'records', 3000), def('rec-5000', 'Plus une seule barre libre', 'records', 5000), def('rec-7500', 'Au-delà du raisonnable', 'records', 7500), def('rec-10000', 'Dix mille', 'records', 10000), def('rec-15000', 'Presque mythique', 'records', 15000), def('rec-20000', 'Vingt mille', 'records', 20000), def('rec-50000', 'Inatteignable', 'records', 50000), def('rec-100000', 'Ça n’existe pas', 'records', 100000),
 ]);
 
 export const ACHIEVEMENT_IDS = Object.freeze(ACHIEVEMENTS.map((a) => a.id));

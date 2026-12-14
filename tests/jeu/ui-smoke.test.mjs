@@ -26,7 +26,7 @@ test('le HUD se dessine à tous les stades sans exception, avec le bon nombre de
     hud.render(ctrl.state);
     hud.frame(ctrl.state, 0.016, { combo: 0.5, tier: ctrl.comboTier, boost: ctrl.boostInfo(), reduced: false });
   });
-  assert.equal(registry.get('quest-list').children.length, 5);
+  assert.equal(registry.get('quest-list').children.length, 8);
   assert.ok(registry.get('stat-kg').textContent.length > 0);
 });
 

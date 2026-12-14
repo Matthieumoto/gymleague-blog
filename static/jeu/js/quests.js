@@ -1,10 +1,12 @@
-// Quêtes : 5 actives à la fois. Une quête terminée est remplacée aussitôt ; sa récompense attend dans `pending` jusqu'à ce que le joueur la réclame.
+// Quêtes : 8 actives à la fois. Une quête terminée est remplacée aussitôt ; sa récompense attend dans `pending` jusqu'à ce que le joueur la réclame.
 // Les objectifs s'adaptent à la vitesse mesurée du joueur : ~30 s à 2 minutes par quête, à tout stade du jeu.
 import { MAX_PENDING } from './claims.js';
 import { measuredRates } from './rates.js';
-import { repsPerSecond } from './economy.js';
+import { repsPerSecond, kgPerSecond } from './economy.js';
+import { formatKg } from './format.js';
+import { LAST_STAGE } from './config.js';
 
-export const QUEST_SLOTS = 5;
+export const QUEST_SLOTS = 8;
 export const QUEST_MIN_MINUTES = 0.5;
 export const QUEST_MAX_MINUTES = 2;
 // Récompense en production : de 40 s à 2 min (plus petit que la durée de la quête, pour ne pas fausser le rythme du jeu).
@@ -20,6 +22,9 @@ const TEMPLATES = Object.freeze([
   { id: 'plates', read: (s) => s.counters.plates, text: (n) => `Achète ${n} niveaux de disques`, rate: (r) => r.levelsPerMin * 0.3, min: 2, max: 40 },
   { id: 'levels', read: (s) => s.counters.levels, text: (n) => `Achète ${n} niveaux d'amélioration`, rate: (r) => r.levelsPerMin, min: 3, max: 400 },
   { id: 'golden', read: (s) => s.counters.golden, text: (n) => `Attrape ${n} haltère${n > 1 ? 's' : ''} bonus`, rate: () => 0.25, min: 1, max: 2 },
+  { id: 'kg', read: (s) => s.totalKg, text: (n) => `Soulève ${formatKg(n)} kg`, rate: (r) => r.kgPerSec * 60, min: 1000, max: 1e300 },
+  { id: 'crates', read: (s) => s.counters.crates, text: (n) => `Ouvre ${n} caisses`, rate: () => 10, min: 5, max: 20 },
+  { id: 'records', read: (s) => s.records, text: (n) => `Bats ${n} record${n > 1 ? 's' : ''} du monde`, rate: () => 1, min: 1, max: 5, when: (s) => s.stage >= LAST_STAGE },
 ]);
 export const QUEST_IDS = Object.freeze(TEMPLATES.map((t) => t.id));
 const REWARD_KINDS = Object.freeze(['lump', 'frenzy', 'boost']);
@@ -40,14 +45,15 @@ export function questTarget(tpl, rates, minutes) {
 }
 
 function makeQuest(state, taken, rng) {
-  const pool = TEMPLATES.filter((t) => !taken.includes(t.id));
+  const pool = TEMPLATES.filter((t) => !taken.includes(t.id) && (!t.when || t.when(state)));
   const tpl = pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))];
   const minutes = QUEST_MIN_MINUTES + rng() * (QUEST_MAX_MINUTES - QUEST_MIN_MINUTES);
   const roll = rng();
   const reward = roll < 0.5
     ? { kind: 'lump', seconds: Math.round((QUEST_LUMP_MIN_S + rng() * (QUEST_LUMP_MAX_S - QUEST_LUMP_MIN_S)) / 5) * 5 }
     : roll < 0.75 ? { kind: 'frenzy', seconds: 10 } : { ...QUEST_BOOST };
-  const target = questTarget(tpl, measuredRates(state, repsPerSecond(state)), minutes);
+  const rates = measuredRates(state, repsPerSecond(state));
+  const target = questTarget(tpl, rates.kgPerSec > 0 ? rates : { ...rates, kgPerSec: kgPerSecond(state) }, minutes);
   return Object.freeze({ id: tpl.id, target, base: tpl.read(state), reward: Object.freeze(reward) });
 }
 

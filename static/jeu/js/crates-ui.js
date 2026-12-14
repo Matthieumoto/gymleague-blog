@@ -1,15 +1,13 @@
 // Fenêtre « Caisses » : un bandeau de lots défile et ralentit (tic à chaque case) jusqu'au lot gagné, comme une ouverture de caisse.
 // Prix en kg du jeu uniquement ; on affiche ce qu'on gagne (« +0 kg » si perdu), jamais de négatif. `sound(nom)` : tick, click, win, lose, jackpot.
 import { h } from './dom.js';
-import { CRATES, PRIZES, crateCost, rollPrize } from './crates.js';
+import { CRATES, PRIZES, CRATE_AMOUNTS, CRATE_BATCH, CRATE_MAX, crateCost, rollPrize } from './crates.js';
 import { formatKg } from './format.js';
 
 const REEL_MS = 4200;
-const STAGGER_MS = 140;
+const STAGGER_MS = 60;
 const TILES = 48;
 const WIN_TILE = 40;
-const BATCH = 10;
-const MAX_TOTAL = 100;
 const CHAIN_REEL_MS = 2000;
 const easeOut = (u) => 1 - (1 - u) ** 4;
 
@@ -19,7 +17,7 @@ const tile = (prize, winner = false) => h('div', { class: `reel-tile rarity-${pr
 const bestOf = (opened) => opened.reduce((a, b) => (b.kg / b.cost > a.kg / a.cost ? b : a));
 const soundFor = (prize) => (prize.rarity === 'lose' ? 'lose' : prize.rarity === 'legendary' || prize.rarity === 'epic' ? 'jackpot' : 'win');
 
-// open(id, count) -> { opened } ou null ; getState() -> état courant. Une seule caisse : ×1 = un bandeau, ×10 = dix bandeaux qui tournent ensemble.
+// open(id, count) -> { opened } ou null ; getState() -> état courant. Une seule caisse = un bandeau ; en masse, une pluie de bandeaux plein écran.
 export function openCratesDialog(dialogs, { getState, open, reduced, sound = () => {} }) {
   const reels = h('div', { class: 'reels' });
   const prize = h('p', { class: 'crate-prize', 'aria-live': 'polite' }, 'Une caisse : tu peux tout perdre, ou gagner gros.');
@@ -36,7 +34,7 @@ export function openCratesDialog(dialogs, { getState, open, reduced, sound = () 
   const affordable = () => {
     const state = getState();
     const cost = crateCost(state, CRATES[0]);
-    return Math.min(MAX_TOTAL, Math.floor(state.kg / cost));
+    return Math.min(CRATE_MAX, Math.floor(state.kg / cost));
   };
 
   const paintRows = () => {
@@ -47,9 +45,10 @@ export function openCratesDialog(dialogs, { getState, open, reduced, sound = () 
     rows.replaceChildren(h('li', { class: 'crate-buy' },
       h('div', { class: 'crate-buttons' },
         h('button', { type: 'button', class: 'crate-open', disabled: busy || n < 1, onclick: () => run(1) }, 'Ouvrir'),
-        h('button', { type: 'button', class: 'crate-x10', disabled: busy || n < 2, onclick: () => run(MAX_TOTAL) }, n > 1 ? `MAX · ${n}` : 'MAX')),
+        ...CRATE_AMOUNTS.map((amount) => h('button', { type: 'button', class: 'crate-x10', disabled: busy || n < 2, onclick: () => run(amount) }, `×${amount}`)),
+        h('button', { type: 'button', class: 'crate-x10', disabled: busy || n < 2, onclick: () => run(CRATE_MAX) }, n > 1 ? `MAX · ${n}` : 'MAX')),
       h('p', { class: 'crate-price num' }, `Prix : ${formatKg(cost)} kg la caisse`),
-      h('p', { class: 'muted crate-how' }, `Le prix = ${crate.seconds / 60} minutes de ta production actuelle (il grimpe avec elle). MAX ouvre tout ce que tu peux payer, par lots de ${BATCH} bandeaux. Tu peux tout perdre, ou gagner jusqu'à ×15.`)));
+      h('p', { class: 'muted crate-how' }, `Le prix = ${crate.seconds / 60} minutes de ta production actuelle (il grimpe avec elle). MAX ouvre tout ce que tu peux payer (jusqu’à ${CRATE_MAX}), ${CRATE_BATCH} par ${CRATE_BATCH}. Tu peux tout perdre, ou gagner jusqu'à ×15.`)));
   };
 
   // Anime un lot de bandeaux ; se résout quand le dernier s'arrête.
@@ -92,10 +91,14 @@ export function openCratesDialog(dialogs, { getState, open, reduced, sound = () 
     sound(total > 0 ? soundFor(best.prize) : 'lose');
   }
 
-  // `count` : 1 = une caisse ; MAX_TOTAL = tout ce qui est payable, enchaîné par lots de BATCH.
+  // `count` : nombre demandé, enchaîné par lots de CRATE_BATCH tant que c’est payable et que la fenêtre reste ouverte.
   async function run(count) {
     if (busy) return;
     busy = true;
+    const dlg = reels.closest?.('dialog');
+    if (count > 1) dlg?.classList.add('is-rain');
+    else dlg?.classList.remove('is-rain');
+    dlg?.addEventListener('close', () => dlg.classList.remove('is-rain'), { once: true });
     paintRows();
     prize.className = 'crate-prize';
     prize.textContent = '…';
@@ -103,13 +106,13 @@ export function openCratesDialog(dialogs, { getState, open, reduced, sound = () 
     const all = [];
     let left = Math.min(count, affordable());
     while (left > 0) {
-      const result = open(CRATES[0].id, Math.min(BATCH, left));
+      const result = open(CRATES[0].id, Math.min(CRATE_BATCH, left));
       if (!result) break;
       left -= result.opened.length;
       all.push(...result.opened);
       detail.textContent = count > 1 ? `${all.length} caisses ouvertes…` : '';
       await animate(result, count > 1 ? CHAIN_REEL_MS : REEL_MS);
-      if (!reels.isConnected) break;
+      if (!reels.isConnected || (dlg && !dlg.open)) break;
       if (count > 1) left = Math.min(left, affordable());
     }
     busy = false;

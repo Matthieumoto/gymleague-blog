@@ -354,7 +354,14 @@
 @media (prefers-reduced-motion: reduce) { .dlg-hero.is-lost { animation: none; } }
 
 .crate-buy { list-style: none; display: grid; gap: 6px; }
-.crate-buttons { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.crate-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.crate-buttons .crate-open { flex: 1 1 120px; }
+.crate-buttons .crate-x10 { flex: 1 0 auto; padding: 0 16px; }
+/* Ouverture en masse : la fenêtre prend tout l'écran et se couvre de bandeaux */
+.dialog-wide.is-rain, #dialog.is-rain { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; overflow-y: auto; }
+.is-rain .reels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.is-rain .reel.is-compact { height: max(52px, 6.6dvh); }
+.is-rain .reel.is-compact .reel-tile { height: calc(max(52px, 6.6dvh) - 6px); }
 .crate-open { font: inherit; font-weight: 700; font-size: 1.05rem; min-height: 52px; border: 0; border-radius: 999px; background: var(--accent); color: var(--on-accent); cursor: pointer; transition: transform 160ms var(--ease); }
 .crate-x10 { font: inherit; font-weight: 700; min-height: 52px; padding: 0 22px; border: 0; border-radius: 999px; background: #1d1d1f; color: #fff; cursor: pointer; transition: transform 160ms var(--ease); }
 .crate-open:active, .crate-x10:active { transform: scale(0.97); }

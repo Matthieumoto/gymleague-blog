@@ -16,6 +16,11 @@ export const PRIZES = Object.freeze([
 ]);
 const TOTAL_WEIGHT = PRIZES.reduce((n, p) => n + p.weight, 0);
 
+// Ouverture en masse : boutons ×10 et ×100, MAX (plafonné), bandeaux affichés par lots.
+export const CRATE_AMOUNTS = Object.freeze([10, 100]);
+export const CRATE_BATCH = 20;
+export const CRATE_MAX = 1000;
+
 export const getCrate = (id) => CRATES.find((c) => c.id === id) ?? null;
 export const crateCost = (state, crate) => lumpAmount(state, crate.seconds);
 export const canOpenCrate = (state, id) => {

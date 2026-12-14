@@ -49,7 +49,7 @@ test('bonus permanent de gains et de critique selon les succès possédés', () 
   const s = { ...createInitialState(0), achievements: own };
   assert.ok(Math.abs(multiplier(s) - 1.03) < 1e-12);
   const all = Object.fromEntries(ACHIEVEMENT_IDS.map((id) => [id, true]));
-  assert.ok(achievementBonus(all) < 1.8, 'tous les succès : bonus total modeste');
+  assert.ok(achievementBonus(all) < 2, 'tous les succès : bonus total modeste');
   assert.ok(achievementById('rep-1') && achievementById('nope') === null);
   assert.ok(buy({ ...s, kg: 100 }, 'plates').levels.plates === 1);
 });
