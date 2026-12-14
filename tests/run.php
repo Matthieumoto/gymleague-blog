@@ -25,5 +25,6 @@ require __DIR__ . '/indexnow_tests.php';
 require __DIR__ . '/redirects_tests.php';
 require __DIR__ . '/seo_tests.php';
 require __DIR__ . '/sponsorise_tests.php';
+require __DIR__ . '/jeu_scores_tests.php';
 
 exit(run_registered_tests());

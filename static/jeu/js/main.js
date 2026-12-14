@@ -32,6 +32,7 @@ import { rewardLabel } from './rewards.js';
 import { formatKg, formatMult, formatTrophies } from './format.js';
 import { trophyBonus } from './rebirth.js';
 import { CHAPTERS } from './story.js';
+import { initDashboard } from './dashboard-ui.js';
 
 const COACH_CHEER_MS = 380;
 const REDUCED_AMPLITUDE = 0.3;
@@ -385,6 +386,7 @@ function start() {
   const gain = loaded.offline;
   if (gain && gain.seconds >= OFFLINE_MIN_ANNOUNCE_SECONDS) showAway(gain, () => setTimeout(offerCalendar, 0)); else offerCalendar();
   syncEntitlements();
+  initDashboard({ root: doc.getElementById('dashboard'), getState: () => ctrl.state });
   requestAnimationFrame(frame);
 }
 
