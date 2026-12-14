@@ -6,6 +6,8 @@
 
 - 2026-12-14 : en ligne (44b015e), bonus de production par tenue (Doré ×100, Galaxie ×1000, le reste choisi par Claude), succès au-dessus des fenêtres et mis à la file. Non poussé. Rythme non resimulé avec ces bonus.
 
+- 2026-12-14 : en ligne aussi : succès de records jusqu'à 100 000, 8 quêtes, caisses ×10/×100/MAX (1000) en plein écran par 20. Phrase de l'utilisateur sur la « ligne de ×1,2 » coupée, à préciser.
+
 ## Décisions à prendre
 - Rythme : Panthéon 13 h 33 avant, ~11 h après (34 h 49 en passif). L'objectif 45-55 h du doc n'était déjà plus tenu.
 - Une autre session a commité dans ce dossier pendant le travail : f4a45da mélange les fichiers du jeu avec du SEO.

@@ -318,8 +318,8 @@
         },
         {
             "path": "jeu/jeu-ui.css",
-            "sha1": "8e4572c0e419b9b48532d77f848636f63beae07e",
-            "size": 32951
+            "sha1": "c62f0b64c2a82a7cdabf18785a14f6ebf593af46",
+            "size": 33465
         },
         {
             "path": "jeu/jeu.css",
@@ -328,8 +328,8 @@
         },
         {
             "path": "jeu/js/achievements.js",
-            "sha1": "c93c7d4756980d2547024bad8d15786344f8f5c1",
-            "size": 7011
+            "sha1": "c37ecae892c9a0ed34f7f77b068c6a8295c7c1a4",
+            "size": 7769
         },
         {
             "path": "jeu/js/audio.js",
@@ -388,13 +388,13 @@
         },
         {
             "path": "jeu/js/crates-ui.js",
-            "sha1": "83231c2443cdc45afd950095bc6bcf389740a27e",
-            "size": 6464
+            "sha1": "18633beb9a95419898a50c3d52531c4b6b5d519b",
+            "size": 6934
         },
         {
             "path": "jeu/js/crates.js",
-            "sha1": "86d05c390a60e4c6c20ab01e0bec1aab46f42a1c",
-            "size": 2478
+            "sha1": "0df93e6dc0bdeb9748d091f3565d492d59d0a82c",
+            "size": 2689
         },
         {
             "path": "jeu/js/dialog-flow.js",
@@ -523,8 +523,8 @@
         },
         {
             "path": "jeu/js/quests.js",
-            "sha1": "3067d8d3bf457bd443858c4e86bd0a0b126b77a2",
-            "size": 4840
+            "sha1": "1506b4f7dc38f60b305c32e0785bd9c3e13baf7a",
+            "size": 5483
         },
         {
             "path": "jeu/js/ranks.js",
