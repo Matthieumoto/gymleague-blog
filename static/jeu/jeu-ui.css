@@ -457,6 +457,9 @@
 /* Caisses : total gagné (couleurs du site) */
 .crates .crate-tally { margin: 0; min-height: 36px; text-align: center; font-size: 30px; font-weight: 900; color: var(--accent-text); }
 
+.crate-skip { position: absolute; top: 8px; right: 10px; z-index: 3; font: inherit; font-weight: 700; min-height: 36px; padding: 0 16px; border: 2px solid var(--accent); border-radius: 999px; background: #fff; color: var(--accent-text); cursor: pointer; }
+.crate-skip[hidden] { display: none; }
+
 /* Ouverture en masse : tout tient sur un écran, sans défilement ; les bandeaux se partagent la hauteur restante. */
 #dialog.is-rain[open] { display: flex; flex-direction: column; padding: 8px 10px; }
 .is-rain h2 { margin: 0 0 2px; font-size: 16px; }

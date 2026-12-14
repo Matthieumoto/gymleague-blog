@@ -31,6 +31,9 @@ export function openCratesDialog(dialogs, { getState, open, reduced, sound = () 
   const tally = h('p', { class: 'crate-tally num', 'aria-hidden': 'true' });
   let gained = 0;
   let busy = false;
+  let skip = false;
+  const skipBtn = h('button', { type: 'button', class: 'crate-skip', onclick: () => { skip = true; } }, 'Passer ⏩');
+  skipBtn.hidden = true;
   let combo = EMPTY_COMBO;
   let fx = null;
 
@@ -77,8 +80,10 @@ export function openCratesDialog(dialogs, { getState, open, reduced, sound = () 
     fx?.celebrate(combo, winner?.getBoundingClientRect?.(), `+${formatKg(kg)} kg`);
   }
 
-  // Pause lisible entre deux lots (aucune si le mouvement réduit est demandé).
-  const hold = (ms) => (reduced ? Promise.resolve() : new Promise((resolve) => setTimeout(resolve, ms)));
+  // Pause lisible entre deux lots, interrompue par « Passer ».
+  async function hold(ms) {
+    for (let t = 0; t < ms && !skip && !reduced; t += 100) await new Promise((resolve) => setTimeout(resolve, 100));
+  }
 
   // Anime un lot de bandeaux ; se résout quand le dernier s'arrête.
   function animate(result, duration) {
@@ -98,7 +103,7 @@ export function openCratesDialog(dialogs, { getState, open, reduced, sound = () 
       const frame = (now) => {
         let running = false;
         built.forEach((r, i) => {
-          const u = Math.min(1, Math.max(0, (now - start - i * STAGGER_MS) / duration));
+          const u = skip ? 1 : Math.min(1, Math.max(0, (now - start - i * STAGGER_MS) / duration));
           if (u < 1) running = true;
           place(r, targets[i] * easeOut(u));
           if (u >= 1 && !landed.has(i)) { landed.add(i); land(r, result.opened[i].prize, result.opened[i].kg); }
@@ -126,6 +131,8 @@ export function openCratesDialog(dialogs, { getState, open, reduced, sound = () 
   async function run(count) {
     if (busy) return;
     busy = true;
+    skip = false;
+    skipBtn.hidden = false;
     const dlg = reels.closest?.('dialog');
     if (count > 1) dlg?.classList.add('is-rain');
     else dlg?.classList.remove('is-rain');
@@ -148,12 +155,16 @@ export function openCratesDialog(dialogs, { getState, open, reduced, sound = () 
       left -= result.opened.length;
       all.push(...result.opened);
       detail.textContent = count > 1 ? `${all.length} caisses ouvertes…` : '';
-      await animate(result, count === 1 ? REEL_MS : all.length <= CRATE_BATCH ? CHAIN_REEL_MS : NEXT_REEL_MS);
-      if (count > 1 && left > 0) await hold(result.opened.some((o) => o.prize.rarity === 'legendary') ? JACKPOT_HOLD_MS : HOLD_MS);
+      if (skip) { // « Passer » : le reste s'ouvre sans animation, le compteur suit.
+        result.opened.forEach((o) => { gained += o.kg; });
+        tally.textContent = `+${formatKg(gained)} kg`;
+      } else await animate(result, count === 1 ? REEL_MS : all.length <= CRATE_BATCH ? CHAIN_REEL_MS : NEXT_REEL_MS);
+      if (count > 1 && !skip && left > 0) await hold(result.opened.some((o) => o.prize.rarity === 'legendary') ? JACKPOT_HOLD_MS : HOLD_MS);
       if (!reels.isConnected || (dlg && !dlg.open)) break;
       if (count > 1) left = Math.min(left, affordable());
     }
     busy = false;
+    skipBtn.hidden = true;
     if (all.length) reveal(all);
     if (all.length > 1 && dlg?.open) fx?.total(`TOTAL +${formatKg(gained)} kg`);
     paintRows();
@@ -162,5 +173,5 @@ export function openCratesDialog(dialogs, { getState, open, reduced, sound = () 
   const idle = makeReel(PRIZES[1], false);
   reels.append(idle.box);
   paintRows();
-  dialogs.open({ title: 'Caisse', body: h('div', { class: 'crates' }, comboLabel, tally, reels, prize, detail, rows) });
+  dialogs.open({ title: 'Caisse', body: h('div', { class: 'crates' }, skipBtn, comboLabel, tally, reels, prize, detail, rows) });
 }
