@@ -14,7 +14,7 @@
 
 - 2026-12-14 : bouton « Passer » des caisses retiré (jugé trop avantageux par l'utilisateur), en ligne.
 
-- Classement en ligne le 2026-12-14 (pseudo facultatif) : script dans server/api-jeu/ (en ligne /api-jeu/, scores dans data.php, ne jamais l'envoyer ni l'écraser). Bouton « Passer » remis (commité, PAS en ligne : static/jeu/js/crates-ui.js).
+- Classement en ligne le 2026-12-14 (pseudo facultatif) : script dans server/api-jeu/ (en ligne /api-jeu/, scores dans data.php, ne jamais l'envoyer ni l'écraser). Bouton « Passer » remis en haut à droite, en ligne.
 
 ## Décisions à prendre
 - Rythme : Panthéon 13 h 33 avant, ~11 h après (34 h 49 en passif). L'objectif 45-55 h du doc n'était déjà plus tenu.
