@@ -8,6 +8,8 @@
 
 - 2026-12-14 : en ligne aussi : succès de records jusqu'à 100 000, 8 quêtes, caisses ×10/×100/MAX (1000) en plein écran par 20. Phrase de l'utilisateur sur la « ligne de ×1,2 » coupée, à préciser.
 
+- 2026-12-14 : en ligne aussi : caisses avec feux d'artifice (×15), flammes (×6), combos, barre orange, ouverture rapide et « Passer ». Couleurs du site (le thème casino violet a été refusé).
+
 ## Décisions à prendre
 - Rythme : Panthéon 13 h 33 avant, ~11 h après (34 h 49 en passif). L'objectif 45-55 h du doc n'était déjà plus tenu.
 - Une autre session a commité dans ce dossier pendant le travail : f4a45da mélange les fichiers du jeu avec du SEO.
