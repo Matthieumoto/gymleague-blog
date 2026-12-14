@@ -303,8 +303,8 @@
         },
         {
             "path": "index.html",
-            "sha1": "db032fdf03abe8f4ab81b4b026cd6a0f58a853fa",
-            "size": 9175
+            "sha1": "72c39e50700fcc8ffa2142a04750f297a1297907",
+            "size": 9123
         },
         {
             "path": "jeu/affiche.png",
@@ -758,8 +758,8 @@
         },
         {
             "path": "llms.txt",
-            "sha1": "0c3457db024eb4eefbd9330654e3937550a75eb0",
-            "size": 2837
+            "sha1": "6b45b6263e65e97caed53279707b6e4f93447743",
+            "size": 3089
         },
         {
             "path": "mentions-legales.php",
@@ -903,8 +903,8 @@
         },
         {
             "path": "nutrition/index.html",
-            "sha1": "90e0b1b72704d04053d03edd58487316f84a7dec",
-            "size": 3865
+            "sha1": "429e67567f232a56d4bbc3952e071f0ad0572979",
+            "size": 4452
         },
         {
             "path": "nutrition/proteines-par-jour-prise-de-muscle/couverture.png",
@@ -918,8 +918,8 @@
         },
         {
             "path": "nutrition/proteines-par-jour-prise-de-muscle/index.html",
-            "sha1": "dc7533305a63f30c095f531efc82292419eec57a",
-            "size": 19342
+            "sha1": "d07d97b873f85702132d8e6f631de4217e0430f7",
+            "size": 20148
         },
         {
             "path": "nutrition/proteines-par-jour-prise-de-muscle/reperes-proteines.svg",
@@ -938,8 +938,8 @@
         },
         {
             "path": "sitemap.xml",
-            "sha1": "dc96c6f55e63c86a3a2d8d4037d8813acda7322e",
-            "size": 1463
+            "sha1": "d2089f1c461f44bbcb006e63ab3a4ef0e40f5cd0",
+            "size": 1584
         },
         {
             "path": "musculation/double-progression-musculation/progression-60kg.svg",
@@ -995,6 +995,26 @@
             "path": "fitness/10000-pas-par-jour/index.html",
             "sha1": "4602f5ad87dc36b01e553aef6bd1e5c465a352f7",
             "size": 14481
+        },
+        {
+            "path": "nutrition/que-manger-chaque-jour/couverture.svg",
+            "sha1": "43231d8f48695fb714aac49ad38f917430b77f20",
+            "size": 1243
+        },
+        {
+            "path": "nutrition/que-manger-chaque-jour/index.html",
+            "sha1": "934654253d26d6d8d3f8530f1c8cdd649586fcbc",
+            "size": 14227
+        },
+        {
+            "path": "nutrition/que-manger-chaque-jour/journee.svg",
+            "sha1": "bc2048520dcd31983e312b84c8254ec34b0bc7d2",
+            "size": 2097
+        },
+        {
+            "path": "nutrition/que-manger-chaque-jour/semaine.svg",
+            "sha1": "af4e8768df0ea01fdade7f04035fa6f8a421f436",
+            "size": 1385
         }
     ]
 }

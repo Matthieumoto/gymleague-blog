@@ -197,3 +197,21 @@ Source : Semrush SEO Writing Assistant (note 5,6/10), traité avec `/seo-revue`.
 | Ton | OK : tutoiement, sans promesse |
 
 Images : couverture + 2 schémas SVG. Liens PMC préférés au DOI quand le texte y a été lu.
+
+## 2026-12-14 : que-manger-chaque-jour (article neuf, revue SEO)
+
+| Mot-clé | Décision |
+|---|---|
+| que manger chaque jour | gardé : titre, description, premier paragraphe, H2 « Que manger chaque jour : que faire concrètement ? » |
+| groupes d'aliments | gardé : H2 |
+| aliments à manger tous les jours, alimentation équilibrée | gardés : H2 et texte |
+| hydratation, compléments, avant/après la séance | écartés : aucune source lue |
+
+| Axe | Résultat |
+|---|---|
+| Lisibilité | OK : 0 problème |
+| SEO | OK : requête dans titre, description, intro et H2 ; 3 liens internes ; 2 schémas avec alt |
+| Originalité | OK : journée type, calcul 5 × 80 g = 400 g, seuils de score séparés des repères, 2 schémas |
+| Ton | OK : tutoiement, sans promesse |
+
+À revoir : repères de 2017 relayés par une étude (ANSES non lu) ; aucun chiffre propre au sportif.

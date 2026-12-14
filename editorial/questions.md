@@ -52,11 +52,17 @@ Seules les questions ont été lues : les réponses affichées par Google ne son
 
 | Question | Idée | Traitée |
 |---|---|---|
-| Quels aliments faut-il manger tous les jours ? | N11 | |
-| Quels sont les groupes d'aliments dont le corps a besoin ? | N11 | |
+| Quels aliments faut-il manger tous les jours ? | N11 | que-manger-chaque-jour |
+| Quels sont les groupes d'aliments dont le corps a besoin ? | N11 | que-manger-chaque-jour |
 | Quels sont les nutriments essentiels ? | N11 | |
 | Quelle alimentation pour perdre du poids ? | N01, N02 | |
 | Quels aliments font vraiment maigrir ? | N01 | |
+| Que manger avant une séance de musculation ? *(recherche)* | N05 | |
+| Combien de temps avant le sport faut-il manger ? *(recherche)* | N05 | |
+| Faut-il manger des féculents le soir quand on fait du sport ? *(recherche)* | N01 | |
+| Combien boire avant une séance de sport ? *(recherche)* | N03 | |
+| Les légumineuses peuvent-elles remplacer la viande ? *(recherche)* | N08 | |
+| Combien de fibres faut-il manger par jour ? *(recherche)* | N12 | |
 
 ## Écartées
 

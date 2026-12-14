@@ -166,5 +166,36 @@
       "pmc.ncbi.nlm.nih.gov"
     ],
     "date": "2026-12-13"
+  },
+  {
+    "slug": "que-manger-chaque-jour",
+    "rubrique": "nutrition",
+    "titre": "Que manger chaque jour quand on fait du sport ?",
+    "intention": "Quels aliments faut-il manger chaque jour et chaque semaine quand on fait du sport ?",
+    "angle": "Met les repères par jour et par semaine en quantités, les relie à l'OMS, et sépare les repères officiels des seuils d'un score de recherche.",
+    "audience": "adulte sportif qui veut des repères simples",
+    "mots_cles": [
+      "que manger chaque jour",
+      "groupes d'aliments",
+      "aliments à manger tous les jours",
+      "alimentation équilibrée sportif",
+      "repères alimentaires adulte",
+      "fruits et légumes par jour"
+    ],
+    "ce_que_le_lecteur_apprend": [
+      "Les repères français de 2017 demandent chaque jour au moins 5 fruits et légumes, 2 produits laitiers, une poignée de fruits à coque et un féculent complet.",
+      "Chaque semaine : des légumes secs au moins 2 fois et du poisson 2 fois, dont un poisson gras.",
+      "5 portions de 80 g font 400 g de fruits et légumes, le minimum fixé par l'OMS.",
+      "L'OMS demande moins de 5 g de sel par jour, moins de 10 % de l'énergie en sucres libres et au moins 25 g de fibres.",
+      "500 g de viande rouge et 150 g de charcuterie par semaine sont les seuils d'un score de recherche, pas des limites officielles."
+    ],
+    "format": "checklist",
+    "outil": null,
+    "sources": [
+      "doi.org",
+      "who.int",
+      "occitanie.ars.sante.fr"
+    ],
+    "date": "2026-12-14"
   }
 ]

@@ -423,4 +423,15 @@ Dépendances : N01 après N02 ; N06, N08 et N10 après la vérification des tene
 - **Pas de chevauchement** : l'article protéines traite d'un seul nutriment, cité par lien interne ; aucun article ne traite de l'équilibre d'une journée.
 - **Outil** : aucun
 - **Sources à vérifier** : ANSES (repères alimentaires) ; Santé publique France, via des domaines de la liste autorisée.
+- **Statut** : fait (que-manger-chaque-jour, 2026-12-14)
+
+### N12 Fibres : combien par jour et où les trouver
+- **Intention** : Combien de fibres faut-il manger par jour, et dans quels aliments les trouver ?
+- **Angle** : Part du repère de l'OMS, puis compose une journée qui l'atteint avec des teneurs lues dans Ciqual, calcul à l'appui.
+- **Format** : guide chiffré
+- **Audience** : adulte qui mange peu de légumes et de céréales complètes
+- **Mots-clés** : fibres par jour ; aliments riches en fibres ; manger plus de fibres ; fibres et digestion
+- **Pas de chevauchement** : l'article « que manger chaque jour » ne cite le repère de fibres qu'en une ligne ; il se cite par lien interne.
+- **Outil** : aucun
+- **Sources à vérifier** : OMS (who.int) ; table Ciqual (ciqual.anses.fr) ; revues sur les fibres (PubMed).
 - **Statut** : à faire
