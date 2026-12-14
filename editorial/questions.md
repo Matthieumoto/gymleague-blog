@@ -61,7 +61,6 @@ Seules les questions ont été lues : les réponses affichées par Google ne son
 | Combien de temps avant le sport faut-il manger ? *(recherche)* | N05 | |
 | Faut-il manger des féculents le soir quand on fait du sport ? *(recherche)* | N01 | |
 | Combien boire avant une séance de sport ? *(recherche)* | N03 | |
-| Les légumineuses peuvent-elles remplacer la viande ? *(recherche)* | N08 | |
 | Combien de fibres faut-il manger par jour ? *(recherche)* | N12 | |
 
 ## Écartées
