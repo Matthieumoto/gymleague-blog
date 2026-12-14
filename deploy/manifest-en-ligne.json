@@ -318,8 +318,8 @@
         },
         {
             "path": "jeu/jeu-ui.css",
-            "sha1": "cd14f0a0d529f11e59d5854540a6cede32395a85",
-            "size": 32924
+            "sha1": "8e4572c0e419b9b48532d77f848636f63beae07e",
+            "size": 32951
         },
         {
             "path": "jeu/jeu.css",
@@ -343,8 +343,8 @@
         },
         {
             "path": "jeu/js/banners.js",
-            "sha1": "4e72568e1fca96ca9d20916d097674b5ef8e909b",
-            "size": 3238
+            "sha1": "92eefd15fa2afd7633479970388870e2bdb92775",
+            "size": 4243
         },
         {
             "path": "jeu/js/bind-ui.js",
@@ -413,8 +413,8 @@
         },
         {
             "path": "jeu/js/economy.js",
-            "sha1": "288816ebc93a43f1d5fa35bf635500ae74b668ff",
-            "size": 9525
+            "sha1": "9ab0112d5378801d97d50cacf046e8e10bca6738",
+            "size": 9557
         },
         {
             "path": "jeu/js/entitlements.js",
@@ -458,8 +458,8 @@
         },
         {
             "path": "jeu/js/main.js",
-            "sha1": "cd39aa952e0e357a2d9dc09d3ace49628d1a9f45",
-            "size": 16573
+            "sha1": "8380994d0fc791d0367d6cc4f6030ba7e4b7240b",
+            "size": 16603
         },
         {
             "path": "jeu/js/monetization.js",
@@ -478,13 +478,13 @@
         },
         {
             "path": "jeu/js/outfits-ui.js",
-            "sha1": "91465d1b5454750b18afa2ce8aa80f1af47934a4",
-            "size": 3305
+            "sha1": "65f98e5f0e41ee391de825afe33c99f2fb776043",
+            "size": 3382
         },
         {
             "path": "jeu/js/outfits.js",
-            "sha1": "2bec683e19454699d7ea100982d4c26fff228270",
-            "size": 7103
+            "sha1": "77d93f8174680db0f5ac88133cebf9a0111eda82",
+            "size": 7411
         },
         {
             "path": "jeu/js/pause.js",

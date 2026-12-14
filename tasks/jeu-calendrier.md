@@ -4,6 +4,8 @@
 - Fait et testé (268 tests Node, Browser) : cumul des bonus, armoire, calendrier mystère 28 cases, bonus +2 %, 16 succès, 4 tenues, plaque dorée 3D, pièces sur les récompenses, tour de roue offert.
 - En ligne sur gymleague.fr/jeu/ le 2026-12-12 (version fe23cb3, 89 fichiers vérifiés), envoi par pulse_write/pulse_edit car pulse_upload refuse les fichiers locaux. Non poussé.
 
+- 2026-12-14 : en ligne (44b015e), bonus de production par tenue (Doré ×100, Galaxie ×1000, le reste choisi par Claude), succès au-dessus des fenêtres et mis à la file. Non poussé. Rythme non resimulé avec ces bonus.
+
 ## Décisions à prendre
 - Rythme : Panthéon 13 h 33 avant, ~11 h après (34 h 49 en passif). L'objectif 45-55 h du doc n'était déjà plus tenu.
 - Une autre session a commité dans ce dossier pendant le travail : f4a45da mélange les fichiers du jeu avec du SEO.
