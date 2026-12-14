@@ -232,6 +232,7 @@ Light uniquement, mêmes jetons que `assets/style.css` (fond #ffffff, surface #f
 |---|---|
 | Calendrier | 28 cases, une par jour de visite, remis à zéro chaque mois ; gros lots aux jours 7, 14, 21, 28 ; aucune perte si un jour est raté |
 | Tenues du calendrier | Flamme (3 cases au total), Glacier (7), Néon (14), Galaxie (28) ; le total ne recule jamais |
+| Bonus de tenue portée (production) | Basique ×1, Orange ×2, Old school ×5, Compétition ×10, Nuit ×25, Doré ×100, Flamme ×3, Glacier ×10, Néon ×50, Galaxie ×1000 (fin du jeu) |
 | Bonus à achat unique | 24 : 8 « main », 8 « coach », 8 « tout », +2 % chacun, achetés dans l'ordre ; remis à zéro au Rebirth |
 | Bonus temporaires | même multiplicateur : la durée s'ajoute ; multiplicateurs différents : ils s'additionnent (×3 et ×7 = ×10) |
 | Haltère bonus (ex-plaque dorée) | haltère 3D orange qui tourne ; attrapé, il fait trois tours, monte et lâche des pièces vers le compteur |

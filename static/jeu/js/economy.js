@@ -6,7 +6,7 @@ import {
 import { achievementBonus, achievementCritBonus } from './achievements.js';
 import { trophyBonus } from './rebirth.js';
 import { entitlementMult } from './entitlements.js';
-import { DEFAULT_OUTFIT } from './outfits.js';
+import { DEFAULT_OUTFIT, outfitMult } from './outfits.js';
 import { perkMult } from './perks.js';
 import { EMPTY_CALENDAR } from './calendar.js';
 
@@ -73,7 +73,7 @@ export function multiplier(state) {
   MULT_UPS.forEach((u) => { m *= u.per ** state.levels[u.id] * milestoneFactor(u, state.levels[u.id]); });
   let pct = 0;
   PCT_UPS.forEach((u) => { pct += u.per * state.levels[u.id]; m *= milestoneFactor(u, state.levels[u.id]); });
-  return m * (1 + pct) * trophyBonus(state.trophies) * achievementBonus(state.achievements) * entitlementMult(state) * perkMult(state, 'all');
+  return m * (1 + pct) * trophyBonus(state.trophies) * achievementBonus(state.achievements) * entitlementMult(state) * perkMult(state, 'all') * outfitMult(state);
 }
 
 export const repGain = (state) => barWeight(state) * multiplier(state);

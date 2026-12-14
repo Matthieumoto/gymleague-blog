@@ -91,7 +91,7 @@ function checkOutfits() {
   const fresh = newlyUnlockedOutfits(knownOutfits, ctrl.state);
   if (fresh.length === 0) return;
   fresh.forEach((o) => knownOutfits.add(o.id));
-  const names = fresh.map((o) => o.name).join(', ');
+  const names = fresh.map((o) => `${o.name} (production ×${o.mult})`).join(', ');
   banners.toastLater(fresh.length > 1 ? `Nouvelles tenues : ${names}` : `Nouvelle tenue : ${names}`);
   synth.play('sparkle');
 }
