@@ -102,7 +102,8 @@ export function bindUi(ctx) {
         const res = ctrl.crate(id, count);
         if (!res) return null;
         const best = res.opened.reduce((a, b) => (b.kg / b.cost > a.kg / a.cost ? b : a));
-        if (res.opened.some((o) => o.kg > 0)) onReward({ delay: 4300 });
+        // En masse, les feux d'artifice de la fenêtre suffisent : pas de gerbe d'haltères par-dessus les bandeaux.
+        if (res.opened.length === 1 && res.opened[0].kg > 0) onReward({ delay: 2300 });
         route(res.events);
         save();
         return res;
