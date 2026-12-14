@@ -318,8 +318,8 @@
         },
         {
             "path": "jeu/jeu-ui.css",
-            "sha1": "ee753826deae957d08dd06c5a44455ffb82b04ac",
-            "size": 35078
+            "sha1": "055a928d62cca8bcb3f4f9f1b67601413533fcfe",
+            "size": 36347
         },
         {
             "path": "jeu/jeu.css",
@@ -388,13 +388,13 @@
         },
         {
             "path": "jeu/js/crate-fx.js",
-            "sha1": "364c1b2197599aae8f5d52e1e69aa78bc8ad5886",
-            "size": 3922
+            "sha1": "deba67f8449dcb1508f6cb990cb20082ebefd85a",
+            "size": 5990
         },
         {
             "path": "jeu/js/crates-ui.js",
-            "sha1": "dd60cf3aaf897c842ff9f2dea9b53ccb6730a68e",
-            "size": 9023
+            "sha1": "7f8d3552cca2db6101edb5a3e896659fe944e8ce",
+            "size": 9756
         },
         {
             "path": "jeu/js/crates.js",
@@ -533,8 +533,8 @@
         },
         {
             "path": "jeu/js/ranks.js",
-            "sha1": "8f168872e871644ec9693d93822689920731398b",
-            "size": 1328
+            "sha1": "653017d0285aaaadf56734e681abe456d50fc2ea",
+            "size": 1968
         },
         {
             "path": "jeu/js/rates.js",
