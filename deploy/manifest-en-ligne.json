@@ -318,8 +318,8 @@
         },
         {
             "path": "jeu/jeu-ui.css",
-            "sha1": "055a928d62cca8bcb3f4f9f1b67601413533fcfe",
-            "size": 36347
+            "sha1": "d39f679f3197abd30df91fa73dcd598ae5efa755",
+            "size": 36092
         },
         {
             "path": "jeu/jeu.css",
@@ -393,8 +393,8 @@
         },
         {
             "path": "jeu/js/crates-ui.js",
-            "sha1": "7f8d3552cca2db6101edb5a3e896659fe944e8ce",
-            "size": 9756
+            "sha1": "c80bc47f1c50c2407e927cc54add5a56628bdd84",
+            "size": 9342
         },
         {
             "path": "jeu/js/crates.js",
