@@ -10,7 +10,9 @@ const STAGGER_MS = 18;
 const TILES = 48;
 const WIN_TILE = 40;
 const CHAIN_REEL_MS = 1100; // premier lot
-const NEXT_REEL_MS = 550; // lots suivants : ça déroule
+const NEXT_REEL_MS = 800; // lots suivants : ça déroule
+const HOLD_MS = 500; // on laisse voir le lot avant le suivant
+const JACKPOT_HOLD_MS = 1800;
 const easeOut = (u) => 1 - (1 - u) ** 4;
 
 const tile = (prize, winner = false) => h('div', { class: `reel-tile rarity-${prize.rarity}`, 'data-win': winner ? '1' : null, style: `--tile: ${prize.color}` }, h('span', {}, prize.tile));
@@ -69,11 +71,17 @@ export function openCratesDialog(dialogs, { getState, open, reduced, sound = () 
     winner?.classList.add('is-winner');
     reel.box.classList?.add(`is-${won.rarity}`);
     combo = nextCombo(combo, won);
-    comboLabel.textContent = combo.streak > 1 ? `COMBO ×${combo.streak}` : '';
+    // Le meilleur combo de l'ouverture reste affiché : il ne disparaît pas à la première caisse perdue.
+    comboLabel.textContent = combo.best < 2 ? '' : combo.streak > 1 ? `COMBO ×${combo.streak} · max ×${combo.best}` : `COMBO max ×${combo.best}`;
     comboLabel.style.setProperty('--hot', String(Math.min(combo.streak, 10)));
     if (combo.streak > 1) comboLabel.animate?.([{ transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 180 });
     if (combo.effect) sound(combo.effect === 'firework' ? 'jackpot' : 'win');
-    fx?.celebrate(combo, winner?.getBoundingClientRect?.());
+    fx?.celebrate(combo, winner?.getBoundingClientRect?.(), `+${formatKg(kg)} kg`);
+  }
+
+  // Pause lisible entre deux lots, interrompue par « Passer ».
+  async function hold(ms) {
+    for (let t = 0; t < ms && !skip && !reduced; t += 100) await new Promise((resolve) => setTimeout(resolve, 100));
   }
 
   // Anime un lot de bandeaux ; se résout quand le dernier s'arrête.
@@ -149,11 +157,13 @@ export function openCratesDialog(dialogs, { getState, open, reduced, sound = () 
         result.opened.forEach((o) => { gained += o.kg; });
         tally.textContent = `+${formatKg(gained)} kg`;
       } else await animate(result, count === 1 ? REEL_MS : all.length <= CRATE_BATCH ? CHAIN_REEL_MS : NEXT_REEL_MS);
+      if (count > 1 && !skip && left > 0) await hold(result.opened.some((o) => o.prize.rarity === 'legendary') ? JACKPOT_HOLD_MS : HOLD_MS);
       if (!reels.isConnected || (dlg && !dlg.open)) break;
       if (count > 1) left = Math.min(left, affordable());
     }
     busy = false;
     if (all.length) reveal(all);
+    if (all.length > 1 && dlg?.open) fx?.total(`TOTAL +${formatKg(gained)} kg`);
     paintRows();
   }
 

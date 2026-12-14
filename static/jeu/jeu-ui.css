@@ -358,7 +358,7 @@
 .crate-buttons .crate-open { flex: 1 1 120px; }
 .crate-buttons .crate-x10 { flex: 1 0 auto; padding: 0 16px; }
 /* Ouverture en masse : la fenêtre prend tout l'écran et se couvre de bandeaux */
-.dialog-wide.is-rain, #dialog.is-rain { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; overflow-y: auto; }
+.dialog-wide.is-rain, #dialog.is-rain { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; overflow: hidden; }
 .is-rain .reels { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; }
 /* Bandeau arrêté : bordure aux couleurs du lot */
 .reel.is-common { box-shadow: inset 0 0 0 3px #34c759; }
@@ -372,8 +372,6 @@
 .crate-spark.is-white { width: 6px; height: 6px; background: #fff; outline: 2px solid currentColor; }
 .crate-flame { font-size: 30px; line-height: 1; }
 .crate-shout { white-space: nowrap; font-size: clamp(40px, 11vw, 92px); font-weight: 900; color: var(--accent); -webkit-text-stroke: 3px #fff; paint-order: stroke fill; }
-.is-rain .reel.is-compact { height: max(52px, 6.6dvh); }
-.is-rain .reel.is-compact .reel-tile { height: calc(max(52px, 6.6dvh) - 6px); }
 .crate-open { font: inherit; font-weight: 700; font-size: 1.05rem; min-height: 52px; border: 0; border-radius: 999px; background: var(--accent); color: var(--on-accent); cursor: pointer; transition: transform 160ms var(--ease); }
 .crate-x10 { font: inherit; font-weight: 700; min-height: 52px; padding: 0 22px; border: 0; border-radius: 999px; background: #1d1d1f; color: #fff; cursor: pointer; transition: transform 160ms var(--ease); }
 .crate-open:active, .crate-x10:active { transform: scale(0.97); }
@@ -459,3 +457,23 @@
 /* Caisses : total gagné, bouton « Passer » (couleurs du site) */
 .crates .crate-tally { margin: 0; min-height: 36px; text-align: center; font-size: 30px; font-weight: 900; color: var(--accent-text); }
 .crate-skip { font: inherit; font-weight: 700; min-height: 44px; border: 2px solid var(--accent); border-radius: 999px; background: transparent; color: var(--accent-text); cursor: pointer; }
+
+/* Ouverture en masse : tout tient sur un écran, sans défilement ; les bandeaux se partagent la hauteur restante. */
+#dialog.is-rain[open] { display: flex; flex-direction: column; padding: 8px 10px; }
+.is-rain h2 { margin: 0 0 2px; font-size: 16px; }
+.is-rain .crates { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
+.is-rain .reels { flex: 1; min-height: 0; grid-template-rows: repeat(10, minmax(0, 1fr)); gap: 4px 12px; }
+.is-rain .reel.is-compact { height: auto; min-height: 0; padding: 2px 0; }
+.is-rain .reel-track { height: 100%; }
+.is-rain .reel.is-compact .reel-tile { height: 100%; }
+.is-rain .crate-how, .is-rain .crate-price { display: none; }
+.is-rain .crate-combo, .is-rain .crate-tally { min-height: 28px; line-height: 28px; }
+.is-rain .crate-prize { font-size: 20px; min-height: 26px; }
+.is-rain .crate-detail { font-size: 12px; min-height: 16px; }
+.is-rain .crate-buttons { gap: 6px; flex-wrap: nowrap; }
+.is-rain .crate-buttons button { flex: 1 1 0; min-width: 0; min-height: 40px; padding: 0 4px; font-size: 14px; }
+.is-rain .crate-skip { min-height: 36px; }
+.is-rain .dialog-actions { margin-top: 6px; }
+.crate-shout.is-combo { font-size: clamp(30px, 8vw, 60px); color: #af52de; }
+.crate-shout.is-epic { font-size: clamp(26px, 7vw, 48px); color: #e8341c; }
+.crate-shout.is-gain, .crate-shout.is-total { font-size: clamp(30px, 8vw, 64px); color: #1f9d46; }

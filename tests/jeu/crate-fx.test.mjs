@@ -19,6 +19,10 @@ test('les gains d’affilée font monter le combo, une perte le remet à zéro',
   assert.equal(chain('common', 'common', 'lose').streak, 0);
 });
 
+test('le meilleur combo reste après une perte', () => {
+  assert.equal(chain('common', 'common', 'common', 'lose', 'common').best, 3);
+});
+
 test('chaque ×15 de la même ouverture ajoute des feux d’artifice, avec un plafond', () => {
   assert.equal(chain('legendary').power, 1);
   assert.equal(chain('legendary', 'lose', 'legendary').power, 2);
