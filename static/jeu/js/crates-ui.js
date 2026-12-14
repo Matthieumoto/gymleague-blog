@@ -31,7 +31,6 @@ export function openCratesDialog(dialogs, { getState, open, reduced, sound = () 
   const tally = h('p', { class: 'crate-tally num', 'aria-hidden': 'true' });
   let gained = 0;
   let busy = false;
-  let skip = false;
   let combo = EMPTY_COMBO;
   let fx = null;
 
@@ -57,7 +56,6 @@ export function openCratesDialog(dialogs, { getState, open, reduced, sound = () 
         h('button', { type: 'button', class: 'crate-open', disabled: busy || n < 1, onclick: () => run(1) }, 'Ouvrir'),
         ...CRATE_AMOUNTS.map((amount) => h('button', { type: 'button', class: 'crate-x10', disabled: busy || n < 2, onclick: () => run(amount) }, `×${amount}`)),
         h('button', { type: 'button', class: 'crate-x10', disabled: busy || n < 2, onclick: () => run(CRATE_MAX) }, n > 1 ? `MAX · ${n}` : 'MAX')),
-      busy ? h('button', { type: 'button', class: 'crate-skip', onclick: () => { skip = true; } }, 'Passer ⏩') : null,
       h('p', { class: 'crate-price num' }, `Prix : ${formatKg(cost)} kg la caisse`),
       h('p', { class: 'muted crate-how' }, `Le prix = ${crate.seconds / 60} minutes de ta production actuelle (il grimpe avec elle). MAX ouvre tout ce que tu peux payer (jusqu’à ${CRATE_MAX}), ${CRATE_BATCH} par ${CRATE_BATCH}. Tu peux tout perdre, ou gagner jusqu'à ×15.`)));
   };
@@ -79,10 +77,8 @@ export function openCratesDialog(dialogs, { getState, open, reduced, sound = () 
     fx?.celebrate(combo, winner?.getBoundingClientRect?.(), `+${formatKg(kg)} kg`);
   }
 
-  // Pause lisible entre deux lots, interrompue par « Passer ».
-  async function hold(ms) {
-    for (let t = 0; t < ms && !skip && !reduced; t += 100) await new Promise((resolve) => setTimeout(resolve, 100));
-  }
+  // Pause lisible entre deux lots (aucune si le mouvement réduit est demandé).
+  const hold = (ms) => (reduced ? Promise.resolve() : new Promise((resolve) => setTimeout(resolve, ms)));
 
   // Anime un lot de bandeaux ; se résout quand le dernier s'arrête.
   function animate(result, duration) {
@@ -102,7 +98,7 @@ export function openCratesDialog(dialogs, { getState, open, reduced, sound = () 
       const frame = (now) => {
         let running = false;
         built.forEach((r, i) => {
-          const u = skip ? 1 : Math.min(1, Math.max(0, (now - start - i * STAGGER_MS) / duration));
+          const u = Math.min(1, Math.max(0, (now - start - i * STAGGER_MS) / duration));
           if (u < 1) running = true;
           place(r, targets[i] * easeOut(u));
           if (u >= 1 && !landed.has(i)) { landed.add(i); land(r, result.opened[i].prize, result.opened[i].kg); }
@@ -130,7 +126,6 @@ export function openCratesDialog(dialogs, { getState, open, reduced, sound = () 
   async function run(count) {
     if (busy) return;
     busy = true;
-    skip = false;
     const dlg = reels.closest?.('dialog');
     if (count > 1) dlg?.classList.add('is-rain');
     else dlg?.classList.remove('is-rain');
@@ -153,11 +148,8 @@ export function openCratesDialog(dialogs, { getState, open, reduced, sound = () 
       left -= result.opened.length;
       all.push(...result.opened);
       detail.textContent = count > 1 ? `${all.length} caisses ouvertes…` : '';
-      if (skip) { // « Passer » : le reste s'ouvre sans animation, le compteur suit.
-        result.opened.forEach((o) => { gained += o.kg; });
-        tally.textContent = `+${formatKg(gained)} kg`;
-      } else await animate(result, count === 1 ? REEL_MS : all.length <= CRATE_BATCH ? CHAIN_REEL_MS : NEXT_REEL_MS);
-      if (count > 1 && !skip && left > 0) await hold(result.opened.some((o) => o.prize.rarity === 'legendary') ? JACKPOT_HOLD_MS : HOLD_MS);
+      await animate(result, count === 1 ? REEL_MS : all.length <= CRATE_BATCH ? CHAIN_REEL_MS : NEXT_REEL_MS);
+      if (count > 1 && left > 0) await hold(result.opened.some((o) => o.prize.rarity === 'legendary') ? JACKPOT_HOLD_MS : HOLD_MS);
       if (!reels.isConnected || (dlg && !dlg.open)) break;
       if (count > 1) left = Math.min(left, affordable());
     }
