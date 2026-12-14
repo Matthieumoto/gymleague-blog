@@ -313,13 +313,13 @@
         },
         {
             "path": "jeu/index.html",
-            "sha1": "1912d3467a28ab50578d5961e022c9b89432b9ec",
-            "size": 14835
+            "sha1": "63c95021d085d5d6480363faefb30ee09993a8da",
+            "size": 14969
         },
         {
             "path": "jeu/jeu-ui.css",
-            "sha1": "d39f679f3197abd30df91fa73dcd598ae5efa755",
-            "size": 36092
+            "sha1": "45f2ae67c9699ceee6bee304efc9bbf7c2ffbf09",
+            "size": 38086
         },
         {
             "path": "jeu/jeu.css",
@@ -463,8 +463,8 @@
         },
         {
             "path": "jeu/js/main.js",
-            "sha1": "8380994d0fc791d0367d6cc4f6030ba7e4b7240b",
-            "size": 16603
+            "sha1": "0ff653035b87d87cf52c79c7a8134c91c3253851",
+            "size": 16742
         },
         {
             "path": "jeu/js/monetization.js",
@@ -773,8 +773,8 @@
         },
         {
             "path": "mentions-legales/index.html",
-            "sha1": "5db26154bb6d155ab54ac73298b850412dce48f6",
-            "size": 7852
+            "sha1": "f00747f635fa8647a41ef67d658c6622ff073340",
+            "size": 8729
         },
         {
             "path": "muscles/abdos.php",
@@ -1020,6 +1020,26 @@
             "path": "nutrition/que-manger-chaque-jour/semaine.svg",
             "sha1": "af4e8768df0ea01fdade7f04035fa6f8a421f436",
             "size": 1385
+        },
+        {
+            "path": "jeu/js/dashboard-api.js",
+            "sha1": "83a58520c5bfa81473189d003aab8bd8eba8944f",
+            "size": 2000
+        },
+        {
+            "path": "jeu/js/dashboard-ui.js",
+            "sha1": "87bbfea1ccac6c80891c758f941e3ced0b591eab",
+            "size": 4524
+        },
+        {
+            "path": "api-jeu/lib.php",
+            "sha1": "695997df8e6fb0ece36e8f07464a52b0fbcde655",
+            "size": 8293
+        },
+        {
+            "path": "api-jeu/scores.php",
+            "sha1": "d2c57e43c15fd51237e256aff39e6871dc5d5f21",
+            "size": 1745
         }
     ]
 }
