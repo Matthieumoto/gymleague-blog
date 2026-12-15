@@ -37,6 +37,10 @@ function plan_site(array $paths, array $config, array $options): array
         'asset_versions' => array_map(static fn(string $content): string => substr(sha1($content), 0, 10), $assets['files']),
         'has_game' => isset($static['files'][STATIC_GAME_INDEX]),
     ];
+    $warnings = [...$site['warnings'], ...array_map(
+        static fn(string $id): string => "outil « {$id} » sans article : absent de l'accueil",
+        tools_without_article($site['articles'], $config['outils'] ?? [])
+    )];
     $files = [...$assets['files'], ...render_site_files($site, $config, $env), ...article_image_files($site)];
     $collisions = static_collision_errors($static['files'], $files, $staticDir);
     if ($collisions !== []) {
@@ -61,7 +65,7 @@ function plan_site(array $paths, array $config, array $options): array
     }
     $files[MANIFEST_FILE] = build_manifest($files);
 
-    return ['files' => $files, 'errors' => [], 'warnings' => $site['warnings'], 'site' => $site];
+    return ['files' => $files, 'errors' => [], 'warnings' => $warnings, 'site' => $site];
 }
 
 const REQUIRED_ASSETS = ['assets/style.css', 'assets/favicon.svg'];
@@ -113,7 +117,7 @@ function collect_asset_tree(string $dir, string $root, string $prefix): array
 /** @return array<string,string> chemin => HTML */
 function render_site_files(array $site, array $config, array $env): array
 {
-    $pages = [render_home($site, $config, $env)];
+    $pages = [render_home($site, $config, $env), ...render_blog_pages($site, $config, $env)];
     foreach (array_keys($config['rubriques']) as $key) {
         $pages[] = render_rubrique($key, $site, $config, $env);
     }

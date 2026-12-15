@@ -1,7 +1,37 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "jeu-statique", "runtimeExecutable": "python3", "runtimeArgs": ["-m", "http.server", "8765", "--directory", "static"], "port": 8765 },
-    { "name": "jeu-php", "runtimeExecutable": "sh", "runtimeArgs": ["-c", "rm -rf /tmp/gl-jeu && mkdir -p /tmp/gl-jeu && cp -R static/jeu server/api-jeu /tmp/gl-jeu/ && exec php -S localhost:8767 -t /tmp/gl-jeu"], "port": 8767 }
+    {
+      "name": "jeu-statique",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8765",
+        "--directory",
+        "static"
+      ],
+      "port": 8765
+    },
+    {
+      "name": "jeu-php",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "rm -rf /tmp/gl-jeu && mkdir -p /tmp/gl-jeu && cp -R static/jeu server/api-jeu /tmp/gl-jeu/ && exec php -S localhost:8767 -t /tmp/gl-jeu"
+      ],
+      "port": 8767
+    },
+    {
+      "name": "site-dist",
+      "runtimeExecutable": "php",
+      "runtimeArgs": [
+        "-S",
+        "localhost:8769",
+        "-t",
+        "dist"
+      ],
+      "port": 8769
+    }
   ]
 }

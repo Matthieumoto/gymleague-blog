@@ -25,6 +25,10 @@ function render_template(string $templatesDir, string $name, array $vars): strin
     return $run($file, $vars);
 }
 
+const HOME_ASSETS = ['styles' => ['assets/accueil.css'], 'scripts' => []];
+const BLOG_DESCRIPTION = 'Tous les articles de Gym League sur la musculation, le fitness et la nutrition, du plus récent au plus ancien, avec leurs sources.';
+const BLOG_DESCRIPTION_PAGE = 'Blog Gym League : articles de musculation, fitness et nutrition, du plus récent au plus ancien, avec leurs sources.';
+
 function render_layout(array $env, array $config, array $page, string $content): string
 {
     return render_template($env['templates'], 'layout', [
@@ -54,6 +58,7 @@ function render_cards(array $articles, array $env, array $config, int $level = 3
 function render_home(array $site, array $config, array $env): array
 {
     $latest = array_slice($site['articles'], 0, $config['latest_count']);
+    $featured = $latest[0] ?? null;
     $blocks = [];
     foreach ($config['rubriques'] as $key => $rubrique) {
         $count = count(articles_of_rubrique($site['articles'], $key));
@@ -61,8 +66,13 @@ function render_home(array $site, array $config, array $env): array
     }
     $content = render_template($env['templates'], 'home', [
         'config' => $config,
-        'cards' => render_cards($latest, $env, $config),
+        'articleCount' => count($site['articles']),
+        'featured' => $featured,
+        'cards' => render_cards(array_slice($latest, 1), $env, $config),
+        'tools' => home_tools($site['articles'], $config['outils'] ?? []),
         'rubriques' => $blocks,
+        'hasGame' => $env['has_game'] ?? false,
+        'photos' => $env['photos'] ?? [],
     ]);
     $page = make_page_record(
         $config,
@@ -72,10 +82,43 @@ function render_home(array $site, array $config, array $env): array
         'website',
         null,
         [json_ld(jsonld_organization($config)), json_ld(jsonld_website($config))],
-        null
+        null,
+        HOME_ASSETS
     );
 
     return ['path' => '/', 'html' => render_layout($env, $config, $page, $content)];
+}
+
+/** @return list<array{path: string, html: string}> une page par page du blog */
+function render_blog_pages(array $site, array $config, array $env): array
+{
+    $pages = [];
+    foreach (blog_pages($site['articles'], $config['blog_page_size']) as $blogPage) {
+        $number = $blogPage['number'];
+        $content = render_template($env['templates'], 'blog', [
+            'config' => $config,
+            'blogPage' => $blogPage,
+            'cards' => render_cards($blogPage['articles'], $env, $config, 2),
+        ]);
+        $crumbs = [['name' => 'Accueil', 'url' => absolute_url($config, '/')], ['name' => 'Blog', 'url' => absolute_url($config, '/blog/')]];
+        if ($number > 1) {
+            $crumbs[] = ['name' => "Page {$number}", 'url' => absolute_url($config, $blogPage['path'])];
+        }
+        $record = make_page_record(
+            $config,
+            $blogPage['path'],
+            full_title($config, $number > 1 ? "Blog, page {$number}" : 'Blog : tous les articles'),
+            $number > 1 ? BLOG_DESCRIPTION_PAGE . " Page {$number}." : BLOG_DESCRIPTION,
+            'website',
+            null,
+            [json_ld(jsonld_breadcrumbs($crumbs))],
+            'blog',
+            HOME_ASSETS
+        );
+        $pages[] = ['path' => $blogPage['path'], 'html' => render_layout($env, $config, $record, $content)];
+    }
+
+    return $pages;
 }
 
 function articles_of_rubrique(array $articles, string $rubrique): array

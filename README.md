@@ -181,3 +181,9 @@ node --test tests/outils/      # calculs des outils et cohérence avec les table
 ```
 
 Tests unitaires et d'intégration (build des fixtures de `tests/fixtures/` dans `tests/.tmp/`), de sécurité (SVG, liens symboliques, images, dossier de sortie) et de qualité (dates, structure, couverture, liens). Les essais de fichiers malveillants se font dans `tests/.tmp/` ou le dossier temporaire système et sont nettoyés. Pas de mesure de couverture sans xdebug ou pcov.
+
+## Accueil et blog
+
+- L'accueil (`templates/home.php`) et `/blog/` (`templates/blog.php`, paginé par `blog_page_size`) sont générés par le build ; leur CSS est `assets/accueil.css`.
+- La liste d'outils de l'accueil vient de `config.php` (`outils`) : un outil apparaît dès qu'un article porte son marqueur ; sans article, le build avertit.
+- Ajouter un outil : déclarer l'identifiant dans `config.php`, créer son gabarit, son script et son module de calcul, puis le placer dans un article.

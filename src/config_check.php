@@ -17,7 +17,7 @@ function validate_config(array $config, string $file): array
     if (isset($config['indexnow_key']) && (!is_string($config['indexnow_key']) || !indexnow_key_valid($config['indexnow_key']))) {
         $reasons['indexnow_key'] = 'clé de 8 à 128 caractères (lettres, chiffres, tirets)';
     }
-    foreach (['words_per_minute', 'latest_count', 'related_count'] as $key) {
+    foreach (['words_per_minute', 'latest_count', 'related_count', 'blog_page_size'] as $key) {
         if (!isset($config[$key]) || !is_int($config[$key]) || $config[$key] < 1) {
             $reasons[$key] = 'entier positif obligatoire';
         }

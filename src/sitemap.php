@@ -8,7 +8,7 @@ function xml_escape(string $text): string
 }
 
 /**
- * Entrées du sitemap, dans l'ordre : accueil, rubriques, articles (récents d'abord), pages,
+ * Entrées du sitemap, dans l'ordre : accueil, rubriques, pages du blog, articles (récents d'abord), pages,
  * puis les dossiers de static/ ayant un index.html (par exemple /jeu/).
  *
  * @param list<string> $staticPaths URL des dossiers de static/ (voir static_site_paths)
@@ -23,6 +23,9 @@ function sitemap_entries(array $site, array $config, array $staticPaths = []): a
             'loc' => absolute_url($config, "/{$key}/"),
             'lastmod' => latest_update(articles_of_rubrique($articles, $key)),
         ];
+    }
+    foreach (blog_pages($articles, $config['blog_page_size']) as $blogPage) {
+        $entries[] = ['loc' => absolute_url($config, $blogPage['path']), 'lastmod' => latest_update($blogPage['articles'])];
     }
     foreach ($articles as $article) {
         $entries[] = ['loc' => absolute_url($config, article_path($article)), 'lastmod' => $article['updated']];
@@ -84,6 +87,7 @@ function build_llms(array $site, array $config, array $staticPaths = []): string
         $sponsored = empty($article['sponsored']) ? '' : ' (Article sponsorisé)';
         $lines[] = "- {$link}{$sponsored}: " . markdown_text($article['description']);
     }
+    array_push($lines, '', '## Blog', '', '- ' . markdown_link('Tous les articles', absolute_url($config, '/blog/')) . ': liste complète, du plus récent au plus ancien.');
     array_push($lines, '', '## Rubriques', '');
     foreach ($config['rubriques'] as $key => $rubrique) {
         $link = markdown_link($rubrique['label'], absolute_url($config, "/{$key}/"));

@@ -1,0 +1,312 @@
+/* Accueil et blog : chargé seulement sur ces pages, en plus de style.css. */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Boutons d'appel à l'action */
+
+.cta-groupe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1.5rem 0 0;
+}
+
+.cta,
+.cta-secondaire {
+  display: inline-block;
+  padding: 0.8rem 1.4rem;
+  border-radius: 980px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.cta {
+  background: var(--accent-fill);
+  color: var(--on-accent);
+}
+
+.cta-secondaire {
+  border: 1.5px solid var(--line);
+  color: var(--fg);
+}
+
+.cta:hover,
+.cta-secondaire:hover {
+  text-decoration: underline;
+}
+
+.cta:focus-visible,
+.cta-secondaire:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* En-tête de l'accueil */
+
+.hero-landing {
+  display: grid;
+  gap: 2rem;
+  align-items: center;
+  padding-block: 3rem 1rem;
+}
+
+.hero-landing h1 {
+  margin: 0 0 1rem;
+  font-size: 2.5rem;
+  letter-spacing: -0.03em;
+}
+
+.hero-landing .lead {
+  margin: 0;
+}
+
+.hero-photo,
+.bloc-photo,
+.rubrique-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-card);
+  object-fit: cover;
+}
+
+/* Chiffres */
+
+.stats {
+  display: grid;
+  gap: 0.75rem;
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stats li {
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.stats strong {
+  display: block;
+  font-size: 1.75rem;
+  letter-spacing: -0.02em;
+  color: var(--fg);
+}
+
+/* Article à la une */
+
+.a-la-une {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  padding: 0.5rem;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.a-la-une-media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--radius-image);
+}
+
+.a-la-une-corps {
+  padding: 0.5rem 0.75rem 0.75rem;
+}
+
+.a-la-une-titre {
+  margin: 0 0 0.75rem;
+  font-size: 1.75rem;
+  letter-spacing: -0.02em;
+}
+
+.a-la-une-titre a {
+  text-decoration: none;
+}
+
+.a-la-une-titre a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.a-la-une {
+  position: relative;
+}
+
+.card-grid + .voir-tout,
+.a-la-une + .voir-tout {
+  margin-top: 1.5rem;
+}
+
+.voir-tout a {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+/* Outils */
+
+.outil-grid {
+  display: grid;
+  gap: 1rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.outil-carte {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.25rem;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.outil-carte h3 {
+  margin: 0;
+  font-size: 1.1875rem;
+}
+
+.outil-article {
+  flex: 1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.outil-carte .cta-secondaire {
+  align-self: flex-start;
+  background: var(--bg);
+}
+
+/* Blocs application, jeu, pourquoi */
+
+.bloc-appli,
+.bloc-jeu,
+.pourquoi {
+  display: grid;
+  gap: 2rem;
+  align-items: center;
+}
+
+.bloc-texte h2 {
+  margin-top: 0;
+}
+
+.bloc-affiche {
+  display: block;
+  width: 100%;
+  max-width: 16rem;
+  height: auto;
+  margin-inline: auto;
+  border-radius: var(--radius-card);
+}
+
+.signature {
+  color: var(--muted);
+}
+
+/* Rubriques avec photo */
+
+.rubrique-photo {
+  aspect-ratio: 4 / 3;
+  margin-bottom: 1rem;
+}
+
+.credits {
+  margin: 3rem 0 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+/* Blog */
+
+.blog-rubriques {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.blog-rubriques a {
+  display: inline-block;
+  padding: 0.4rem 1rem;
+  border-radius: 980px;
+  background: var(--surface);
+  text-decoration: none;
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  margin: 3rem 0 0;
+}
+
+.pagination a,
+.pagination span {
+  min-width: 2.5rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 980px;
+  background: var(--surface);
+  text-align: center;
+  text-decoration: none;
+}
+
+.pagination [aria-current="page"] {
+  background: var(--accent-fill);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+@media (min-width: 768px) {
+  .stats,
+  .outil-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .a-la-une {
+    grid-template-columns: 3fr 2fr;
+    align-items: center;
+  }
+
+  .bloc-appli,
+  .pourquoi,
+  .bloc-jeu {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .bloc-jeu {
+    grid-template-columns: 1fr 2fr;
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero-landing {
+    grid-template-columns: 1fr 1fr;
+    padding-block: 4.5rem 2rem;
+  }
+
+  .hero-landing h1 {
+    font-size: 3.5rem;
+  }
+}

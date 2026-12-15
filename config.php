@@ -17,7 +17,9 @@ return [
     'description' => 'Gym League publie des articles de musculation, fitness et nutrition fondés sur des sources citées, rédigés avec l\'aide d\'outils d\'IA puis relus.',
     'home_intro' => 'Des articles clairs sur la musculation, le fitness et la nutrition. Chaque article cite ses sources.',
     'words_per_minute' => 230,
-    'latest_count' => 6,
+    'latest_count' => 4,
+    // Nombre d'articles par page de /blog/.
+    'blog_page_size' => 24,
     'related_count' => 3,
     // Domaines de sources reconnus (sous-domaines inclus). Un lien externe vers tout autre domaine est une
     // erreur bloquante, sauf si le domaine figure dans reviewed_domains (ou avec --allow-untrusted-domains).

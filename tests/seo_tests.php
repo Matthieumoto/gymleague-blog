@@ -69,7 +69,8 @@ test('seo : un lien vers app.gymleague.fr est interne (sans nofollow), un autre 
 });
 
 test('seo : la navigation du blog ne contient aucun lien vers l\'application hors « Espace membre »', function (): void {
-    $html = read_file_contents(built_site()['out'] . '/index.html');
+    // L'accueil présente l'application (liens voulus) ; le blog et les rubriques n'y mènent que par « Espace membre ».
+    $html = read_file_contents(built_site()['out'] . '/blog/index.html');
     assert_same(1, substr_count($html, 'href="https://app.gymleague.fr'), 'seul « Espace membre » mène à l\'application');
 });
 

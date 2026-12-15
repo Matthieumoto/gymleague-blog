@@ -59,6 +59,7 @@ $siteName = $config['site_name'];
     <a class="logo" href="/" aria-label="<?= e($siteName) ?>, accueil"><?= e($siteName) ?></a>
     <nav aria-label="Rubriques">
       <ul class="nav-list">
+        <li><a href="/blog/"<?= $page['path'] === '/blog/' ? ' aria-current="page"' : ($page['section'] === 'blog' ? ' aria-current="true"' : '') ?>>Blog</a></li>
 <?php foreach ($config['rubriques'] as $key => $rubrique):
     $current = $page['path'] === "/{$key}/" ? ' aria-current="page"' : ($page['section'] === $key ? ' aria-current="true"' : '');
 ?>
@@ -80,6 +81,7 @@ $siteName = $config['site_name'];
   <div class="wrap footer-inner">
     <nav aria-label="Pied de page">
       <ul class="footer-list">
+        <li><a href="/blog/">Blog</a></li>
 <?php foreach ($config['rubriques'] as $key => $rubrique): ?>
         <li><a href="/<?= e((string) $key) ?>/"><?= e($rubrique['label']) ?></a></li>
 <?php endforeach; ?>

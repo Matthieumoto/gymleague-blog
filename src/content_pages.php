@@ -90,7 +90,7 @@ function page_link_errors(string $slug, array $tags, string $path): array
 
 function reserved_slug_errors(string $slug, string $path, array $config): array
 {
-    $reserved = [...array_keys($config['rubriques']), 'assets'];
+    $reserved = [...array_keys($config['rubriques']), 'assets', 'blog'];
     if (!in_array($slug, $reserved, true)) {
         return [];
     }
