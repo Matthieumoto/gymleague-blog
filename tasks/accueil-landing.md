@@ -14,3 +14,6 @@
 
 ## Fichiers clés
 `src/accueil.php`, `src/render.php` (`render_home`, `render_blog_pages`), `templates/{home,blog,layout}.php`, `assets/accueil.css`, `tests/accueil_tests.php`.
+
+## Blocage déploiement des images (2026-12-15)
+- Le MCP Pulse ne sait pas envoyer d'images (PNG, photos) ; correction en cours côté utilisateur, il préviendra. Ensuite : nouvelle conversation (MCP à jour), puis renvoyer les images (photos WebP de l'accueil, `og:image` PNG des articles) avant le HTML.
