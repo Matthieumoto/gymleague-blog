@@ -3,8 +3,8 @@
     "files": [
         {
             "path": "a-propos/index.html",
-            "sha1": "22fadb0d2fd6449fe830504bddc774ad61c13c88",
-            "size": 4669
+            "sha1": "4c382f0ba882cc1f02463736723d1d087b7f4018",
+            "size": 4755
         },
         {
             "path": "actus.php",
@@ -128,8 +128,8 @@
         },
         {
             "path": "assets/style.css",
-            "sha1": "9e4dd75e22a405a5db1b7975dccc50012845fe15",
-            "size": 11184
+            "sha1": "d79d8957ee7ef2cf8d26f3da79241a50dba771da",
+            "size": 12920
         },
         {
             "path": "cde3016bd9920c097cbda59353eed0ae.txt",
@@ -263,8 +263,8 @@
         },
         {
             "path": "fitness/combien-de-seances-par-semaine/index.html",
-            "sha1": "e045802285553a658b87d5bf8a408f89c6759345",
-            "size": 22629
+            "sha1": "981740ff31511a4b2242fdef7cf628081fbebef1",
+            "size": 23362
         },
         {
             "path": "fitness/combien-de-seances-par-semaine/semaine-type-debutant.svg",
@@ -273,8 +273,8 @@
         },
         {
             "path": "fitness/index.html",
-            "sha1": "ddeab6b1c3863a34c805401af5433b141b490dc3",
-            "size": 4378
+            "sha1": "838df317989a0d788cd96994b8b555c22013de88",
+            "size": 5072
         },
         {
             "path": "guides/comprendre-le-1rm-estime.php",
@@ -303,8 +303,8 @@
         },
         {
             "path": "index.html",
-            "sha1": "72c39e50700fcc8ffa2142a04750f297a1297907",
-            "size": 9123
+            "sha1": "7bf9bcd067ec05333cc63cd4d022b8dd7490656d",
+            "size": 16831
         },
         {
             "path": "jeu/affiche.png",
@@ -763,8 +763,8 @@
         },
         {
             "path": "llms.txt",
-            "sha1": "6b45b6263e65e97caed53279707b6e4f93447743",
-            "size": 3089
+            "sha1": "753fe413d5af60e7df20135c5f8f0ea3b2cdf4ac",
+            "size": 3469
         },
         {
             "path": "mentions-legales.php",
@@ -773,8 +773,8 @@
         },
         {
             "path": "mentions-legales/index.html",
-            "sha1": "f00747f635fa8647a41ef67d658c6622ff073340",
-            "size": 8729
+            "sha1": "425c9fcb39dba66ae69ed92f3479e7c850725db2",
+            "size": 8815
         },
         {
             "path": "muscles/abdos.php",
@@ -863,8 +863,8 @@
         },
         {
             "path": "musculation/developpe-couche-poids-selon-niveau/index.html",
-            "sha1": "b2660a4d193def2ae9eb4b1fd6b5dd3f30ed9f69",
-            "size": 30933
+            "sha1": "c08eb285d1cf26f11564a08c41e4cbeda8d2015b",
+            "size": 31058
         },
         {
             "path": "musculation/developpe-couche-poids-selon-niveau/ratios-developpe-couche.svg",
@@ -883,13 +883,13 @@
         },
         {
             "path": "musculation/double-progression-musculation/index.html",
-            "sha1": "188ef6d468a3927c3fbb83ec689f18f5df423e6d",
-            "size": 27763
+            "sha1": "8c59ae19c462defbd4ff146edc005e29243548b7",
+            "size": 27875
         },
         {
             "path": "musculation/index.html",
-            "sha1": "3df36d534cb3d89ddf1185cf5d6755471ce5c309",
-            "size": 5181
+            "sha1": "30de04438d31dd1ae47263ef5d403207b9d1b960",
+            "size": 5267
         },
         {
             "path": "musculation/tableau-progression-developpe-couche/couverture.png",
@@ -903,13 +903,13 @@
         },
         {
             "path": "musculation/tableau-progression-developpe-couche/index.html",
-            "sha1": "552f2f3ce81b1c108a3bbc33c52d7ca800636b1e",
-            "size": 23123
+            "sha1": "467a6f4a9b24aa6afb63a1c3287affe168782afb",
+            "size": 23235
         },
         {
             "path": "nutrition/index.html",
-            "sha1": "429e67567f232a56d4bbc3952e071f0ad0572979",
-            "size": 4452
+            "sha1": "8c4592c475f77686f79c2717a0dd0bb5fe055caa",
+            "size": 4538
         },
         {
             "path": "nutrition/proteines-par-jour-prise-de-muscle/couverture.png",
@@ -923,8 +923,8 @@
         },
         {
             "path": "nutrition/proteines-par-jour-prise-de-muscle/index.html",
-            "sha1": "d07d97b873f85702132d8e6f631de4217e0430f7",
-            "size": 20148
+            "sha1": "700ca98e9bd90e0fcde7b84abecfa5854d9caf34",
+            "size": 20273
         },
         {
             "path": "nutrition/proteines-par-jour-prise-de-muscle/reperes-proteines.svg",
@@ -943,8 +943,8 @@
         },
         {
             "path": "sitemap.xml",
-            "sha1": "d2089f1c461f44bbcb006e63ab3a4ef0e40f5cd0",
-            "size": 1584
+            "sha1": "772d2cacb7f07451b70958e242af721e189ddb9c",
+            "size": 1807
         },
         {
             "path": "musculation/double-progression-musculation/progression-60kg.svg",
@@ -998,8 +998,8 @@
         },
         {
             "path": "fitness/10000-pas-par-jour/index.html",
-            "sha1": "4602f5ad87dc36b01e553aef6bd1e5c465a352f7",
-            "size": 14481
+            "sha1": "5c9a7b6e782731fa7ff23d5bc87f8ad80fe9b32c",
+            "size": 15214
         },
         {
             "path": "nutrition/que-manger-chaque-jour/couverture.svg",
@@ -1008,8 +1008,8 @@
         },
         {
             "path": "nutrition/que-manger-chaque-jour/index.html",
-            "sha1": "8e7d7c1bf2c776c88dba77d3c81e8c8e99d91c88",
-            "size": 14234
+            "sha1": "e95867f611ccb44240553ca7e0e70fee79474bd7",
+            "size": 14346
         },
         {
             "path": "nutrition/que-manger-chaque-jour/journee.svg",
@@ -1040,6 +1040,101 @@
             "path": "api-jeu/scores.php",
             "sha1": "d2c57e43c15fd51237e256aff39e6871dc5d5f21",
             "size": 1745
+        },
+        {
+            "path": "assets/accueil.css",
+            "sha1": "fc035c3fadf9a8db7749f4e12ecb07754d8c5ef3",
+            "size": 4971
+        },
+        {
+            "path": "assets/photos/appli-1280.webp",
+            "sha1": "eb81a46ba59ab56fa166e7abc528bbc52e13bfa1",
+            "size": 67790
+        },
+        {
+            "path": "assets/photos/appli-640.webp",
+            "sha1": "ab496361a60ab66a7c4cff237248ab320af202db",
+            "size": 24640
+        },
+        {
+            "path": "assets/photos/fitness-480.webp",
+            "sha1": "32948b4585b0bc3588b87a0308ed3e764eb4f012",
+            "size": 44196
+        },
+        {
+            "path": "assets/photos/fitness-960.webp",
+            "sha1": "3fb4a7ce83e2e9e43b767bf1c5528c314d0006b6",
+            "size": 129290
+        },
+        {
+            "path": "assets/photos/hero-1280.webp",
+            "sha1": "cc25002a8aa44022b9035a384daccbd98469b04b",
+            "size": 82284
+        },
+        {
+            "path": "assets/photos/hero-640.webp",
+            "sha1": "c3e1bc92d9b2a3574dea3da70f7fb5dd45384c79",
+            "size": 30366
+        },
+        {
+            "path": "assets/photos/musculation-480.webp",
+            "sha1": "1aa1b2b0ba6615ad02836fbf721c29f9fa7f838f",
+            "size": 34086
+        },
+        {
+            "path": "assets/photos/musculation-960.webp",
+            "sha1": "1866f28894da8c9633f847d07352a022a92ccbe3",
+            "size": 102816
+        },
+        {
+            "path": "assets/photos/nutrition-480.webp",
+            "sha1": "3683ce6f830e4caa7a870140878e9cfe16cbb59a",
+            "size": 44942
+        },
+        {
+            "path": "assets/photos/nutrition-960.webp",
+            "sha1": "84ac0f99a4c6dace81f76b2e97438a6196d9c647",
+            "size": 158754
+        },
+        {
+            "path": "assets/photos/pourquoi-1280.webp",
+            "sha1": "e38eba396ef929bcd1c40fbf8b2a46ac8b53ce1e",
+            "size": 80202
+        },
+        {
+            "path": "assets/photos/pourquoi-640.webp",
+            "sha1": "ba4fb534304ff1330115d5b3bc35aaf7c8e5189d",
+            "size": 29694
+        },
+        {
+            "path": "blog/index.html",
+            "sha1": "3f273abf496b12e374a32c0b09b3921c20fccbfb",
+            "size": 8740
+        },
+        {
+            "path": "fitness/sentrainer-chez-soi-sans-materiel/charge-pompes.svg",
+            "sha1": "1237e19e9b0b49574b2443ab79694f827f7465b8",
+            "size": 2251
+        },
+        {
+            "path": "fitness/sentrainer-chez-soi-sans-materiel/couverture.svg",
+            "sha1": "670e0c6444d03cdbb46d08fc5e64a11351148502",
+            "size": 1799
+        },
+        {
+            "path": "fitness/sentrainer-chez-soi-sans-materiel/index.html",
+            "sha1": "511720624c75c04904c147ab8708c8db9137fe30",
+            "size": 17130
+        },
+        {
+            "path": "fitness/sentrainer-chez-soi-sans-materiel/plan-4-semaines.svg",
+            "sha1": "534b687ada315279c695a00bb375fcb84a79ddbd",
+            "size": 2432
+        },
+        {
+            "path": "fitness/sentrainer-chez-soi-sans-materiel/planche-salon.webp",
+            "sha1": "646672e6f4590f61b042f3a73c4e17df2c690835",
+            "size": 42266
         }
     ]
 }
