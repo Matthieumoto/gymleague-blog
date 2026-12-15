@@ -535,6 +535,15 @@ time {
   font-weight: 600;
 }
 
+/* Information clé : surlignage tracé au défilement si possible, fixe sinon */
+.prose mark {
+  padding: 0 0.1em;
+  color: inherit;
+  background: linear-gradient(color-mix(in srgb, var(--accent-fill) 28%, transparent) 0 0) left / 100% 100% no-repeat;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
 .prose blockquote {
   margin: 0 0 1.5rem;
   padding: 1rem 1.25rem;
@@ -707,5 +716,76 @@ time {
   .hero,
   .page-header {
     padding-block: 6rem 1.5rem;
+  }
+}
+
+/* Effets au défilement */
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .site-header {
+      animation: gl-entete linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 120px;
+    }
+
+    .card {
+      animation: gl-apparition linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%;
+    }
+
+    .prose mark {
+      animation: gl-surlignage linear both;
+      animation-timeline: view();
+      animation-range: entry 100% contain 35%;
+    }
+  }
+
+  @supports (animation-timeline: view()) and (timeline-scope: --gl) {
+    body:has(.article-inner) {
+      timeline-scope: --gl-lecture;
+    }
+
+    .prose {
+      view-timeline: --gl-lecture block;
+    }
+
+    body:has(.article-inner) .site-header::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 -1px 0;
+      height: 3px;
+      background: var(--accent-fill);
+      transform-origin: left;
+      animation: gl-lecture linear both;
+      animation-timeline: --gl-lecture;
+      animation-range: contain 0% contain 100%;
+    }
+  }
+}
+
+@keyframes gl-entete {
+  to {
+    box-shadow: 0 6px 24px rgb(0 0 0 / 0.14);
+  }
+}
+
+@keyframes gl-apparition {
+  from {
+    opacity: 0.35;
+    translate: 0 1.5rem;
+  }
+}
+
+@keyframes gl-surlignage {
+  from {
+    background-size: 0% 100%;
+  }
+}
+
+@keyframes gl-lecture {
+  from {
+    scale: 0 1;
   }
 }

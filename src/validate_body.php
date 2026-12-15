@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 const ALLOWED_TAGS = [
-    'p', 'h2', 'h3', 'ul', 'ol', 'li', 'strong', 'em', 'a', 'figure', 'img', 'figcaption',
+    'p', 'h2', 'h3', 'ul', 'ol', 'li', 'strong', 'em', 'mark', 'a', 'figure', 'img', 'figcaption',
     'table', 'thead', 'tbody', 'tr', 'th', 'td', 'blockquote', 'br',
 ];
 const VOID_TAGS = ['img', 'br'];

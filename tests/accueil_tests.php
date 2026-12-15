@@ -185,3 +185,13 @@ test('blog : un article peut lier /blog/', function (): void {
     write_test_article($content, 'lien-blog', article_text([], valid_body('<p>Voir <a href="/blog/">le blog</a>.</p>')));
     assert_no_errors(content_errors($content));
 });
+
+test('effets au défilement : seulement dans @supports et sans mouvement refusé', function (): void {
+    foreach (['style.css', 'accueil.css'] as $name) {
+        $css = read_file_contents(PROJECT_DIR . '/assets/' . $name);
+        [$avant, $apres] = explode('/* Effets au défilement */', $css, 2) + [1 => ''];
+        assert_not_contains('animation-timeline', $avant);
+        assert_contains('@media (prefers-reduced-motion: no-preference)', $apres);
+        assert_contains('@supports (animation-timeline: view())', $apres);
+    }
+});

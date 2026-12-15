@@ -14,7 +14,7 @@ const REQUIRED_PARENTS = [
     'figcaption' => ['figure'],
 ];
 const BLOCK_TAGS = ['p', 'h2', 'h3', 'ul', 'ol', 'figure', 'table', 'blockquote'];
-const INLINE_CONTAINERS = ['p', 'a', 'strong', 'em', 'h2', 'h3'];
+const INLINE_CONTAINERS = ['p', 'a', 'strong', 'em', 'mark', 'h2', 'h3'];
 const ID_PATTERN = '/^[a-z0-9-]+$/D';
 const RESERVED_ID_PREFIX = 'gl-';
 

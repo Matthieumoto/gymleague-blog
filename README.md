@@ -47,9 +47,9 @@ Textes provisoires bloquants, dans les articles **et** les pages : `[à complét
 
 ### Corps HTML
 
-- Balises admises : `p h2 h3 ul ol li strong em a figure img figcaption table thead tbody tr th td blockquote br`.
+- Balises admises : `p h2 h3 ul ol li strong em mark a figure img figcaption table thead tbody tr th td blockquote br`.
 - Attributs admis : `a` (href, rel, title), `img` (src, alt non vide, width, height, loading, decoding), `th`/`td` (colspan, rowspan, scope), `ol` (`class="sources"`, start), `h2`/`h3` (id). Aucun `class` hors `<ol class="sources">`, aucun `on*`, aucun `javascript:`. `start`, `colspan`, `rowspan`, `width`, `height` : entiers (`^\d+$`).
-- Parents imposés : `li` dans `ul`/`ol` ; `tr` dans `table`/`thead`/`tbody` ; `th`/`td` dans `tr` ; `figcaption` dans `figure`. Interdits : un bloc (`p h2 h3 ul ol figure table blockquote`) dans `p`, `a`, `strong`, `em`, `h2`, `h3` ; `a` dans `a`.
+- Parents imposés : `li` dans `ul`/`ol` ; `tr` dans `table`/`thead`/`tbody` ; `th`/`td` dans `tr` ; `figcaption` dans `figure`. Interdits : un bloc (`p h2 h3 ul ol figure table blockquote`) dans `p`, `a`, `strong`, `em`, `mark`, `h2`, `h3` ; `a` dans `a`.
 - `id` : `^[a-z0-9-]+$`, unique dans le corps, jamais préfixé `gl-` (réservé aux gabarits : `gl-contenu`, `gl-meme-rubrique`…). Chaque `href="#x"` vise un `id` du corps.
 - `<img src>` : nom de fichier seul, présent dans `content/images/<slug>/` (les images sont copiées à côté de `index.html`).
 - `<a href>` : `https://…`, `mailto:`, `#ancre` ou chemin absolu du site (`/musculation/mon-slug/`, vérifié). Antislash et identifiants dans l'URL refusés.

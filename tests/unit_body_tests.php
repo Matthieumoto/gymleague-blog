@@ -120,3 +120,10 @@ test('transformation : table enveloppée dans un conteneur défilable', function
     assert_contains('<div class="table-scroll"', $out);
     assert_contains('</table></div>', $out);
 });
+
+test('corps : <mark> admis pour surligner une information clé, sans attribut', function (): void {
+    assert_same([], body_errors('<p>Texte <mark>information clé</mark>.</p>'));
+    assert_has_error(body_errors('<p><mark style="x">a</mark></p>'), 'non autorisé');
+    assert_has_error(body_errors('<p><mark>a</p>'), 'balise');
+    assert_has_error(body_errors('<mark><h2>a</h2></mark>'), 'interdit dans <mark>');
+});

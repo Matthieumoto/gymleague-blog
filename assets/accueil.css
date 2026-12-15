@@ -310,3 +310,15 @@
     font-size: 3.5rem;
   }
 }
+
+/* Effets au défilement */
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .outil-carte {
+      animation: gl-apparition linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%;
+    }
+  }
+}
