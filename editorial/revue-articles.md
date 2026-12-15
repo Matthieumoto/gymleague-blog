@@ -215,3 +215,21 @@ Images : couverture + 2 schémas SVG. Liens PMC préférés au DOI quand le text
 | Ton | OK : tutoiement, sans promesse |
 
 À revoir : repères de 2017 relayés par une étude (ANSES non lu) ; aucun chiffre propre au sportif.
+
+## 2026-12-15 : sentrainer-chez-soi-sans-materiel (article neuf, revue SEO)
+
+| Mot-clé | Décision |
+|---|---|
+| s'entraîner chez soi sans matériel | gardé : titre, description, premier paragraphe, H2 |
+| se muscler sans matériel, fitness chez soi, séance, programme | gardés : H2 |
+| poids du corps, pompes, squats, planche, débutant | gardés : texte |
+| perte de poids, cardio, abdos | écartés : hors angle, aucune source lue |
+
+| Axe | Résultat |
+|---|---|
+| Lisibilité | OK : 0 problème |
+| SEO | OK : requête dans titre, description, intro et H2 ; 3 liens internes ; 2 schémas avec alt, 1 photo |
+| Originalité | OK : charge par variante calculée pour 70 kg, plan de 4 semaines, volume hebdomadaire |
+| Ton | OK : tutoiement, sans promesse |
+
+À revoir : échauffement et plan sont nos propositions ; essais sur les pompes petits et masculins.

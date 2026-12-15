@@ -197,5 +197,35 @@
       "occitanie.ars.sante.fr"
     ],
     "date": "2026-12-14"
+  },
+  {
+    "slug": "sentrainer-chez-soi-sans-materiel",
+    "rubrique": "fitness",
+    "titre": "S’entraîner chez soi sans matériel : plan de 4 semaines",
+    "intention": "Quel entraînement faire chez soi, sans aucun matériel, quand on débute ?",
+    "angle": "Plan de 4 semaines au poids du corps, choix de la variante de pompes par la part du poids mesurée, et limites des preuves face aux charges.",
+    "audience": "débutant qui s'entraîne à la maison, sans matériel et à petit budget",
+    "mots_cles": [
+      "s'entraîner chez soi sans matériel",
+      "entraînement à la maison sans matériel",
+      "programme poids du corps débutant",
+      "pompes squats gainage débutant",
+      "sport chez soi",
+      "se muscler sans matériel",
+      "variantes de pompes débutant"
+    ],
+    "ce_que_le_lecteur_apprend": [
+      "Selon la variante, les pompes font porter de 41 % (mains sur un support de 61 cm) à 74 % (pieds surélevés de 61 cm) du poids du corps, 64 % au sol (Ebben, 2011).",
+      "Sur 8 semaines, des pompes réglées à la même charge qu'un développé couché à 40 % du maximum ont fait progresser la force de façon comparable (Kikuchi, 2017, 18 hommes).",
+      "L'ACSM (2026) retient que l'entraînement à domicile améliore force, endurance musculaire et équilibre, sans conclure sur la taille des muscles.",
+      "Le plan proposé passe de 2 à 3 séries de 5 exercices, 3 séances par semaine, soit 9 séries de pompes en semaines 3 et 4."
+    ],
+    "format": "programme",
+    "outil": null,
+    "sources": [
+      "pmc.ncbi.nlm.nih.gov",
+      "pubmed.ncbi.nlm.nih.gov"
+    ],
+    "date": "2026-12-15"
   }
 ]

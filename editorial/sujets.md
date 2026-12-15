@@ -188,7 +188,7 @@ Dépendances : N01 après N02 ; N06, N08 et N10 après la vérification des tene
 - **Pas de chevauchement** : aucun article du registre ne propose d'exercices ; ne pas publier juste après M04 (même format, même cible).
 - **Outil** : existant : seances-semaine
 - **Sources à vérifier** : ACSM 2009 (déjà citée) ; OMS 2020 (renforcement au moins 2 jours) ; revues sur l'entraînement au poids du corps (PubMed).
-- **Statut** : à faire
+- **Statut** : fait (sentrainer-chez-soi-sans-materiel, 2026-12-15)
 
 ### F04 S'étirer : avant, après ou jamais ?
 - **Intention** : Faut-il s'étirer avant ou après la séance, et pour quel bénéfice ?
@@ -298,6 +298,17 @@ Dépendances : N01 après N02 ; N06, N08 et N10 après la vérification des tene
 - **Pas de chevauchement** : l'article sur les 10 000 pas traite du nombre de pas et de la santé, pas de l'effet des appareils ; lien interne.
 - **Outil** : aucun
 - **Sources à vérifier** : PubMed : « wearable activity trackers physical activity meta-analysis ».
+- **Statut** : à faire
+
+### F14 Des pompes tous les jours : bonne ou mauvaise idée ?
+- **Intention** : Peut-on faire des pompes tous les jours, et combien, sans que ce soit inutile ?
+- **Angle** : Confronte les défis quotidiens aux études sur la fréquence et le volume, calcul des séries hebdomadaires à l'appui.
+- **Format** : mythe vs preuve
+- **Audience** : débutant tenté par un défi de pompes
+- **Mots-clés** : pompes tous les jours ; combien de pompes par jour ; défi 100 pompes ; récupération après les pompes
+- **Pas de chevauchement** : l'article sur l'entraînement chez soi donne un plan à 3 séances et ne traite pas des défis quotidiens ; l'article séances porte sur la fréquence générale ; liens internes.
+- **Outil** : aucun
+- **Sources à vérifier** : PubMed : « daily resistance training frequency push-up trial » ; ACSM 2026 (PMC).
 - **Statut** : à faire
 
 ---

@@ -19,11 +19,11 @@ Seules les questions ont été lues : les réponses affichées par Google ne son
 | Quelle est la différence entre le fitness et la musculation ? (revient 3 fois) | F11 | |
 | Quel est le meilleur moment pour faire du fitness ? | F12 | |
 | Quel sport pour les plus de 50 ans ? | F05 | |
-| Comment bien commencer le fitness ? | F03, M04 | |
+| Comment bien commencer le fitness ? | F03, M04 | sentrainer-chez-soi-sans-materiel |
 | Quel sport quand on est seul ? | F03 | |
-| Comment faire un programme de fitness ? | F03, M04 | |
+| Comment faire un programme de fitness ? | F03, M04 | sentrainer-chez-soi-sans-materiel |
 | Comment progresser en fitness ? | M10 | |
-| Comment faire une bonne séance de fitness ? | F03 | |
+| Comment faire une bonne séance de fitness ? | F03 | sentrainer-chez-soi-sans-materiel |
 | Est-ce que le fitness fait perdre du poids ? | N01, F10 | |
 | Quelle activité sportive pour perdre du poids ? | F10, N01 | |
 | Quels sont les bienfaits de l'activité physique ? | F01, F08 |10000-pas-par-jour |
@@ -34,6 +34,12 @@ Seules les questions ont été lues : les réponses affichées par Google ne son
 | Faut-il s'étirer juste après la séance ? *(recherche)* | F04 | |
 | Combien de séances de HIIT par semaine au maximum ? *(recherche)* | F10 | |
 | Faut-il un bilan médical avant de reprendre le sport après 50 ans ? *(recherche)* | F05 | |
+| Combien de pompes faut-il faire par jour ? *(recherche)* | F14 | |
+| Peut-on faire des pompes tous les jours ? *(recherche)* | F14 | |
+| Comment muscler son dos sans barre de traction ? *(recherche)* | F07 | |
+| Les élastiques remplacent-ils les haltères à la maison ? *(recherche)* | F07 | |
+| Est-ce normal de ne pas avoir de courbatures après une séance ? *(recherche)* | M09 | |
+| Combien de temps durent les courbatures ? *(recherche)* | M09 | |
 
 ## Musculation
 
