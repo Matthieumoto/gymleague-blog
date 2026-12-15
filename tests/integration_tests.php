@@ -95,6 +95,19 @@ function tool_asset_files(): array
     return $files;
 }
 
+/** Photos de l'accueil : deux largeurs par emplacement. */
+function photo_asset_files(): array
+{
+    $files = [];
+    foreach (PHOTO_SLOTS as $slot => $budgets) {
+        foreach (array_keys($budgets) as $width) {
+            $files[] = "assets/photos/{$slot}-{$width}.webp";
+        }
+    }
+
+    return $files;
+}
+
 test('intégration : fichiers attendus présents (pages, images, assets, sitemap, robots, manifeste)', function (): void {
     $files = output_files(built_site()['out']);
     $expected = [
@@ -106,6 +119,7 @@ test('intégration : fichiers attendus présents (pages, images, assets, sitemap
         'assets/style.css', 'assets/accueil.css', 'assets/favicon.svg', 'assets/logo.png', 'assets/og-default.png', 'sitemap.xml', 'robots.txt', 'llms.txt', 'manifest.json', OUTPUT_MARKER,
         (require __DIR__ . '/../config.php')['indexnow_key'] . '.txt',
         ...tool_asset_files(),
+        ...photo_asset_files(),
     ];
     foreach ($expected as $file) {
         assert_true(in_array($file, $files, true), "fichier manquant : {$file}");

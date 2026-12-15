@@ -5,7 +5,7 @@ declare(strict_types=1);
 /**
  * Prépare tous les fichiers du site en mémoire, sans rien écrire.
  *
- * @param array{project: string, content: string, static?: string, redirects?: string} $paths static : dossier des fichiers faits main (défaut : <projet>/static) ; redirects : fichier des redirections (aucune si absent)
+ * @param array{project: string, content: string, static?: string, redirects?: string, photos?: string} $paths static : dossier des fichiers faits main (défaut : <projet>/static) ; redirects : fichier des redirections (aucune si absent) ; photos : sources et registre des photos de l'accueil (défaut : <projet>/photos)
  * @param array{today: string, allow_placeholders?: bool, allow_untrusted_domains?: bool} $options today : AAAA-MM-JJ (horloge injectée)
  * @return array{files: array<string,string>, errors: list<array>, warnings: list<string>, site: array}
  */
@@ -15,6 +15,7 @@ function plan_site(array $paths, array $config, array $options): array
     $assets = collect_assets($paths['project'] . '/assets');
     $staticDir = $paths['static'] ?? $paths['project'] . '/static';
     $static = collect_static($staticDir);
+    $photos = collect_photos($paths['photos'] ?? $paths['project'] . '/photos');
     if ($configErrors !== []) {
         return ['files' => [], 'errors' => $configErrors, 'warnings' => [], 'site' => ['articles' => [], 'pages' => []]];
     }
@@ -27,7 +28,7 @@ function plan_site(array $paths, array $config, array $options): array
         'asset_paths' => array_map(static fn(string $path): string => '/' . $path, array_keys($assets['files'])),
         'site_host' => site_host($config['base_url']),
     ]);
-    $errors = [...$assets['errors'], ...$static['errors'], ...tool_files_errors($paths['project'], $config['outils'] ?? []), ...$site['errors']];
+    $errors = [...$assets['errors'], ...$static['errors'], ...$photos['errors'], ...tool_files_errors($paths['project'], $config['outils'] ?? []), ...$site['errors']];
     if ($errors !== []) {
         return ['files' => [], 'errors' => $errors, 'warnings' => $site['warnings'], 'site' => $site];
     }
@@ -36,12 +37,13 @@ function plan_site(array $paths, array $config, array $options): array
         'css_version' => substr(sha1($assets['files']['assets/style.css']), 0, 10),
         'asset_versions' => array_map(static fn(string $content): string => substr(sha1($content), 0, 10), $assets['files']),
         'has_game' => isset($static['files'][STATIC_GAME_INDEX]),
+        'photos' => $photos['photos'],
     ];
     $warnings = [...$site['warnings'], ...array_map(
         static fn(string $id): string => "outil « {$id} » sans article : absent de l'accueil",
         tools_without_article($site['articles'], $config['outils'] ?? [])
     )];
-    $files = [...$assets['files'], ...render_site_files($site, $config, $env), ...article_image_files($site)];
+    $files = [...$assets['files'], ...$photos['files'], ...render_site_files($site, $config, $env), ...article_image_files($site)];
     $collisions = static_collision_errors($static['files'], $files, $staticDir);
     if ($collisions !== []) {
         return ['files' => [], 'errors' => $collisions, 'warnings' => $site['warnings'], 'site' => $site];
