@@ -17,3 +17,16 @@
 
 ## Blocage déploiement des images (2026-12-15)
 - Le MCP Pulse ne sait pas envoyer d'images (PNG, photos) ; correction en cours côté utilisateur, il préviendra. Ensuite : nouvelle conversation (MCP à jour), puis renvoyer les images (photos WebP de l'accueil, `og:image` PNG des articles) avant le HTML.
+
+## Photos proposées (2026-12-15, en attente d'accord, rien téléchargé)
+Source : `https://images.unsplash.com/photo-<id>` (licence Unsplash).
+
+| Emplacement | Auteur | id | Poids source (w=1920 jpg) |
+|---|---|---|---|
+| hero | Jelmer Assink | 1558611848-73f7eb4001a1 | 316 Ko |
+| appli | Towfiqu barbhuiya | 1625834317364-b32c140fd360 | 304 Ko |
+| pourquoi | Kelly Sikkema | 1616593772450-6220bc809944 | 361 Ko |
+| musculation | Rick Barrett | 1706029831385-1c89922848eb | 458 Ko |
+| fitness | Greg Rosenke | 1580058572462-98e2c0e0e2f0 | 631 Ko |
+| nutrition | Ella Olsson | 1543352632-5a4b24e4d2a6 | 707 Ko |
+| article test (F03) | Vitaly Gariev | 1758599878908-596c2042f563 | 62 Ko (1200x675 webp) |
