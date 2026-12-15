@@ -30,3 +30,8 @@ Source : `https://images.unsplash.com/photo-<id>` (licence Unsplash).
 | fitness | Greg Rosenke | 1580058572462-98e2c0e0e2f0 | 631 Ko |
 | nutrition | Ella Olsson | 1543352632-5a4b24e4d2a6 | 707 Ko |
 | article test (F03) | Vitaly Gariev | 1758599878908-596c2042f563 | 62 Ko (1200x675 webp) |
+
+## Mise en ligne en attente (2026-12-15)
+- Photos codées (`src/photos.php`) et article `sentrainer-chez-soi-sans-materiel` commités. Déploiement approuvé par Matthieu, pas encore fait.
+- 35 fichiers dans `envoi-pulse/` (hors git), à déposer par Matthieu dans `/home/mmi25a08/transfert` (arborescence conservée). Ensuite : `pulse_upload` (photos, puis CSS, pages, `sitemap.xml` en dernier), vérifier les tailles, fusionner `deploy/manifest-en-ligne.json`, IndexNow.
+- Si le site a été reconstruit entre-temps, refaire le dossier. Point mineur connu : orientation EXIF ignorée dans `src/photos.php`.
