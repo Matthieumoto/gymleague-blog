@@ -303,8 +303,8 @@
         },
         {
             "path": "index.html",
-            "sha1": "7bf9bcd067ec05333cc63cd4d022b8dd7490656d",
-            "size": 16831
+            "sha1": "b1a03a4241e766bf8e527be252b924865574eb96",
+            "size": 16784
         },
         {
             "path": "jeu/affiche.png",
@@ -763,8 +763,8 @@
         },
         {
             "path": "llms.txt",
-            "sha1": "753fe413d5af60e7df20135c5f8f0ea3b2cdf4ac",
-            "size": 3469
+            "sha1": "be1b2ff05115a08612a7cf3df7f6f737b46c9199",
+            "size": 3731
         },
         {
             "path": "mentions-legales.php",
@@ -908,8 +908,8 @@
         },
         {
             "path": "nutrition/index.html",
-            "sha1": "8c4592c475f77686f79c2717a0dd0bb5fe055caa",
-            "size": 4538
+            "sha1": "dc193d09a4256abb3e970b4b86ae37ae4e19f8b2",
+            "size": 5133
         },
         {
             "path": "nutrition/proteines-par-jour-prise-de-muscle/couverture.png",
@@ -923,8 +923,8 @@
         },
         {
             "path": "nutrition/proteines-par-jour-prise-de-muscle/index.html",
-            "sha1": "700ca98e9bd90e0fcde7b84abecfa5854d9caf34",
-            "size": 20273
+            "sha1": "f58a12812163cc05de4b3c9e1ab6e2f7a6f0d67f",
+            "size": 20868
         },
         {
             "path": "nutrition/proteines-par-jour-prise-de-muscle/reperes-proteines.svg",
@@ -943,8 +943,8 @@
         },
         {
             "path": "sitemap.xml",
-            "sha1": "772d2cacb7f07451b70958e242af721e189ddb9c",
-            "size": 1807
+            "sha1": "28ffb49671bc89bce6b4a909bca0dc9d2d704807",
+            "size": 1938
         },
         {
             "path": "musculation/double-progression-musculation/progression-60kg.svg",
@@ -1008,8 +1008,8 @@
         },
         {
             "path": "nutrition/que-manger-chaque-jour/index.html",
-            "sha1": "e95867f611ccb44240553ca7e0e70fee79474bd7",
-            "size": 14346
+            "sha1": "8945100252064386b95a1007608193dc418e9ad4",
+            "size": 14941
         },
         {
             "path": "nutrition/que-manger-chaque-jour/journee.svg",
@@ -1108,8 +1108,8 @@
         },
         {
             "path": "blog/index.html",
-            "sha1": "3f273abf496b12e374a32c0b09b3921c20fccbfb",
-            "size": 8740
+            "sha1": "59f236343a8fe12131dbccee39d67ce57586731a",
+            "size": 9335
         },
         {
             "path": "fitness/sentrainer-chez-soi-sans-materiel/charge-pompes.svg",
@@ -1135,6 +1135,31 @@
             "path": "fitness/sentrainer-chez-soi-sans-materiel/planche-salon.webp",
             "sha1": "646672e6f4590f61b042f3a73c4e17df2c690835",
             "size": 42266
+        },
+        {
+            "path": "nutrition/sentrainer-a-jeun-perdre-du-gras/choisir-a-jeun.svg",
+            "sha1": "ec2a85674683808f085346b78186ef2b07d2929e",
+            "size": 1781
+        },
+        {
+            "path": "nutrition/sentrainer-a-jeun-perdre-du-gras/couverture.svg",
+            "sha1": "d9c3f6726b2bd4e0658f59eb7b309a3067da6d87",
+            "size": 1019
+        },
+        {
+            "path": "nutrition/sentrainer-a-jeun-perdre-du-gras/gras-4-semaines.svg",
+            "sha1": "e4ff441c4f50d0002d26b2a5deb267325b1eb33f",
+            "size": 1352
+        },
+        {
+            "path": "nutrition/sentrainer-a-jeun-perdre-du-gras/index.html",
+            "sha1": "bc9c6facfb0a98e63b561cbd4b19fb0f6ab419f8",
+            "size": 15943
+        },
+        {
+            "path": "nutrition/sentrainer-a-jeun-perdre-du-gras/bols-porridge.webp",
+            "sha1": "29b076bacfd886633bb6a3844398bcd5741e3963",
+            "size": 58994
         }
     ]
 }

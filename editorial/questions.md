@@ -53,6 +53,9 @@ Seules les questions ont été lues : les réponses affichées par Google ne son
 | Quelle est la durée d'un cycle de musculation ? | M10 | |
 | Quel muscle se développe le plus vite ? | | |
 | Quels sont les grands principes d'entraînement ? | M02, M03 | |
+| Combien de repos entre les séries pour prendre du muscle ? *(recherche)* | M11 | |
+| Faut-il se reposer plus longtemps pour gagner en force ? *(recherche)* | M11 | |
+| Jusqu’où faut-il descendre au squat ? *(recherche)* | M01 | |
 
 ## Nutrition
 
@@ -63,11 +66,14 @@ Seules les questions ont été lues : les réponses affichées par Google ne son
 | Quels sont les nutriments essentiels ? | N11 | |
 | Quelle alimentation pour perdre du poids ? | N01, N02 | |
 | Quels aliments font vraiment maigrir ? | N01 | |
-| Que manger avant une séance de musculation ? *(recherche)* | N05 | |
-| Combien de temps avant le sport faut-il manger ? *(recherche)* | N05 | |
+| Que manger avant une séance de musculation ? *(recherche)* | N05 | sentrainer-a-jeun-perdre-du-gras |
+| Combien de temps avant le sport faut-il manger ? *(recherche)* | N05 | sentrainer-a-jeun-perdre-du-gras |
 | Faut-il manger des féculents le soir quand on fait du sport ? *(recherche)* | N01 | |
 | Combien boire avant une séance de sport ? *(recherche)* | N03 | |
 | Combien de fibres faut-il manger par jour ? *(recherche)* | N12 | |
+| La créatine fait-elle prendre du poids ? *(recherche)* | N04 | |
+| Faut-il une phase de charge avec la créatine ? *(recherche)* | N04 | |
+| Le café avant la séance aide-t-il vraiment ? *(recherche)* | N13 | |
 
 ## Écartées
 

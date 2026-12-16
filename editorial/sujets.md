@@ -368,7 +368,7 @@ Dépendances : N01 après N02 ; N06, N08 et N10 après la vérification des tene
 - **Pas de chevauchement** : N01 porte sur le déficit ; N05 sur le moment du repas par rapport à la séance ; l'article protéines ne parle que du moment des protéines.
 - **Outil** : aucun
 - **Sources à vérifier** : revues et essais sur l'exercice à jeun (PubMed : « fasted exercise body composition systematic review ») ; prise de position ISSN sur le moment des apports (jissn.biomedcentral.com).
-- **Statut** : à faire
+- **Statut** : fait (sentrainer-a-jeun-perdre-du-gras, 2026-12-16)
 
 ### N06 Protéines en poudre ou aliments : le prix du gramme
 - **Intention** : Les protéines en poudre coûtent-elles moins cher que les aliments, gramme pour gramme ?
@@ -445,4 +445,15 @@ Dépendances : N01 après N02 ; N06, N08 et N10 après la vérification des tene
 - **Pas de chevauchement** : l'article « que manger chaque jour » ne cite le repère de fibres qu'en une ligne ; il se cite par lien interne.
 - **Outil** : aucun
 - **Sources à vérifier** : OMS (who.int) ; table Ciqual (ciqual.anses.fr) ; revues sur les fibres (PubMed).
+- **Statut** : à faire
+
+### N13 Caféine avant la séance : que dit la recherche ?
+- **Intention** : La caféine prise avant une séance améliore-t-elle vraiment la performance ?
+- **Angle** : Part des méta-analyses sur la force et l'endurance, sépare ce qui est établi de ce qui ne l'est pas, avec les limites de sécurité des autorités sanitaires.
+- **Format** : FAQ sourcée
+- **Audience** : pratiquant qui boit un café avant de s'entraîner
+- **Mots-clés** : caféine avant le sport ; café avant la musculation ; caféine performance ; dose de caféine sportif
+- **Pas de chevauchement** : aucun article du registre ne parle de caféine ; N04 porte sur la créatine.
+- **Outil** : aucun
+- **Sources à vérifier** : prise de position de l'ISSN sur la caféine (jissn.biomedcentral.com) ; avis de l'ANSES sur la caféine (anses.fr).
 - **Statut** : à faire

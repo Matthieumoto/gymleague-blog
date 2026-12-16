@@ -233,3 +233,21 @@ Images : couverture + 2 schémas SVG. Liens PMC préférés au DOI quand le text
 | Ton | OK : tutoiement, sans promesse |
 
 À revoir : échauffement et plan sont nos propositions ; essais sur les pompes petits et masculins.
+
+## 2026-12-16 : sentrainer-a-jeun-perdre-du-gras (article neuf, revue SEO)
+
+| Mot-clé | Décision |
+|---|---|
+| s’entraîner à jeun | gardé : titre, description, premier paragraphe, H2 |
+| sport à jeun, cardio, perdre du gras, muscle | gardés : H2 et texte |
+| manger avant le sport | gardé : 2 H2 |
+| jeûne intermittent, ramadan | écartés : hors angle |
+
+| Axe | Résultat |
+|---|---|
+| Lisibilité | OK : 0 problème (11 mots par phrase) |
+| SEO | OK : requête dans titre, description, intro et H2 ; 3 liens internes ; 2 schémas avec alt, 1 photo |
+| Originalité | OK : écarts calculés, conversion en kcal, tableaux, schéma de décision |
+| Ton | OK : tutoiement, sans promesse |
+
+À revoir : essais courts et petits ; repères de la section « concrètement » sans étude.

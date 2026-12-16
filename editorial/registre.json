@@ -227,5 +227,36 @@
       "pubmed.ncbi.nlm.nih.gov"
     ],
     "date": "2026-12-15"
+  },
+  {
+    "slug": "sentrainer-a-jeun-perdre-du-gras",
+    "rubrique": "nutrition",
+    "titre": "S’entraîner à jeun : utile pour perdre du gras ?",
+    "intention": "S'entraîner à jeun fait-il perdre plus de gras ?",
+    "angle": "Met face à face les graisses brûlées pendant la séance et la masse grasse perdue après quelques semaines, avec un tableau d'essai et un schéma de décision.",
+    "audience": "pratiquant du matin qui veut perdre du gras",
+    "mots_cles": [
+      "s'entraîner à jeun",
+      "cardio à jeun perdre du gras",
+      "sport le matin à jeun",
+      "musculation à jeun",
+      "manger avant le sport",
+      "entraînement à jeun muscle"
+    ],
+    "ce_que_le_lecteur_apprend": [
+      "À jeun, environ 3 g de graisses en plus sont brûlées pendant une séance de cardio (27 études), soit près de 28 kcal.",
+      "Sur 4 semaines avec régime, 20 femmes ont perdu 1,1 kg de gras à jeun contre 0,7 kg, un écart non significatif.",
+      "En musculation, muscle et force évoluent de façon proche à jeun ou non (4 études, dont 3 fragiles).",
+      "Manger avant améliore l'endurance prolongée, pas les efforts courts (46 études).",
+      "La faim est plus forte après un exercice à jeun (17 publications, confiance basse)."
+    ],
+    "format": "comparatif",
+    "outil": null,
+    "sources": [
+      "pmc.ncbi.nlm.nih.gov",
+      "pubmed.ncbi.nlm.nih.gov",
+      "doi.org"
+    ],
+    "date": "2026-12-16"
   }
 ]

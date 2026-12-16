@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 380" width="560" height="380" role="img">
+<title>Masse grasse perdue en 4 semaines</title>
+<desc>À jeun 1,1 kg, après la boisson repas 0,7 kg. Écart non significatif.</desc>
+<style>svg { font-family: -apple-system, BlinkMacSystemFont, Helvetica Neue, system-ui, sans-serif; } .bg { fill: #ffffff; } .fg { fill: #1d1d1f; } .mu { fill: #6e6e73; } .ac { fill: #ff6a13; } .at { fill: #c2410c; } .gr { fill: #d2d2d7; } .li { fill: #f5f5f7; }</style>
+<rect class="bg" x="0" y="0" width="560" height="380"/>
+<text class="fg" x="28" y="44" font-size="26" font-weight="600">Gras perdu en 4 semaines</text><text class="mu" x="28" y="72" font-size="17">20 femmes, cardio et régime</text><text class="fg" x="28" y="130" font-size="20">À jeun</text><rect class="ac" x="28" y="144" width="440" height="34" rx="8"/><text class="fg" x="478" y="169" font-size="20" font-weight="600">1,1 kg</text><text class="fg" x="28" y="226" font-size="20">Après la boisson repas</text><rect class="at" x="28" y="240" width="280" height="34" rx="8"/><text class="fg" x="318" y="265" font-size="20" font-weight="600">0,7 kg</text><text class="fg" x="28" y="322" font-size="19" font-weight="600">Écart non significatif</text><text class="mu" x="28" y="352" font-size="15">Source : Schoenfeld et coll., 2014</text>
+</svg>
