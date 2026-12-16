@@ -1,0 +1,6 @@
+{
+ "file": "en.md",
+ "method": "skill unslop : extract_constraints, banned_phrase_scan, structure_scan (silhouette_scan : fichier de référence absent)",
+ "counts": {"hard": 0, "soft": 1, "structure_flags": 1},
+ "changes": "aucun défaut confirmé (rythme des phrases, signal faible) : en-clean.md identique à en.md"
+}
