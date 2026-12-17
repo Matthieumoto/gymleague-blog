@@ -1,5 +1,7 @@
 # Gym League : générateur de site statique
 
+![Page d'accueil de gymleague.fr](docs/img/accueil.jpg)
+
 Blog français servi sur https://gymleague.fr (nginx, envoi FTP, sans `.htaccess`).
 PHP pur (8.4 minimum, testé en 8.5), aucune dépendance. Le site produit est 100 % HTML/CSS ; seule requête vers un tiers : la mesure d'audience Ahrefs (script `analytics.ahrefs.com`, sans cookie).
 
