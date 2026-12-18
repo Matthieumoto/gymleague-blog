@@ -107,7 +107,7 @@ Dépendances : N01 après N02 ; N06, N08 et N10 après la vérification des tene
 - **Pas de chevauchement** : l'article séances ne cite l'OMS pour les 65 ans et plus qu'en une phrase et signale le manque de données chez les personnes âgées ; ici l'âge est le sujet. Ne pas publier juste avant ou après F05.
 - **Outil** : aucun
 - **Sources à vérifier** : OMS 2020 (65 ans et plus) ; consensus sur la sarcopénie et méta-analyses d'entraînement chez les adultes âgés (PubMed, doi.org) ; dossiers de l'Inserm (inserm.fr).
-- **Statut** : à faire
+- **Statut** : fait (perte-de-muscle-avec-lage, 2026-12-18)
 
 ### M08 Cardio et musculation : se gênent-ils ?
 - **Intention** : Le cardio freine-t-il la prise de muscle quand on fait aussi de la musculation ?
@@ -456,4 +456,15 @@ Dépendances : N01 après N02 ; N06, N08 et N10 après la vérification des tene
 - **Pas de chevauchement** : aucun article du registre ne parle de caféine ; N04 porte sur la créatine.
 - **Outil** : aucun
 - **Sources à vérifier** : prise de position de l'ISSN sur la caféine (jissn.biomedcentral.com) ; avis de l'ANSES sur la caféine (anses.fr).
+- **Statut** : à faire
+
+### N14 Protéines après 60 ans : faut-il en manger plus ?
+- **Intention** : Combien de protéines faut-il manger par jour après 60 ans pour garder ses muscles ?
+- **Angle** : Compare les repères des groupes d'experts pour les personnes âgées à la référence de l'adulte, les convertit en grammes par repas, et dit ce que les essais montrent sur le muscle sans entraînement.
+- **Format** : comparatif
+- **Audience** : adultes de 60 ans et plus, sans maladie rénale (avis médical en cas de maladie, de dénutrition ou d'hospitalisation)
+- **Mots-clés** : protéines après 60 ans ; besoin en protéines personne âgée ; protéines et sarcopénie ; protéines par repas senior
+- **Pas de chevauchement** : l'article protéines vise l'adulte qui s'entraîne et ne traite pas les besoins des personnes âgées ; ici les sources et les chiffres changent (consensus gériatriques). L'article sur la perte de muscle avec l'âge y renvoie par un lien. Ne pas publier juste avant ou après F05.
+- **Outil** : aucun
+- **Sources à vérifier** : consensus PROT-AGE (doi.org) ; recommandations de l'ESPEN sur les protéines et le vieillissement (doi.org) ; références de l'ANSES pour les personnes âgées (anses.fr) ; prise de position de l'ISSN (déjà dans le registre, à lier).
 - **Statut** : à faire

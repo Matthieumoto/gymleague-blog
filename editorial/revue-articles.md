@@ -251,3 +251,22 @@ Images : couverture + 2 schémas SVG. Liens PMC préférés au DOI quand le text
 | Ton | OK : tutoiement, sans promesse |
 
 À revoir : essais courts et petits ; repères de la section « concrètement » sans étude.
+
+## 2026-12-18 : perte-de-muscle-avec-lage (article neuf, revue SEO)
+
+| Mot-clé | Décision |
+|---|---|
+| perte de muscle avec l'âge | gardé : titre, description, premier paragraphe, H2 « Combien de muscle perd-on avec l'âge ? » et H2 « que faire concrètement ? » |
+| sarcopénie, force musculaire, masse musculaire | gardés : H2, H3 et texte |
+| se muscler après 60 ans, musculation après 40 ans | gardés : H2 question et FAQ |
+| test de chaise, force de préhension | gardés : H3 et tableau des seuils |
+| protéines, vitamine D, hormones | écartés : aucune source lue (lien interne protéines seulement) |
+
+| Axe | Résultat |
+|---|---|
+| Lisibilité | OK : 0 problème (11,8 mots par phrase) |
+| SEO | OK : requête dans titre, description, intro et H2 ; 3 liens internes ; 2 schémas avec alt, 1 photo |
+| Originalité | OK : trajectoire calculée sur 10 ans, test des 5 levers de chaise, 3 tableaux, section sur les limites ; aucune phrase reprise |
+| Ton | OK : tutoiement, sans promesse |
+
+À revoir : consensus EWGSOP2 financé par Abbott et corrigé (correctif non lu) ; Mitchell lu aux deux tiers ; chiffres OMS 65 ans et plus non relus (PDF en 403) ; Dodds 2014 non lu ; méta-analyse de Peterson sans chiffre de force lu, avec comptes de cohortes incohérents.

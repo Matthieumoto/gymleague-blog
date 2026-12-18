@@ -303,8 +303,8 @@
         },
         {
             "path": "index.html",
-            "sha1": "b1a03a4241e766bf8e527be252b924865574eb96",
-            "size": 16784
+            "sha1": "1d48cd1478374be72215d817bc3358ef07d7968e",
+            "size": 16914
         },
         {
             "path": "jeu/affiche.png",
@@ -888,8 +888,8 @@
         },
         {
             "path": "musculation/index.html",
-            "sha1": "30de04438d31dd1ae47263ef5d403207b9d1b960",
-            "size": 5267
+            "sha1": "40888652da8121864d8faf0b13a21c64fd64d64c",
+            "size": 5876
         },
         {
             "path": "musculation/tableau-progression-developpe-couche/couverture.png",
@@ -943,8 +943,8 @@
         },
         {
             "path": "sitemap.xml",
-            "sha1": "28ffb49671bc89bce6b4a909bca0dc9d2d704807",
-            "size": 1938
+            "sha1": "2dc2847e30bafa673ae45ddfc33f7d18d50644b4",
+            "size": 2064
         },
         {
             "path": "musculation/double-progression-musculation/progression-60kg.svg",
@@ -1108,8 +1108,8 @@
         },
         {
             "path": "blog/index.html",
-            "sha1": "59f236343a8fe12131dbccee39d67ce57586731a",
-            "size": 9335
+            "sha1": "2d16863d9fcc99a343b8cb5334cee2e8baecfd50",
+            "size": 9944
         },
         {
             "path": "fitness/sentrainer-chez-soi-sans-materiel/charge-pompes.svg",
@@ -1160,6 +1160,31 @@
             "path": "nutrition/sentrainer-a-jeun-perdre-du-gras/bols-porridge.webp",
             "sha1": "29b076bacfd886633bb6a3844398bcd5741e3963",
             "size": 58994
+        },
+        {
+            "path": "musculation/perte-de-muscle-avec-lage/couverture.svg",
+            "sha1": "c3239ff560afd9d75b678d7f8c388c16967f36da",
+            "size": 1119
+        },
+        {
+            "path": "musculation/perte-de-muscle-avec-lage/trajectoire-10-ans.svg",
+            "sha1": "b8a7d93d6ec5fa3f9aa3432a79be9e966f6c513e",
+            "size": 1829
+        },
+        {
+            "path": "musculation/perte-de-muscle-avec-lage/criteres-sarcopenie.svg",
+            "sha1": "1b1ad5d26a76404cf19d4f6db6e8df47c9bdbbfb",
+            "size": 2089
+        },
+        {
+            "path": "musculation/perte-de-muscle-avec-lage/halteres-salle.webp",
+            "sha1": "ef0247f41e9184eeb5aac0b71212fcdc4b91fc73",
+            "size": 72716
+        },
+        {
+            "path": "musculation/perte-de-muscle-avec-lage/index.html",
+            "sha1": "6ae50075c0383af80016d32b2dc1ae0c65b7194f",
+            "size": 22193
         }
     ]
 }

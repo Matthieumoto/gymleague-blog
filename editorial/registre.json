@@ -258,5 +258,35 @@
       "doi.org"
     ],
     "date": "2026-12-16"
+  },
+  {
+    "slug": "perte-de-muscle-avec-lage",
+    "rubrique": "musculation",
+    "titre": "Perte de muscle avec l’âge : ce que la musculation change",
+    "intention": "Comment limiter la perte de muscle et de force qui vient avec l’âge, à partir de 40 ans ?",
+    "angle": "Met côte à côte les taux de perte du consensus européen et d’une revue qui les discute, donne les seuils de dépistage et le test des 5 levers de chaise, puis le gain mesuré en musculation chez les 50 à 83 ans, avec les limites de ces preuves.",
+    "audience": "adultes de 40 ans et plus, sans maladie connue (essais : 50 à 83 ans)",
+    "mots_cles": [
+      "perte de muscle avec l’âge",
+      "musculation après 40 ans",
+      "sarcopénie prévention",
+      "force musculaire et âge",
+      "se muscler après 60 ans",
+      "test des 5 levers de chaise",
+      "force de préhension seuil sarcopénie"
+    ],
+    "ce_que_le_lecteur_apprend": [
+      "Le consensus européen (2019) situe le maximum musculaire jusqu’à environ 40 ans et cite, après 50 ans, 1 à 2 % de masse des jambes et 1,5 à 5 % de force perdus par an.",
+      "Ce 1 à 2 % est discuté : les suivis des mêmes personnes donnent moins de 1 % par an, et la force baisse 2 à 5 fois plus vite que la masse (Mitchell, 2012).",
+      "Repères de dépistage : préhension sous 27 kg (hommes) ou 16 kg (femmes), 5 levers de chaise en plus de 15 secondes, marche à 0,8 m/s ou moins pour la forme sévère.",
+      "Dans 49 études (1 328 adultes de 50 à 83 ans), la musculation a fait gagner 1,1 kg de masse maigre ; le gain est plus grand avec plus de volume et plus faible avec l’âge (Peterson, 2011).",
+      "Notre calcul sur 10 ans : il reste 90,4 % de la masse à 1 % par an et 81,7 % à 2 % ; pour la force, 86,0 % à 1,5 % et 59,9 % à 5 %."
+    ],
+    "format": "guide chiffré",
+    "outil": null,
+    "sources": [
+      "pmc.ncbi.nlm.nih.gov"
+    ],
+    "date": "2026-12-18"
   }
 ]

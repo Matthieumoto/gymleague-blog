@@ -40,14 +40,15 @@ Seules les questions ont été lues : les réponses affichées par Google ne son
 | Les élastiques remplacent-ils les haltères à la maison ? *(recherche)* | F07 | |
 | Est-ce normal de ne pas avoir de courbatures après une séance ? *(recherche)* | M09 | |
 | Combien de temps durent les courbatures ? *(recherche)* | M09 | |
+| Faut-il adapter son entraînement à son cycle menstruel ? *(recherche)* | F09 | |
 
 ## Musculation
 
 | Question | Idée | Traitée |
 |---|---|---|
-| Est-il possible de se muscler après 60 ans (ou 70 ans) ? | M07 | |
-| Comment ne pas perdre de masse musculaire en vieillissant ? | M07 | |
-| À quel âge cesse-t-on de gagner du muscle ? | M07 | |
+| Est-il possible de se muscler après 60 ans (ou 70 ans) ? | M07 | perte-de-muscle-avec-lage |
+| Comment ne pas perdre de masse musculaire en vieillissant ? | M07 | perte-de-muscle-avec-lage |
+| À quel âge cesse-t-on de gagner du muscle ? | M07 | perte-de-muscle-avec-lage |
 | Est-il possible de se muscler en 10 minutes par jour ? | F10 | |
 | Quel exercice muscle tout le corps ? | F03 | |
 | Quelle est la durée d'un cycle de musculation ? | M10 | |
@@ -56,6 +57,10 @@ Seules les questions ont été lues : les réponses affichées par Google ne son
 | Combien de repos entre les séries pour prendre du muscle ? *(recherche)* | M11 | |
 | Faut-il se reposer plus longtemps pour gagner en force ? *(recherche)* | M11 | |
 | Jusqu’où faut-il descendre au squat ? *(recherche)* | M01 | |
+| Comment savoir si on a une sarcopénie ? *(recherche)* | M07 | perte-de-muscle-avec-lage |
+| Quelle force de préhension est normale selon l’âge ? *(recherche)* | M07 | |
+| Le cardio fait-il perdre du muscle ? *(recherche)* | M08 | |
+| Faut-il aller à l’échec à chaque série ? *(recherche)* | M02 | |
 
 ## Nutrition
 
@@ -74,6 +79,8 @@ Seules les questions ont été lues : les réponses affichées par Google ne son
 | La créatine fait-elle prendre du poids ? *(recherche)* | N04 | |
 | Faut-il une phase de charge avec la créatine ? *(recherche)* | N04 | |
 | Le café avant la séance aide-t-il vraiment ? *(recherche)* | N13 | |
+| Combien de protéines par jour après 60 ans ? *(recherche)* | N14 | |
+| L’alcool empêche-t-il de prendre du muscle ? *(recherche)* | N09 | |
 
 ## Écartées
 

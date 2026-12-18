@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 470" width="560" height="470" role="img">
+<title>Les trois étapes du consensus européen sur la sarcopénie</title>
+<desc>Étape 1 : force faible, sarcopénie probable. Étape 2 : masse ou qualité musculaire faible en plus, sarcopénie confirmée. Étape 3 : performance physique faible en plus, sarcopénie sévère.</desc>
+<style>svg { font-family: -apple-system, BlinkMacSystemFont, Helvetica Neue, system-ui, sans-serif; } .bg { fill: #ffffff; } .fg { fill: #1d1d1f; } .mu { fill: #6e6e73; } .ac { fill: #ff6a13; } .at { fill: #c2410c; } .gr { fill: #d2d2d7; } .li { fill: #f5f5f7; }</style>
+<rect class="bg" x="0" y="0" width="560" height="470"/>
+<text class="fg" x="28" y="44" font-size="26" font-weight="600">Trois critères, trois niveaux</text><text class="mu" x="28" y="72" font-size="17">Consensus européen (EWGSOP2, 2019)</text>
+<rect class="li" x="28" y="92" width="504" height="96" rx="14"/><text class="at" x="48" y="124" font-size="19" font-weight="600">1. Force faible : probable</text><text class="fg" x="48" y="152" font-size="17">Préhension sous 27 kg (hommes), 16 kg (femmes)</text><text class="fg" x="48" y="174" font-size="17">ou 5 levers de chaise en plus de 15 s</text>
+<polygon class="gr" points="266,194 294,194 280,214"/>
+<rect class="li" x="28" y="220" width="504" height="96" rx="14"/><text class="at" x="48" y="252" font-size="19" font-weight="600">2. Et masse faible : confirmée</text><text class="fg" x="48" y="280" font-size="17">Masse des membres par taille au carré :</text><text class="fg" x="48" y="302" font-size="17">sous 7,0 (hommes) ou 5,5 (femmes) kg/m²</text>
+<polygon class="gr" points="266,322 294,322 280,342"/>
+<rect class="li" x="28" y="348" width="504" height="96" rx="14"/><text class="at" x="48" y="380" font-size="19" font-weight="600">3. Et performance faible : sévère</text><text class="fg" x="48" y="408" font-size="17">Vitesse de marche de 0,8 m/s ou moins</text><text class="mu" x="48" y="430" font-size="15">Repères de dépistage, pas un diagnostic</text>
+</svg>
