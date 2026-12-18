@@ -28,5 +28,7 @@ require __DIR__ . '/sponsorise_tests.php';
 require __DIR__ . '/jeu_scores_tests.php';
 require __DIR__ . '/accueil_tests.php';
 require __DIR__ . '/photos_tests.php';
+require __DIR__ . '/faq_tests.php';
+require __DIR__ . '/commentaires_tests.php';
 
 exit(run_registered_tests());

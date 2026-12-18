@@ -101,10 +101,19 @@ function plan_content(string $content, array $options = []): array
     return plan_site(['project' => PROJECT_DIR, 'content' => $content, 'static' => TEST_NO_STATIC_DIR], test_config(), $options + ['today' => TEST_TODAY]);
 }
 
-/** Corps d'article valide : intertitre, 300+ mots, deux sources. */
+/** Section FAQ valide (3 questions) : obligatoire dans tout article de la rédaction. */
+function valid_faq(): string
+{
+    $answer = 'Voici une réponse de test claire et directe, assez longue pour dépasser le minimum de quinze mots exigé par le générateur.';
+
+    return "<h2 id=\"faq\">Questions fréquentes</h2>\n<h3>Première question de test ?</h3>\n<p>{$answer}</p>\n"
+        . "<h3>Deuxième question de test ?</h3>\n<p>{$answer}</p>\n<h3>Troisième question de test ?</h3>\n<p>{$answer}</p>\n";
+}
+
+/** Corps d'article valide : intertitre, 300+ mots, FAQ, deux sources. */
 function valid_body(string $extra = ''): string
 {
-    return "<h2>Repères</h2>\n" . str_repeat('<p>' . FILLER_SENTENCE . "</p>\n", 13) . $extra
+    return "<h2>Repères</h2>\n" . str_repeat('<p>' . FILLER_SENTENCE . "</p>\n", 13) . $extra . valid_faq()
         . "<h2>Sources</h2>\n<ol class=\"sources\"><li><a href=\"https://doi.org/10.1000/a\">Source A</a></li>"
         . "<li><a href=\"https://doi.org/10.1000/b\">Source B</a></li></ol>\n";
 }

@@ -78,6 +78,14 @@ Un article peut afficher un outil « où en suis-je » (formulaire calculé dans
 - `assets/` est maintenant copié récursivement (sous-dossiers compris) dans `dist/` et listé dans `manifest.json`. Seules les extensions `css`, `js`, `svg`, `png`, `webp`, `ico` et `woff2` (minuscules, sensible à la casse) sont publiées : tout autre fichier est une erreur bloquante qui le nomme (`ALLOWED_ASSET_EXTENSIONS`). Si un en-tête `Content-Security-Policy` est ajouté plus tard sur les pages, prévoir `script-src 'self'`.
 - Les tests Node comparent les constantes des outils aux tableaux des articles : modifier un tableau sans modifier l'outil fait échouer `node --test tests/outils/`.
 
+### FAQ de fin d'article
+
+Tout article non sponsorisé se termine, avant les sources, par `<h2 id="faq">Questions fréquentes</h2>` suivi de 3 à 6 paires `<h3>` (question terminée par « ? », 120 caractères au plus, sans doublon) et réponse (15 à 120 mots). Le build refuse l'article sinon (`src/faq.php`) et publie le JSON-LD `FAQPage`. Un article sponsorisé peut l'omettre ; s'il la contient, elle est validée.
+
+### Commentaires
+
+Chaque article affiche un espace de commentaires (`templates/article.php`, `assets/commentaires.js` et `.css`). Le serveur est dans `server/api-commentaires/` (PHP pur, stockage dans `data.php` gardé par `exit`, jamais versionné ni écrasé) : liens refusés, anti-robots, commentaires suspects mis en attente, page de modération `admin.php` (mot de passe dans `admin-secret.php`, jamais versionné), file d'actions `actions.php`. Procédure complète : `editorial/commentaires.md`. À l'envoi FTP : ne jamais écraser `data.php`, `actions.php`, `admin-secret.php` en ligne.
+
 ### Domaines externes
 
 Tout lien externe (corps **et** `<ol class="sources">`, articles **et** pages) vers un domaine absent de `trusted_source_domains` **et** de `reviewed_domains` (`config.php`) est une **erreur bloquante** (code 1).
