@@ -5,15 +5,21 @@ declare(strict_types=1);
 return [
     'base_url' => 'https://gymleague.fr',
     // Clé IndexNow : le build publie /<clé>.txt à la racine ; tools/indexnow.php s'en sert pour notifier Bing.
+    // Vérification de propriété Linkavista : balise posée sur l'accueil seulement.
+    'linkavista_verification' => '31beb1b4876602e8d731b104da9739eba3881b6e',
     'indexnow_key' => 'cde3016bd9920c097cbda59353eed0ae',
     'site_name' => 'Gym League',
+    // Signature en fin d'article et auteur des données structurées.
+    'author' => 'Matthieu KREMER',
     'lang' => 'fr',
     'locale' => 'fr_FR',
     'tagline' => 'Musculation, fitness et nutrition',
     'description' => 'Gym League publie des articles de musculation, fitness et nutrition fondés sur des sources citées, rédigés avec l\'aide d\'outils d\'IA puis relus.',
     'home_intro' => 'Des articles clairs sur la musculation, le fitness et la nutrition. Chaque article cite ses sources.',
     'words_per_minute' => 230,
-    'latest_count' => 6,
+    'latest_count' => 4,
+    // Nombre d'articles par page de /blog/.
+    'blog_page_size' => 24,
     'related_count' => 3,
     // Domaines de sources reconnus (sous-domaines inclus). Un lien externe vers tout autre domaine est une
     // erreur bloquante, sauf si le domaine figure dans reviewed_domains (ou avec --allow-untrusted-domains).
@@ -26,7 +32,7 @@ return [
     ],
     // Domaines approuvés par un humain après relecture (vide par défaut ; sous-domaines inclus).
     // Un nom de domaine internationalisé s'écrit en punycode (xn--…), tel qu'il figure dans le lien.
-    'reviewed_domains' => [],
+    'reviewed_domains' => ['app.gymleague.fr'],
     'rubriques' => [
         'musculation' => [
             'label' => 'Musculation',

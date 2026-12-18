@@ -61,6 +61,9 @@ function known_paths(array $articles, array $pages, array $config, array $assetP
     foreach (array_keys($config['rubriques']) as $rubrique) {
         $paths[] = "/{$rubrique}/";
     }
+    foreach (blog_pages($articles, $config['blog_page_size']) as $blogPage) {
+        $paths[] = $blogPage['path'];
+    }
     foreach ($pages as $page) {
         $paths[] = "/{$page['slug']}/";
     }

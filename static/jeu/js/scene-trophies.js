@@ -4,7 +4,12 @@ import { block, setBox } from './scene-blocks.js';
 
 export const MAX_TROPHIES = 12;
 const PER_SHELF = 4;
-const SHELF_Y = [0.42, 0.88, 1.34];
+// Dessus de chaque planche : trois niveaux égaux entre le socle (0,10) et le dessous du toit (1,595).
+const SHELF_Y = [0.12, 0.62, 1.12];
+const CLEARANCE = 0.4;
+const MAX_WIDTH = 0.23;
+// [largeur, hauteur] de chaque forme à l'échelle 1 : l'échelle est bornée pour que rien ne traverse ni ne se touche.
+const FOOTPRINTS = new Map();
 const METALS = ['#ffc83a', '#d9dde5', '#d08a46'].map((c) => new THREE.MeshStandardMaterial({ color: c, metalness: 1, roughness: 0.22 }));
 const wood = new THREE.MeshStandardMaterial({ color: '#4b3426', roughness: 0.7 });
 const woodLight = new THREE.MeshStandardMaterial({ color: '#7a5638', roughness: 0.6 });
@@ -48,6 +53,8 @@ function obelisk(m, s) {
   return g;
 }
 const MAKERS = [cup, medalStand, starBlock, obelisk, cup, starBlock];
+FOOTPRINTS.set(cup, [0.17, 0.2]).set(medalStand, [0.12, 0.14]).set(starBlock, [0.14, 0.22]).set(obelisk, [0.1, 0.28]);
+export const trophyScale = (maker, wanted) => Math.min(wanted, MAX_WIDTH / FOOTPRINTS.get(maker)[0], CLEARANCE / FOOTPRINTS.get(maker)[1]);
 
 export function createTrophyShelf() {
   const group = new THREE.Group();
@@ -73,7 +80,8 @@ export function createTrophyShelf() {
         const shelf = Math.floor(i / PER_SHELF);
         const col = i % PER_SHELF;
         const size = [2.0, 1.5, 1.7, 1.3][(i * 3 + shelf) % 4];
-        const t = MAKERS[i % MAKERS.length](METALS[(i + shelf) % METALS.length], size);
+        const make = MAKERS[i % MAKERS.length];
+        const t = make(METALS[(i + shelf) % METALS.length], trophyScale(make, size));
         t.position.set(-0.42 + col * 0.28 + (shelf % 2) * 0.03, SHELF_Y[shelf], 0.02);
         t.rotation.y = (col - 1.5) * 0.12;
         items.add(t);

@@ -16,9 +16,9 @@ import { rankThreshold, RANK_NAMES } from '../../static/jeu/js/ranks.js';
 const base = (extra = {}) => ({ ...createInitialState(0), ...extra });
 const HEX = /^#[0-9a-f]{6}$/i;
 
-test('6 tenues, identifiants uniques, la première est la tenue par défaut', () => {
-  assert.equal(OUTFITS.length, 6);
-  assert.equal(new Set(OUTFIT_IDS).size, 6);
+test('10 tenues, identifiants uniques, la première est la tenue par défaut', () => {
+  assert.equal(OUTFITS.length, 10);
+  assert.equal(new Set(OUTFIT_IDS).size, 10);
   assert.equal(DEFAULT_OUTFIT, OUTFITS[0].id);
   assert.equal(OUTFITS[0].id, 'basique');
   assert.deepEqual(OUTFIT_IDS, OUTFITS.map((o) => o.id));
@@ -32,7 +32,7 @@ test('chaque tenue a un nom, une description, des couleurs hex valides et une co
     ['sockStripe', 'chest', 'cap', 'capBand'].forEach((k) => { if (o.look[k] != null) assert.match(o.look[k], HEX, `${o.id}.${k}`); });
     assert.ok(unlockText(o).length > 0);
   });
-  assert.deepEqual(OUTFITS.map((o) => o.name), ['Basique', 'Débardeur orange', 'Old school', 'Compétition', 'Nuit', 'Doré']);
+  assert.deepEqual(OUTFITS.map((o) => o.name), ['Basique', 'Débardeur orange', 'Old school', 'Compétition', 'Nuit', 'Doré', 'Flamme', 'Glacier', 'Néon', 'Galaxie']);
 });
 
 test('aucune marque ni personnage : noms et descriptions sans références protégées', () => {

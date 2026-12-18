@@ -6,6 +6,7 @@ import { createInitialState, buy, doRep, tick, addPlayTime, totalRate, upgradeCo
 import { UPGRADES } from '../static/jeu/js/config.js';
 import { advance } from '../static/jeu/js/progress.js';
 import { canRebirth, rebirthPreview, startRebirth } from '../static/jeu/js/rebirth.js';
+import { buyPerk, nextPerks } from '../static/jeu/js/perks.js';
 import { comboHit, comboDecay, rollRep, goldenDelay, goldenReward, noBoosts, startBoost, boostFactor, frenzyActive } from '../static/jeu/js/juice.js';
 import { CHAPTERS, recordThreshold } from '../static/jeu/js/story.js';
 
@@ -104,6 +105,8 @@ export function simulate({ hours = 450, cps = POLICY.clicksPerSecond, seed = 7, 
       if (log.firstBuy[pick.id] === undefined) log.firstBuy[pick.id] = state.playSeconds;
       note(t);
     }
+    // Bonus à achat unique : pris dès qu'ils ne coûtent plus que la moitié des kg en poche.
+    nextPerks(state).forEach((p) => { if (state.kg >= p.cost * 2) { state = buyPerk(state, p.id); note(t); } });
     if (canRebirth(state) && rebirthPreview(state).ratio >= rebirthRatio) {
       log.rebirths.push({ at: state.playSeconds, trophies: rebirthPreview(state).trophiesAfter });
       state = startRebirth(state);

@@ -49,9 +49,9 @@ Textes provisoires bloquants, dans les articles **et** les pages : `[à complét
 
 ### Corps HTML
 
-- Balises admises : `p h2 h3 ul ol li strong em a figure img figcaption table thead tbody tr th td blockquote br`.
+- Balises admises : `p h2 h3 ul ol li strong em mark a figure img figcaption table thead tbody tr th td blockquote br`.
 - Attributs admis : `a` (href, rel, title), `img` (src, alt non vide, width, height, loading, decoding), `th`/`td` (colspan, rowspan, scope), `ol` (`class="sources"`, start), `h2`/`h3` (id). Aucun `class` hors `<ol class="sources">`, aucun `on*`, aucun `javascript:`. `start`, `colspan`, `rowspan`, `width`, `height` : entiers (`^\d+$`).
-- Parents imposés : `li` dans `ul`/`ol` ; `tr` dans `table`/`thead`/`tbody` ; `th`/`td` dans `tr` ; `figcaption` dans `figure`. Interdits : un bloc (`p h2 h3 ul ol figure table blockquote`) dans `p`, `a`, `strong`, `em`, `h2`, `h3` ; `a` dans `a`.
+- Parents imposés : `li` dans `ul`/`ol` ; `tr` dans `table`/`thead`/`tbody` ; `th`/`td` dans `tr` ; `figcaption` dans `figure`. Interdits : un bloc (`p h2 h3 ul ol figure table blockquote`) dans `p`, `a`, `strong`, `em`, `mark`, `h2`, `h3` ; `a` dans `a`.
 - `id` : `^[a-z0-9-]+$`, unique dans le corps, jamais préfixé `gl-` (réservé aux gabarits : `gl-contenu`, `gl-meme-rubrique`…). Chaque `href="#x"` vise un `id` du corps.
 - `<img src>` : nom de fichier seul, présent dans `content/images/<slug>/` (les images sont copiées à côté de `index.html`).
 - `<a href>` : `https://…`, `mailto:`, `#ancre` ou chemin absolu du site (`/musculation/mon-slug/`, vérifié). Antislash et identifiants dans l'URL refusés.
@@ -119,10 +119,11 @@ Garde-fous (chacun est une erreur bloquante qui nomme le fichier ; rien n'est é
 | Extensions | liste blanche en minuscules, `ALLOWED_STATIC_EXTENSIONS` (`src/static_files.php`) : `html`, `css`, `js`, `mjs`, `json`, `svg`, `png`, `webp`, `jpg`, `mp3`, `ogg`, `wav`, `txt`, `woff2`. Tout autre fichier, sans extension ou en majuscules compris, est refusé |
 | Tailles | 5 Mo par fichier (`MAX_STATIC_FILE_BYTES`) et 30 Mo au total (`MAX_STATIC_TOTAL_BYTES`) |
 | Chemins | mêmes contrôles que la sortie (`assert_safe_relative_path`) : relatif, sans `..`, sans segment vide, sans caractère de contrôle |
-| Collisions | un chemin de `static/` ne peut pas avoir comme premier segment un nom produit par le générateur : accueil (`index.html`), rubriques, pages, `assets/`, `sitemap.xml`, `robots.txt`, `manifest.json`, `404` |
+| Collisions | un chemin de `static/` ne peut pas avoir comme premier segment un nom produit par le générateur : accueil (`index.html`), rubriques, pages, `assets/`, `sitemap.xml`, `robots.txt`, `llms.txt`, `manifest.json`, `404` |
 
 `static/` absent ou vide : rien n'est copié, ce n'est pas une erreur.
 
+- **llms.txt** : généré à chaque build (résumé du site, articles, rubriques, pages, dossiers de `static/`) ; ne pas l'écrire à la main.
 - **Sitemap** : une entrée par dossier de premier niveau de `static/` qui contient un `index.html` (ici `/jeu/`), après les pages. Les fichiers isolés et les sous-dossiers plus profonds n'y figurent pas.
 - **En-tête** : un lien « Jouer » (`/jeu/`) termine la navigation, en haut à droite de toutes les pages, uniquement si la sortie contient `jeu/index.html` (le gabarit `templates/layout.php` reçoit `$hasGame`). Le site ne renvoie donc jamais vers une page absente.
 - Les pages du jeu portent leur propre `<head>` : elles n'utilisent pas le gabarit du site.
@@ -182,3 +183,9 @@ node --test tests/outils/      # calculs des outils et cohérence avec les table
 ```
 
 Tests unitaires et d'intégration (build des fixtures de `tests/fixtures/` dans `tests/.tmp/`), de sécurité (SVG, liens symboliques, images, dossier de sortie) et de qualité (dates, structure, couverture, liens). Les essais de fichiers malveillants se font dans `tests/.tmp/` ou le dossier temporaire système et sont nettoyés. Pas de mesure de couverture sans xdebug ou pcov.
+
+## Accueil et blog
+
+- L'accueil (`templates/home.php`) et `/blog/` (`templates/blog.php`, paginé par `blog_page_size`) sont générés par le build ; leur CSS est `assets/accueil.css`.
+- La liste d'outils de l'accueil vient de `config.php` (`outils`) : un outil apparaît dès qu'un article porte son marqueur ; sans article, le build avertit.
+- Ajouter un outil : déclarer l'identifiant dans `config.php`, créer son gabarit, son script et son module de calcul, puis le placer dans un article.

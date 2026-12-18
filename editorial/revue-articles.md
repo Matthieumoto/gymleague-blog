@@ -150,3 +150,86 @@ C'est l'article dont le lecteur repart avec le plus de savoir utilisable : la se
 ## Mise à jour du 2026-12-09 (phase de croissance SEO)
 
 L'article développé couché a été optimisé : requête « poids moyen » (96 kg hommes, 51 kg femmes, avec âge, poids de corps et représentativité), tableau intermédiaire par poids de corps dans les deux sources, exemple de Brzycki calculé, section « Que faire concrètement » et liens internes vers le guide double progression et le tableau de suivi. Cela traite les points « Restructuration » de sa revue (étapes génériques, pas de section dédiée). Les revues des articles séances et protéines ne sont pas concernées et restent à traiter.
+
+## Revue SEO du 2026-12-12 : double progression (`double-progression-musculation`)
+
+Source : Semrush SEO Writing Assistant (note 5,6/10), traité avec `/seo-revue`.
+
+| Changement | Détail |
+|---|---|
+| Mots-clés ajoutés | « long terme », « mis en place », « dynamic double progression » |
+| Déjà présents | « double progression », « la fourchette », « une série », « la charge », « une charge », « le palier », 60 kg, 1 kg, 10 kg, 12 kg |
+| Écartés | « lave linge 12 kg », « quantité de linge », « classe énergétique », « 18 ans », « prendre en charge », « add weight », « rep range », « working sets », « rep target », « add reps », « top of the rep » |
+| Contenu | Section sur la variante dynamique, présentée comme une convention d'entraîneurs, sans étude. Définition lue le 2026-12-12 sur strive-workout.com (blog d'une application), non citée en source |
+| Image | Schéma `progression-60kg.svg` avec `alt` descriptif (le corps n'avait aucune image) |
+| Lisibilité | Phrases longues découpées dans l'introduction, la recherche et les limites |
+
+## Revue SEO du 2026-12-12 : tableau et niveaux au développé couché
+
+| Point | Détail |
+|---|---|
+| Expressions | feuille de suivi, carnet d'entraînement, suivi des charges, poids du corps |
+| Contenu | « En bref » à la place de « En résumé », 4 schémas SVG, lien vers l'article séances |
+| 4 axes | OK sur les deux (auto-contrôle, note Semrush non mesurée) |
+
+## Revue SEO du 2026-12-12 : séances et protéines
+
+| Point | Détail |
+|---|---|
+| Contenu | « En bref », un schéma chacun, liens internes ; protéines : risque (ISSN) et dose chez les personnes âgées |
+| 4 axes | OK sur les deux (auto-contrôle, note Semrush non mesurée) |
+| À revoir | valeurs Ciqual relayées, intervalle du seuil de Morton, objectif de séries hebdomadaires |
+
+## 2026-12-13 : 10000-pas-par-jour (article neuf, revue SEO)
+
+| Mot-clé | Décision |
+|---|---|
+| 10 000 pas par jour | gardé : titre, description, premier paragraphe, H2 |
+| combien de pas par jour | gardé : H2 « Combien de pas par jour après 60 ans ? » |
+| marcher / marche au quotidien | gardé : H2 bienfaits |
+| 10 000 pas en calories, perte de poids | écarté : non mesuré par les sources lues |
+
+| Axe | Résultat |
+|---|---|
+| Lisibilité | OK : 0 problème (12 mots par phrase) |
+| SEO | OK : requête dans titre, description, intro et H2 ; 3 liens internes ; 2 schémas avec alt |
+| Originalité | OK : tableaux, calcul minutes-pas, 2 schémas, plan de départ ; aucune phrase reprise |
+| Ton | OK : tutoiement, sans promesse |
+
+Images : couverture + 2 schémas SVG. Liens PMC préférés au DOI quand le texte y a été lu.
+
+## 2026-12-14 : que-manger-chaque-jour (article neuf, revue SEO)
+
+| Mot-clé | Décision |
+|---|---|
+| que manger chaque jour | gardé : titre, description, premier paragraphe, H2 « Que manger chaque jour : que faire concrètement ? » |
+| groupes d'aliments | gardé : H2 |
+| aliments à manger tous les jours, alimentation équilibrée | gardés : H2 et texte |
+| hydratation, compléments, avant/après la séance | écartés : aucune source lue |
+
+| Axe | Résultat |
+|---|---|
+| Lisibilité | OK : 0 problème |
+| SEO | OK : requête dans titre, description, intro et H2 ; 3 liens internes ; 2 schémas avec alt |
+| Originalité | OK : journée type, calcul 5 × 80 g = 400 g, seuils de score séparés des repères, 2 schémas |
+| Ton | OK : tutoiement, sans promesse |
+
+À revoir : repères de 2017 relayés par une étude (ANSES non lu) ; aucun chiffre propre au sportif.
+
+## 2026-12-15 : sentrainer-chez-soi-sans-materiel (article neuf, revue SEO)
+
+| Mot-clé | Décision |
+|---|---|
+| s'entraîner chez soi sans matériel | gardé : titre, description, premier paragraphe, H2 |
+| se muscler sans matériel, fitness chez soi, séance, programme | gardés : H2 |
+| poids du corps, pompes, squats, planche, débutant | gardés : texte |
+| perte de poids, cardio, abdos | écartés : hors angle, aucune source lue |
+
+| Axe | Résultat |
+|---|---|
+| Lisibilité | OK : 0 problème |
+| SEO | OK : requête dans titre, description, intro et H2 ; 3 liens internes ; 2 schémas avec alt, 1 photo |
+| Originalité | OK : charge par variante calculée pour 70 kg, plan de 4 semaines, volume hebdomadaire |
+| Ton | OK : tutoiement, sans promesse |
+
+À revoir : échauffement et plan sont nos propositions ; essais sur les pompes petits et masculins.

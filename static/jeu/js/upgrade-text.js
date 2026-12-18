@@ -1,9 +1,10 @@
 // Textes d'effet des améliorations (pur) : « avant → après », générés depuis les données de config.js.
 import { UPGRADES, BAR_WEIGHT, GEAR_ORDER, MAX_BUILD_STAGE } from './config.js';
-import { muscleStage } from './economy.js';
+import { muscleStage, milestoneFactor } from './economy.js';
 import { formatKg, formatMult } from './format.js';
 
 const fr = (n) => String(Number(n.toFixed(1))).replace('.', ',');
+const fr2 = (n) => String(Number(n.toFixed(2))).replace('.', ',');
 const BY_ID = new Map(UPGRADES.map((u) => [u.id, u]));
 const GEAR_LABELS = Object.freeze({ shoes: 'chaussures', chalk: 'magnésie', wraps: 'bandes de poignet', belt: 'ceinture', headband: 'bandeau' });
 
@@ -27,7 +28,10 @@ export function effectText(id, level, maxed, step = 1) {
       return arrow(p(level), p(next));
     }
     case 'gainMult': {
-      const m = (l) => `Gains ${formatMult(def.per ** l)}`;
+      // Les petits multiplicateurs (×1,002) s'affichent en pourcentage : « ×1 → ×1 » ne dirait rien au joueur.
+      const val = (l) => def.per ** l * milestoneFactor(def, l);
+      const pct = Math.max(val(level), val(next)) < 1.1;
+      const m = (l) => (pct ? `Gains +${fr2((val(l) - 1) * 100)} %` : `Gains ${formatMult(val(l))}`);
       const gear = id === 'gear' ? ` · ${GEAR_LABELS[GEAR_ORDER[Math.min(GEAR_ORDER.length - 1, level)]]}` : '';
       return `${arrow(m(level), m(next))}${maxed || !gear ? '' : gear}`;
     }

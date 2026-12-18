@@ -168,7 +168,7 @@ test('static : la sortie écrite sur disque est identique et passe la vérificat
 
 test('static : un chemin qui entre en collision avec un fichier produit est une erreur bloquante', function (): void {
     $colliding = [
-        'index.html', 'Index.html', 'robots.txt', 'manifest.json', 'Assets/x.js', 'Musculation/x.js', '404.html', '404/index.html',
+        'index.html', 'Index.html', 'robots.txt', 'llms.txt', 'manifest.json', 'Assets/x.js', 'Musculation/x.js', '404.html', '404/index.html',
         'assets/style.css', 'assets/nouveau.js', 'musculation/index.html', 'fitness/mobilite-matin/index.html',
         'fitness/autre.js', 'a-propos/index.html', 'mentions-legales/x.html',
     ];
@@ -230,7 +230,7 @@ test('en-tête : lien « Jouer » vers /jeu/ en haut à droite, sur toutes les p
     assert_true(count($pages) > 1, 'plusieurs pages générées');
     foreach ($pages as $path) {
         $html = $files[$path];
-        assert_true(preg_match('~<ul class="nav-list">.*<li class="nav-game"><a href="/jeu/">Jouer</a></li>\s*</ul>~s', $html) === 1, "lien Jouer en dernier dans la navigation : $path");
+        assert_true(preg_match('~<ul class="nav-list">.*<li class="nav-game"><a href="/jeu/">Jouer</a></li>\s*<li class="nav-member"><a href="https://app.gymleague.fr">Espace membre</a></li>\s*</ul>~s', $html) === 1, "Jouer puis Espace membre, en fin de navigation : $path");
     }
 });
 

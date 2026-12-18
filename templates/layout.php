@@ -7,7 +7,7 @@
  * @var string $content     HTML du contenu principal (déjà échappé)
  * @var string $css_version
  * @var array  $asset_versions Empreintes courtes des assets (chemin => 10 caractères)
- * @var bool   $hasGame     Vrai si la sortie contient jeu/index.html : lien « Jouer » en fin de navigation ; lien « Espace membre » toujours présent avant lui
+ * @var bool   $hasGame     Vrai si la sortie contient jeu/index.html : lien « Jouer » avant « Espace membre » ; « Espace membre » toujours présent en dernier
  */
 $siteName = $config['site_name'];
 ?>
@@ -18,6 +18,9 @@ $siteName = $config['site_name'];
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($page['title']) ?></title>
 <meta name="description" content="<?= e($page['description']) ?>">
+<?php if ($page['path'] === '/' && !empty($config['linkavista_verification'])): ?>
+<meta name="linkavista" content="<?= e($config['linkavista_verification']) ?>">
+<?php endif; ?>
 <link rel="canonical" href="<?= e($page['canonical']) ?>">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
@@ -29,6 +32,12 @@ $siteName = $config['site_name'];
 <meta property="og:url" content="<?= e($page['canonical']) ?>">
 <?php if ($page['og_image'] !== null): ?>
 <meta property="og:image" content="<?= e($page['og_image']) ?>">
+<?php endif; ?>
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="<?= e($page['title']) ?>">
+<meta name="twitter:description" content="<?= e($page['description']) ?>">
+<?php if ($page['og_image'] !== null): ?>
+<meta name="twitter:image" content="<?= e($page['og_image']) ?>">
 <?php endif; ?>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/style.css?v=<?= e($css_version) ?>">
@@ -50,15 +59,16 @@ $siteName = $config['site_name'];
     <a class="logo" href="/" aria-label="<?= e($siteName) ?>, accueil"><?= e($siteName) ?></a>
     <nav aria-label="Rubriques">
       <ul class="nav-list">
+        <li><a href="/blog/"<?= $page['path'] === '/blog/' ? ' aria-current="page"' : ($page['section'] === 'blog' ? ' aria-current="true"' : '') ?>>Blog</a></li>
 <?php foreach ($config['rubriques'] as $key => $rubrique):
     $current = $page['path'] === "/{$key}/" ? ' aria-current="page"' : ($page['section'] === $key ? ' aria-current="true"' : '');
 ?>
         <li><a href="/<?= e((string) $key) ?>/"<?= $current ?>><?= e($rubrique['label']) ?></a></li>
 <?php endforeach; ?>
-        <li class="nav-member"><a href="https://app.gymleague.fr">Espace membre</a></li>
 <?php if (!empty($hasGame)): ?>
         <li class="nav-game"><a href="/jeu/">Jouer</a></li>
 <?php endif; ?>
+        <li class="nav-member"><a href="https://app.gymleague.fr">Espace membre</a></li>
       </ul>
     </nav>
   </div>
@@ -71,9 +81,13 @@ $siteName = $config['site_name'];
   <div class="wrap footer-inner">
     <nav aria-label="Pied de page">
       <ul class="footer-list">
+        <li><a href="/blog/">Blog</a></li>
 <?php foreach ($config['rubriques'] as $key => $rubrique): ?>
         <li><a href="/<?= e((string) $key) ?>/"><?= e($rubrique['label']) ?></a></li>
 <?php endforeach; ?>
+<?php if (!empty($hasGame)): ?>
+        <li><a href="/jeu/">Jouer</a></li>
+<?php endif; ?>
 <?php foreach ($config['footer_pages'] as $slug => $label): ?>
         <li><a href="/<?= e((string) $slug) ?>/"><?= e($label) ?></a></li>
 <?php endforeach; ?>

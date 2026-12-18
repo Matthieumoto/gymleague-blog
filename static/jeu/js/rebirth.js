@@ -13,7 +13,7 @@ export function rebirthPreview(state) {
   const ratio = trophyBonus(after) / trophyBonus(state.trophies);
   return {
     gain, trophiesAfter: after, ratio, bonusBefore: trophyBonus(state.trophies), bonusAfter: trophyBonus(after),
-    lost: UPGRADES.filter((u) => !u.permanent).map((u) => u.name),
+    lost: [...UPGRADES.filter((u) => !u.permanent).map((u) => u.name), 'Bonus à achat unique'],
     kept: ['Chapitres et lieux débloqués', 'Succès et leurs bonus', 'Quêtes, Rivaux, records',
       ...UPGRADES.filter((u) => u.permanent).map((u) => u.name)],
   };
@@ -32,6 +32,7 @@ export function startRebirth(state) {
     ...state,
     kg: 0, seasonKg: 0, repFrac: 0,
     levels: Object.freeze(levels),
+    perks: Object.freeze({}),
     trophies: state.trophies + claimable(state),
     rebirths: state.rebirths + 1,
   });

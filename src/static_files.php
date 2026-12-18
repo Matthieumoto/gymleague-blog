@@ -11,7 +11,7 @@ const ALLOWED_STATIC_EXTENSIONS = ['html', 'css', 'js', 'mjs', 'json', 'svg', 'p
 const MAX_STATIC_FILE_BYTES = 5 * 1024 * 1024;
 const MAX_STATIC_TOTAL_BYTES = 30 * 1024 * 1024;
 // Noms de premier niveau toujours réservés au générateur (en plus de ceux des fichiers qu'il produit : rubriques, pages…).
-const STATIC_RESERVED_TOP_LEVEL = ['index.html', 'assets', 'sitemap.xml', 'robots.txt', 'manifest.json', '404', '404.html'];
+const STATIC_RESERVED_TOP_LEVEL = ['index.html', 'assets', 'sitemap.xml', 'robots.txt', 'llms.txt', 'manifest.json', '404', '404.html'];
 // Page d'accueil du jeu : le lien de l'accueil n'est affiché que si ce fichier est dans la sortie.
 const STATIC_GAME_INDEX = 'jeu/index.html';
 
@@ -123,7 +123,7 @@ function static_total_size_errors(string $staticDir, array $sizes): array
 
 /**
  * Refuse tout fichier de static/ qui prendrait la place d'un fichier produit par le générateur
- * (accueil, rubriques, articles, pages, assets/, sitemap.xml, robots.txt, manifest.json, 404) :
+ * (accueil, rubriques, articles, pages, assets/, sitemap.xml, robots.txt, llms.txt, manifest.json, 404) :
  * même chemin, ou même dossier ou fichier de premier niveau.
  *
  * @param array<string,string> $staticFiles
@@ -141,7 +141,7 @@ function static_collision_errors(array $staticFiles, array $generatedFiles, stri
     $errors = [];
     foreach (array_keys($staticFiles) as $path) {
         if (in_array(strtolower(explode('/', $path)[0]), $reserved, true)) {
-            $reason = "collision : « {$path} » prendrait la place d'un chemin produit par le générateur (accueil, rubrique, article, page, assets/, sitemap.xml, robots.txt, manifest.json ou 404)";
+            $reason = "collision : « {$path} » prendrait la place d'un chemin produit par le générateur (accueil, rubrique, article, page, assets/, sitemap.xml, robots.txt, llms.txt, manifest.json ou 404)";
             $errors[] = make_error($staticDir . '/' . $path, 'chemin', $reason);
         }
     }

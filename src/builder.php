@@ -5,7 +5,7 @@ declare(strict_types=1);
 /**
  * Prépare tous les fichiers du site en mémoire, sans rien écrire.
  *
- * @param array{project: string, content: string, static?: string} $paths static : dossier des fichiers faits main (défaut : <projet>/static)
+ * @param array{project: string, content: string, static?: string, redirects?: string, photos?: string} $paths static : dossier des fichiers faits main (défaut : <projet>/static) ; redirects : fichier des redirections (aucune si absent) ; photos : sources et registre des photos de l'accueil (défaut : <projet>/photos)
  * @param array{today: string, allow_placeholders?: bool, allow_untrusted_domains?: bool} $options today : AAAA-MM-JJ (horloge injectée)
  * @return array{files: array<string,string>, errors: list<array>, warnings: list<string>, site: array}
  */
@@ -15,6 +15,7 @@ function plan_site(array $paths, array $config, array $options): array
     $assets = collect_assets($paths['project'] . '/assets');
     $staticDir = $paths['static'] ?? $paths['project'] . '/static';
     $static = collect_static($staticDir);
+    $photos = collect_photos($paths['photos'] ?? $paths['project'] . '/photos');
     if ($configErrors !== []) {
         return ['files' => [], 'errors' => $configErrors, 'warnings' => [], 'site' => ['articles' => [], 'pages' => []]];
     }
@@ -27,7 +28,7 @@ function plan_site(array $paths, array $config, array $options): array
         'asset_paths' => array_map(static fn(string $path): string => '/' . $path, array_keys($assets['files'])),
         'site_host' => site_host($config['base_url']),
     ]);
-    $errors = [...$assets['errors'], ...$static['errors'], ...tool_files_errors($paths['project'], $config['outils'] ?? []), ...$site['errors']];
+    $errors = [...$assets['errors'], ...$static['errors'], ...$photos['errors'], ...tool_files_errors($paths['project'], $config['outils'] ?? []), ...$site['errors']];
     if ($errors !== []) {
         return ['files' => [], 'errors' => $errors, 'warnings' => $site['warnings'], 'site' => $site];
     }
@@ -36,21 +37,37 @@ function plan_site(array $paths, array $config, array $options): array
         'css_version' => substr(sha1($assets['files']['assets/style.css']), 0, 10),
         'asset_versions' => array_map(static fn(string $content): string => substr(sha1($content), 0, 10), $assets['files']),
         'has_game' => isset($static['files'][STATIC_GAME_INDEX]),
+        'photos' => $photos['photos'],
     ];
-    $files = [...$assets['files'], ...render_site_files($site, $config, $env), ...article_image_files($site)];
+    $warnings = [...$site['warnings'], ...array_map(
+        static fn(string $id): string => "outil « {$id} » sans article : absent de l'accueil",
+        tools_without_article($site['articles'], $config['outils'] ?? [])
+    )];
+    $files = [...$assets['files'], ...$photos['files'], ...render_site_files($site, $config, $env), ...article_image_files($site)];
     $collisions = static_collision_errors($static['files'], $files, $staticDir);
     if ($collisions !== []) {
         return ['files' => [], 'errors' => $collisions, 'warnings' => $site['warnings'], 'site' => $site];
     }
     $files = [...$files, ...$static['files']];
-    $files['sitemap.xml'] = build_sitemap(sitemap_entries($site, $config, static_site_paths($static['files'])));
+    $redirectsFile = $paths['redirects'] ?? null;
+    if ($redirectsFile !== null) {
+        $redirects = require $redirectsFile;
+        $redirectErrors = redirect_errors($redirects, $files, $redirectsFile);
+        if ($redirectErrors !== []) {
+            return ['files' => [], 'errors' => $redirectErrors, 'warnings' => $site['warnings'], 'site' => $site];
+        }
+        $files = [...$files, ...redirect_files($redirects)];
+    }
+    $staticPaths = static_site_paths($static['files']);
+    $files['sitemap.xml'] = build_sitemap(sitemap_entries($site, $config, $staticPaths));
+    $files['llms.txt'] = build_llms($site, $config, $staticPaths);
     $files['robots.txt'] = build_robots($config);
     if (isset($config['indexnow_key'])) {
         $files[$config['indexnow_key'] . '.txt'] = $config['indexnow_key'] . "\n";
     }
     $files[MANIFEST_FILE] = build_manifest($files);
 
-    return ['files' => $files, 'errors' => [], 'warnings' => $site['warnings'], 'site' => $site];
+    return ['files' => $files, 'errors' => [], 'warnings' => $warnings, 'site' => $site];
 }
 
 const REQUIRED_ASSETS = ['assets/style.css', 'assets/favicon.svg'];
@@ -102,7 +119,7 @@ function collect_asset_tree(string $dir, string $root, string $prefix): array
 /** @return array<string,string> chemin => HTML */
 function render_site_files(array $site, array $config, array $env): array
 {
-    $pages = [render_home($site, $config, $env)];
+    $pages = [render_home($site, $config, $env), ...render_blog_pages($site, $config, $env)];
     foreach (array_keys($config['rubriques']) as $key) {
         $pages[] = render_rubrique($key, $site, $config, $env);
     }

@@ -113,6 +113,7 @@ function execute_build(array $options, string $projectDir, string $today): int
     $paths = [
         'project' => $projectDir,
         'content' => $options['content'] !== null ? absolute_from_cwd($options['content']) : $projectDir . '/content',
+        'redirects' => $projectDir . '/redirects.php',
     ];
     $target = null;
     if (!$options['check']) {

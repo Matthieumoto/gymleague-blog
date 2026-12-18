@@ -50,6 +50,7 @@ export function outfitsBody(state, { onPick }) {
     outfitPreview(outfit.look),
     h('strong', { class: 'outfit-name' }, outfit.name),
     h('span', { class: 'outfit-state' }, st.text),
+    h('span', { class: 'outfit-bonus num' }, `Production ×${outfit.mult}`),
     h('span', { class: 'outfit-detail' }, detail));
     return h('li', { class: 'outfit-item' }, card);
   });

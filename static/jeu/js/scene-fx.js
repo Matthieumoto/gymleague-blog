@@ -143,6 +143,12 @@ export function createFx(scene, hooks) {
       s.group.rotation.y = u * 6;
       s.group.children.forEach((b) => { b.material.opacity = 0.2 * Math.sin(Math.PI * u); });
     },
+    // Étincelles en étoile là où la plaque dorée vient d'être attrapée.
+    pickup(p) {
+      const o = { x: p.x, y: p.y - root.position.y, z: p.z };
+      radial(sparks, amount(70), o, () => pick(SPARK), 2.6, [0.35, 0.9], 0.055, -1.5);
+      lightFlash('#ffe27a', 10);
+    },
     setScale(v) { sparks.setScale(v); confetti.setScale(v); },
     setRigY(y) { root.position.y = y; },
     dispose() { sparks.dispose(); confetti.dispose(); root.removeFromParent(); },

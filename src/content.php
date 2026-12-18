@@ -102,7 +102,10 @@ function load_article_file(string $path, string $rubrique, array $ctx): array
     $images = scan_image_dir($ctx['content'] . '/images/' . $slug, $ctx['content']);
     $body = analyze_body($doc['body'], $path, $doc['body_line'], $images['files'], $ctx['site_host'], array_keys($ctx['config']['outils'] ?? []));
     $placeholders = placeholder_findings($file['text'], $path, $ctx['allow_placeholders']);
-    $domains = external_domain_findings($body['tags'], $ctx['config'], $ctx['allow_untrusted_domains'] ?? false, $path);
+    $sponsored = is_sponsored($doc['meta']);
+    // Article d'annonceur : domaines libres, mais listés en avertissement pour relecture.
+    $allowUnknown = $sponsored || ($ctx['allow_untrusted_domains'] ?? false);
+    $domains = external_domain_findings($body['tags'], $ctx['config'], $allowUnknown, $path);
     $errors = [
         ...validate_slug($slug, $path),
         ...$doc['errors'],
@@ -111,7 +114,8 @@ function load_article_file(string $path, string $rubrique, array $ctx): array
         ...$images['errors'],
         ...$body['errors'],
         ...$domains['errors'],
-        ...($body['errors'] === [] ? article_rule_errors($doc['body'], $body['tags'], $path) : []),
+        ...($body['errors'] === [] ? article_rule_errors($doc['body'], $body['tags'], $path, $sponsored) : []),
+        ...alt_text_errors($doc['meta']['image_alt'] ?? '', $body['tags'], $path),
         ...$placeholders['errors'],
     ];
     if ($errors !== []) {
@@ -213,7 +217,8 @@ function build_article(array $doc, array $body, array $images, array $identity, 
         'image' => $meta['image'],
         'og_image' => $ogImage,
         'image_alt' => $meta['image_alt'],
-        'body' => transform_body($doc['body'], $ctx['config']['base_url']),
+        'sponsored' => is_sponsored($meta),
+        'body' => transform_body($doc['body'], $ctx['config']['base_url'], is_sponsored($meta)),
         'tools' => array_column($body['tools'], 'id'),
         'reading_minutes' => reading_minutes($doc['body'], $ctx['config']['words_per_minute']),
         'internal_links' => $body['internal_links'],

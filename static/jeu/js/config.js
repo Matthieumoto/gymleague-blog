@@ -60,7 +60,7 @@ export const UPGRADES = Object.freeze([
 ]);
 
 // Rebirth (prestige).
-export const TROPHY_DIVISOR = 1e10;      // trophées = floor(cbrt(kg à vie / TROPHY_DIVISOR))
+export const TROPHY_DIVISOR = 2e9;       // trophées = floor(cbrt(kg à vie / TROPHY_DIVISOR))
 export const TROPHY_BONUS = 0.25;        // +25 % de gains par trophée
 export const REBIRTH_MIN_CLAIM = 1;
 
@@ -72,10 +72,14 @@ export const CRIT_MULTIPLIER = 5;
 export const COMBO_PER_CLICK = 0.1;
 export const COMBO_DECAY_PER_SEC = 1.2;
 export const COMBO_TIERS = Object.freeze([
-  Object.freeze({ min: 0.1, mult: 1.1 }), Object.freeze({ min: 0.25, mult: 1.25 }),
-  Object.freeze({ min: 0.45, mult: 1.5 }), Object.freeze({ min: 0.7, mult: 1.75 }),
-  Object.freeze({ min: 0.9, mult: 2 }),
+  Object.freeze({ min: 0.1, mult: 1.5 }), Object.freeze({ min: 0.25, mult: 2 }),
+  Object.freeze({ min: 0.45, mult: 2.5 }), Object.freeze({ min: 0.7, mult: 3.5 }),
+  Object.freeze({ min: 0.9, mult: 5 }),
 ]);
+// Une poussée vaut au moins cette part de la production par seconde (le clic compte toujours face à l'idle).
+export const CLICK_SHARE_OF_RATE = 0.08;
+// Paliers de niveau (barre « prochain boost » des cartes) : voir economy.milestoneBase.
+export const LEVEL_MILESTONES = Object.freeze([10, 25, 40]);
 export const GOLDEN_MIN_DELAY_S = 120;
 export const GOLDEN_MAX_DELAY_S = 240;
 export const GOLDEN_LIFETIME_S = 8;

@@ -1,11 +1,11 @@
 // Contrôleur du jeu : tient l'état et les effets temporaires (combo, boosts, plaque dorée, retours du coach).
 // Aucun accès au DOM : chaque action renvoie ce qu'il faut afficher ou jouer (testable avec un rng injecté).
 import {
-  doRep, tick, addPlayTime, buy, repGain, critChance, grantKg, lumpAmount, barWeight,
+  doRep, tick, addPlayTime, buy, clickGain, repGain, critChance, grantKg, lumpAmount, barWeight,
 } from './economy.js';
 import { advance } from './progress.js';
 import {
-  comboHit, comboDecay, comboTier, rollRep, goldenDelay, goldenReward, noBoosts, startBoost, boostFactor, frenzyActive,
+  comboHit, comboDecay, comboTier, rollRep, goldenDelay, goldenReward, noBoosts, startBoost, boostFactor, frenzyActive, activeBoosts,
 } from './juice.js';
 import { createFeedback, noteManual, planAuto } from './feedback.js';
 import { rebirthPreview, startRebirth, canRebirth } from './rebirth.js';
@@ -13,7 +13,10 @@ import { chooseOutfit, markOutfitsSeen } from './outfits.js';
 import { markSeen } from './news.js';
 import { claimPending } from './claims.js';
 import { awayGain, applyAway, doubleGain } from './away.js';
-import { spinWheel, claimDaily } from './wheel.js';
+import { spinWheel } from './wheel.js';
+import { claimCalendar } from './calendar.js';
+import { buyPerk } from './perks.js';
+import { openCrate } from './crates.js';
 import { applyEntitlements } from './monetization.js';
 import { GOLDEN_LIFETIME_S } from './config.js';
 import { PLACEMENTS } from './monetization.js';
@@ -49,9 +52,10 @@ export function createController({ state, rng = Math.random }) {
     get golden() { return goldenUntil > 0; },
     get frenzy() { return frenzyActive(boosts, s.playSeconds); },
     boostInfo() {
+      const list = activeBoosts(boosts, s.playSeconds).map((b) => ({ mult: b.mult, left: b.until - s.playSeconds }));
       return {
-        mult: factor(), frenzy: frenzyActive(boosts, s.playSeconds),
-        boostLeft: Math.max(0, boosts.boostUntil - s.playSeconds), frenzyLeft: Math.max(0, boosts.frenzyUntil - s.playSeconds),
+        mult: factor(), frenzy: frenzyActive(boosts, s.playSeconds), boosts: list,
+        boostLeft: list.reduce((max, b) => Math.max(max, b.left), 0), frenzyLeft: Math.max(0, boosts.frenzyUntil - s.playSeconds),
         adLeft: Math.max(0, adBoostUntil - s.playSeconds),
       };
     },
@@ -63,7 +67,7 @@ export function createController({ state, rng = Math.random }) {
       combo = comboHit(combo);
       const roll = rollRep(critChance(s), combo, frenzyActive(boosts, s.playSeconds), rng);
       const ratio = roll.mult * factor();
-      const gain = repGain(s) * ratio;
+      const gain = clickGain(s) * ratio;
       s = doRep(s, { mult: ratio, crit: roll.crit });
       fb = noteManual(fb, nowMs);
       return { gain, ratio, crit: roll.crit, tierIndex: roll.tierIndex, combo, events: settle() };
@@ -135,11 +139,30 @@ export function createController({ state, rng = Math.random }) {
       if (result.effect) boosts = startBoost(boosts, result.effect, s.playSeconds);
       return { ...result, events: settle() };
     },
-    dailyGift(nowMs, tzOffset) {
-      const result = claimDaily(s, nowMs, tzOffset, rng);
+    // Ouvre `count` caisses d'affilée (s'arrête quand les kg manquent). Renvoie les tirages, ou null si aucune n'a pu s'ouvrir.
+    crate(id, count = 1) {
+      const opened = [];
+      for (let i = 0; i < count; i += 1) {
+        const result = openCrate(s, id, rng);
+        if (!result) break;
+        s = result.state;
+        if (result.effect) boosts = startBoost(boosts, result.effect, s.playSeconds);
+        opened.push({ prize: result.prize, cost: result.cost, kg: result.kg });
+      }
+      return opened.length === 0 ? null : { opened, events: settle() };
+    },
+    calendar(nowMs, tzOffset) {
+      const result = claimCalendar(s, nowMs, tzOffset, rng);
       if (!result) return null;
       s = result.state;
-      return { ...result, events: settle() };
+      result.effects.forEach((effect) => { boosts = startBoost(boosts, effect, s.playSeconds); });
+      return { cell: result.cell, streak: result.streak, kg: result.kg, events: settle() };
+    },
+    buyPerk(id) {
+      const next = buyPerk(s, id);
+      if (next === s) return null;
+      s = next;
+      return { id, events: settle() };
     },
     startAdBoost() { adBoostUntil = s.playSeconds + PLACEMENTS.boost.seconds; },
     applyEntitlements(list) {

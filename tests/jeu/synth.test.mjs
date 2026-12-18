@@ -17,7 +17,7 @@ function fakeCtx() {
 }
 
 test('les quatre sons du cahier des charges existent', () => {
-  assert.deepEqual([...SOUND_NAMES].sort(), ['arpeggio', 'coin', 'sparkle', 'whoosh']);
+  assert.deepEqual([...SOUND_NAMES].sort(), ['arpeggio', 'click', 'coin', 'jackpot', 'lose', 'sparkle', 'tick', 'whoosh', 'win']);
   SOUND_NAMES.forEach((k) => assert.ok(SOUNDS[k].length >= 2));
 });
 

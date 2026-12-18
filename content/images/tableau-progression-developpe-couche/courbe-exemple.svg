@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 570" width="600" height="570" role="img">
+<title>Charge et 1RM estimé sur six séances d’un exemple inventé</title>
+<desc>Exemple inventé. La charge passe de 70 à 75 kg. Le 1RM estimé vaut 86,9, 93,3, 90,0, 93,2, 93,1 puis 100,0 kg : il baisse le 19/10 alors que la charge monte.</desc>
+<style>svg { font-family: -apple-system, BlinkMacSystemFont, Helvetica Neue, system-ui, sans-serif; } .bg { fill: #ffffff; } .cb { fill: #f5f5f7; } .fg { fill: #1d1d1f; } .mu { fill: #6e6e73; } .ac { fill: #ff6a13; } .at { fill: #c2410c; } .ln { stroke: #d2d2d7; }</style>
+<rect class="bg" x="0" y="0" width="600" height="570" rx="0"/>
+<text class="fg" x="30" y="44" font-size="26" font-weight="600">La charge monte, le 1RM estimé varie</text>
+<text class="mu" x="30" y="74" font-size="20">Exemple inventé, en kilos</text>
+<rect class="ac" x="30" y="96" width="28" height="6" rx="0"/>
+<text class="fg" x="68" y="106" font-size="20">1RM estimé</text>
+<rect class="mu" x="240" y="96" width="28" height="6" rx="0"/>
+<text class="fg" x="278" y="106" font-size="20">Charge de la série</text>
+<line class="ln" x1="40" y1="417" x2="580" y2="417"/>
+<line class="ln" x1="40" y1="331" x2="580" y2="331"/>
+<line class="ln" x1="40" y1="246" x2="580" y2="246"/>
+<line class="ln" x1="40" y1="160" x2="580" y2="160"/>
+<polyline points="70,272 166,217 262,246 358,218 454,219 550,160" fill="none" stroke="#ff6a13" stroke-width="4"/>
+<circle cx="70" cy="272" r="7" fill="#ff6a13"/>
+<circle cx="166" cy="217" r="7" fill="#ff6a13"/>
+<circle cx="262" cy="246" r="7" fill="#ff6a13"/>
+<circle cx="358" cy="218" r="7" fill="#ff6a13"/>
+<circle cx="454" cy="219" r="7" fill="#ff6a13"/>
+<circle cx="550" cy="160" r="7" fill="#ff6a13"/>
+<polyline points="70,417 166,417 262,396 358,396 454,374 550,374" fill="none" stroke="#6e6e73" stroke-width="4"/>
+<circle cx="70" cy="417" r="7" fill="#6e6e73"/>
+<circle cx="166" cy="417" r="7" fill="#6e6e73"/>
+<circle cx="262" cy="396" r="7" fill="#6e6e73"/>
+<circle cx="358" cy="396" r="7" fill="#6e6e73"/>
+<circle cx="454" cy="374" r="7" fill="#6e6e73"/>
+<circle cx="550" cy="374" r="7" fill="#6e6e73"/>
+<text class="fg" x="70" y="256" font-size="20" text-anchor="middle" font-weight="600">86,9</text>
+<text class="mu" x="70" y="449" font-size="20" text-anchor="middle">70</text>
+<text class="mu" x="70" y="506" font-size="20" text-anchor="middle">05/10</text>
+<text class="fg" x="166" y="201" font-size="20" text-anchor="middle" font-weight="600">93,3</text>
+<text class="mu" x="166" y="449" font-size="20" text-anchor="middle">70</text>
+<text class="mu" x="166" y="506" font-size="20" text-anchor="middle">12/10</text>
+<text class="at" x="262" y="276" font-size="20" text-anchor="middle" font-weight="600">90,0</text>
+<text class="mu" x="262" y="428" font-size="20" text-anchor="middle">72,5</text>
+<text class="mu" x="262" y="506" font-size="20" text-anchor="middle">19/10</text>
+<text class="fg" x="358" y="202" font-size="20" text-anchor="middle" font-weight="600">93,2</text>
+<text class="mu" x="358" y="428" font-size="20" text-anchor="middle">72,5</text>
+<text class="mu" x="358" y="506" font-size="20" text-anchor="middle">26/10</text>
+<text class="fg" x="454" y="203" font-size="20" text-anchor="middle" font-weight="600">93,1</text>
+<text class="mu" x="454" y="406" font-size="20" text-anchor="middle">75</text>
+<text class="mu" x="454" y="506" font-size="20" text-anchor="middle">02/11</text>
+<text class="fg" x="550" y="144" font-size="20" text-anchor="middle" font-weight="600">100,0</text>
+<text class="mu" x="550" y="406" font-size="20" text-anchor="middle">75</text>
+<text class="mu" x="550" y="506" font-size="20" text-anchor="middle">09/11</text>
+<text class="at" x="30" y="546" font-size="20">19/10 : charge + 2,5 kg, deux répétitions en moins</text>
+</svg>

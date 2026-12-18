@@ -1,9 +1,12 @@
 // En-tête : rang, compteurs (kg lissé), objectif, Rebirth, combo, bonus actifs. Délègue améliorations et quêtes.
-import { barWeight, kgPerSecond } from './economy.js';
+import { barWeight, kgPerSecond, clickGain } from './economy.js';
+import { calendarView } from './calendar.js';
+import { createPerksUi } from './perks-ui.js';
 import { rankFor } from './ranks.js';
 import { nextGoal } from './story.js';
 import { rebirthPreview, rebirthNeeds, canRebirth, trophyBonus } from './rebirth.js';
-import { spinReady, spinRemaining } from './wheel.js';
+import { spinReady, spinRemaining, spinsAvailable } from './wheel.js';
+import { canOpenCrate } from './crates.js';
 import { unseenOutfits } from './outfits.js';
 import { unseenChapters, unseenAchievements } from './news.js';
 import { ACHIEVEMENTS } from './achievements.js';
@@ -15,18 +18,20 @@ import { h, setText } from './dom.js';
 
 const SMOOTH_PER_S = 9;
 
-export function createHud(doc, { onBuy, onClaim }) {
+export function createHud(doc, { onBuy, onClaim, onPerk = () => {} }) {
   const $ = (id) => doc.getElementById(id);
   const refs = {
+    click: $('stat-click'), calendar: $('calendar-btn'), calendarBadge: $('calendar-badge'),
     kg: $('stat-kg'), reps: $('stat-reps'), rate: $('stat-rate'), bar: $('stat-bar'),
     rank: $('rank-name'), rankNext: $('rank-next'), meter: $('rank-meter'), badge: $('sheet-count'),
     goalLabel: $('goal-label'), goalMeter: $('goal-meter'), goalRemaining: $('goal-remaining'),
     chipRebirths: $('chip-rebirths'), chipTrophies: $('chip-trophies'),
     rebirth: $('rebirth-btn'), rebirthSub: $('rebirth-sub'), achievements: $('achievements-count'),
     combo: $('combo'), comboLabel: $('combo-label'), comboFill: $('combo-fill'), boosts: $('boosts'),
-    wheel: $('wheel-btn'), wheelBadge: $('wheel-badge'), wheelLabel: $('wheel-label'), outfitsBadge: $('outfits-badge'), journalBadge: $('journal-badge'), achievementsBadge: $('achievements-badge'), adBoost: $('ad-boost-btn'),
+    wheel: $('wheel-btn'), wheelBadge: $('wheel-badge'), cratesBadge: $('crates-badge'), wheelLabel: $('wheel-label'), outfitsBadge: $('outfits-badge'), journalBadge: $('journal-badge'), achievementsBadge: $('achievements-badge'), adBoost: $('ad-boost-btn'),
   };
   const upgrades = createUpgrades(doc, { onBuy });
+  const perks = createPerksUi(doc, { onBuy: onPerk });
   const quests = createQuestsUi(doc, { onClaim });
   let shownKg = 0;
   let animating = false;
@@ -37,13 +42,21 @@ export function createHud(doc, { onBuy, onClaim }) {
       return { ready: true, sub: `+${formatTrophies(p.gain)} → production ×${formatMult(p.bonusAfter).slice(1)}` };
     }
     const need = rebirthNeeds(state);
-    return { ready: false, sub: `Encore ${formatKg(need.remaining)} kg pour le prochain Rebirth` };
+    const pct = Math.min(99, Math.floor((state.totalKg / need.kg) * 100));
+    return { ready: false, sub: `Rebirth à ${pct} % · encore ${formatKg(need.remaining)} kg (+${need.trophies - state.trophies} trophée${need.trophies - state.trophies > 1 ? 's' : ''})` };
   };
 
   function renderStatic(state) {
     setText(refs.reps, formatInt(state.reps));
     setText(refs.rate, formatRate(kgPerSecond(state)));
     setText(refs.bar, `${formatKg(barWeight(state))} kg`);
+    if (refs.click) setText(refs.click, formatKg(clickGain(state)));
+    if (refs.calendarBadge) {
+      const open = calendarView(state, Date.now(), new Date().getTimezoneOffset()).canClaim;
+      refs.calendarBadge.hidden = !open;
+      setText(refs.calendarBadge, open ? '1' : '');
+      refs.calendar.classList.toggle('is-ready', open);
+    }
     const rank = rankFor(state.totalKg);
     setText(refs.rank, rank.name);
     setText(refs.rankNext, rank.next ? `${rank.next.name} dans ${formatKg(rank.remaining)} kg` : 'Rang maximum');
@@ -69,7 +82,9 @@ export function createHud(doc, { onBuy, onClaim }) {
     const ready = spinReady(state);
     refs.wheel.classList.toggle('is-ready', ready);
     refs.wheel.setAttribute('aria-label', ready ? 'Roue gratuite : un tour prêt' : `Roue gratuite dans ${formatDuration(spinRemaining(state))}`);
-    if (refs.wheelBadge) { refs.wheelBadge.hidden = !ready; setText(refs.wheelBadge, ready ? '1' : ''); }
+    if (refs.wheelBadge) { refs.wheelBadge.hidden = !ready; setText(refs.wheelBadge, ready ? String(spinsAvailable(state)) : ''); }
+    // Pastille de la caisse : au moins une caisse est payable.
+    if (refs.cratesBadge) { const can = canOpenCrate(state, 'crate'); refs.cratesBadge.hidden = !can; setText(refs.cratesBadge, can ? '1' : ''); }
     // Pastilles orange des boutons du menu : nouveautés pas encore vues.
     [[refs.outfitsBadge, unseenOutfits(state).length], [refs.journalBadge, unseenChapters(state)], [refs.achievementsBadge, unseenAchievements(state).length]]
       .forEach(([el, n]) => { if (el) { el.hidden = n === 0; setText(el, n > 0 ? String(n) : ''); } });
@@ -81,6 +96,7 @@ export function createHud(doc, { onBuy, onClaim }) {
     // Rendu complet (état modifié). Le compteur de kg est lissé dans frame().
     render(state) {
       renderStatic(state);
+      perks.render(state);
       const n = upgrades.render(state);
       setText(refs.badge, n > 0 ? String(n) : '');
       quests.render(state);
@@ -101,7 +117,8 @@ export function createHud(doc, { onBuy, onClaim }) {
       refs.combo.dataset.tier = String(tier.index);
       if (on) setText(refs.comboLabel, `COMBO ${formatMult(tier.mult)}`);
       const items = [];
-      if (boost.boostLeft > 0) items.push(['boost', `Production ×7 · ${formatDuration(boost.boostLeft)}`]);
+      (boost.boosts ?? []).forEach((b) => items.push(['boost', `Production ×${b.mult} · ${formatDuration(b.left)}`]));
+      if ((boost.boosts ?? []).length > 1) items.push(['boost', `Total ×${boost.boosts.reduce((sum, b) => sum + b.mult, 0)}`]);
       if (boost.frenzyLeft > 0) items.push(['frenzy', `Frénésie · ${formatDuration(boost.frenzyLeft)}`]);
       if (boost.adLeft > 0) items.push(['ad', `Production ×2 · ${formatDuration(boost.adLeft)}`]);
       const sig = items.map((i) => i.join(':')).join('|');

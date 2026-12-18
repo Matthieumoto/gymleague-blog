@@ -1,0 +1,74 @@
+# Questions réelles des lecteurs (Google « Autres questions posées »)
+
+Source : exports AlsoAsked du 2026-12-13 (France, français ; termes « Fitness », « Musculation », « Nutrition »).
+Seules les questions ont été lues : les réponses affichées par Google ne sont pas des sources.
+
+## Mode d'emploi
+
+- **Choisir un sujet** : à rubrique égale selon la charte, préférer une idée de `sujets.md` qui a des questions ici.
+- **Dans l'article** : 2 à 4 questions deviennent des `<h2>` ou `<h3>`. La première phrase sous le titre répond directement (chiffre, oui ou non), puis explique.
+- Ne pas recopier une question mal écrite : corriger la langue, garder le sens.
+- Ne pas traiter une question sans source fiable. Pas de bloc FAQ de remplissage.
+- **Après publication** : écrire le slug dans la colonne « Traitée ».
+- **Remplissage** : chaque publication ajoute au moins 5 questions, marquées *(recherche)*. Elles viennent d'une recherche web, pas d'AlsoAsked : leur fréquence réelle n'est pas mesurée.
+
+## Fitness
+
+| Question | Idée | Traitée |
+|---|---|---|
+| Quelle est la différence entre le fitness et la musculation ? (revient 3 fois) | F11 | |
+| Quel est le meilleur moment pour faire du fitness ? | F12 | |
+| Quel sport pour les plus de 50 ans ? | F05 | |
+| Comment bien commencer le fitness ? | F03, M04 | sentrainer-chez-soi-sans-materiel |
+| Quel sport quand on est seul ? | F03 | |
+| Comment faire un programme de fitness ? | F03, M04 | sentrainer-chez-soi-sans-materiel |
+| Comment progresser en fitness ? | M10 | |
+| Comment faire une bonne séance de fitness ? | F03 | sentrainer-chez-soi-sans-materiel |
+| Est-ce que le fitness fait perdre du poids ? | N01, F10 | |
+| Quelle activité sportive pour perdre du poids ? | F10, N01 | |
+| Quels sont les bienfaits de l'activité physique ? | F01, F08 |10000-pas-par-jour |
+| Qu'arrive-t-il à ton corps quand tu commences à faire de l'exercice ? | M09, M04 | |
+| À quelle vitesse faut-il marcher pour que ce soit une marche rapide ? *(recherche)* | F02 | |
+| Un tapis de marche sous le bureau est-il utile ? *(recherche)* | F08 | |
+| Marcher après le repas fait-il du bien ? *(recherche)* | F08 | |
+| Faut-il s'étirer juste après la séance ? *(recherche)* | F04 | |
+| Combien de séances de HIIT par semaine au maximum ? *(recherche)* | F10 | |
+| Faut-il un bilan médical avant de reprendre le sport après 50 ans ? *(recherche)* | F05 | |
+| Combien de pompes faut-il faire par jour ? *(recherche)* | F14 | |
+| Peut-on faire des pompes tous les jours ? *(recherche)* | F14 | |
+| Comment muscler son dos sans barre de traction ? *(recherche)* | F07 | |
+| Les élastiques remplacent-ils les haltères à la maison ? *(recherche)* | F07 | |
+| Est-ce normal de ne pas avoir de courbatures après une séance ? *(recherche)* | M09 | |
+| Combien de temps durent les courbatures ? *(recherche)* | M09 | |
+
+## Musculation
+
+| Question | Idée | Traitée |
+|---|---|---|
+| Est-il possible de se muscler après 60 ans (ou 70 ans) ? | M07 | |
+| Comment ne pas perdre de masse musculaire en vieillissant ? | M07 | |
+| À quel âge cesse-t-on de gagner du muscle ? | M07 | |
+| Est-il possible de se muscler en 10 minutes par jour ? | F10 | |
+| Quel exercice muscle tout le corps ? | F03 | |
+| Quelle est la durée d'un cycle de musculation ? | M10 | |
+| Quel muscle se développe le plus vite ? | | |
+| Quels sont les grands principes d'entraînement ? | M02, M03 | |
+
+## Nutrition
+
+| Question | Idée | Traitée |
+|---|---|---|
+| Quels aliments faut-il manger tous les jours ? | N11 | que-manger-chaque-jour |
+| Quels sont les groupes d'aliments dont le corps a besoin ? | N11 | que-manger-chaque-jour |
+| Quels sont les nutriments essentiels ? | N11 | |
+| Quelle alimentation pour perdre du poids ? | N01, N02 | |
+| Quels aliments font vraiment maigrir ? | N01 | |
+| Que manger avant une séance de musculation ? *(recherche)* | N05 | |
+| Combien de temps avant le sport faut-il manger ? *(recherche)* | N05 | |
+| Faut-il manger des féculents le soir quand on fait du sport ? *(recherche)* | N01 | |
+| Combien boire avant une séance de sport ? *(recherche)* | N03 | |
+| Combien de fibres faut-il manger par jour ? *(recherche)* | N12 | |
+
+## Écartées
+
+Hors sujet (tenue, inventeur, « LA Fitness »), promesses non prouvées (brûle-graisse, aliment « qui nettoie le foie », « 33 minutes de vie », perdre 10 kilos très vite, méthodes « 12 5 30 » et « 1 2 3 4 ») et classements invérifiables (« le plus beau corps », « le plus sain du monde »).

@@ -2,9 +2,17 @@
 
 declare(strict_types=1);
 
+/** Image Open Graph des pages sans couverture (rubriques, accueil, pages fixes). */
+const DEFAULT_OG_IMAGE_PATH = '/assets/og-default.png';
+/** Longueur maximale conseillée d'un <title> dans les résultats de recherche. */
+const TITLE_SEO_MAX_LENGTH = 60;
+
+/** « Titre — Gym League » ; le suffixe est omis quand il ferait dépasser 60 caractères. */
 function full_title(array $config, string $title): string
 {
-    return $title . ' — ' . $config['site_name'];
+    $full = $title . ' — ' . $config['site_name'];
+
+    return mb_strlen($full) <= TITLE_SEO_MAX_LENGTH ? $full : $title;
 }
 
 function home_title(array $config): string
@@ -47,20 +55,44 @@ function make_page_record(
         'description' => $description,
         'canonical' => absolute_url($config, $path),
         'og_type' => $ogType,
-        'og_image' => $ogImage,
+        'og_image' => $ogImage ?? absolute_url($config, DEFAULT_OG_IMAGE_PATH),
         'jsonld' => $jsonLd,
         'section' => $section,
         'assets' => $assets,
     ];
 }
 
+/** Identifiant stable de l'organisation, partagé par toutes les pages. */
+function organization_id(array $config): string
+{
+    return absolute_url($config, '/#organization');
+}
+
+/** Nœud Organization complet (le logo est le favicon SVG, seul logo du projet). */
 function jsonld_publisher(array $config): array
 {
     return [
         '@type' => 'Organization',
+        '@id' => organization_id($config),
         'name' => $config['site_name'],
         'url' => absolute_url($config, '/'),
+        'logo' => absolute_url($config, '/assets/logo.png'),
     ];
+}
+
+/** Bloc autonome Organization (page d'accueil). */
+function jsonld_organization(array $config): array
+{
+    return ['@context' => 'https://schema.org'] + jsonld_publisher($config);
+}
+
+/** "2026-12-08" devient "2026-12-08T09:00:00+01:00" : 9 h, heure de publication des tâches planifiées, décalage réel de Paris à cette date. */
+function iso_datetime(string $date): string
+{
+    $zone = new DateTimeZone('Europe/Paris');
+    $moment = new DateTimeImmutable($date . ' 09:00:00', $zone);
+
+    return $moment->format('Y-m-d\TH:i:sP');
 }
 
 function jsonld_website(array $config): array
@@ -83,15 +115,15 @@ function jsonld_article(array $config, array $article): array
 
     return array_filter([
         '@context' => 'https://schema.org',
-        '@type' => 'Article',
+        '@type' => 'BlogPosting',
         'headline' => $article['title'],
         'description' => $article['description'],
-        'datePublished' => $article['date'],
-        'dateModified' => $article['updated'],
+        'datePublished' => iso_datetime($article['date']),
+        'dateModified' => iso_datetime($article['updated']),
         'image' => $image,
         'inLanguage' => $config['lang'],
         'mainEntityOfPage' => ['@type' => 'WebPage', '@id' => $url],
-        'author' => jsonld_publisher($config),
+        'author' => ['@type' => 'Person', 'name' => $config['author'], 'url' => absolute_url($config, '/a-propos/')],
         'publisher' => jsonld_publisher($config),
     ], static fn(mixed $value): bool => $value !== null);
 }

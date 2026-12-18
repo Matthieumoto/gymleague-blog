@@ -5,8 +5,7 @@ import { rewardLabel } from './rewards.js';
 import { formatKg, formatInt, formatMult, formatDuration, formatTrophies } from './format.js';
 
 const ROLL_MS = 1500;
-const SPIN_MS = 3400;
-const SEGMENT_COLORS = Object.freeze(['#fff0cf', '#ffe1c7', '#f5f5f7', '#ffd9bf', '#fff6dc', '#ececf0', '#ffe8d6']);
+const SPIN_MS = 4200;
 
 // Compteur « qui défile » : de 0 à `to` (instantané si le mouvement est réduit).
 export function rollNumber(node, to, format, reduced, ms = ROLL_MS) {
@@ -38,37 +37,93 @@ export function openRebirthDialog(dialogs, preview, onConfirm) {
   });
 }
 
-// Roue gratuite : 7 segments, tour offert toutes les 4 h de jeu, tour supplémentaire si une pub récompensée est disponible.
-export function openWheelDialog(dialogs, state, { onSpin, reduced, adSpin = null }) {
-  const size = 200;
-  const n = WHEEL.length;
-  const arc = (2 * Math.PI) / n;
-  const slices = WHEEL.map((seg, i) => {
-    const a0 = i * arc - Math.PI / 2 - arc / 2;
-    const a1 = a0 + arc;
-    const p = (a, r) => `${size / 2 + r * Math.cos(a)} ${size / 2 + r * Math.sin(a)}`;
-    const mid = (a0 + a1) / 2;
-    const text = svgEl('text', { x: size / 2 + 62 * Math.cos(mid), y: size / 2 + 62 * Math.sin(mid), 'text-anchor': 'middle', transform: `rotate(${(mid * 180) / Math.PI + 90} ${size / 2 + 62 * Math.cos(mid)} ${size / 2 + 62 * Math.sin(mid)})` });
-    text.textContent = seg.label;
-    return [svgEl('path', { d: `M${size / 2} ${size / 2} L${p(a0, 96)} A96 96 0 0 1 ${p(a1, 96)} Z`, fill: SEGMENT_COLORS[i % SEGMENT_COLORS.length], stroke: '#d2d2d7', 'stroke-width': 1 }), text];
+// Roue gratuite : segments de tailles inégales (largeur = probabilité), certains perdent. Premier tour offert puis un tour toutes les 30 min de jeu.
+// Repère à droite ; la roue tourne par requestAnimationFrame pour faire « tic » à chaque segment qui passe. `sound(nom)` : tick, click, win, lose, jackpot.
+const SIZE = 200;
+const SPIN_TURNS = 6;
+const easeOut = (u) => 1 - (1 - u) ** 4;
+
+export function wheelLayout(wheel = WHEEL) {
+  // Largeur visuelle minimale : un segment très rare reste lisible (la probabilité, elle, suit le vrai poids).
+  const width = (w) => Math.max(w.weight, 6);
+  const total = wheel.reduce((n, w) => n + width(w), 0);
+  let cum = 0;
+  return wheel.map((seg, i) => {
+    const start = -90 + (cum / total) * 360;
+    cum += width(seg);
+    const end = -90 + (cum / total) * 360;
+    return { i, seg, start, end, mid: (start + end) / 2 };
+  });
+}
+// Rotation finale (degrés) qui amène le centre du segment `index` sous le repère de droite (0°), avec un petit écart aléatoire dans le segment.
+export const wheelRotation = (layout, index, jitter = 0) => {
+  const l = layout[index];
+  return SPIN_TURNS * 360 - l.mid + jitter * (l.end - l.start) * 0.8;
+};
+
+export function openWheelDialog(dialogs, state, { onSpin, reduced, adSpin = null, sound = () => {} }) {
+  const layout = wheelLayout();
+  const c = SIZE / 2;
+  const pt = (deg, r) => `${c + r * Math.cos((deg * Math.PI) / 180)} ${c + r * Math.sin((deg * Math.PI) / 180)}`;
+  const slices = layout.map(({ seg, start, end, mid }) => {
+    const text = svgEl('text', { x: c + 92, y: c + 4, 'text-anchor': 'end', transform: `rotate(${mid} ${c} ${c})` });
+    text.textContent = seg.short;
+    const large = end - start > 180 ? 1 : 0;
+    return [svgEl('path', { d: `M${c} ${c} L${pt(start, 98)} A98 98 0 ${large} 1 ${pt(end, 98)} Z`, fill: seg.color, stroke: '#ffffff', 'stroke-width': 2 }), text];
   }).flat();
-  const wheel = svgEl('svg', { viewBox: `0 0 ${size} ${size}`, class: 'wheel', role: 'img', 'aria-label': 'Roue de récompenses' }, slices);
-  const pointer = h('p', { class: 'dlg-pointer', 'aria-hidden': 'true' }, '▼');
+  const wheel = svgEl('svg', { viewBox: `0 0 ${SIZE} ${SIZE}`, class: 'wheel', role: 'img', 'aria-label': 'Roue de récompenses' }, slices);
+  const pointer = h('span', { class: 'wheel-pointer', 'aria-hidden': 'true' }, '◀');
   const result = h('p', { class: 'dlg-hero', 'aria-live': 'polite' });
-  const status = h('p', { class: 'muted' }, spinRemaining(state) > 0 ? `Prochain tour gratuit dans ${formatDuration(spinRemaining(state))} de jeu.` : 'Ton tour gratuit est prêt.');
+  const detail = h('p', { class: 'muted', style: 'text-align:center;margin:0' });
+  const status = h('p', { class: 'muted', style: 'text-align:center' });
   let busy = false;
+  let angle = 0;
+  const paintStatus = (next) => {
+    const wait = spinRemaining(next);
+    go.hidden = wait > 0;
+    status.textContent = wait > 0 ? `Prochain tour gratuit dans ${formatDuration(wait)} de jeu.` : 'Ton tour gratuit est prêt.';
+  };
   const run = (free) => {
     if (busy) return;
     const spun = onSpin(free);
     if (!spun) return;
     busy = true;
-    const turn = 360 * 5 - (spun.index * 360) / n;
-    wheel.style.transform = reduced ? `rotate(${-(spun.index * 360) / n}deg)` : `rotate(${turn}deg)`;
-    setTimeout(() => { result.textContent = `${spun.segment.label} : ${rewardLabel(spun.segment.reward)}`; busy = false; }, reduced ? 0 : SPIN_MS);
+    go.hidden = true;
+    result.className = 'dlg-hero';
+    result.textContent = '…';
+    detail.textContent = '';
+    const target = wheelRotation(layout, spun.index, Math.random() - 0.5);
+    const from = angle;
+    const finish = () => {
+      angle = target;
+      wheel.style.transform = `rotate(${target}deg)`;
+      const win = spun.won;
+      result.textContent = win ? spun.segment.short === 'JACKPOT' ? 'JACKPOT !' : `Gagné : ${spun.segment.short}` : 'Perdu';
+      result.classList.add(win ? 'is-won' : 'is-lost');
+      if (win) wheel.classList.add('is-won');
+      detail.textContent = spun.kg > 0 ? `+${formatKg(spun.kg)} kg` : win ? rewardLabel(spun.segment.reward) : '+0 kg';
+      sound(!win ? 'lose' : spun.segment.short === 'JACKPOT' ? 'jackpot' : 'win');
+      busy = false;
+      paintStatus(spun.state ?? state);
+    };
+    wheel.classList.remove('is-won');
+    if (reduced) { finish(); return; }
+    const start = performance.now();
+    let lastTick = -1;
+    const frame = (now) => {
+      const u = Math.min(1, (now - start) / SPIN_MS);
+      const a = from + (target - from) * easeOut(u);
+      wheel.style.transform = `rotate(${a}deg)`;
+      const tick = Math.floor(a / 18);
+      if (tick !== lastTick) { lastTick = tick; if (u < 1) sound('tick'); }
+      if (u < 1 && wheel.isConnected) requestAnimationFrame(frame); else finish();
+    };
+    requestAnimationFrame(frame);
   };
-  const go = h('button', { type: 'button', class: 'chunky chunky-purple', disabled: spinRemaining(state) > 0, onclick: () => run(false) }, 'Tourner la roue');
+  const go = h('button', { type: 'button', class: 'chunky chunky-purple', onclick: () => run(false) }, 'Tourner la roue');
   const extra = adSpin ? h('button', { type: 'button', class: 'chunky chunky-blue', onclick: async () => { if (await adSpin()) run(true); } }, 'Un tour de plus : regarder une pub') : null;
-  dialogs.open({ title: 'Roue gratuite', body: h('div', {}, pointer, wheel, result, status), actions: [go, ...(extra ? [extra] : [])] });
+  paintStatus(state);
+  dialogs.open({ title: 'Roue gratuite', body: h('div', {}, h('div', { class: 'wheel-wrap' }, wheel, pointer), result, detail, status), actions: [go, ...(extra ? [extra] : [])] });
 }
 
 // Retour d'absence : reps et kg qui défilent, durée, plafond, bouton pour ramasser (et ×2 si une pub est proposée).

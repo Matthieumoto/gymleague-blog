@@ -3,13 +3,15 @@
 import { SAVE_KEY, LEGACY_SAVE_KEY, SAVE_VERSION, UPGRADES } from './config.js';
 import { createInitialState, COUNTER_KEYS } from './economy.js';
 import { ACHIEVEMENT_IDS } from './achievements.js';
-import { QUEST_IDS, QUEST_SLOTS, isRewardKind } from './quests.js';
+import { QUEST_IDS, QUEST_SLOTS, QUEST_BOOST, isRewardKind } from './quests.js';
 import { MAX_PENDING } from './claims.js';
 import { MAX_SAMPLES } from './rates.js';
 import { ENTITLEMENT_IDS } from './entitlements.js';
 import { chapterFor } from './story.js';
 import { awayGain, applyAway } from './away.js';
 import { validOutfit, unlockedOutfitIds } from './outfits.js';
+import { PERK_IDS } from './perks.js';
+import { EMPTY_CALENDAR, CALENDAR_DAYS } from './calendar.js';
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const nonNeg = (v, fallback = 0) => (isNum(v) && v >= 0 ? v : fallback);
@@ -39,12 +41,15 @@ export function migrate(data) {
   return cur.v === SAVE_VERSION ? cur : null;
 }
 
+// Le multiplicateur d'un bonus doit survivre à la sauvegarde, sinon la récompense réclamée ne fait rien.
+const multOf = (r) => (r.kind === 'boost' ? { mult: isNum(r.mult) && r.mult > 1 && r.mult <= 20 ? r.mult : QUEST_BOOST.mult } : {});
+
 function cleanQuests(list) {
   if (!Array.isArray(list)) return [];
   return list.filter((q) => isObject(q) && QUEST_IDS.includes(q.id) && isNum(q.target) && q.target > 0 && isNum(q.base) && q.base >= 0
-    && isObject(q.reward) && isRewardKind(q.reward))
+    && isObject(q.reward) && isRewardKind({ mult: QUEST_BOOST.mult, ...q.reward }))
     .slice(0, QUEST_SLOTS)
-    .map((q) => Object.freeze({ id: q.id, target: q.target, base: q.base, reward: Object.freeze({ kind: q.reward.kind, seconds: q.reward.seconds }) }));
+    .map((q) => Object.freeze({ id: q.id, target: q.target, base: q.base, reward: Object.freeze({ kind: q.reward.kind, seconds: q.reward.seconds, ...multOf(q.reward) }) }));
 }
 
 const MAX_PENDING_SECONDS = 600;
@@ -53,8 +58,8 @@ const cleanOrigin = (q) => (isObject(q) && QUEST_IDS.includes(q.id) && isNum(q.t
   ? { quest: Object.freeze({ id: q.id, target: q.target }) } : {});
 function cleanPending(list) {
   if (!Array.isArray(list)) return [];
-  return list.filter((r) => isObject(r) && isRewardKind(r)).slice(0, MAX_PENDING)
-    .map((r) => Object.freeze({ kind: r.kind, seconds: Math.min(MAX_PENDING_SECONDS, r.seconds), ...cleanOrigin(r.quest) }));
+  return list.filter((r) => isObject(r) && isRewardKind({ mult: QUEST_BOOST.mult, ...r })).slice(0, MAX_PENDING)
+    .map((r) => Object.freeze({ kind: r.kind, seconds: Math.min(MAX_PENDING_SECONDS, r.seconds), ...multOf(r), ...cleanOrigin(r.quest) }));
 }
 
 function cleanSamples(list) {
@@ -66,6 +71,15 @@ function cleanSamples(list) {
 
 const pickKnown = (obj, ids, convert) => Object.freeze(Object.fromEntries(ids.map((id) => [id, convert(obj?.[id])])));
 
+// Champ facultatif : absent des anciennes sauvegardes.
+function cleanCalendar(cal) {
+  if (!isObject(cal)) return EMPTY_CALENDAR;
+  return Object.freeze({
+    month: isNum(cal.month) ? Math.floor(cal.month) : -1, days: Math.min(CALENDAR_DAYS, count(cal.days)),
+    total: count(cal.total), day: isNum(cal.day) ? Math.floor(cal.day) : -1, streak: count(cal.streak),
+  });
+}
+
 // Nettoie une sauvegarde de version courante : valeurs bornées, jamais d'exception.
 export function sanitize(data, now) {
   const base = createInitialState(now);
@@ -75,8 +89,12 @@ export function sanitize(data, now) {
   const totalKg = Math.max(nonNeg(data.totalKg), kg); // les kg d'un joueur ne se perdent jamais
   const owned = Array.isArray(data.achievements) ? data.achievements : [];
   const ownedEntitlements = Array.isArray(data.entitlements) ? data.entitlements : [];
+  const perks = Array.isArray(data.perks) ? data.perks : [];
   const next = {
     ...base,
+    perks: Object.freeze(Object.fromEntries(PERK_IDS.filter((id) => perks.includes(id)).map((id) => [id, true]))),
+    calendar: cleanCalendar(data.calendar),
+    bonusSpins: count(data.bonusSpins),
     kg, totalKg, seasonKg: Math.min(nonNeg(data.seasonKg), totalKg),
     reps: count(data.reps), repFrac: Math.min(0.999, nonNeg(data.repFrac)), manualReps: count(data.manualReps),
     levels: Object.freeze(capped),
@@ -111,6 +129,7 @@ export function serialize(state, now) {
     counters: state.counters, quests: state.quests, pending: state.pending, samples: state.samples, lastSpinAt: state.lastSpinAt, lastDay: state.lastDay,
     streak: state.streak, lastSeen: now, muted: state.muted, entitlements: Object.keys(state.entitlements), playerId: state.playerId, outfit: state.outfit, outfitsSeen: state.outfitsSeen,
     achievementsSeen: state.achievementsSeen, journalSeen: state.journalSeen,
+    perks: Object.keys(state.perks), calendar: state.calendar, bonusSpins: state.bonusSpins,
   });
 }
 

@@ -1,0 +1,27 @@
+{
+  "double-progression": {
+    "titre": "Calculateur de double progression",
+    "url": "https://gymleague.fr/musculation/double-progression-musculation/",
+    "description": "Il indique quand augmenter la charge ou les répétitions, sans inscription."
+  },
+  "suivi-developpe": {
+    "titre": "Tableau de suivi du développé couché (export CSV et PDF)",
+    "url": "https://gymleague.fr/musculation/tableau-progression-developpe-couche/",
+    "description": "Un tableau interactif pour suivre ses séries, exportable gratuitement en CSV et en PDF, utile aux coachs comme aux pratiquants."
+  },
+  "standards-force": {
+    "titre": "Standards de force au développé couché selon le niveau",
+    "url": "https://gymleague.fr/musculation/developpe-couche-poids-selon-niveau/",
+    "description": "Une grille de repères par niveau et poids de corps, avec les limites de la méthode expliquées."
+  },
+  "proteines": {
+    "titre": "Calculateur de protéines pour la prise de muscle",
+    "url": "https://gymleague.fr/nutrition/proteines-par-jour-prise-de-muscle/",
+    "description": "Il estime l'apport quotidien utile selon le poids et l'objectif, sources à l'appui."
+  },
+  "seances": {
+    "titre": "Combien de séances par semaine ?",
+    "url": "https://gymleague.fr/fitness/combien-de-seances-par-semaine/",
+    "description": "Un guide et un outil pour choisir sa fréquence d'entraînement."
+  }
+}

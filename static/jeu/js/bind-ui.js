@@ -3,12 +3,15 @@ import {
   createDialogs, journalBody, achievementsBody, shopBody,
 } from './dialogs.js';
 import { openRebirthDialog, openWheelDialog } from './dialog-flow.js';
+import { openCratesDialog } from './crates-ui.js';
+import { openCalendarDialog, calendarRewardText } from './calendar-ui.js';
 import { outfitsBody } from './outfits-ui.js';
 import { startPurchase, shopConfigured, MONETIZATION } from './monetization.js';
 import { rewardLabel } from './rewards.js';
+import { formatKg } from './format.js';
 
 export function bindUi(ctx) {
-  const { doc, ctrl, hud, banners, scene, synth, audio, ads, isReduced, save, route, onRebirth, onReset } = ctx;
+  const { doc, ctrl, hud, banners, scene, synth, audio, ads, isReduced, save, route, onRebirth, onReset, onReward = () => {} } = ctx;
   const $ = (id) => doc.getElementById(id);
   const dialogs = createDialogs(doc);
   ctx.dialogs = dialogs;
@@ -42,6 +45,28 @@ export function bindUi(ctx) {
     openRebirthDialog(dialogs, ctrl.rebirthPreview(), onRebirth);
   });
 
+  function openCalendar(revealed = 0) {
+    const shown = openCalendarDialog(dialogs, ctrl.state, {
+      nowMs: Date.now(), tzOffset: new Date().getTimezoneOffset(), revealed,
+      onClaim: () => {
+        const res = ctrl.calendar(Date.now(), new Date().getTimezoneOffset());
+        if (!res) return;
+        openCalendar(res.cell.day); // la case se retourne sous les yeux du joueur
+        const box = dialogs.open ? doc.querySelector('.cal-cell.is-revealed')?.getBoundingClientRect?.() : null;
+        onReward({
+          big: res.cell.big, origin: box ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : null,
+          title: `JOUR ${res.cell.day}${res.cell.big ? ' · GROS LOT' : ''}`, sub: res.kg > 0 ? `+${formatKg(res.kg)} kg` : calendarRewardText(res.cell),
+        });
+        banners.toast(`Calendrier : ${calendarRewardText(res.cell)}`);
+        route(res.events);
+        save();
+      },
+    });
+    shown.root.setAttribute('tabindex', '-1');
+    shown.root.focus(); // pas de contour sur le bouton à l'ouverture ; Tab y mène au clavier
+  }
+  $('calendar-btn')?.addEventListener('click', () => { audio.unlock(); openCalendar(); });
+
   const questsDialog = $('quests-dialog');
   $('quests-btn').addEventListener('click', () => {
     audio.unlock();
@@ -57,15 +82,38 @@ export function bindUi(ctx) {
       onSpin: (free) => {
         const spun = ctrl.spin({ free });
         if (!spun) return null;
-        synth.play('sparkle');
-        scene.celebrate?.('golden');
-        banners.toast(`Roue : ${rewardLabel(spun.segment.reward)}`);
+        if (spun.won) { onReward({ delay: 4300 }); banners.toast(`Roue : ${rewardLabel(spun.segment.reward)}`); }
         route(spun.events);
         save();
         return spun;
       },
+      sound: (name) => synth.play(name),
       adSpin: ads.available('spin') ? () => ads.show('spin') : null,
     });
+  });
+
+  $('crates-btn').addEventListener('click', () => {
+    audio.unlock();
+    openCratesDialog(dialogs, {
+      reduced: isReduced(),
+      sound: (name) => synth.play(name),
+      getState: () => ctrl.state,
+      open: (id, count) => {
+        const res = ctrl.crate(id, count);
+        if (!res) return null;
+        const best = res.opened.reduce((a, b) => (b.kg / b.cost > a.kg / a.cost ? b : a));
+        // En masse, les feux d'artifice de la fenêtre suffisent : pas de gerbe d'haltères par-dessus les bandeaux.
+        if (res.opened.length === 1 && res.opened[0].kg > 0) onReward({ delay: 2300 });
+        route(res.events);
+        save();
+        return res;
+      },
+    });
+  });
+
+  // Petit « clic » sur les boutons des fenêtres, des pastilles et du sélecteur de lot (les achats ont leur propre son).
+  doc.addEventListener('pointerdown', (e) => {
+    if (e.target.closest?.('#dialog button, .fab, .amount')) synth.play('click');
   });
 
   const adBoost = $('ad-boost-btn');
@@ -115,5 +163,5 @@ export function bindUi(ctx) {
     sheetBtn.setAttribute('aria-expanded', String(open));
     $('panel').classList.toggle('is-open', open);
   });
-  return { dialogs, refreshAds() { adBoost.hidden = !ads.available('boost'); } };
+  return { dialogs, openCalendar: () => openCalendar(), refreshAds() { adBoost.hidden = !ads.available('boost'); } };
 }

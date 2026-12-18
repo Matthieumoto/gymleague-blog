@@ -6,14 +6,17 @@ const MIN_ARTICLE_WORDS = 300;
 const MIN_SOURCES = 2;
 const MIN_ARTICLE_H2 = 1;
 const MAX_EXTERNAL_LINKS = 20;
+const MIN_ALT_LENGTH = 15;
+const FILE_NAME_ALT_PATTERN = '/\.(?:svg|png|jpe?g|webp|gif)$/i';
 
 /**
  * Règles propres aux articles : sources, longueur, intertitre, nombre de liens externes.
  *
  * @param list<array> $tags Résultat de scan_tags du corps
+ * @param bool        $sponsored Article d'annonceur : aucune source exigée
  * @return list<array>
  */
-function article_rule_errors(string $body, array $tags, string $file): array
+function article_rule_errors(string $body, array $tags, string $file, bool $sponsored = false): array
 {
     $errors = [];
     $words = count_words($body);
@@ -25,11 +28,39 @@ function article_rule_errors(string $body, array $tags, string $file): array
         $errors[] = make_error($file, 'corps (h2)', 'au moins un intertitre <h2> est obligatoire');
     }
     $sources = count_sources($tags);
-    if ($sources < MIN_SOURCES) {
+    if (!$sponsored && $sources < MIN_SOURCES) {
         $errors[] = make_error($file, 'sources', "{$sources} source(s) : <ol class=\"sources\"> avec au moins " . MIN_SOURCES . ' <li> contenant un lien http(s) obligatoire');
     }
 
     return [...$errors, ...external_link_cap_errors($tags, $file, 'article')];
+}
+
+/**
+ * Un alt d'article décrit l'image : ni trop court, ni nom de fichier. L'absence d'alt est signalée ailleurs.
+ *
+ * @param list<array> $tags
+ * @return list<array>
+ */
+function alt_text_errors(string $coverAlt, array $tags, string $file): array
+{
+    $alts = ['image_alt' => $coverAlt];
+    foreach ($tags as $index => $tag) {
+        if ($tag['name'] === 'img' && !$tag['closing']) {
+            $alts["corps (image {$index})"] = $tag['attrs']['alt'] ?? '';
+        }
+    }
+    $errors = [];
+    foreach ($alts as $field => $alt) {
+        $text = trim(html_entity_decode($alt, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        if ($text === '') {
+            continue;
+        }
+        if (mb_strlen($text) < MIN_ALT_LENGTH || preg_match(FILE_NAME_ALT_PATTERN, $text) === 1) {
+            $errors[] = make_error($file, str_starts_with($field, 'corps') ? 'corps (alt)' : $field, "alt non descriptif « {$text} » : décrire ce que montre l'image (" . MIN_ALT_LENGTH . ' caractères au moins)');
+        }
+    }
+
+    return $errors;
 }
 
 /** Plafond de liens externes (http/https), identique pour les articles et les pages. @return list<array> */

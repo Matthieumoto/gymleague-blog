@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 540" width="600" height="540" role="img">
+<title>D’une séance notée au volume, au 1RM estimé et au ratio</title>
+<desc>Exemple inventé : 70 kg, 8 répétitions, 3 séries et un poids de corps de 78 kg donnent un volume de 1 680 kg, un 1RM estimé de 86,9 kg et un ratio de 1,11.</desc>
+<style>svg { font-family: -apple-system, BlinkMacSystemFont, Helvetica Neue, system-ui, sans-serif; } .bg { fill: #ffffff; } .cb { fill: #f5f5f7; } .fg { fill: #1d1d1f; } .mu { fill: #6e6e73; } .ac { fill: #ff6a13; } .at { fill: #c2410c; } .ln { stroke: #d2d2d7; }</style>
+<rect class="bg" x="0" y="0" width="600" height="540" rx="0"/>
+<text class="fg" x="30" y="44" font-size="26" font-weight="600">Une séance notée, trois calculs</text>
+<text class="mu" x="30" y="74" font-size="20">Exemple inventé, séance du 05/10</text>
+<rect class="cb" x="30" y="96" width="540" height="104" rx="14"/>
+<text class="fg" x="50" y="132" font-size="22" font-weight="600">Tu notes</text>
+<text class="fg" x="50" y="164" font-size="22">70 kg, 8 répétitions, 3 séries</text>
+<text class="fg" x="50" y="190" font-size="22">poids de corps : 78 kg</text>
+<text class="mu" x="300" y="232" font-size="30" text-anchor="middle">↓</text>
+<rect class="cb" x="30" y="250" width="540" height="80" rx="14"/>
+<text class="fg" x="50" y="283" font-size="22" font-weight="600">Volume</text>
+<text class="mu" x="50" y="312" font-size="20">70 × 8 × 3</text>
+<text class="at" x="550" y="302" font-size="28" text-anchor="end" font-weight="600">1 680 kg</text>
+<rect class="cb" x="30" y="344" width="540" height="80" rx="14"/>
+<text class="fg" x="50" y="377" font-size="22" font-weight="600">1RM estimé</text>
+<text class="mu" x="50" y="406" font-size="20">70 × 36 ÷ (37 − 8)</text>
+<text class="at" x="550" y="396" font-size="28" text-anchor="end" font-weight="600">86,9 kg</text>
+<rect class="cb" x="30" y="438" width="540" height="80" rx="14"/>
+<text class="fg" x="50" y="471" font-size="22" font-weight="600">Ratio</text>
+<text class="mu" x="50" y="500" font-size="20">86,9 ÷ 78</text>
+<text class="at" x="550" y="490" font-size="28" text-anchor="end" font-weight="600">1,11</text>
+</svg>

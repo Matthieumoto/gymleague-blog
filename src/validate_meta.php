@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 const SLUG_PATTERN = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/D';
 const ARTICLE_REQUIRED_KEYS = ['title', 'description', 'date', 'image', 'image_alt'];
-const ARTICLE_OPTIONAL_KEYS = ['updated'];
+const ARTICLE_OPTIONAL_KEYS = ['updated', 'sponsorise'];
+/** Seule valeur admise de « sponsorise » : article payé par un annonceur. */
+const SPONSORED_VALUE = 'oui';
 const PAGE_REQUIRED_KEYS = ['title', 'description'];
 const DESCRIPTION_MIN_LENGTH = 120;
-const DESCRIPTION_MAX_LENGTH = 160;
-const TITLE_MAX_LENGTH = 70;
+const DESCRIPTION_MAX_LENGTH = 155;
+const TITLE_MAX_LENGTH = 60;
 const ENTITY_PATTERN = '/&(?:#[0-9]+|#[xX][0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);/';
 const IMAGE_EXTENSIONS = ['svg', 'webp', 'jpg', 'png'];
 const IMAGE_NAME_PATTERN = '/^[A-Za-z0-9][A-Za-z0-9._-]*$/D';
@@ -186,6 +188,21 @@ function validate_no_hidden_characters(array $meta, string $file): array
     return $errors;
 }
 
+function is_sponsored(array $meta): bool
+{
+    return ($meta['sponsorise'] ?? '') === SPONSORED_VALUE;
+}
+
+/** Une faute de frappe ne doit pas publier un article payé sans mention : « oui » ou pas de clé. */
+function validate_sponsored_field(array $meta, string $file): array
+{
+    if (!array_key_exists('sponsorise', $meta) || is_sponsored($meta)) {
+        return [];
+    }
+
+    return [make_error($file, 'sponsorise', 'valeur refusée : écrire « sponsorise: oui », ou retirer la ligne pour un article de la rédaction')];
+}
+
 /** Valide le front matter d'un article (hors existence des fichiers images). */
 function validate_article_meta(array $meta, string $file, string $today): array
 {
@@ -198,6 +215,7 @@ function validate_article_meta(array $meta, string $file, string $today): array
         ...validate_update_order($meta, $file),
         ...validate_description($meta, $file),
         ...validate_image_field($meta, $file),
+        ...validate_sponsored_field($meta, $file),
         ...validate_title_length($meta, $file),
         ...validate_no_entities($meta, $file),
         ...validate_no_hidden_characters($meta, $file),

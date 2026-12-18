@@ -25,7 +25,7 @@ test('trois quêtes actives, toutes différentes, avec des objectifs valides', (
   s.quests.forEach((q) => {
     assert.ok(QUEST_IDS.includes(q.id));
     assert.ok(q.target > 0 && questText(q).length > 5);
-    assert.ok(['lump', 'frenzy'].includes(q.reward.kind));
+    assert.ok(['lump', 'frenzy', 'boost'].includes(q.reward.kind));
     if (q.reward.kind === 'lump') assert.ok(q.reward.seconds >= QUEST_LUMP_MIN_S && q.reward.seconds <= QUEST_LUMP_MAX_S);
   });
   assert.equal(ensureQuests(s, seeded()), s, 'déjà complet : même objet');
@@ -49,7 +49,7 @@ test('vitesses mesurées : reps par minute fidèles, valeurs par défaut avant d
   assert.ok(Math.abs(r.repsPerMin - 600) < 30, `reps/min = ${r.repsPerMin}`);
 });
 
-test('les objectifs suivent la vitesse du joueur : une quête dure 3 à 8 minutes à tout rythme', () => {
+test('les objectifs suivent la vitesse du joueur : une quête dure 30 s à 2 minutes à tout rythme', () => {
   const speeds = [0.5, 5, 50, 5000, 5e6];
   speeds.forEach((rps) => {
     const s = play(createInitialState(0), 600, rps);

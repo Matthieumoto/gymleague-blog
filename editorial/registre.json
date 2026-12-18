@@ -30,7 +30,7 @@
   {
     "slug": "developpe-couche-poids-selon-niveau",
     "rubrique": "musculation",
-    "titre": "Développé couché : poids moyen et charge selon ton poids de corps",
+    "titre": "Développé couché : poids moyen selon ton poids de corps",
     "intention": "Combien dois-je soulever au développé couché, par rapport à mon poids de corps, pour savoir à quel niveau je me situe ?",
     "angle": "Répond à « poids moyen » (96 kg hommes, 51 kg femmes selon Strength Level) en montrant ce que ce chiffre est (le milieu du classement d'utilisateurs d'une application) et ce qu'il n'est pas ; compare deux bases publiques, montre que leurs charges diffèrent pour la même personne, que l'âge et le poids de corps comptent et qu'un ratio unique trompe, surtout chez les femmes.",
     "audience": "pratiquant de musculation, homme ou femme, qui veut se situer sur une échelle de niveaux",
@@ -87,7 +87,7 @@
   {
     "slug": "double-progression-musculation",
     "rubrique": "musculation",
-    "titre": "Double progression en musculation : méthode, exemples et outil",
+    "titre": "Double progression en musculation : méthode et outil",
     "intention": "Comment augmenter mes charges d'une semaine à l'autre sans stagner, avec la double progression ?",
     "angle": "Méthode pas à pas de la double progression (monter les répétitions, puis la charge) avec deux exemples calculés et un outil qui décide de la séance suivante ; la règle est présentée comme une convention d'entraîneur, la seule donnée sourcée étant le repère ACSM de 2 à 10 %.",
     "audience": "novice ou intermédiaire dont les charges stagnent",
@@ -114,7 +114,7 @@
   {
     "slug": "tableau-progression-developpe-couche",
     "rubrique": "musculation",
-    "titre": "Tableau de progression au développé couché : gratuit, CSV et PDF",
+    "titre": "Tableau de progression au développé couché, CSV et PDF",
     "intention": "Comment suivre ma progression au développé couché avec un tableau et un graphique, sans m'inscrire quelque part ?",
     "angle": "Un tableau de suivi qui reste sur l'appareil de l'utilisateur, avec graphique, 1RM estimé par la formule de Brzycki et export gratuit ; l'article apprend à lire la courbe (le 1RM estimé peut baisser quand la charge monte) et ne promet aucune progression.",
     "audience": "pratiquant de développé couché qui note ses séances sur téléphone ou ordinateur, sans compte",
@@ -136,5 +136,96 @@
     "outil": "suivi-developpe-couche",
     "sources": ["doi.org", "pubmed.ncbi.nlm.nih.gov"],
     "date": "2026-12-09"
+  },
+  {
+    "slug": "10000-pas-par-jour",
+    "rubrique": "fitness",
+    "titre": "10 000 pas par jour : faut-il vraiment les faire ?",
+    "intention": "Faut-il vraiment marcher 10 000 pas par jour pour être en bonne santé ?",
+    "angle": "Démonte le chiffre publicitaire avec quatre études : risques à 7 000 pas, seuils par âge, place de la vitesse, calcul minutes-pas et plan de départ pour le travail de bureau.",
+    "audience": "adulte sédentaire, travail de bureau, débutant complet",
+    "mots_cles": [
+      "10 000 pas par jour",
+      "combien de pas par jour",
+      "nombre de pas recommandé",
+      "marcher pour la santé",
+      "7 000 pas par jour",
+      "combien de pas après 60 ans"
+    ],
+    "ce_que_le_lecteur_apprend": [
+      "Comparé à 2 000 pas par jour, 7 000 pas sont associés à un risque de décès 47 % plus bas (Ding, 2025).",
+      "Le risque de décès baisse jusqu'à 6 000 à 8 000 pas dès 60 ans et 8 000 à 10 000 avant (Paluch, 2022).",
+      "Le chiffre de 10 000 vient du marketing d'un podomètre japonais.",
+      "Chez les Américains de 40 ans et plus, 8 000 pas contre 4 000 : risque de décès réduit de moitié environ (HR 0,49).",
+      "À 100 pas par minute (intensité modérée), 30 minutes de marche font 3 000 pas."
+    ],
+    "format": "mythe vs preuve",
+    "outil": null,
+    "sources": [
+      "doi.org",
+      "pmc.ncbi.nlm.nih.gov"
+    ],
+    "date": "2026-12-13"
+  },
+  {
+    "slug": "que-manger-chaque-jour",
+    "rubrique": "nutrition",
+    "titre": "Que manger chaque jour quand on fait du sport ?",
+    "intention": "Quels aliments faut-il manger chaque jour et chaque semaine quand on fait du sport ?",
+    "angle": "Met les repères par jour et par semaine en quantités, les relie à l'OMS, et sépare les repères officiels des seuils d'un score de recherche.",
+    "audience": "adulte sportif qui veut des repères simples",
+    "mots_cles": [
+      "que manger chaque jour",
+      "groupes d'aliments",
+      "aliments à manger tous les jours",
+      "alimentation équilibrée sportif",
+      "repères alimentaires adulte",
+      "fruits et légumes par jour"
+    ],
+    "ce_que_le_lecteur_apprend": [
+      "Les repères français de 2017 demandent chaque jour au moins 5 fruits et légumes, 2 produits laitiers, une poignée de fruits à coque et un féculent complet.",
+      "Chaque semaine : des légumes secs au moins 2 fois et du poisson 2 fois, dont un poisson gras.",
+      "5 portions de 80 g font 400 g de fruits et légumes, le minimum fixé par l'OMS.",
+      "L'OMS demande moins de 5 g de sel par jour, moins de 10 % de l'énergie en sucres libres et au moins 25 g de fibres.",
+      "500 g de viande rouge et 150 g de charcuterie par semaine sont les seuils d'un score de recherche, pas des limites officielles."
+    ],
+    "format": "checklist",
+    "outil": null,
+    "sources": [
+      "doi.org",
+      "who.int",
+      "occitanie.ars.sante.fr"
+    ],
+    "date": "2026-12-14"
+  },
+  {
+    "slug": "sentrainer-chez-soi-sans-materiel",
+    "rubrique": "fitness",
+    "titre": "S’entraîner chez soi sans matériel : plan de 4 semaines",
+    "intention": "Quel entraînement faire chez soi, sans aucun matériel, quand on débute ?",
+    "angle": "Plan de 4 semaines au poids du corps, choix de la variante de pompes par la part du poids mesurée, et limites des preuves face aux charges.",
+    "audience": "débutant qui s'entraîne à la maison, sans matériel et à petit budget",
+    "mots_cles": [
+      "s'entraîner chez soi sans matériel",
+      "entraînement à la maison sans matériel",
+      "programme poids du corps débutant",
+      "pompes squats gainage débutant",
+      "sport chez soi",
+      "se muscler sans matériel",
+      "variantes de pompes débutant"
+    ],
+    "ce_que_le_lecteur_apprend": [
+      "Selon la variante, les pompes font porter de 41 % (mains sur un support de 61 cm) à 74 % (pieds surélevés de 61 cm) du poids du corps, 64 % au sol (Ebben, 2011).",
+      "Sur 8 semaines, des pompes réglées à la même charge qu'un développé couché à 40 % du maximum ont fait progresser la force de façon comparable (Kikuchi, 2017, 18 hommes).",
+      "L'ACSM (2026) retient que l'entraînement à domicile améliore force, endurance musculaire et équilibre, sans conclure sur la taille des muscles.",
+      "Le plan proposé passe de 2 à 3 séries de 5 exercices, 3 séances par semaine, soit 9 séries de pompes en semaines 3 et 4."
+    ],
+    "format": "programme",
+    "outil": null,
+    "sources": [
+      "pmc.ncbi.nlm.nih.gov",
+      "pubmed.ncbi.nlm.nih.gov"
+    ],
+    "date": "2026-12-15"
   }
 ]

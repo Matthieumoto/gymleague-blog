@@ -8,7 +8,7 @@ const FIXTURE_SITE = __DIR__ . '/fixtures/site/content';
 const AHREFS_SCRIPT_URL = 'https://analytics.ahrefs.com/analytics.js';
 const FIXTURE_BROKEN = __DIR__ . '/fixtures/broken/content';
 const EXPECTED_PAGE_URLS = [
-    '/', '/musculation/', '/fitness/', '/nutrition/',
+    '/', '/blog/', '/musculation/', '/fitness/', '/nutrition/',
     '/musculation/proteines-par-jour/', '/musculation/squat-technique/', '/fitness/mobilite-matin/',
     '/a-propos/', '/mentions-legales/',
 ];
@@ -95,17 +95,31 @@ function tool_asset_files(): array
     return $files;
 }
 
+/** Photos de l'accueil : deux largeurs par emplacement. */
+function photo_asset_files(): array
+{
+    $files = [];
+    foreach (PHOTO_SLOTS as $slot => $budgets) {
+        foreach (array_keys($budgets) as $width) {
+            $files[] = "assets/photos/{$slot}-{$width}.webp";
+        }
+    }
+
+    return $files;
+}
+
 test('intégration : fichiers attendus présents (pages, images, assets, sitemap, robots, manifeste)', function (): void {
     $files = output_files(built_site()['out']);
     $expected = [
-        'index.html', 'musculation/index.html', 'fitness/index.html', 'nutrition/index.html',
+        'index.html', 'blog/index.html', 'musculation/index.html', 'fitness/index.html', 'nutrition/index.html',
         'musculation/proteines-par-jour/index.html', 'musculation/proteines-par-jour/couverture.svg',
         'musculation/proteines-par-jour/couverture.png', 'musculation/proteines-par-jour/schema.svg', 'musculation/squat-technique/index.html',
         'musculation/squat-technique/couverture.svg', 'fitness/mobilite-matin/index.html',
         'fitness/mobilite-matin/couverture.svg', 'a-propos/index.html', 'mentions-legales/index.html',
-        'assets/style.css', 'assets/favicon.svg', 'sitemap.xml', 'robots.txt', 'manifest.json', OUTPUT_MARKER,
+        'assets/style.css', 'assets/accueil.css', 'assets/favicon.svg', 'assets/logo.png', 'assets/og-default.png', 'sitemap.xml', 'robots.txt', 'llms.txt', 'manifest.json', OUTPUT_MARKER,
         (require __DIR__ . '/../config.php')['indexnow_key'] . '.txt',
         ...tool_asset_files(),
+        ...photo_asset_files(),
     ];
     foreach ($expected as $file) {
         assert_true(in_array($file, $files, true), "fichier manquant : {$file}");
@@ -202,17 +216,20 @@ test('intégration : JSON-LD de chaque page est du JSON valide et du bon type', 
             $data = json_decode($block->textContent, true, 512, JSON_THROW_ON_ERROR);
             assert_same('https://schema.org', $data['@context'], "{$page} @context");
             $types[$page][] = $data['@type'];
-            if ($page === 'musculation/proteines-par-jour/index.html' && $data['@type'] === 'Article') {
+            if ($page === 'musculation/proteines-par-jour/index.html' && $data['@type'] === 'BlogPosting') {
                 $articleData = $data;
             }
         }
     }
-    assert_same(['WebSite'], $types['index.html']);
-    assert_same(['Article', 'BreadcrumbList'], $types['musculation/proteines-par-jour/index.html']);
-    assert_same('2026-12-08', $articleData['datePublished']);
-    assert_same('2026-12-09', $articleData['dateModified']);
+    assert_same(['Organization', 'WebSite'], $types['index.html']);
+    assert_same(['BlogPosting', 'BreadcrumbList'], $types['musculation/proteines-par-jour/index.html']);
+    assert_same('2026-12-08T09:00:00+01:00', $articleData['datePublished']);
+    assert_same('2026-12-09T09:00:00+01:00', $articleData['dateModified']);
     assert_same('https://gymleague.fr/musculation/proteines-par-jour/couverture.png', $articleData['image'], 'jamais un SVG');
     assert_same('Gym League', $articleData['publisher']['name']);
+    assert_same('https://gymleague.fr/#organization', $articleData['publisher']['@id']);
+    assert_same('Person', $articleData['author']['@type']);
+    assert_same('https://gymleague.fr/assets/logo.png', $articleData['publisher']['logo']);
 });
 
 test('intégration : SEO de base sur chaque page (lang, title unique, description, canonical, Open Graph)', function (): void {
@@ -282,14 +299,13 @@ test('intégration : accueil (dernières publications triées, 3 blocs de rubriq
     foreach ($dom->querySelectorAll('#gl-dernieres ~ .card-grid .card-title') as $title) {
         $titles[] = $title->textContent;
     }
-    assert_same(3, count($titles));
-    assert_same('Combien de protéines par jour pour prendre du muscle ?', $titles[0]);
-    assert_same('Dix minutes de mobilité le matin', $titles[1]);
+    assert_same(2, count($titles), 'le premier article est à la une, les autres en cartes');
+    assert_same('Dix minutes de mobilité le matin', $titles[0]);
     assert_same(3, $dom->querySelectorAll('.rubrique-block')->length);
     assert_contains('© Gym League', $dom->querySelector('footer')->textContent);
     assert_true($dom->querySelector('footer a[href="/mentions-legales/"]') !== null, 'lien mentions légales');
     assert_true($dom->querySelector('footer a[href="/a-propos/"]') !== null, 'lien à propos');
-    assert_same('/musculation/', $dom->querySelector('header nav a')->getAttribute('href'));
+    assert_same('/blog/', $dom->querySelector('header nav a')->getAttribute('href'));
 });
 
 test('intégration : la sortie est vidée avant chaque construction (fichier périmé supprimé)', function (): void {

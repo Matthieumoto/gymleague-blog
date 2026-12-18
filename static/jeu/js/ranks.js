@@ -1,18 +1,26 @@
-// Rangs selon le total de kg soulevés à vie. Les 8 premiers sont géométriques (×8), les suivants ×32 (Éternel ≈ entrée au Panthéon).
+// Rangs selon le total de kg soulevés à vie. Les 8 premiers sont géométriques (×8), les suivants ×32 (Éternel ≈ entrée au Panthéon),
+// puis ×10 au-delà d'Éternel : des rangs réguliers pendant la chasse aux records.
 export const RANK_NAMES = Object.freeze([
   'Untrained', 'Novice', 'Bronze', 'Argent', 'Or', 'Platine', 'Diamant', 'Légende',
   'Mythe', 'Titan', 'Colosse', 'Olympien', 'Immortel', 'Demi-dieu', 'Divinité', 'Éternel',
+  'Primordial', 'Céleste', 'Astral', 'Solaire', 'Stellaire', 'Comète', 'Nébuleuse', 'Pulsar', 'Quasar', 'Supernova',
+  'Hypernova', 'Galactique', 'Amas cosmique', 'Trou noir', 'Singularité', 'Big Bang', 'Univers', 'Multivers', 'Dimension', 'Éternité',
+  'Infini', 'Transcendant', 'Omniscient', 'Omnipotent', 'Créateur', 'Absolu', 'Inconcevable', 'Indicible', 'Au-delà', 'Gym League',
 ]);
 const FIRST_THRESHOLD = 250;
 const EARLY_RATIO = 8;
 const EARLY_RANKS = 8;
 const LATE_RATIO = 32;
+const LAST_LATE = 15; // Éternel
+const BEYOND_RATIO = 10;
 
 export function rankThreshold(index) {
   if (index <= 0) return 0;
   const early = Math.min(index, EARLY_RANKS - 1);
   const base = FIRST_THRESHOLD * EARLY_RATIO ** (early - 1);
-  return index < EARLY_RANKS ? base : base * LATE_RATIO ** (index - (EARLY_RANKS - 1));
+  if (index < EARLY_RANKS) return base;
+  const late = base * LATE_RATIO ** (Math.min(index, LAST_LATE) - (EARLY_RANKS - 1));
+  return late * BEYOND_RATIO ** Math.max(0, index - LAST_LATE);
 }
 
 export const RANKS = Object.freeze(

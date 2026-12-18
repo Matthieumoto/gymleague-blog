@@ -46,15 +46,24 @@ export function goldenReward(rng = Math.random) {
   return GOLDEN_REWARDS.at(-1);
 }
 
-// Effets temporaires (temps de jeu en secondes) : { boostUntil, frenzyUntil }.
-export const noBoosts = Object.freeze({ boostUntil: 0, frenzyUntil: 0, boostMult: 1 });
-export function startBoost(boosts, reward, now) {
-  if (reward.kind === 'boost') return Object.freeze({ ...boosts, boostUntil: now + reward.seconds, boostMult: reward.mult });
-  if (reward.kind === 'frenzy') return Object.freeze({ ...boosts, frenzyUntil: now + reward.seconds });
-  return boosts;
+// Effets temporaires (temps de jeu en secondes) : { boosts: [{ mult, until }], frenzyUntil }.
+// Rien ne s'écrase : le même multiplicateur allonge sa durée, des multiplicateurs différents s'additionnent (×3 et ×7 = ×10).
+export const noBoosts = Object.freeze({ boosts: Object.freeze([]), frenzyUntil: 0 });
+export const activeBoosts = (state, now) => state.boosts.filter((b) => now < b.until);
+export function startBoost(state, reward, now) {
+  if (reward.kind === 'frenzy') return Object.freeze({ ...state, frenzyUntil: Math.max(now, state.frenzyUntil) + reward.seconds });
+  if (reward.kind !== 'boost' || !(reward.mult > 1) || !(reward.seconds > 0)) return state;
+  const active = activeBoosts(state, now);
+  const same = active.find((b) => b.mult === reward.mult);
+  const next = Object.freeze({ mult: reward.mult, until: (same ? same.until : now) + reward.seconds });
+  const boosts = same ? active.map((b) => (b === same ? next : b)) : [...active, next];
+  return Object.freeze({ ...state, boosts: Object.freeze(boosts) });
 }
-export const boostFactor = (boosts, now) => (now < boosts.boostUntil ? boosts.boostMult : 1);
-export const frenzyActive = (boosts, now) => now < boosts.frenzyUntil;
+export function boostFactor(state, now) {
+  const active = activeBoosts(state, now);
+  return active.length ? active.reduce((sum, b) => sum + b.mult, 0) : 1;
+}
+export const frenzyActive = (state, now) => now < state.frenzyUntil;
 
 // Nombres flottants : taille (px SVG) et palier de couleur selon la valeur relative à une poussée normale.
 export function floatStyle(ratio, crit = false) {

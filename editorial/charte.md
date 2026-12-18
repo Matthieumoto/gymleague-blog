@@ -8,6 +8,7 @@
 |---|---|
 | `editorial/registre.json` | Un objet par article publié. Liste JSON (tableau à la racine). |
 | `editorial/sujets.md` | Backlog d'idées (M01…, F01…, N01…), avec statut. |
+| `editorial/questions.md` | Questions réelles des lecteurs (Google), rattachées aux idées du backlog. |
 | `editorial/revue-articles.md` | Revue des articles existants : améliorations à traiter par des tâches de mise à jour. |
 | `tests/editorial_tests.php` | Vérifie le registre et le backlog (`php tests/run.php`). |
 
@@ -53,13 +54,22 @@ Un article qui échoue à un seul point ne se publie pas. Cocher chaque point da
 | 6 | Aucun remplissage : pas de paragraphe qui reformule le précédent, pas de conseil générique du type « écoute ton corps » sans chiffre ni source. |
 | 7 | Une section « Que faire concrètement » : actions, quantités, ordre, pour au moins un profil nommé. |
 | 8 | `sources.md` indique pour chaque chiffre s'il a été lu dans la source primaire ou relayé. Un chiffre relayé et non recoupé est retiré ou signalé dans l'article. |
+| 9 | 3 liens internes vers des articles existants, dans le corps du texte (voir « Maillage interne » ci-dessous). |
+| 10 | Au moins 2 titres `<h2>` ou `<h3>` sont des questions réelles de lecteurs (`editorial/questions.md`, ou, à défaut, les sous-questions relevées dans `seo.md`, formulées comme un lecteur les tape). La première phrase sous chacun répond directement. |
+
+### Maillage interne (point 9)
+
+- Avant de rédiger, lire tout `editorial/registre.json` (titres, intentions, rubriques, mots-clés, apprentissages).
+- Choisir les **3 articles existants les plus proches** du sujet : même groupe thématique, prérequis, suite logique ou outil complémentaire.
+- Placer les 3 liens dans des phrases du corps (jamais un bloc de liens en bas de page), au format `/rubrique/slug/`, avec des ancres descriptives différentes.
+- Noter dans `work/<slug>/plan.md`, avant la rédaction, les 3 URL et la raison de chacune.
 
 ## 4. Circuit de rédaction
 
 Le dépôt montre ce circuit dans `work/<slug>/` : ne pas le changer sans demande.
 
 1. **Recherche** : `sources.md` (sources lues, chiffres, calculs, incertitudes).
-2. **Plan** : `plan.md` (réponse courte, structure, tableaux, schémas, apprentissages, liste de contrôle du point 3).
+2. **Plan** : `plan.md` (réponse courte, structure, tableaux, schémas, apprentissages, 3 liens internes et leur raison, liste de contrôle de la section 3).
 3. **Rédaction en anglais** : `en.md`.
 4. **Passage `/unslop`** : `en-clean.md` et le rapport `scan.json`.
 5. **Traduction en français** : `content/articles/<rubrique>/<slug>.html`, images dans `content/images/<slug>/`.
@@ -71,7 +81,7 @@ Contraintes du générateur (détail dans `README.md`) :
 - Liens externes uniquement vers `trusted_source_domains` de `config.php` ; un autre domaine bloque le build. Ne pas modifier `config.php`, `src/`, `assets/`, `templates/`, `content/pages/`, `tests/jeu`, `tests/outils`. Si `php build.php --check` échoue uniquement à cause de `content/pages/` (mentions légales, À propos), ne pas y toucher : ne rien publier et le signaler au propriétaire, qui doit fournir les informations légales.
 - Outil : seulement `<div data-outil="ID"></div>` avec un `ID` de `config.php`, entre deux blocs. Aucun script ni style dans l'article.
 - Liens internes en chemin absolu du site (`/musculation/mon-slug/`), jamais d'URL complète vers gymleague.fr.
-- Titre de 70 caractères au plus ; description unique de 120 à 160 caractères ; au moins 2 sources avec lien ; `date` au plus égale à demain.
+- Titre de 60 caractères au plus ; description unique de 120 à 155 caractères ; au moins 2 sources avec lien ; `date` au plus égale à demain.
 
 ## 5. Garde-fous de contenu
 
@@ -79,6 +89,8 @@ Contraintes du générateur (détail dans `README.md`) :
 - Ne rien inventer : pas de chiffre, de nom d'étude ou de citation qui ne soit pas lu dans une source ouverte pendant la recherche. Une idée de `sujets.md` n'est pas une source.
 - Preuves minces : l'écrire dans l'article, ou abandonner le sujet (règles d'arrêt dans `sujets.md`). Ne pas combler le vide avec des conseils génériques.
 - Un seul article par exécution.
+- Chaque image a un `alt` qui décrit ce qu'elle montre (15 caractères au moins, jamais un nom de fichier). Le build refuse le reste.
+- Les articles commandés par un annonceur (`sponsorise: oui`) suivent la section 7, pas le circuit ci-dessus. Une tâche automatique n'en crée jamais.
 
 ## 6. Après la publication
 
@@ -86,3 +98,17 @@ Contraintes du générateur (détail dans `README.md`) :
 2. Dans `sujets.md`, passer l'idée traitée à `- **Statut** : fait (slug, AAAA-MM-JJ)`.
 3. Ajouter **une** nouvelle idée au backlog (mêmes champs, identifiant suivant de sa rubrique, `à faire`), vérifiée contre la règle de chevauchement, pour garder au moins 30 idées `à faire`.
 4. Relancer `php tests/run.php` : un article sans entrée, une entrée incohérente ou un backlog sous 30 idées fait échouer les tests.
+
+## 7. Articles sponsorisés (commandes Linkavista)
+
+Un article payé par un annonceur se reconnaît à la ligne `sponsorise: oui` dans son front matter. Jamais de `sponsorise` sur un article de la rédaction, jamais d'article payé sans elle.
+
+| Règle | Article sponsorisé |
+|---|---|
+| Mention « Article sponsorisé » visible sur la page | ajoutée par le build |
+| Liens externes | ajoutés en `rel="sponsored nofollow noopener noreferrer"` ; domaines libres, sauf hôtes illisibles ou non ASCII |
+| Sources (2 minimum) | non exigées |
+| `registre.json`, `sujets.md`, rotation des rubriques, maillage 3 liens | non concernés |
+| Titre, description, couverture, `alt`, HTML autorisé | comme tout article |
+
+Le propriétaire relit le texte et ouvre chaque lien avant de publier.

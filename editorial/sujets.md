@@ -166,7 +166,7 @@ Dépendances : N01 après N02 ; N06, N08 et N10 après la vérification des tene
 - **Pas de chevauchement** : l'article séances compte en minutes d'endurance (OMS) et ne parle pas de pas ; ses 150 à 300 minutes se citent par lien interne sans être réexpliquées.
 - **Outil** : à créer : conversion pas et minutes, seulement si une cadence est sourcée ; sinon aucun
 - **Sources à vérifier** : méta-analyses de cohortes sur les pas et la mortalité (PubMed : « daily steps all-cause mortality meta-analysis ») ; OMS 2020.
-- **Statut** : à faire
+- **Statut** : fait (10000-pas-par-jour, 2026-12-13)
 
 ### F02 Intensité modérée ou soutenue : comment le savoir ?
 - **Intention** : Comment savoir si je fais du cardio d'intensité modérée ou soutenue, sans montre connectée ?
@@ -188,7 +188,7 @@ Dépendances : N01 après N02 ; N06, N08 et N10 après la vérification des tene
 - **Pas de chevauchement** : aucun article du registre ne propose d'exercices ; ne pas publier juste après M04 (même format, même cible).
 - **Outil** : existant : seances-semaine
 - **Sources à vérifier** : ACSM 2009 (déjà citée) ; OMS 2020 (renforcement au moins 2 jours) ; revues sur l'entraînement au poids du corps (PubMed).
-- **Statut** : à faire
+- **Statut** : fait (sentrainer-chez-soi-sans-materiel, 2026-12-15)
 
 ### F04 S'étirer : avant, après ou jamais ?
 - **Intention** : Faut-il s'étirer avant ou après la séance, et pour quel bénéfice ?
@@ -265,6 +265,50 @@ Dépendances : N01 après N02 ; N06, N08 et N10 après la vérification des tene
 - **Pas de chevauchement** : l'article séances donne l'équivalence entre minutes soutenues et modérées, qui se cite par lien interne ; ici la question est le choix du format de séance.
 - **Outil** : aucun
 - **Sources à vérifier** : méta-analyses HIIT contre cardio continu (PubMed : « high-intensity interval training versus moderate-intensity continuous training meta-analysis ») ; OMS 2020.
+- **Statut** : à faire
+
+### F11 Fitness ou musculation : quelle différence ?
+- **Intention** : Quelle est la différence entre le fitness et la musculation, et lequel choisir selon mon objectif ?
+- **Angle** : Compare les deux selon l'objectif (force, muscle, endurance, santé) à partir des repères officiels, avec un tableau de choix.
+- **Format** : comparatif
+- **Audience** : débutant qui hésite avant de s’inscrire en salle
+- **Mots-clés** : différence fitness musculation ; fitness ou musculation ; choisir entre fitness et musculation ; cours de fitness débutant
+- **Pas de chevauchement** : aucun article du registre ne compare deux pratiques ; l'article séances donne la fréquence, qui se cite par lien interne.
+- **Outil** : aucun
+- **Sources à vérifier** : OMS 2020 sur l’activité physique ; positions ACSM sur la force et l’endurance.
+- **Statut** : à faire
+
+### F12 Quel est le meilleur moment pour s’entraîner ?
+- **Intention** : Vaut-il mieux s'entraîner le matin, le midi ou le soir pour progresser ?
+- **Angle** : Sépare ce que montrent les essais comparant matin et soir de la préférence personnelle et de la régularité.
+- **Format** : mythe vs preuve
+- **Audience** : actifs et étudiants qui cherchent un créneau
+- **Mots-clés** : meilleur moment pour faire du sport ; sport le matin ou le soir ; heure idéale pour s’entraîner ; sport et horaires
+- **Pas de chevauchement** : aucun article du registre ne traite de l'horaire ; l'article séances traite de la fréquence.
+- **Outil** : aucun
+- **Sources à vérifier** : PubMed : « morning versus evening exercise training meta-analysis ».
+- **Statut** : à faire
+
+### F13 Bracelet connecté : fait-il bouger plus ?
+- **Intention** : Un podomètre ou une montre connectée aide-t-il vraiment à bouger davantage sur la durée ?
+- **Angle** : Examine les essais sur les appareils qui comptent l'activité, leur effet dans le temps et leurs limites de précision.
+- **Format** : comparatif
+- **Audience** : personnes qui hésitent à acheter un appareil
+- **Mots-clés** : montre connectée motivation sport ; podomètre efficacité ; bracelet connecté activité physique ; précision compteur de pas
+- **Pas de chevauchement** : l'article sur les 10 000 pas traite du nombre de pas et de la santé, pas de l'effet des appareils ; lien interne.
+- **Outil** : aucun
+- **Sources à vérifier** : PubMed : « wearable activity trackers physical activity meta-analysis ».
+- **Statut** : à faire
+
+### F14 Des pompes tous les jours : bonne ou mauvaise idée ?
+- **Intention** : Peut-on faire des pompes tous les jours, et combien, sans que ce soit inutile ?
+- **Angle** : Confronte les défis quotidiens aux études sur la fréquence et le volume, calcul des séries hebdomadaires à l'appui.
+- **Format** : mythe vs preuve
+- **Audience** : débutant tenté par un défi de pompes
+- **Mots-clés** : pompes tous les jours ; combien de pompes par jour ; défi 100 pompes ; récupération après les pompes
+- **Pas de chevauchement** : l'article sur l'entraînement chez soi donne un plan à 3 séances et ne traite pas des défis quotidiens ; l'article séances porte sur la fréquence générale ; liens internes.
+- **Outil** : aucun
+- **Sources à vérifier** : PubMed : « daily resistance training frequency push-up trial » ; ACSM 2026 (PMC).
 - **Statut** : à faire
 
 ---
@@ -379,4 +423,26 @@ Dépendances : N01 après N02 ; N06, N08 et N10 après la vérification des tene
 - **Pas de chevauchement** : N06 compare des prix poudre et aliments ; N10 explique la lecture légale d'une étiquette ; l'article protéines ne traite pas des produits transformés. Dépend de la vérification des teneurs Ciqual.
 - **Outil** : à créer : lecteur d'étiquette (saisie des valeurs nutritionnelles, calcul de la part de l'énergie)
 - **Sources à vérifier** : règlement européen sur les allégations nutritionnelles (eur-lex.europa.eu hors liste : passer par un document de l'ANSES ou de sante.fr, ou attendre une relecture humaine) ; table Ciqual.
+- **Statut** : à faire
+
+### N11 Que faut-il manger chaque jour ?
+- **Intention** : Quels groupes d'aliments faut-il manger chaque jour quand on fait du sport ?
+- **Angle** : Traduit les repères nutritionnels officiels en une journée type, sans « super-aliment » ni régime.
+- **Format** : checklist
+- **Audience** : adulte sportif qui veut des repères simples
+- **Mots-clés** : aliments à manger tous les jours ; groupes d’aliments ; alimentation équilibrée sportif ; nutriments essentiels
+- **Pas de chevauchement** : l'article protéines traite d'un seul nutriment, cité par lien interne ; aucun article ne traite de l'équilibre d'une journée.
+- **Outil** : aucun
+- **Sources à vérifier** : ANSES (repères alimentaires) ; Santé publique France, via des domaines de la liste autorisée.
+- **Statut** : fait (que-manger-chaque-jour, 2026-12-14)
+
+### N12 Fibres : combien par jour et où les trouver
+- **Intention** : Combien de fibres faut-il manger par jour, et dans quels aliments les trouver ?
+- **Angle** : Part du repère de l'OMS, puis compose une journée qui l'atteint avec des teneurs lues dans Ciqual, calcul à l'appui.
+- **Format** : guide chiffré
+- **Audience** : adulte qui mange peu de légumes et de céréales complètes
+- **Mots-clés** : fibres par jour ; aliments riches en fibres ; manger plus de fibres ; fibres et digestion
+- **Pas de chevauchement** : l'article « que manger chaque jour » ne cite le repère de fibres qu'en une ligne ; il se cite par lien interne.
+- **Outil** : aucun
+- **Sources à vérifier** : OMS (who.int) ; table Ciqual (ciqual.anses.fr) ; revues sur les fibres (PubMed).
 - **Statut** : à faire

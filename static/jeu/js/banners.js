@@ -5,6 +5,7 @@ const TOAST_MS = 2800;
 const BIG_TOAST_MS = 4200;
 const BANNER_MS = 2500;
 const SHINE_MS = 3300;
+const SHINE_QUEUED_MS = 1400; // d'autres succès attendent : on enchaîne plus vite
 const FLASH_MS = 900;
 const TOAST_GAP_MS = 250; // pause entre deux messages mis en file
 
@@ -27,6 +28,8 @@ export function createBanners(doc) {
   const timers = {};
   const queue = [];
   let bannerBusy = false;
+  const shines = [];
+  let shineBusy = false;
   let toastBusyUntil = 0; // instant où la zone de toast est libre, messages en file compris
 
   const announce = (message) => {
@@ -47,6 +50,28 @@ export function createBanners(doc) {
     replay(bannerEl, 'is-on', BANNER_MS, 'banner', timers);
     announce(item.sub ? `${item.title}. ${item.sub}` : item.title);
     setTimeout(nextBanner, BANNER_MS + 100);
+  }
+
+  // Le calque « popover » passe au-dessus des fenêtres modales (calendrier), qui cacheraient sinon le message.
+  function raise(node) {
+    if (!node.showPopover) return;
+    node.setAttribute('popover', 'manual');
+    try { node.hidePopover(); } catch { /* déjà fermé */ }
+    try { node.showPopover(); } catch { /* reste dans la page */ }
+  }
+
+  // Les succès s'enchaînent : aucun n'écrase le précédent.
+  function nextShine() {
+    const item = shines.shift();
+    if (!item) { shineBusy = false; try { shineEl.hidePopover?.(); } catch { /* déjà fermé */ } return; }
+    shineBusy = true;
+    const ms = shines.length > 0 ? SHINE_QUEUED_MS : SHINE_MS;
+    fill(shineEl, item.title, item.sub);
+    raise(shineEl);
+    shineEl.style.animationDuration = `${ms - 100}ms`;
+    replay(shineEl, 'is-on', ms, 'shine', timers);
+    announce(item.sub ? `${item.title}. ${item.sub}` : item.title);
+    setTimeout(nextShine, ms + 50);
   }
 
   return {
@@ -76,9 +101,8 @@ export function createBanners(doc) {
       if (!bannerBusy) nextBanner();
     },
     shine(title, sub = '') {
-      fill(shineEl, title, sub);
-      replay(shineEl, 'is-on', SHINE_MS, 'shine', timers);
-      announce(sub ? `${title}. ${sub}` : title);
+      shines.push({ title, sub });
+      if (!shineBusy) nextShine();
     },
     flash() { replay(flashEl, 'is-on', FLASH_MS, 'flash', timers); },
     announce,

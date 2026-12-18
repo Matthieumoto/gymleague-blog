@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 812" width="600" height="812" role="img">
+<title>Charge intermédiaire au développé couché selon le poids de corps, dans deux bases</title>
+<desc>Hommes de 60 à 100 kg : Strength Level 72, 85, 98, 109 et 120 kg, StrengthLog 64, 78, 90, 101 et 111 kg. Femmes de 50 à 90 kg : Strength Level 40, 47, 53, 59 et 64 kg, StrengthLog 39, 42, 45, 47 et 49 kg.</desc>
+<style>svg { font-family: -apple-system, BlinkMacSystemFont, Helvetica Neue, system-ui, sans-serif; } .bg { fill: #ffffff; } .cb { fill: #f5f5f7; } .fg { fill: #1d1d1f; } .mu { fill: #6e6e73; } .ac { fill: #ff6a13; } .at { fill: #c2410c; } .ln { stroke: #d2d2d7; }</style>
+<rect class="bg" x="0" y="0" width="600" height="812" rx="0"/>
+<text class="fg" x="30" y="44" font-size="26" font-weight="600">Charge intermédiaire (kg)</text>
+<text class="mu" x="30" y="72" font-size="20">selon le poids de corps</text>
+<rect class="ac" x="30" y="90" width="18" height="18" rx="4"/>
+<text class="fg" x="56" y="106" font-size="20">Strength Level</text>
+<rect class="mu" x="240" y="90" width="18" height="18" rx="4"/>
+<text class="fg" x="266" y="106" font-size="20">StrengthLog</text>
+<text class="fg" x="30" y="148" font-size="22" font-weight="600">Hommes</text>
+<text class="fg" x="30" y="198" font-size="20">60 kg</text>
+<rect class="ac" x="130" y="166" width="216" height="22" rx="5"/>
+<rect class="mu" x="130" y="190" width="192" height="22" rx="5"/>
+<text class="fg" x="354" y="184" font-size="20" font-weight="600">72</text>
+<text class="mu" x="330" y="209" font-size="20">64</text>
+<text class="fg" x="30" y="256" font-size="20">70 kg</text>
+<rect class="ac" x="130" y="224" width="255" height="22" rx="5"/>
+<rect class="mu" x="130" y="248" width="234" height="22" rx="5"/>
+<text class="fg" x="393" y="242" font-size="20" font-weight="600">85</text>
+<text class="mu" x="372" y="267" font-size="20">78</text>
+<text class="fg" x="30" y="314" font-size="20">80 kg</text>
+<rect class="ac" x="130" y="282" width="294" height="22" rx="5"/>
+<rect class="mu" x="130" y="306" width="270" height="22" rx="5"/>
+<text class="fg" x="432" y="300" font-size="20" font-weight="600">98</text>
+<text class="mu" x="408" y="325" font-size="20">90</text>
+<text class="fg" x="30" y="372" font-size="20">90 kg</text>
+<rect class="ac" x="130" y="340" width="327" height="22" rx="5"/>
+<rect class="mu" x="130" y="364" width="303" height="22" rx="5"/>
+<text class="fg" x="465" y="358" font-size="20" font-weight="600">109</text>
+<text class="mu" x="441" y="383" font-size="20">101</text>
+<text class="fg" x="30" y="430" font-size="20">100 kg</text>
+<rect class="ac" x="130" y="398" width="360" height="22" rx="5"/>
+<rect class="mu" x="130" y="422" width="333" height="22" rx="5"/>
+<text class="fg" x="498" y="416" font-size="20" font-weight="600">120</text>
+<text class="mu" x="471" y="441" font-size="20">111</text>
+<text class="fg" x="30" y="490" font-size="22" font-weight="600">Femmes</text>
+<text class="fg" x="30" y="540" font-size="20">50 kg</text>
+<rect class="ac" x="130" y="508" width="120" height="22" rx="5"/>
+<rect class="mu" x="130" y="532" width="117" height="22" rx="5"/>
+<text class="fg" x="258" y="526" font-size="20" font-weight="600">40</text>
+<text class="mu" x="255" y="551" font-size="20">39</text>
+<text class="fg" x="30" y="598" font-size="20">60 kg</text>
+<rect class="ac" x="130" y="566" width="141" height="22" rx="5"/>
+<rect class="mu" x="130" y="590" width="126" height="22" rx="5"/>
+<text class="fg" x="279" y="584" font-size="20" font-weight="600">47</text>
+<text class="mu" x="264" y="609" font-size="20">42</text>
+<text class="fg" x="30" y="656" font-size="20">70 kg</text>
+<rect class="ac" x="130" y="624" width="159" height="22" rx="5"/>
+<rect class="mu" x="130" y="648" width="135" height="22" rx="5"/>
+<text class="fg" x="297" y="642" font-size="20" font-weight="600">53</text>
+<text class="mu" x="273" y="667" font-size="20">45</text>
+<text class="fg" x="30" y="714" font-size="20">80 kg</text>
+<rect class="ac" x="130" y="682" width="177" height="22" rx="5"/>
+<rect class="mu" x="130" y="706" width="141" height="22" rx="5"/>
+<text class="fg" x="315" y="700" font-size="20" font-weight="600">59</text>
+<text class="mu" x="279" y="725" font-size="20">47</text>
+<text class="fg" x="30" y="772" font-size="20">90 kg</text>
+<rect class="ac" x="130" y="740" width="192" height="22" rx="5"/>
+<rect class="mu" x="130" y="764" width="147" height="22" rx="5"/>
+<text class="fg" x="330" y="758" font-size="20" font-weight="600">64</text>
+<text class="mu" x="285" y="783" font-size="20">49</text>
+</svg>
