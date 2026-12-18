@@ -112,7 +112,7 @@ $heroPhoto = $photo('hero', '(min-width: 1024px) 50vw, 100vw', 'hero-photo', tru
 <?php if ($hasGame): ?>
   <section class="section bloc-jeu" aria-labelledby="gl-jeu">
     <div class="bloc-media">
-      <img class="bloc-affiche" src="/jeu/affiche.png" alt="Affiche du jeu Bench Clicker" width="750" height="1000" loading="lazy" decoding="async">
+      <img class="bloc-affiche" src="/jeu/affiche.png" alt="Capture du jeu Bench Clicker : un personnage fait du développé couché dans un garage" width="750" height="1000" loading="lazy" decoding="async">
     </div>
     <div class="bloc-texte">
       <p class="eyebrow">Le jeu</p>
