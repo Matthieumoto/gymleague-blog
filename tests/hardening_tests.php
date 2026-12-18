@@ -14,7 +14,7 @@ function plan_with_config(string $content, array $override, array $options = [])
 /** Corps d'article valide dont les sources sont remplacées par $sourcesHtml. */
 function body_with_sources(string $sourcesHtml): string
 {
-    return "<h2>Repères</h2>\n" . str_repeat('<p>' . FILLER_SENTENCE . "</p>\n", 13) . '<ol class="sources">' . $sourcesHtml . '</ol>';
+    return "<h2>Repères</h2>\n" . str_repeat('<p>' . FILLER_SENTENCE . "</p>\n", 13) . valid_faq() . '<ol class="sources">' . $sourcesHtml . '</ol>';
 }
 
 function link_paragraph(string $href, string $text = 'lien'): string

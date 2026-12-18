@@ -25,6 +25,8 @@ function render_template(string $templatesDir, string $name, array $vars): strin
     return $run($file, $vars);
 }
 
+const COMMENTS_STYLESHEET = 'assets/commentaires.css';
+const COMMENTS_SCRIPT = 'assets/commentaires.js';
 const HOME_ASSETS = ['styles' => ['assets/accueil.css'], 'scripts' => []];
 const BLOG_DESCRIPTION = 'Tous les articles de Gym League sur la musculation, le fitness et la nutrition, du plus récent au plus ancien, avec leurs sources.';
 const BLOG_DESCRIPTION_PAGE = 'Blog Gym League : articles de musculation, fitness et nutrition, du plus récent au plus ancien, avec leurs sources.';
@@ -178,10 +180,21 @@ function render_article(array $article, array $site, array $config, array $env):
         article_og_image_url($config, $article),
         article_jsonld_blocks($config, $article, $rubrique),
         $article['rubrique'],
-        tool_page_assets($article['tools'] ?? [])
+        article_page_assets($article['tools'] ?? [])
     );
 
     return ['path' => $path, 'html' => render_layout($env, $config, $page, $content)];
+}
+
+/** Feuilles et scripts d'un article : ceux de ses outils, plus l'espace commentaires (toujours présent). */
+function article_page_assets(array $toolIds): array
+{
+    $tools = tool_page_assets($toolIds);
+
+    return [
+        'styles' => [...$tools['styles'], COMMENTS_STYLESHEET],
+        'scripts' => [...$tools['scripts'], COMMENTS_SCRIPT],
+    ];
 }
 
 /** @return list<string> */
@@ -193,7 +206,10 @@ function article_jsonld_blocks(array $config, array $article, array $rubrique): 
         ['name' => $article['title'], 'url' => absolute_url($config, article_path($article))],
     ];
 
-    return [json_ld(jsonld_article($config, $article)), json_ld(jsonld_breadcrumbs($breadcrumbs))];
+    $blocks = [json_ld(jsonld_article($config, $article)), json_ld(jsonld_breadcrumbs($breadcrumbs))];
+    $faq = jsonld_faq($article);
+
+    return $faq === null ? $blocks : [...$blocks, json_ld($faq)];
 }
 
 /** @return array{path: string, html: string} */

@@ -32,7 +32,7 @@ function article_rule_errors(string $body, array $tags, string $file, bool $spon
         $errors[] = make_error($file, 'sources', "{$sources} source(s) : <ol class=\"sources\"> avec au moins " . MIN_SOURCES . ' <li> contenant un lien http(s) obligatoire');
     }
 
-    return [...$errors, ...external_link_cap_errors($tags, $file, 'article')];
+    return [...$errors, ...faq_errors($body, $tags, $file, !$sponsored), ...external_link_cap_errors($tags, $file, 'article')];
 }
 
 /**

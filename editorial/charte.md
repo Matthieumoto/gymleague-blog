@@ -56,6 +56,7 @@ Un article qui échoue à un seul point ne se publie pas. Cocher chaque point da
 | 8 | `sources.md` indique pour chaque chiffre s'il a été lu dans la source primaire ou relayé. Un chiffre relayé et non recoupé est retiré ou signalé dans l'article. |
 | 9 | 3 liens internes vers des articles existants, dans le corps du texte (voir « Maillage interne » ci-dessous). |
 | 10 | Au moins 2 titres `<h2>` ou `<h3>` sont des questions réelles de lecteurs (`editorial/questions.md`, ou, à défaut, les sous-questions relevées dans `seo.md`, formulées comme un lecteur les tape). La première phrase sous chacun répond directement. |
+| 11 | Une section FAQ en fin d'article, juste avant « Sources » : voir « FAQ de fin d'article » ci-dessous. Le build la refuse si elle manque ou si elle est mal formée. |
 
 ### Maillage interne (point 9)
 
@@ -63,6 +64,21 @@ Un article qui échoue à un seul point ne se publie pas. Cocher chaque point da
 - Choisir les **3 articles existants les plus proches** du sujet : même groupe thématique, prérequis, suite logique ou outil complémentaire.
 - Placer les 3 liens dans des phrases du corps (jamais un bloc de liens en bas de page), au format `/rubrique/slug/`, avec des ancres descriptives différentes.
 - Noter dans `work/<slug>/plan.md`, avant la rédaction, les 3 URL et la raison de chacune.
+
+### FAQ de fin d'article (point 11)
+
+Chaque article de la rédaction se termine, avant `<h2>Sources</h2>`, par :
+
+```
+<h2 id="faq">Questions fréquentes</h2>
+<h3>Question formulée comme un lecteur la tape ?</h3>
+<p>Réponse directe, 15 à 120 mots.</p>
+```
+
+- 3 à 6 questions, chacune en `<h3>` terminé par « ? » (120 caractères au plus), sans doublon.
+- Chaque réponse tient dans un seul `<p>` (ou une courte liste) et ne contient que des faits déjà présents dans l'article, avec leurs chiffres et leurs sources. Aucun fait nouveau, aucun remplissage : reprendre les vraies questions de `questions.md`, sans recopier un intertitre existant mot pour mot.
+- Le build en tire le JSON-LD `FAQPage`. Les articles sponsorisés peuvent l'omettre.
+- Chaque article reçoit aussi automatiquement un espace de commentaires : rien à écrire dans le corps.
 
 ## 4. Circuit de rédaction
 
@@ -72,7 +88,7 @@ Le dépôt montre ce circuit dans `work/<slug>/` : ne pas le changer sans demand
 2. **Plan** : `plan.md` (réponse courte, structure, tableaux, schémas, apprentissages, 3 liens internes et leur raison, liste de contrôle de la section 3).
 3. **Rédaction en anglais** : `en.md`.
 4. **Passage `/unslop`** : `en-clean.md` et le rapport `scan.json`.
-5. **Traduction en français** : `content/articles/<rubrique>/<slug>.html`, images dans `content/images/<slug>/`.
+5. **Traduction en français** (FAQ de fin d'article comprise) : `content/articles/<rubrique>/<slug>.html`, images dans `content/images/<slug>/`.
 6. **Contrôle des tics d'IA en français** : aucun script ni rapport de cette étape n'existe dans le dépôt. Tant qu'elle n'est pas définie par le propriétaire, noter dans `plan.md` ce qui a été relu et comment.
 7. **Vérifications** : `php build.php --check`, puis `php tests/run.php` (tous verts) et `node --test tests/outils/` si un tableau lié à un outil a changé.
 

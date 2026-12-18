@@ -7,3 +7,7 @@ node_modules/
 
 # Prospection : données de contact (RGPD), jamais versionnées
 growth/data/
+
+server/api-commentaires/data.php
+server/api-commentaires/actions.php
+server/api-commentaires/admin-secret.php

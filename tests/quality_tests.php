@@ -113,7 +113,7 @@ test('article : sources, mots et intertitre exigés', function (): void {
     assert_has_error(article_plan_errors([], $ordinaryList), 'source(s)');
     $short = '<h2>T</h2><p>Trop court.</p><ol class="sources"><li><a href="https://doi.org/10.1000/a">A</a></li><li><a href="https://doi.org/10.1000/b">B</a></li></ol>';
     assert_has_error(article_plan_errors([], $short), 'mots hors balises');
-    $noH2 = str_replace(['<h2>', '</h2>'], ['<h3>', '</h3>'], valid_body());
+    $noH2 = str_replace(['<h2>', '</h2>'], ['<h3>', '</h3>'], str_replace(valid_faq(), '', valid_body()));
     assert_has_error(article_plan_errors([], $noH2), 'intertitre <h2>');
 });
 

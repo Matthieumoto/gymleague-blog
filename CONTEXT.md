@@ -54,6 +54,11 @@ Garde-fous : brouillon refusé si opposition, sans contact pro ou sans observati
 3. Créer dans Ahrefs les 5 événements : `outil_double_progression_utilise`, `outil_double_progression_enregistre`, `outil_suivi_developpe_couche_serie_ajoutee`, `outil_suivi_developpe_couche_export_csv`, `outil_suivi_developpe_couche_export_pdf`.
 4. Pages partagées en ligne restées anciennes (accueil, fitness, nutrition, a-propos, mentions) : à déployer avec le jeu, plus tard.
 
+## FAQ et commentaires (2026-12-18)
+
+- FAQ obligatoire en fin d'article (voir README). Commentaires sans compte, modération : `editorial/commentaires.md`.
+- En ligne : API `/api-commentaires/`, assets, 9 articles (dont « S'entraîner à jeun », absent de ce dépôt : son source reste à ajouter avec une FAQ, sinon le prochain build le refusera) et mentions légales. Envoi par fichiers modifiés seulement.
+
 ## Décisions
 
 - Sources ACSM 2009/2026 : résumés seulement, signalé dans les articles.

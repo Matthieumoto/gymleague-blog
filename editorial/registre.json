@@ -25,7 +25,7 @@
     "format": "guide chiffré",
     "outil": "seances-semaine",
     "sources": ["pmc.ncbi.nlm.nih.gov", "doi.org", "pubmed.ncbi.nlm.nih.gov"],
-    "date": "2026-12-08"
+    "date": "2026-12-09"
   },
   {
     "slug": "developpe-couche-poids-selon-niveau",
@@ -54,7 +54,7 @@
     "format": "comparatif",
     "outil": "niveau-developpe-couche",
     "sources": ["strengthlevel.com", "strengthlog.com", "doi.org"],
-    "date": "2026-12-08"
+    "date": "2026-12-10"
   },
   {
     "slug": "proteines-par-jour-prise-de-muscle",
@@ -109,7 +109,7 @@
     "format": "méthode pas à pas",
     "outil": "double-progression",
     "sources": ["doi.org"],
-    "date": "2026-12-09"
+    "date": "2026-12-11"
   },
   {
     "slug": "tableau-progression-developpe-couche",
@@ -135,7 +135,7 @@
     "format": "calculateur",
     "outil": "suivi-developpe-couche",
     "sources": ["doi.org", "pubmed.ncbi.nlm.nih.gov"],
-    "date": "2026-12-09"
+    "date": "2026-12-12"
   },
   {
     "slug": "10000-pas-par-jour",
