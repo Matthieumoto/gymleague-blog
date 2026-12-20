@@ -34,6 +34,7 @@ function http(string $url, ?string $json = null): array
         'header' => "User-Agent: gymleague-indexnow\r\n" . ($json === null ? '' : "Content-Type: application/json; charset=utf-8\r\n"),
         'content' => $json ?? '',
         'timeout' => 30,
+        'follow_location' => 0,
         'ignore_errors' => true,
     ]]);
     $body = @file_get_contents($url, false, $ctx);
