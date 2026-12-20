@@ -79,7 +79,7 @@ foreach (INDEXNOW_SITES as $name => $base) {
         $exit = 1;
         continue;
     }
-    $current = indexnow_sitemap_entries($xml);
+    $current = indexnow_same_host_entries(indexnow_sitemap_entries($xml), $base);
     foreach ($current as $url => $signature) {
         if ($signature === '') {
             [, $page] = http($url);

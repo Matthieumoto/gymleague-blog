@@ -43,6 +43,28 @@ function indexnow_sitemap_entries(string $xml): array
 }
 
 /**
+ * Ne garde que les URL https de l'hôte attendu (sans identifiants ni port) : une entrée du sitemap ne peut pas
+ * faire visiter un autre hôte, un schéma local ou une adresse interne.
+ *
+ * @param array<string,string> $entries
+ * @return array<string,string>
+ */
+function indexnow_same_host_entries(array $entries, string $base): array
+{
+    $host = strtolower((string) parse_url($base, PHP_URL_HOST));
+    $kept = [];
+    foreach ($entries as $url => $signature) {
+        $p = parse_url((string) $url);
+        if ($p !== false && ($p['scheme'] ?? '') === 'https' && strtolower($p['host'] ?? '') === $host
+            && !isset($p['user']) && !isset($p['pass']) && !isset($p['port'])) {
+            $kept[$url] = $signature;
+        }
+    }
+
+    return $kept;
+}
+
+/**
  * URL nouvelles ou dont la signature (lastmod, ou empreinte du contenu) a changé.
  * Une page disparue n'est jamais notifiée.
  *
