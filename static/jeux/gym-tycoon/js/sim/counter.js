@@ -1,0 +1,108 @@
+// Interactions au comptoir : vente, essai, promesse, intervention. Aucun gain sans action du joueur ; tout est rejouable sans double effet.
+import { CFG, at } from '../data/config.js';
+import { NEED_LABEL } from '../data/texts.js';
+import { DEFS } from '../data/catalog.js';
+import { emit } from './state.js';
+import { signContract } from './contracts.js';
+import { visitorsAtCounter } from './visits.js';
+
+const stationCount = (state, tag) => state.items.filter((i) => !i.stored && DEFS[i.def]?.provides?.[tag]).length;
+
+// Couverture du programme par le matériel installé (1 par poste exact, 0,75 par alternative permise).
+export function coverage(state, person) {
+  let w = 0; let sum = 0; const lines = [];
+  for (const s of person.steps) {
+    const weight = s.required ? 2 : 1; w += weight;
+    let val = 0; let how = 'missing';
+    if (stationCount(state, s.need) > 0) { val = 1; how = 'exact'; } else {
+      for (const [tag, aw] of Object.entries(s.alts ?? {})) if (stationCount(state, tag) > 0 && person.acceptAlt !== undefined) { if (aw > val) { val = aw; how = `alt:${tag}`; } }
+    }
+    sum += weight * val; lines.push({ need: s.need, how, label: NEED_LABEL[s.need] ?? s.need, required: Boolean(s.required) });
+  }
+  return { value: w ? sum / w : 0, lines };
+}
+
+export function counterInfo(state, visitId) {
+  const v = state.visits[visitId]; const p = state.people[v.personId];
+  const cov = coverage(state, p);
+  return { visit: v, person: p, coverage: cov, free: state.queue.length, returning: v.state === 'counter_return', formula: CFG.formulas.libre, nextDueDay: state.day + CFG.periodDays,
+    trialPossible: !v.returning, wouldSign: willSign(state, v, p, cov) };
+}
+function willSign(state, v, p, cov) {
+  if (v.state === 'counter_return') return true;      // il a essayé et veut s'inscrire
+  if (state.flags.guided && state.day === 1) return p.budgetCents >= CFG.formulas.libre.priceCents; // mode guidé : première offre de base acceptée si l'installation obligatoire est prête
+  return cov.value >= 0.6 && p.budgetCents >= CFG.formulas.libre.priceCents;
+}
+
+function release(state, v, nextState) {
+  state.queue = state.queue.filter((id) => id !== v.id);
+  v.state = nextState; v.path = null; v.counterWait = 0;
+}
+
+function applyPromise(state, v, p, kind) {
+  if (!kind) return { ok: true };
+  const id = `pr${Object.keys(state.promises).length + 1}`;
+  if (kind === 'reserve') {
+    const bench = state.items.find((i) => !i.stored && DEFS[i.def]?.provides?.bench);
+    if (!bench) return { ok: false, message: 'Aucun banc à réserver.' };
+    if (state.reservations.some((r) => r.itemId === bench.id && r.until > state.t)) return { ok: false, message: 'Le banc est déjà réservé sur ce créneau : le planning refuse une double promesse.' };
+    state.reservations.push({ itemId: bench.id, personId: p.id, from: state.t, until: state.t + CFG.reserveMinutes * 60, promiseId: id });
+    state.promises[id] = { id, personId: p.id, need: 'bench', text: 'Un banc sous cinq minutes', thresholdSec: 300, day: state.day + 1, slotStart: at(18, 12), status: 'open', kind };
+    v.reserved = true; emit(state, 'PromiseMade', { promise: id, person: p.id });
+  } else if (kind === 'alt') {
+    p.acceptAlt = true;
+    const st = v.steps.find((s) => s.need === 'bench'); if (st) st.alts = { dumbbells: 0.75, kettlebells: 0.75 };
+    state.promises[id] = { id, personId: p.id, need: 'bench', text: 'Un passage au banc avant 18 h 40', thresholdSec: 99999, deadlineT: at(18, 40), day: state.day, status: 'open', kind };
+    emit(state, 'PromiseMade', { promise: id, person: p.id });
+  } else if (kind === 'show') {
+    v.showWait = true;
+  }
+  v.promiseId = kind === 'show' ? null : id;
+  return { ok: true, promiseId: id };
+}
+
+// action : { type:'sell'|'trial'|'dismiss', payment:'card'|'cash', givenCents, changeCents, promise }
+export function serve(state, visitId, action) {
+  const v = state.visits[visitId];
+  if (!v || !['counter_wait', 'counter_return'].includes(v.state)) return { ok: false, message: 'Personne à servir.' };
+  const p = state.people[v.personId]; const returning = v.state === 'counter_return';
+  const price = CFG.formulas.libre.priceCents;
+  if (action.type === 'dismiss') { release(state, v, 'leaving'); v.left = returning ? 'no_sale' : 'before_badge'; emit(state, 'VisitorDismissed', { visit: v.id }); return { ok: true }; }
+  if (action.type === 'trial') {
+    if (returning) return { ok: false, message: 'Il a déjà essayé.' };
+    const pr = applyPromise(state, v, p, action.promise); if (!pr.ok) return pr;
+    v.trial = true; p.status = 'trial'; release(state, v, 'to_locker'); emit(state, 'TrialStarted', { visit: v.id, person: p.id });
+    return { ok: true, trial: true };
+  }
+  if (action.type === 'sell') {
+    const cov = coverage(state, p);
+    if (!willSign(state, v, p, cov)) {
+      const miss = cov.lines.find((l) => l.how === 'missing' && l.required);
+      return { ok: false, refused: true, message: miss ? `${p.name} : « Je ne signe pas sans ${miss.label}. »` : `${p.name} préfère d’abord essayer.`, coverage: cov };
+    }
+    if (action.payment === 'cash') {
+      if (!Number.isInteger(action.givenCents) || action.givenCents < price) return { ok: false, message: 'Le client n’a pas donné assez.' };
+      if (action.changeCents !== action.givenCents - price) return { ok: false, message: `Rendu de monnaie incorrect : il faut rendre ${(action.givenCents - price) / 100} €.` };
+    }
+    if (p.declineCard && action.payment !== 'cash') { p.declineCard = false; return { ok: false, declined: true, message: 'Paiement refusé. Aucun contrat n’est actif.' }; }
+    const pr = applyPromise(state, v, p, action.promise); if (!pr.ok) return pr;
+    const res = signContract(state, p, 'libre', { payment: action.payment ?? 'card' });
+    if (!res.ok) return res;
+    v.contractSigned = true; v.badge = true; emit(state, 'BadgeIssued', { visit: v.id, person: p.id });
+    release(state, v, returning ? 'leaving' : 'to_locker');
+    return { ok: true, contract: res.contract, nextDueDay: res.nextDueDay };
+  }
+  return { ok: false, message: 'Action inconnue.' };
+}
+
+// Intervention auprès d'un visiteur qui attend un poste : rotation, attente chiffrée ou report. Sans réponse, le profil décide.
+export function intervene(state, visitId, choice) {
+  const v = state.visits[visitId];
+  if (!v || v.state !== 'wait_decision') return { ok: false, message: 'Rien à décider pour cette personne.' };
+  if (!['rotate', 'wait', 'defer'].includes(choice)) return { ok: false, message: 'Choix inconnu.' };
+  if (choice === 'rotate' && !v.decisionInfo?.canRotate) return { ok: false, message: 'Aucun autre exercice possible en attendant.' };
+  v.decision = choice; v.askPlayer = false; v.state = 'choose';
+  emit(state, 'InterventionChosen', { visit: v.id, choice });
+  return { ok: true };
+}
+export const waitingAtCounter = (state) => visitorsAtCounter(state);

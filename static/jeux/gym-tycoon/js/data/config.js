@@ -1,0 +1,24 @@
+// Paramètres d'équilibrage : un seul endroit. Les montants sont en centimes. Voir docs/jeux/gym-tycoon.md.
+export const CFG = Object.freeze({
+  startCash: 60000,
+  fixedCostPerDay: 1500,          // 15 €/jour
+  visitCost: 50,                  // 0,50 € par visite (passage du portique ou essai)
+  formulas: Object.freeze({
+    libre: Object.freeze({ id: 'libre', name: 'Libre', priceCents: 4200, rights: 'Cardio, force et hybride en accès libre selon disponibilité', serviceCentsPerDay: 140 }),
+  }),
+  periodDays: 30,                 // un mois de jeu = 30 jours ; J1 → J31 → J61
+  graceDays: 2,
+  open: Object.freeze({ preopenStart: 63000, preopenEnd: 68400, dayStart: 61200, dayEnd: 72000 }), // 17h30–19h ; jours ordinaires 17h–20h
+  walkSpeed: 1.4,                 // m/s (temps de jeu)
+  speeds: Object.freeze({ normal: 6, fast: 12, calm: 30 }),
+  stepSec: 1,
+  satisfaction: Object.freeze({ weightProgram: 45, weightWait: 20, weightClean: 15, weightService: 10, weightPrice: 10, promiseKept: 5, promiseBroken: -15, impossibleCap: 45, signThreshold: 60, memoryStart: 70, memoryKeep: 0.65 }),
+  renewal: Object.freeze({ repeatedPenalty: 10, rivalPenalty: 8, rivalCheaper: 0.2, fixedBonus: 5, keepAt: 70, askAt: 50 }),
+  reserveMinutes: 5,
+  counterPatienceSec: 420,        // un client attend le joueur au comptoir au plus 7 min de jeu
+  grid: 0.25,
+});
+
+export const clockStr = (t) => `${String(Math.floor(t / 3600) % 24).padStart(2, '0')} h ${String(Math.floor((t % 3600) / 60)).padStart(2, '0')}`;
+export const at = (h, m = 0) => h * 3600 + m * 60;
+export const eur = (c) => `${(c / 100).toFixed(2).replace('.', ',')} €`;
