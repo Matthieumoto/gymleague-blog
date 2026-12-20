@@ -33,8 +33,19 @@ function growth_ip_is_public(string $ip): bool
         if (($n & 0xFFC00000) === 0x64400000) {
             return false; // 100.64.0.0/10 (CGNAT)
         }
+        foreach ([[0xC6120000, 0xFFFE0000], [0xC0000000, 0xFFFFFF00], [0xC0586300, 0xFFFFFF00]] as [$net, $mask]) {
+            if (($n & $mask) === $net) {
+                return false; // 198.18.0.0/15 (tests), 192.0.0.0/24 (IETF), 192.88.99.0/24 (relais 6to4)
+            }
+        }
         if ($n >= 0xE0000000) {
             return false; // multicast et réservé (224.0.0.0 et au-delà)
+        }
+    }
+    if (strlen($bin) === 16) {
+        $head = substr($bin, 0, 4);
+        if (str_starts_with($head, "\x20\x02") || $head === "\x20\x01\x00\x00" || (ord($bin[0]) === 0xFE && (ord($bin[1]) & 0xC0) === 0xC0)) {
+            return false; // 2002::/16 (6to4), 2001::/32 (Teredo), fec0::/10 (site-local)
         }
     }
     if (strlen($bin) === 16 && $bin[0] === "\xff") {
@@ -83,7 +94,7 @@ function growth_public_ips(string $host, ?callable $resolver = null): ?array
 }
 
 /** @return array{code:int,body:string,url:string,lastmod:?string} */
-function growth_fetch(string $url, int $maxBytes = 1_500_000, ?callable $resolver = null): array
+function growth_fetch(string $url, int $maxBytes = 1_500_000, ?callable $resolver = null, ?callable $once = null): array
 {
     static $last = 0.0;
     $wait = 1.0 - (microtime(true) - $last);
@@ -94,7 +105,7 @@ function growth_fetch(string $url, int $maxBytes = 1_500_000, ?callable $resolve
 
     $current = $url;
     for ($hop = 0; $hop <= GROWTH_MAX_REDIRECTS; $hop++) {
-        $r = growth_fetch_once($current, $maxBytes, $resolver);
+        $r = ($once ?? 'growth_fetch_once')($current, $maxBytes, $resolver);
         if ($r['location'] === null) {
             return ['code' => $r['code'], 'body' => $r['body'], 'url' => $current, 'lastmod' => $r['lastmod']];
         }
@@ -131,7 +142,7 @@ function growth_fetch_once(string $url, int $maxBytes, ?callable $resolver): arr
     $ch = curl_init($url);
     $body = '';
     curl_setopt_array($ch, [
-        CURLOPT_FOLLOWLOCATION => false, CURLOPT_TIMEOUT => 12, CURLOPT_CONNECTTIMEOUT => 6,
+        CURLOPT_FOLLOWLOCATION => false, CURLOPT_PROXY => '', CURLOPT_NOPROXY => '*', CURLOPT_TIMEOUT => 12, CURLOPT_CONNECTTIMEOUT => 6,
         CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS, CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
         CURLOPT_RESOLVE => [trim($p['host'], '[]') . ':' . $port . ':' . implode(',', $ips)],
         CURLOPT_USERAGENT => GROWTH_USER_AGENT, CURLOPT_HTTPHEADER => ['Accept: text/html,*/*;q=0.5', 'Accept-Language: fr'],
@@ -245,7 +256,7 @@ function growth_absolute(string $href, string $base): ?string
     if ($b === false || empty($b['host'])) {
         return null;
     }
-    $origin = ($b['scheme'] ?? 'https') . '://' . $b['host'];
+    $origin = ($b['scheme'] ?? 'https') . '://' . $b['host'] . (isset($b['port']) ? ':' . $b['port'] : '');
     if (str_starts_with($href, '//')) {
         return ($b['scheme'] ?? 'https') . ':' . $href;
     }
