@@ -49,7 +49,7 @@
   <div class="app">
   <header class="top">
     <div class="top-row">
-      <a class="back" href="/">← Gym League</a>
+      <a class="back" href="/jeux/">← Mes jeux</a>
       <h1>Bench Clicker</h1>
       <div class="tools">
         <button type="button" id="journal-btn" class="btn-quiet">Journal<span id="journal-badge" class="menu-badge num" hidden></span></button>
@@ -58,8 +58,10 @@
         <button type="button" id="shop-btn" class="btn-quiet" hidden>Boutique</button>
         <button type="button" id="sound" class="btn-quiet" aria-pressed="false">Son activé</button>
         <button type="button" id="reset" class="btn-quiet">Recommencer</button>
+        <button type="button" id="save-quit" class="btn-quiet">Sauvegarder et quitter</button>
       </div>
     </div>
+    <p id="sync-status" class="sync-status" role="status" aria-live="polite" data-state="idle">Connexion…</p>
     <div class="hud">
       <div class="rank">
         <span class="label">Rang</span>
@@ -153,11 +155,13 @@
   </main>
   </div>
 
+  <div id="gate" class="gate" hidden></div>
+
   <section id="dashboard" class="dash" aria-labelledby="dash-title" hidden></section>
 
   <section class="guide" aria-labelledby="guide-title">
     <h2 id="guide-title">Bench Clicker : comment fonctionne le jeu ?</h2>
-    <p>Bench Clicker est un jeu gratuit de développé couché qui se joue dans le navigateur, sans compte ni téléchargement. Chaque poussée soulève la barre et ajoute des kilos à ton total. Ta progression est enregistrée dans ton navigateur : tu peux fermer l'onglet et reprendre plus tard, ta salle continue de produire pendant ton absence.</p>
+    <p>Bench Clicker est un jeu gratuit de développé couché qui se joue dans le navigateur, sans téléchargement. Un compte Gym League gratuit, le même que pour l'espace membre, enregistre ta partie : tu la retrouves sur n'importe quel ordinateur après connexion. Chaque poussée soulève la barre et ajoute des kilos à ton total. Tu peux fermer l'onglet et reprendre plus tard, ta salle continue de produire pendant ton absence, dans la limite du plafond d'absence.</p>
 
     <h3>Pousser et progresser</h3>
     <p>Clique sur la scène, ou appuie sur Espace ou Entrée, pour faire une répétition. Chaque répétition rapporte le poids de la barre multiplié par tes bonus. Les disques ajoutent 5 kg à la barre par niveau, un coach enchaîne des répétitions à ta place, et d'autres améliorations (pré-workout, nutrition, récupération, kiné) multiplient tes gains. Les quêtes, la roue gratuite et les caisses ajoutent des récompenses.</p>
