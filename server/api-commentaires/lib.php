@@ -19,6 +19,7 @@ const CM_MAX_PER_PAGE = 300;
 const CM_MAX_TOTAL = 5000;
 const CM_ATTEMPT_WINDOW_S = 900;
 const CM_MAX_ATTEMPTS = 8;
+const CM_MAX_ATTEMPTS_GLOBAL = 200; // échecs enregistrés par fenêtre, toutes sources : borne la taille de data.php
 const CM_TLDS = 'com|fr|net|org|io|co|info|biz|xyz|shop|online|site|store|ru|cn|tk|me|ly|gl|be|ch|de|es|it|uk|eu|app|dev|tv|cc|ws|top|club|live|link|click|vip|pro|fit|bet|casino|porn|sex|win|cf|ga|ml|gq';
 // Pseudos réservés au propriétaire : comparés sans accents, sans séparateurs ni chiffres déguisés.
 const CM_RESERVED = ['matthieu', 'mathieu', 'matthew', 'gymleague', 'admin', 'moderat', 'modo', 'webmaster', 'redaction'];
@@ -135,6 +136,9 @@ const CM_CONFUSABLES = [
     'а' => 'a', 'в' => 'b', 'е' => 'e', 'ё' => 'e', 'к' => 'k', 'м' => 'm', 'н' => 'h', 'о' => 'o', 'р' => 'p', 'с' => 'c',
     'т' => 't', 'у' => 'y', 'х' => 'x', 'і' => 'i', 'ї' => 'i', 'ј' => 'j', 'ѕ' => 's', 'һ' => 'h', 'ԁ' => 'd', 'ԛ' => 'q',
     'ԝ' => 'w', 'ɡ' => 'g', 'ӏ' => 'l', 'ɑ' => 'a', 'ı' => 'i', 'ɩ' => 'i', 'ο' => 'o', 'α' => 'a', 'ν' => 'v', 'ι' => 'i',
+    'ᴀ' => 'a', 'ʙ' => 'b', 'ᴄ' => 'c', 'ᴅ' => 'd', 'ᴇ' => 'e', 'ɢ' => 'g', 'ʜ' => 'h', 'ɪ' => 'i', 'ᴊ' => 'j', 'ᴋ' => 'k',
+    'ʟ' => 'l', 'ᴍ' => 'm', 'ɴ' => 'n', 'ᴏ' => 'o', 'ᴘ' => 'p', 'ʀ' => 'r', 'ꜱ' => 's', 'ᴛ' => 't', 'ᴜ' => 'u', 'ᴠ' => 'v',
+    'ᴡ' => 'w', 'ʏ' => 'y', 'ᴢ' => 'z', 'ø' => 'o', 'đ' => 'd', 'ł' => 'l', 'ħ' => 'h', 'ŧ' => 't', 'ɨ' => 'i',
     'κ' => 'k', 'ρ' => 'p', 'τ' => 't', 'υ' => 'u', 'χ' => 'x', 'ε' => 'e', 'η' => 'n', 'μ' => 'u', 'γ' => 'y', 'ω' => 'w',
 ];
 
@@ -143,18 +147,43 @@ function cm_unconfuse(string $text): string
 {
     if (class_exists('Normalizer')) {
         $text = (string) Normalizer::normalize($text, Normalizer::FORM_KC);
+    } else {
+        // Sans intl : au moins les formes pleine largeur (U+FF01-FF5E) vers l'ASCII.
+        $text = (string) preg_replace_callback('/[\x{FF01}-\x{FF5E}]/u', static fn(array $m): string => chr(mb_ord($m[0], 'UTF-8') - 0xFEE0), $text);
     }
     $text = function_exists('mb_strtolower') ? mb_strtolower($text, 'UTF-8') : strtolower($text);
 
     return strtr($text, CM_CONFUSABLES);
 }
 
+/** Vrai si le texte mélange le latin et un autre alphabet (« Mattհieu », « Ꭺdmin », « Маtthieu »). */
+function cm_mixed_script(string $text): bool
+{
+    return preg_match('/\p{Latin}/u', $text) === 1 && preg_match('/[^\p{Latin}\p{Common}\p{Inherited}]/u', $text) === 1;
+}
+
+/**
+ * Pseudo réservé ou déguisé : alphabets mélangés, lettres ressemblantes ramenées au latin (ø, đ, ł, petites capitales,
+ * cyrillique, grec), « l » minuscule lu comme « I » (ADMlN), lettre barrée ignorée. Fonctionne sans l'extension intl
+ * (NFKC en moins : la table couvre alors les cas courants).
+ */
 function cm_name_reserved(string $name): bool
 {
-    $t = str_replace(' ', '', cm_leet(cm_unconfuse($name)));
-    foreach (CM_RESERVED as $word) {
-        if (str_contains($t, $word)) {
-            return true;
+    if (cm_mixed_script($name)) {
+        return true;
+    }
+    $mapped = cm_unconfuse($name);
+    $variants = [
+        $mapped,
+        strtr($mapped, ['l' => 'i']),
+        cm_unconfuse(str_replace(['ø', 'đ', 'ł', 'Ø', 'Đ', 'Ł', 'ħ', 'ŧ'], '', $name)),
+    ];
+    foreach ($variants as $variant) {
+        $t = str_replace(' ', '', cm_leet($variant));
+        foreach (CM_RESERVED as $word) {
+            if (str_contains($t, $word)) {
+                return true;
+            }
         }
     }
 
@@ -245,7 +274,11 @@ function cm_who(array $store, string $ip): string
 
 /**
  * Contrôle et enregistrement d'une tentative de connexion admin, par source : à appeler dans la section verrouillée,
- * avant de vérifier le mot de passe. @return array{0:array,1:bool,2:string} magasin, bloqué ?, empreinte de la source
+ * avant de vérifier le mot de passe. Les entrées expirées sont purgées à chaque appel.
+ * Plafond par source : bloque la source (même avec le bon mot de passe). Plafond global : plus rien n'est enregistré,
+ * mais la tentative n'est pas refusée, pour qu'une attaque répartie ne puisse pas bloquer le propriétaire.
+ *
+ * @return array{0:array,1:bool,2:string} magasin, bloqué ?, empreinte de la source
  */
 function cm_login_reserve(array $store, string $ip, int $now): array
 {
@@ -255,14 +288,17 @@ function cm_login_reserve(array $store, string $ip, int $now): array
     if ($mine >= CM_MAX_ATTEMPTS) {
         return [$next, true, $who];
     }
-    $next['logins'][] = ['at' => $now, 'who' => $who];
+    if (count($next['logins']) < CM_MAX_ATTEMPTS_GLOBAL) {
+        $next['logins'][] = ['at' => $now, 'who' => $who];
+    }
 
     return [$next, false, $who];
 }
 
 /** Efface les tentatives d'une source après une connexion réussie. */
-function cm_login_clear(array $store, string $who): array
+function cm_login_clear(array $store, string $who, int $now): array
 {
+    $store = cm_prune($store, $now);
     $store['logins'] = array_values(array_filter($store['logins'], static fn($l): bool => !(is_array($l) && isset($l['who']) && hash_equals($who, $l['who']))));
 
     return $store;
