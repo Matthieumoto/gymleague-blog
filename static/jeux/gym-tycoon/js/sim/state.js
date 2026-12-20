@@ -65,17 +65,22 @@ export function buyOffer(state, offerId, { requestId = null } = {}) {
   if (state.ledger.some((e) => e.id === `purchase:${rid}`)) return { ok: true, duplicate: true };   // même demande : jamais payée deux fois
   const allowed = offer.tutorial ? (state.quests.flags.tutorialShop === offerId || state.quests.flags.tutorialShop === 'all') : state.flags.catalogOpen;
   if (!allowed) return { ok: false, message: 'Cette offre n’est pas encore disponible.' };
+  if (offer.demo) {
+    if (state.scenario.demoUsed) return { ok: false, message: 'La démonstration fournisseur n’est offerte qu’une fois par partie.' };
+    if (state.cashCents >= 16000) return { ok: false, message: 'La démonstration n’est proposée que si la caisse ne permet pas d’acheter un tapis.' };
+    state.scenario.demoUsed = true;
+  }
   if (offer.lot && state.scenario.lot) return { ok: false, message: 'Un seul lot subventionné par club.' };
   if (offer.tutorial && offerId !== 'bench_kit' && state.scenario[`bought_${offerId}`]) return { ok: false, message: 'Déjà acheté.' };
   if (state.cashCents < offer.priceCents) return { ok: false, message: 'Caisse insuffisante.', short: offer.priceCents - state.cashCents };
-  addEntry(state, { type: 'purchase', cents: -offer.priceCents, ref: rid, note: offer.name });
+  if (offer.priceCents > 0) addEntry(state, { type: 'purchase', cents: -offer.priceCents, ref: rid, note: offer.name }); else state.ledger.push({ id: `purchase:${rid}`, type: 'purchase', ref: rid, period: null, day: state.day, t: Math.round(state.t), cents: 0, note: offer.name });
   state.ledger[state.ledger.length - 1].offer = offerId;
   if (offer.lot) state.scenario.lot = offerId;
   if (offer.tutorial) state.scenario[`bought_${offerId}`] = true;
   if (offerId === 'bench_kit') state.items.find((i) => i.def === 'bench').serviceable = true;
   for (const def of offer.delivers) {
     if ((offer.delay ?? 0) > 0) state.orders.push({ uid: uid(state, 'o'), def, offer: offerId, deliverDay: state.day + offer.delay });
-    else state.inventory.push({ uid: uid(state, 'inv'), def, offer: offerId });
+    else state.inventory.push({ uid: uid(state, 'inv'), def, offer: offerId, demo: Boolean(offer.demo) });
   }
   emit(state, 'ItemPurchased', { offer: offerId, cents: offer.priceCents });
   return { ok: true, offer };
@@ -106,7 +111,7 @@ export function placeItem(state, { uid: invUid = null, itemId = null, x, z, rot 
   if (!check.ok) return check;
   if (inv) {
     state.inventory = state.inventory.filter((i) => i.uid !== invUid);
-    item = { id: uid(state, 'i'), def: defId, stored: false, serviceable: true, x, z, rot, level: 1, wear: 0, dirt: defId === 'wc' ? 0.85 : 0.05, status: 'ok', offer: inv.offer, water: defId !== 'wc' };
+    item = { id: uid(state, 'i'), def: defId, stored: false, serviceable: true, x, z, rot, level: 1, wear: 0, dirt: defId === 'wc' ? 0.85 : 0.05, status: 'ok', offer: inv.offer, water: defId !== 'wc' || Boolean(state.quests.flags.water), demo: inv.demo };
     state.items.push(item);
   } else {
     Object.assign(item, { x, z, rot, stored: false });

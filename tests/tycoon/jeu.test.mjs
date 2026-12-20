@@ -1,0 +1,82 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { S } from './helpers.mjs';
+
+const G = async () => (await S('game.js')).Game;
+
+// Parcourt Q01 à Q06 comme un joueur, avec les mêmes commandes que l'interface.
+async function jouerPremierSoir({ ventes = 4, ordre = 'normal' } = {}) {
+  const Game = await G(); const g = Game.fresh({ seed: 1812, dev: true });
+  const ok = (r, m) => assert.equal(r.ok, true, `${m} : ${r.message ?? ''}`);
+  if (ordre === 'explorateur') ok(g.interact('trolley'), 'chariot avant l’appel');
+  ok(g.interact('curtain'), 'rideau'); ok(g.interact('breaker'), 'courant');
+  const call = g.ringing(); assert.ok(call, 'le téléphone sonne');
+  assert.equal(g.callView(call).lines[0].startsWith(ordre === 'explorateur' ? 'Tu as déjà trouvé' : 'Tu vois'), true);
+  ok(g.answerCall(call.id, 'equipped'), 'réponse');
+  if (ordre !== 'explorateur') ok(g.interact('trolley'), 'chariot');
+  ok(g.buy('bench_kit'), 'kit');
+  ok(g.place({ itemId: 'i1', x: 3, z: 5, rot: 0 }), 'banc');
+  ok(g.buy('lot_force'), 'lot'); ok(g.buy('lockers_mod'), 'casiers'); ok(g.buy('wc_kit'), 'wc');
+  for (const [def, x, z, rot] of [['dumbbell_rack', 8, 6, 0], ['lockers', 11.75, 5, 1], ['wc', 1.5, 8, 0]]) ok(g.place({ uid: g.state.inventory.find((i) => i.def === def).uid, x, z, rot }), `pose ${def}`);
+  ok(g.interact('water'), 'eau'); ok(g.interact('clean_wc'), 'cuvette'); ok(g.interact('clean_sink'), 'lavabo');
+  ok(g.paint('#ff6a13', 'Les Forges'), 'peinture'); ok(g.interact('hours'), 'horaires');
+  return g;
+}
+const accueillir = (g, ventes) => {
+  let vendus = 0;
+  for (let i = 0; i < 40000 && g.state.phase !== 'closed'; i += 1) {
+    g.advance(1 / 6); // une seconde de jeu par pas à vitesse normale
+    for (const v of g.atCounter()) {
+      const garde = vendus < ventes && v.state === 'counter_wait';
+      const r = g.serve(v.id, garde ? { type: 'sell', payment: 'card' } : v.state === 'counter_wait' ? { type: 'trial' } : { type: 'dismiss' });
+      if (garde && r.ok) vendus += 1;
+    }
+    const w = g.waitingDecision(); if (w) g.intervene(w.id, w.decisionInfo.canRotate ? 'rotate' : 'wait');
+    if (g.state.flags && g.state.quests.flags.leakStarted && !g.state.quests.flags.leakFixed) { g.interact('leak_close'); g.interact('leak_clean'); g.interact('leak_open'); }
+  }
+  return vendus;
+};
+
+test('Q01 à Q03 : la caisse tombe à 235 € et la soirée ne démarre qu’une fois tout prêt', async () => {
+  const g = await jouerPremierSoir();
+  assert.equal(g.state.cashCents, 23500);
+  assert.deepEqual(Object.keys(g.state.quests.done), ['Q01', 'Q02', 'Q03']);
+  assert.equal(g.state.quests.active[0], 'Q04');
+  assert.equal(g.state.t, 18 * 3600);
+});
+
+test('Q01 : un joueur qui a déjà sorti le banc voit l’étape reconnue et un autre dialogue', async () => {
+  const g = await jouerPremierSoir({ ordre: 'explorateur' });
+  assert.ok(g.state.quests.done.Q02);
+});
+
+test('T1 par le jeu : quatre ventes donnent 386 €, et la quête Q06 suit la clôture', async () => {
+  const g = await jouerPremierSoir(); const n = accueillir(g, 4);
+  assert.equal(n, 4);
+  assert.equal(g.state.quests.active[0], 'Q06');
+  assert.equal(g.closeCash().ok, true);
+  assert.equal(g.state.cashCents, 38600);
+  assert.ok(g.state.calls.some((c) => c.callId === 'marc_close_4'));
+  assert.equal(g.interact('ticket').ok, true);
+  assert.ok(g.state.quests.done.Q06 && g.state.quests.done.Q05);
+  assert.equal(g.cashCheck(), true);
+});
+
+test('T1 par le jeu : zéro vente donne 218 € et le message adapté du patron', async () => {
+  const g = await jouerPremierSoir(); accueillir(g, 0); g.closeCash();
+  assert.equal(g.state.cashCents, 21800);
+  assert.ok(g.state.calls.some((c) => c.callId === 'marc_close_none'));
+});
+
+test('Q07 puis Q08 : avis du lendemain, achat d’un tapis, deuxième visite mesurée', async () => {
+  const g = await jouerPremierSoir(); accueillir(g, 4); g.closeCash(); g.interact('ticket');
+  assert.equal(g.nextDay().ok, true);
+  assert.equal(g.state.day, 2);
+  assert.ok(g.state.reviews.length >= 1, 'un avis généré par la veille');
+  assert.ok(g.state.reviews.every((r) => r.forDay === 1), 'aucun avis avant la visite');
+  const avis = g.state.reviews.find((r) => r.visitId);
+  g.readReview(avis.id);
+  assert.equal(g.buy('treadmill_refurb').ok, true);
+  assert.ok(g.state.quests.done.Q07, 'Q07 validée après l’achat');
+  assert.equal(g.state.quests.active[0], 'Q08');
+});

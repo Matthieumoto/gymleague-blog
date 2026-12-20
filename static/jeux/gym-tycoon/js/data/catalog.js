@@ -23,6 +23,7 @@ export const OFFERS = Object.freeze({
   treadmill_new:    { id: 'treadmill_new', name: 'Tapis neuf (livré demain)', priceCents: 29000, delivers: ['treadmill'], delay: 1 },
   bench_2:     { id: 'bench_2', name: 'Deuxième banc', priceCents: 15000, delivers: ['bench'], delay: 0 },
   dumbbell_set:{ id: 'dumbbell_set', name: 'Lot d’haltères', priceCents: 11000, delivers: ['dumbbell_rack'], delay: 0 },
+  treadmill_demo: { id: 'treadmill_demo', name: 'Démonstration fournisseur : tapis pour une journée', priceCents: 0, delivers: ['treadmill'], delay: 0, demo: true, note: 'Gratuit, un seul essai par partie, repris à la clôture suivante, sans renouvellement.' },
   carry_kit:   { id: 'carry_kit', name: 'Kit de portage', priceCents: 9000, delivers: ['carry_lane'], delay: 0 },
 });
 export const FIRST_ORDERS = Object.freeze(['treadmill_refurb', 'bench_2', 'dumbbell_set', 'carry_kit']);

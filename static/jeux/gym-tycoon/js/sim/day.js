@@ -110,6 +110,7 @@ export function closeDay(state) {
 export function nextDay(state) {
   if (!state.closedDays.includes(state.day)) return { ok: false, message: 'Clôture la caisse d’abord.' };
   const prev = state.day;
+  state.items = state.items.filter((i) => !i.demo); state.inventory = state.inventory.filter((i) => !i.demo);   // la démonstration fournisseur est reprise
   state.day += 1; state.visitors = {}; state.queue = []; state.reservations = []; state.phase = 'open';
   state.dayStats[state.day] = { visits: 0, entered: 0, before_badge: 0, sales: 0, trials: 0 };
   for (const it of state.items) { it.occ = null; it.until = 0; it.queue = []; it.slots = it.def === 'lockers' ? [] : it.slots; it.dirt = Math.min(1, it.dirt + 0.02); }
