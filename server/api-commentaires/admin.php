@@ -70,7 +70,7 @@ if (!cm_session_ok($key)) {
             $message = 'Trop d\'essais. Réessaie dans quelques minutes.';
         } elseif (is_string($password) && password_verify($password, (string) $secret['hash'])) {
             // Succès : les essais de cette source sont effacés.
-            cm_update(CM_ADMIN_FILE, static function (array $store) use ($who): array {
+            cm_update(CM_ADMIN_FILE, static function (array $store) use ($who, $now): array {
                 return [200, cm_login_clear($store, $who, $now), null];
             });
             $expires = time() + CM_ADMIN_SESSION_S;
