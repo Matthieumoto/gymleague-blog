@@ -286,3 +286,9 @@ function growth_make_draft(array $p, array $resource, array $optout, string $sen
 
     return ['sujet' => "Une ressource gratuite pour $name : {$resource['titre']}", 'corps' => $body];
 }
+
+/** Neutralise l'injection de formule : une cellule texte qui commence par = + - @ tabulation ou retour chariot reçoit une apostrophe. */
+function csv_safe(mixed $cell): mixed
+{
+    return is_string($cell) && preg_match('~^[=+\-@\t\r]~', $cell) === 1 ? "'" . $cell : $cell;
+}

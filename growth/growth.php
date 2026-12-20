@@ -330,11 +330,11 @@ function cmd_export(): void
     $list = array_filter(load('prospects', []), fn ($p) => $p['statut'] !== 'ecarte');
     usort($list, fn ($a, $b) => $b['score'] <=> $a['score']);
     foreach ($list as $p) {
-        fputcsv($fh, [
+        fputcsv($fh, array_map('csv_safe', [
             $p['nom'], $p['domaine'], $p['type'], $p['url_page'], $p['contact']['type'], $p['contact']['value'], $p['contact']['source'],
             $p['dr'] ?? 'non disponible', $p['trafic'] ?? 'non disponible', $p['signals']['thematique'] ?? '', $p['signals']['maj'] ?? '',
             $p['ressource'], $p['justification'], $p['score'], $p['statut'],
-        ], ',', '"', '');
+        ]), ',', '"', '');
     }
     fclose($fh);
     echo count($list) . " lignes dans growth/data/prospects.csv\n";
