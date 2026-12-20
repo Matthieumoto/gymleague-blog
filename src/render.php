@@ -40,6 +40,7 @@ function render_layout(array $env, array $config, array $page, string $content):
         'css_version' => $env['css_version'],
         'asset_versions' => $env['asset_versions'] ?? [],
         'hasGame' => $env['has_game'] ?? false,
+        'hasGames' => $env['has_games'] ?? false,
     ]);
 }
 
@@ -74,6 +75,7 @@ function render_home(array $site, array $config, array $env): array
         'tools' => home_tools($site['articles'], $config['outils'] ?? []),
         'rubriques' => $blocks,
         'hasGame' => $env['has_game'] ?? false,
+        'hasGames' => $env['has_games'] ?? false,
         'photos' => $env['photos'] ?? [],
     ]);
     $page = make_page_record(

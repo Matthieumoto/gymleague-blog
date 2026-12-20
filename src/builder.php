@@ -37,6 +37,7 @@ function plan_site(array $paths, array $config, array $options): array
         'css_version' => substr(sha1($assets['files']['assets/style.css']), 0, 10),
         'asset_versions' => array_map(static fn(string $content): string => substr(sha1($content), 0, 10), $assets['files']),
         'has_game' => isset($static['files'][STATIC_GAME_INDEX]),
+        'has_games' => isset($static['files'][STATIC_GAMES_INDEX]),
         'photos' => $photos['photos'],
     ];
     $warnings = [...$site['warnings'], ...array_map(

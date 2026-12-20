@@ -117,8 +117,8 @@ $heroPhoto = $photo('hero', '(min-width: 1024px) 50vw, 100vw', 'hero-photo', tru
     <div class="bloc-texte">
       <p class="eyebrow">Le jeu</p>
       <h2 id="gl-jeu">Bench Clicker, le développé couché dans ton navigateur</h2>
-      <p>Clique pour pousser la barre, ajoute des disques, engage un coach et fais évoluer ta salle. Un classement en ligne te permet de te comparer, avec un pseudo facultatif.</p>
-      <p class="cta-groupe"><a class="cta" href="/jeu/">Jouer</a></p>
+      <p>Clique pour pousser la barre, ajoute des disques, engage un coach et fais évoluer ta salle. Ta partie est enregistrée sur ton compte Gym League gratuit, et un classement facultatif te permet de te comparer avec un pseudo.</p>
+      <p class="cta-groupe"><a class="cta" href="/jeu/">Jouer</a><?php if (!empty($hasGames)): ?> <a href="/jeux/">Tous les jeux</a><?php endif; ?></p>
     </div>
   </section>
 
