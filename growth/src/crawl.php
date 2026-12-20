@@ -13,8 +13,77 @@ const GROWTH_THEME_WORDS = [
     'squat', 'soulevé de terre', 'souleve de terre', 'haltérophilie', 'halterophilie', 'fitness', 'entraînement', 'coach sportif', 'crossfit',
 ];
 
+const GROWTH_MAX_REDIRECTS = 4;
+
+/** Vrai si l'adresse IP est publique : ni privée, ni loopback, ni link-local, ni réservée, ni CGNAT. */
+function growth_ip_is_public(string $ip): bool
+{
+    $bin = @inet_pton($ip);
+    if ($bin === false) {
+        return false;
+    }
+    if (strlen($bin) === 16 && str_starts_with($bin, str_repeat("\0", 10) . "\xff\xff")) {
+        return growth_ip_is_public((string) inet_ntop(substr($bin, 12))); // IPv4 mappée en IPv6
+    }
+    if (strlen($bin) === 16 && (str_starts_with($bin, str_repeat("\0", 12)) || str_starts_with($bin, "\x00\x64\xff\x9b"))) {
+        return false; // ::/96 (compatible IPv4), 64:ff9b::/32 (NAT64)
+    }
+    if (strlen($bin) === 4) {
+        $n = unpack('N', $bin)[1];
+        if (($n & 0xFFC00000) === 0x64400000) {
+            return false; // 100.64.0.0/10 (CGNAT)
+        }
+        if ($n >= 0xE0000000) {
+            return false; // multicast et réservé (224.0.0.0 et au-delà)
+        }
+    }
+    if (strlen($bin) === 16 && $bin[0] === "\xff") {
+        return false; // ff00::/8 (multicast)
+    }
+
+    return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
+}
+
+/** @return list<string> adresses IPv4 et IPv6 d'un nom d'hôte (vide si introuvable) */
+function growth_dns_lookup(string $host): array
+{
+    $ips = gethostbynamel($host) ?: [];
+    foreach (@dns_get_record($host, DNS_AAAA) ?: [] as $rec) {
+        if (isset($rec['ipv6'])) {
+            $ips[] = (string) $rec['ipv6'];
+        }
+    }
+
+    return array_values(array_unique($ips));
+}
+
+/**
+ * Adresses d'un hôte si elles sont toutes publiques, sinon null.
+ *
+ * @param (callable(string):list<string>)|null $resolver remplaçable pour les tests
+ * @return list<string>|null
+ */
+function growth_public_ips(string $host, ?callable $resolver = null): ?array
+{
+    $host = trim($host, '[]');
+    if ($host === '') {
+        return null;
+    }
+    $ips = filter_var($host, FILTER_VALIDATE_IP) !== false ? [$host] : ($resolver ?? 'growth_dns_lookup')($host);
+    if ($ips === []) {
+        return null;
+    }
+    foreach ($ips as $ip) {
+        if (!growth_ip_is_public($ip)) {
+            return null;
+        }
+    }
+
+    return $ips;
+}
+
 /** @return array{code:int,body:string,url:string,lastmod:?string} */
-function growth_fetch(string $url, int $maxBytes = 1_500_000): array
+function growth_fetch(string $url, int $maxBytes = 1_500_000, ?callable $resolver = null): array
 {
     static $last = 0.0;
     $wait = 1.0 - (microtime(true) - $last);
@@ -23,10 +92,48 @@ function growth_fetch(string $url, int $maxBytes = 1_500_000): array
     }
     $last = microtime(true);
 
+    $current = $url;
+    for ($hop = 0; $hop <= GROWTH_MAX_REDIRECTS; $hop++) {
+        $r = growth_fetch_once($current, $maxBytes, $resolver);
+        if ($r['location'] === null) {
+            return ['code' => $r['code'], 'body' => $r['body'], 'url' => $current, 'lastmod' => $r['lastmod']];
+        }
+        $next = growth_absolute($r['location'], $current);
+        if ($next === null) {
+            break;
+        }
+        $current = $next;
+    }
+
+    return ['code' => 0, 'body' => '', 'url' => $current, 'lastmod' => null];
+}
+
+/**
+ * Une seule requête, sans suivre les redirections : schéma http/https, hôte public, adresse épinglée
+ * (le DNS n'est pas résolu une seconde fois par curl).
+ *
+ * @return array{code:int,body:string,lastmod:?string,location:?string}
+ */
+function growth_fetch_once(string $url, int $maxBytes, ?callable $resolver): array
+{
+    $refused = ['code' => 0, 'body' => '', 'lastmod' => null, 'location' => null];
+    $p = parse_url($url);
+    $scheme = strtolower((string) ($p['scheme'] ?? ''));
+    if ($p === false || !in_array($scheme, ['http', 'https'], true) || empty($p['host'])) {
+        return $refused;
+    }
+    $ips = growth_public_ips($p['host'], $resolver);
+    if ($ips === null) {
+        return $refused;
+    }
+    $port = (int) ($p['port'] ?? ($scheme === 'https' ? 443 : 80));
+
     $ch = curl_init($url);
     $body = '';
     curl_setopt_array($ch, [
-        CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 4, CURLOPT_TIMEOUT => 12, CURLOPT_CONNECTTIMEOUT => 6,
+        CURLOPT_FOLLOWLOCATION => false, CURLOPT_TIMEOUT => 12, CURLOPT_CONNECTTIMEOUT => 6,
+        CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS, CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+        CURLOPT_RESOLVE => [trim($p['host'], '[]') . ':' . $port . ':' . implode(',', $ips)],
         CURLOPT_USERAGENT => GROWTH_USER_AGENT, CURLOPT_HTTPHEADER => ['Accept: text/html,*/*;q=0.5', 'Accept-Language: fr'],
         CURLOPT_WRITEFUNCTION => static function ($c, string $chunk) use (&$body, $maxBytes): int {
             $body .= $chunk;
@@ -35,18 +142,23 @@ function growth_fetch(string $url, int $maxBytes = 1_500_000): array
         },
     ]);
     $lastmod = null;
-    curl_setopt($ch, CURLOPT_HEADERFUNCTION, static function ($c, string $h) use (&$lastmod): int {
+    $location = null;
+    curl_setopt($ch, CURLOPT_HEADERFUNCTION, static function ($c, string $h) use (&$lastmod, &$location): int {
         if (stripos($h, 'last-modified:') === 0) {
             $lastmod = trim(substr($h, 14));
+        } elseif (stripos($h, 'location:') === 0) {
+            $location = trim(substr($h, 9));
         }
 
         return strlen($h);
     });
     curl_exec($ch);
     $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-    $final = (string) curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
+    if ($code < 300 || $code > 399 || $location === '') {
+        $location = null;
+    }
 
-    return ['code' => $code, 'body' => $body, 'url' => $final !== '' ? $final : $url, 'lastmod' => $lastmod];
+    return ['code' => $code, 'body' => $body, 'lastmod' => $lastmod, 'location' => $location];
 }
 
 function growth_robots_allow(string $url): bool
