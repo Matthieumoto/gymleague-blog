@@ -71,7 +71,7 @@ if (!cm_session_ok($key)) {
         } elseif (is_string($password) && password_verify($password, (string) $secret['hash'])) {
             // Succès : les essais de cette source sont effacés.
             cm_update(CM_ADMIN_FILE, static function (array $store) use ($who): array {
-                return [200, cm_login_clear($store, $who), null];
+                return [200, cm_login_clear($store, $who, $now), null];
             });
             $expires = time() + CM_ADMIN_SESSION_S;
             cm_set_cookie(cm_token($key, $expires), $expires);
