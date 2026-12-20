@@ -30,7 +30,7 @@ $fresh = cm_empty_store();
 [$fresh] = cm_login_reserve($fresh, $attacker, $now);
 check(count($fresh['logins']) === 1, 'la tentative est comptée dès la réservation');
 
-[$store] = [cm_login_clear($store, $who)];
+[$store] = [cm_login_clear($store, $who, $now)];
 check(count(array_filter($store['logins'], fn($l) => $l['who'] === $who)) === 0, 'succès : les essais de la source sont effacés');
 
 [$later, $blocked] = cm_login_reserve($store, $attacker, $now + CM_ATTEMPT_WINDOW_S + 1);
@@ -40,6 +40,23 @@ $legacy = cm_empty_store();
 $legacy['logins'] = [$now, $now];
 [$legacy, $blocked] = cm_login_reserve($legacy, $attacker, $now);
 check(!$blocked && count($legacy['logins']) === 1, 'anciennes entrées (entiers) abandonnées sans erreur');
+
+// Plafond global : au-delà, rien n'est enregistré, mais personne n'est bloqué (le bon mot de passe passe toujours).
+$g = cm_empty_store();
+$g['salt'] = 'sel';
+for ($i = 0; $i < CM_MAX_ATTEMPTS_GLOBAL + 50; $i++) {
+    [$g, $blockedG] = cm_login_reserve($g, '10.9.' . intdiv($i, 250) . '.' . ($i % 250), $now);
+    if ($blockedG) {
+        check(false, 'sources distinctes : jamais bloquées par le plafond global');
+        break;
+    }
+}
+check(count($g['logins']) === CM_MAX_ATTEMPTS_GLOBAL, 'plafond global : logins borné à ' . CM_MAX_ATTEMPTS_GLOBAL);
+[, $blockedNew] = cm_login_reserve($g, $owner, $now);
+check(!$blockedNew, 'plafond global atteint : le propriétaire n\'est pas bloqué');
+[$purged] = cm_login_reserve($g, $owner, $now + CM_ATTEMPT_WINDOW_S + 1);
+check(count($purged['logins']) === 1, 'les entrées expirées sont purgées à l\'écriture');
+check(count(cm_login_clear($g, 'x', $now + CM_ATTEMPT_WINDOW_S + 1)['logins']) === 0, 'purge aussi lors de l\'effacement après succès');
 
 // Concurrence réelle sous verrou : 20 processus parallèles, même source.
 $dir = sys_get_temp_dir() . '/sec-login-' . bin2hex(random_bytes(4));
