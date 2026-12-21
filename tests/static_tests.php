@@ -338,3 +338,13 @@ test('static : README documente le dossier static/ et la confiance accordée au 
     assert_contains('30 Mo', $readme);
     assert_contains('code de confiance', $readme);
 });
+
+test('static : le labo de développement reste dans le dépôt, jamais dans le site', function (): void {
+    $kept = ['jeux/gym-tycoon/index.html' => '<p>jeu</p>', 'jeux/gym-tycoon/js/ui/pbr.js' => 'export {};', 'jeux/gym-tycoon/js/laboratoire.js' => 'export {};'];
+    $dev = ['jeux/gym-tycoon/labo.html' => '<p>labo</p>', 'jeux/gym-tycoon/js/labo/main.js' => 'export {};', 'jeux/gym-tycoon/js/labo/sous/a.css' => 'a{}'];
+    $found = collect_static(make_static_dir($kept + $dev));
+    assert_no_errors($found['errors']);
+    assert_same(['jeux/gym-tycoon/index.html', 'jeux/gym-tycoon/js/laboratoire.js', 'jeux/gym-tycoon/js/ui/pbr.js'], array_keys($found['files']));
+    $bad = collect_static(make_static_dir($kept + ['jeux/gym-tycoon/js/labo/outil.exe' => 'MZ']));
+    assert_has_error($bad['errors'], 'extension non autorisée');
+});
