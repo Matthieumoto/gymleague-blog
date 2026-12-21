@@ -30,7 +30,7 @@ Le serveur refuse tout autre champ en v2.
 - `seq` (nouveau) : compteurs d'identifiants `{ visit, person, review, promise, call, contract }` (§5).
 - `pendingEvents` : interdit en v2 (toléré en v1).
 
-Bornes de taille (serveur) : `people` ≤ 3 000 entrées, `visits` ≤ 3 000, `reviews` ≤ 400, `thoughts` ≤ 400, `calls` ≤ 400, `eventsLog` ≤ 400, `ledger` ≤ 20 000, `items` ≤ 200, `inventory` ≤ 200, `orders` ≤ 200, `closedDays` ≤ 100 000. Texte total ≤ 1 Mo (inchangé).
+Bornes de taille (serveur) : `people` ≤ 3 000 entrées, `contracts` ≤ 3 000, `visits` ≤ 3 000, `reviews` ≤ 400, `thoughts` ≤ 400, `calls` ≤ 400, `eventsLog` ≤ 400, `ledger` ≤ 20 000, `items` ≤ 200, `inventory` ≤ 200, `orders` ≤ 200, `closedDays` ≤ 100 000. Texte total ≤ 1 Mo (inchangé).
 
 ## 3. Blocs facultatifs (inertes en J0)
 
@@ -54,17 +54,21 @@ Entrée : `{ id, type, ref, period, day, t, cents, note, offer?, def? }`. Montan
 | `subscription` | `4200` | `subscription:<contrat>:<période>` | une par contrat et par période ; `0 ≤ période ≤ floor((day - 1) / 30) + 1` |
 | `fixed_costs` | `-1500` | `fixed_costs:club:d<jour>` | **exactement une par jour de `closedDays`**, aucune pour un jour non clôturé |
 | `consumables` | `≤ 0`, multiple de 50, `≥ -50000` | `consumables:visits:d<jour>` | une par jour au plus, jour clôturé |
-| `resale` | `= GL_TYCOON_RESALE[def]` | `resale:<ref>` | `def` obligatoire en v2 ; reventes d'un `def` ≤ exemplaires possédés (banc de départ + livraisons des achats) |
+| `resale` | `= GL_TYCOON_RESALE[def]` | `resale:<ref>` | `def` obligatoire en v2 ; reventes d'un `def` ≤ exemplaires possédés (banc de départ + livraisons des achats) ; le tapis de démonstration ne se revend jamais |
 
 Valeurs de revente (`DEFS[def].resale`, miroir serveur `GL_TYCOON_RESALE`) : `bench` 6000, `dumbbell_rack` 3500, `kettlebell_rack` 3000, `carry_lane` 2500, `bike_upright` 3500, `treadmill` 9000, `lockers` 3000, `wc` 2500, `pec_fly` 14000, `lat_pulldown` 18000, `leg_curl` 12000. Le test de parité compare ces valeurs aux deux endroits.
 
 Règles d'écriture (serveur, `gl_games_assert_tycoon_delta($old, $new, $elapsedMs)`) :
 1. **Ajout seul** : le registre reçu commence par le registre déjà enregistré, entrée par entrée (`id`, `type`, `cents`, `day` identiques).
-2. **Jours bornés par le temps réel** : `new.day - old.day ≤ 1 + floor(elapsedMs / 120000)`. `elapsedMs` = maintenant − `last_simulated_ms` de la ligne. Une journée ouverte dure au moins 360 s réelles même en « Calme » (3 h de jeu à ×30) ; 120 s laissent une marge.
+2. **Jours bornés par le temps réel, en cumul** : `new.day ≤ 1 + floor((maintenant − début de partie) / 120000)`, le début de partie étant `created_ms` de la ligne, remis à l'heure courante quand le joueur recommence. Une journée ouverte dure au moins 360 s réelles même en « Calme » (3 h de jeu à ×30) ; 120 s laissent une marge. (Une borne par synchronisation ne suffit pas : avec 150 requêtes par minute, elle laissait avancer de 150 jours par minute.)
 3. **Débit des nouvelles écritures** : au plus `80 × (jours avancés + 1)` nouvelles écritures par synchronisation.
-4. La journée ne recule jamais (règle existante). `closedDays` ⊆ `[1 … day]`, sans doublon.
+4. La journée ne recule jamais (règle existante). `closedDays` contient **chaque jour de 1 à day − 1** (on ne passe au jour suivant qu'après la clôture), éventuellement `day`, rien d'autre, sans doublon. Les frais fixes de ces jours sont donc tous exigés.
 5. Retour de v2 à v1 refusé : **422** `downgrade`.
 6. Passage de v1 à v2 : l'ancien état est archivé dans `game_save_history` avec la raison `before_migrate`, puis `schema_version` vaut 2.
+7. Une **nouvelle** partie est toujours créée en v2 ; la v1 n'est acceptée que pour une partie déjà enregistrée en v1. Le client v2 et le serveur v2 se déploient ensemble.
+8. Statuts de contrat connus : `active`, `ask` (renouvellement à demander, ni débit ni accès), `ended`.
+
+Limite connue : l'omission des consommables (au plus 0,50 € par visite) n'est pas détectable par le serveur.
 
 ## 5. Purge et identifiants
 
@@ -81,7 +85,9 @@ Appelée à chaque passage au jour suivant et par la migration. Elle ne touche j
 
 Les identifiants ne sont plus calculés depuis une longueur de tableau (une purge créerait des doublons). Ils viennent de `seq` ; à la migration, chaque compteur part du plus grand numéro existant + 1.
 
-Cibles testées : `devSkipTo(91)` donne un état **< 300 Ko**, caisse = registre, identifiants uniques ; Q08 (« Comparer ») fonctionne après une purge.
+Cibles testées (non-régression, mesurées après la mise en œuvre) : `devSkipTo(91)` < **500 Ko** (440 Ko mesurés) et `devSkipTo(365)` < **900 Ko** (798 Ko mesurés), caisse = registre, identifiants uniques ; Q08 (« Comparer ») fonctionne après une purge. La cible initiale de 300 Ko à J91 était incompatible avec les règles de conservation (registre jamais purgé, contrats en cours, 200 pensées, 400 évènements).
+
+**À faire avant l'ouverture (J9)** : le registre (≈ 700 o par jour) et les contrats terminés grossissent sans fin ; vers J470 l'état dépasserait 1 Mo. Prévoir une **clôture mensuelle du registre** : les écritures d'un mois clos sont remplacées par une écriture de report dont le serveur vérifie le montant sur le registre qu'il détient déjà, et les contrats terminés depuis plus de 30 jours sont résumés.
 
 ## 6. Ce qui reste hors sauvegarde
 
