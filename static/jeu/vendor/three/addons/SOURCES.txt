@@ -1,0 +1,28 @@
+Addons Three.js : provenance
+============================
+
+Paquet : three@0.187.0 (npm officiel, licence MIT)
+Fiche : https://registry.npmjs.org/three/0.187.0
+Archive : https://registry.npmjs.org/three/-/three-0.187.0.tgz
+Empreinte de l'archive (dist.integrity du registre, recalculée et identique) :
+sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA==
+Récupéré le : 2026-12-21
+
+Fichiers copiés depuis examples/jsm/, sans aucune modification.
+LICENSE.txt est le fichier LICENSE du paquet, renommé.
+libs/meshopt_decoder.module.js vient de meshoptimizer 1.1 : licence MIT,
+Copyright (C) 2016-2026 Arseny Kapoulkine (https://github.com/zeux/meshoptimizer).
+
+Ne pas modifier ces fichiers. Pour changer de version, mettre à jour en même temps
+three.module.js, three.core.js, ce dossier et les empreintes ci-dessous
+(contrôle : node --test tests/tycoon/addons.test.mjs).
+
+sha256 de chaque fichier
+------------------------
+8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc  LICENSE.txt
+55f466192cc84298755a424c5e040345006b2ee1455589b3b54126c2ea4123f4  environments/RoomEnvironment.js
+d428e73a000057c6c94bfcedc3412d0c2dc14ca8800e88553aab05113ad2bf19  libs/meshopt_decoder.module.js
+532ac726e120039acbcd6cf54328c57acbf7b438176afaa6951257126d11bff1  loaders/GLTFLoader.js
+542861de2dea2e24729a1fa4962424214e1637368017bdd48d5f27eb64dda0fb  objects/Reflector.js
+7bda2a8ba836b2bcf67cb938d4b9e1bb5d1b1bc616817103ed858c0b58296ce7  utils/BufferGeometryUtils.js
+b1632a703206c3d830de9fcbe515696770d04b71a15ee6b50afa6d2c3298c86f  utils/SkeletonUtils.js
