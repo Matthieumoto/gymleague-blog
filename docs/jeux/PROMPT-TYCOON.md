@@ -1,5 +1,7 @@
 # Giga prompt : reprendre Gym Tycoon (à coller tel quel dans une nouvelle conversation)
 
+> **Mise à jour du 21/12/2026 (choix de Matt).** Gym Tycoon passe **entièrement en première personne**, réaliste, libéré de la charte du site (machines modélisées par script dans Blender, ordinateur d'abord). Ces choix **remplacent les §7.2 (charte du site) et §7.6 (première personne en dernier)** ci-dessous. Le plan suivi est `docs/jeux/PLAN-PREMIERE-PERSONNE.md`, le contrat de l'état sauvegardé `docs/jeux/etat-v2.md`, l'état courant `docs/jeux/ETAT.md`. La branche de travail est `feat/tycoon-premiere-personne` dans les deux dépôts (partie de `claude/project-thread-hjd822`).
+
 Tu reprends **Gym Tycoon**, un jeu de gestion de salle de sport en 3D dans le navigateur, édité par **Gym League** (le site de Matt, étudiant en BUT MMI à Troyes). Ton seul travail : faire avancer ce jeu, le rendre beau, stylé et agréable à jouer, puis le préparer à l'ouverture. Réponds en français, phrases courtes, résultat d'abord.
 
 Avant d'agir : lis ce document en entier, puis `docs/jeux/ETAT.md` et `docs/jeux/gym-tycoon-design.md` (dépôt du blog), puis le code de `static/jeux/gym-tycoon/` (environ 2 500 lignes, c'est court). Ouvre le jeu en mode local et joue une soirée avant de modifier quoi que ce soit.
