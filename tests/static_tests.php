@@ -62,7 +62,7 @@ test('static : toutes les extensions de la liste blanche sont admises', function
         $files["jeu/fichier.{$extension}"] = "contenu {$extension}";
     }
     assert_same(
-        ['css', 'html', 'jpg', 'js', 'json', 'mjs', 'mp3', 'ogg', 'png', 'svg', 'txt', 'wav', 'webp', 'woff2'],
+        ['css', 'glb', 'html', 'jpg', 'js', 'json', 'mjs', 'mp3', 'ogg', 'png', 'svg', 'txt', 'wav', 'webp', 'woff2'],
         (static function (array $list): array {
             sort($list);
 
@@ -72,6 +72,33 @@ test('static : toutes les extensions de la liste blanche sont admises', function
     $found = collect_static(make_static_dir($files));
     assert_no_errors($found['errors']);
     assert_same(count(ALLOWED_STATIC_EXTENSIONS), count($found['files']));
+});
+
+// En-tête binaire d'un glTF 2.0 (magie « glTF », version 2), suivi d'octets quelconques.
+const STATIC_GLB_MODEL = "glTF\x02\x00\x00\x00\x14\x00\x00\x00\x00\xff\x7f\x80binaire";
+
+test('static : un modèle 3D .glb et sa licence .txt sont recopiés octet pour octet et listés dans le manifeste', function (): void {
+    $files = STATIC_GAMES_FILES + [
+        'jeux/gym-tycoon/modeles/banc.glb' => STATIC_GLB_MODEL,
+        'jeux/gym-tycoon/modeles/LICENCE-banc.txt' => "CC0 1.0\n",
+    ];
+    $plan = plan_with_static(make_static_dir($files));
+    assert_no_errors($plan['errors']);
+    assert_same(STATIC_GLB_MODEL, $plan['files']['jeux/gym-tycoon/modeles/banc.glb']);
+    assert_same("CC0 1.0\n", $plan['files']['jeux/gym-tycoon/modeles/LICENCE-banc.txt']);
+    $manifest = json_decode($plan['files'][MANIFEST_FILE], true, 512, JSON_THROW_ON_ERROR);
+    $listed = array_column($manifest['files'], null, 'path');
+    assert_same(sha1(STATIC_GLB_MODEL), $listed['jeux/gym-tycoon/modeles/banc.glb']['sha1']);
+    assert_same(strlen(STATIC_GLB_MODEL), $listed['jeux/gym-tycoon/modeles/banc.glb']['size']);
+});
+
+test('static : un exécutable .exe à côté des modèles reste refusé, rien n\'est planifié', function (): void {
+    $dir = make_static_dir(['jeux/gym-tycoon/modeles/banc.glb' => STATIC_GLB_MODEL, 'jeux/gym-tycoon/modeles/outil.exe' => "MZ\x90\x00"]);
+    $found = collect_static($dir);
+    assert_has_error($found['errors'], 'outil.exe');
+    assert_has_error($found['errors'], 'extension non autorisée');
+    assert_same([], $found['files']);
+    assert_same([], plan_with_static($dir)['files']);
 });
 
 test('static : extension hors liste, sans extension ou en majuscules, erreur bloquante qui nomme le fichier', function (): void {

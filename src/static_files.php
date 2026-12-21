@@ -7,7 +7,8 @@ declare(strict_types=1);
 // En contrepartie, le dossier lui-même est verrouillé (liens, fichiers cachés, extensions, tailles, collisions).
 
 // Extensions publiées depuis static/ (minuscules, sensible à la casse) : tout autre fichier bloque la construction.
-const ALLOWED_STATIC_EXTENSIONS = ['html', 'css', 'js', 'mjs', 'json', 'svg', 'png', 'webp', 'jpg', 'mp3', 'ogg', 'wav', 'txt', 'woff2'];
+// « glb » : modèles 3D glTF binaires des jeux (type MIME model/gltf-binary, à déclarer côté nginx) ; leurs licences restent en .txt.
+const ALLOWED_STATIC_EXTENSIONS = ['html', 'css', 'js', 'mjs', 'json', 'svg', 'png', 'webp', 'jpg', 'mp3', 'ogg', 'wav', 'txt', 'woff2', 'glb'];
 const MAX_STATIC_FILE_BYTES = 5 * 1024 * 1024;
 const MAX_STATIC_TOTAL_BYTES = 30 * 1024 * 1024;
 // Noms de premier niveau toujours réservés au générateur (en plus de ceux des fichiers qu'il produit : rubriques, pages…).
