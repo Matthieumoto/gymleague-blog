@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
 const here = path.dirname(fileURLToPath(import.meta.url));
 const APP = process.env.GL_APP_DIR ?? '/home/user/gymleague';
 const PORT = 8772; const BASE = `http://127.0.0.1:${PORT}`; const DB = 'GymLeague_test';
-const sql = (q) => execFileSync('mysql', ['-uroot', DB, '-N', '-e', q], { encoding: 'utf8' }).trim();
+const sql = (q) => execFileSync('mysql', [`-u${process.env.GL_DB_USER ?? 'root'}`, DB, '-N', '-e', q], { encoding: 'utf8' }).trim();
 const hash = execFileSync('php', ['-r', "echo password_hash('motdepasse-test', PASSWORD_DEFAULT);"], { encoding: 'utf8' });
 const mk = (tag) => { const e = `ty-${tag}-${Date.now()}@test.invalid`; sql(`INSERT INTO users (first_name,last_name,email,password_hash,weight_kg) VALUES ('T','','${e}','${hash}',70)`); return { email: e, uid: sql(`SELECT id FROM users WHERE email='${e}'`) }; };
 const tester = mk('ok'); const other = mk('no');

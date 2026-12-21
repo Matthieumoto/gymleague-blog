@@ -12,7 +12,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const APP = process.env.GL_APP_DIR ?? '/home/user/gymleague';
 const PORT = 8771; const BASE = `http://127.0.0.1:${PORT}`;
 const DB = 'GymLeague_test';
-const sql = (q) => execFileSync('mysql', ['-uroot', DB, '-N', '-e', q], { encoding: 'utf8' }).trim();
+const sql = (q) => execFileSync('mysql', [`-u${process.env.GL_DB_USER ?? 'root'}`, DB, '-N', '-e', q], { encoding: 'utf8' }).trim();
 const email = `e2e-${Date.now()}@test.invalid`;
 const hash = execFileSync('php', ['-r', "echo password_hash('motdepasse-test', PASSWORD_DEFAULT);"], { encoding: 'utf8' });
 sql(`INSERT INTO users (first_name,last_name,email,password_hash,weight_kg) VALUES ('E2E','','${email}','${hash}',70)`);

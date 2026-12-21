@@ -1,0 +1,9 @@
+{
+  "name": "gymleague-blog-outils",
+  "private": true,
+  "type": "module",
+  "description": "Outils de développement du blog et des jeux (tests navigateur). Rien n'est servi en production.",
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}
