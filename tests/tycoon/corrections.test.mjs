@@ -119,7 +119,7 @@ test('§4 démonstration sans drapeau : normalisée au chargement (demo: true) l
 test('(a) pannes désactivées par défaut : une machine usée à fond reste en service, aucune panne en 91 jours', async () => {
   const sc = await scene({ items: [LK, ['bench', 3, 5, 0]], people: [banc('a'), banc('b', { arriveIn: 1500 })] });
   const b = sc.state.items.find((i) => i.def === 'bench'); b.wear = 0.999;
-  sc.run(2300);
+  sc.run(2600); // b arrive à 1500 s ; avec la marche réaliste (0,23 m/s de jeu), sa séance finit vers 2314 s
   assert.equal(sc.visitOf('a').steps[0].status, 'done', 'une séance s’est terminée sur ce banc');
   assert.equal(b.wear, 1, 'l’usure a atteint le seuil de panne (CFG.breakAtWear)');
   assert.equal(b.status, 'ok');
