@@ -157,6 +157,14 @@ function run(entry) {
   function startPlacing(p) { placing = { ...p, rot: p.rot ?? 0, x: 6, z: 5, ok: false }; $('place-bar').hidden = false; $('place-msg').textContent = 'Clique dans la salle pour poser. R pour pivoter, Échap pour annuler.'; game.pause('place'); }
   function stopPlacing() { placing = null; $('place-bar').hidden = true; renderer.setGhost(null); game.resume('place'); }
   $('place-rot').onclick = () => { if (placing) placing.rot = (placing.rot + 1) % 4; };
+  // Aimant : pas de 50 cm (alignement net) ou de 25 cm (placement fin).
+  let snapStep = 0.5; let gridOn = false;
+  const magnet = $('place-snap');
+  const showMagnet = () => { magnet.textContent = snapStep === 0.5 ? 'Aimant : 50 cm' : 'Aimant : 25 cm'; magnet.setAttribute('aria-pressed', String(snapStep === 0.5)); renderer.setGrid(gridOn, snapStep); };
+  magnet.onclick = () => { snapStep = snapStep === 0.5 ? 0.25 : 0.5; showMagnet(); }; showMagnet();
+  $('view-left').onclick = () => renderer.rotate(-1); $('view-right').onclick = () => renderer.rotate(1);
+  $('view-in').onclick = () => renderer.zoom(0.85); $('view-out').onclick = () => renderer.zoom(1 / 0.85);
+  $('view-grid').onclick = () => { gridOn = !gridOn; $('view-grid').setAttribute('aria-pressed', String(gridOn)); renderer.setGrid(gridOn, snapStep); };
   $('place-cancel').onclick = stopPlacing;
   const canvas = $('stage');
   const tip = $('tip');
@@ -169,17 +177,36 @@ function run(entry) {
       const r = canvas.getBoundingClientRect(); tip.style.transform = `translate(${Math.min(e.clientX - r.left + 16, r.width - 250)}px, ${Math.max(8, e.clientY - r.top - 12)}px)`; tip.hidden = false;
       return;
     }
-    tip.hidden = true; const p = renderer.floorPoint(e.clientX, e.clientY); if (p) { placing.x = p.x; placing.z = p.z; }
+    tip.hidden = true; const p = renderer.floorPoint(e.clientX, e.clientY, snapStep); if (p) { placing.x = p.x; placing.z = p.z; }
   });
   canvas.addEventListener('pointerleave', () => { tip.hidden = true; });
+  canvas.addEventListener('wheel', (e) => { e.preventDefault(); renderer.zoom(e.deltaY > 0 ? 1.08 : 1 / 1.08); }, { passive: false });
+  // Fiche d'un client : clic sur sa silhouette.
+  const STATE_LABEL = { entering: 'entre dans la salle', counter_wait: 'attend au comptoir', counter_return: 'revient au comptoir', to_locker: 'va aux casiers', dressing: 'se change', to_locker_back: 'repasse aux casiers', choose: 'choisit sa prochaine machine', to_station: 'va vers une machine', queued: 'attend une machine', use: 's’entraîne', wait_decision: 'attend ta décision', leaving: 's’en va' };
+  let focus = null; const card = $('who');
+  function showWho() {
+    const s = st(); const v = focus && s.visitors[focus];
+    if (!v || v.state === 'gone') { card.hidden = true; focus = null; return; }
+    const p = s.people[v.personId]; const ths = (p.thoughts ?? []).slice(-3).reverse();
+    clear(card); card.append(
+      h('div', { class: 'who-head' }, h('strong', {}, p.name), h('button', { type: 'button', class: 'x', 'aria-label': 'Fermer', onclick: () => { focus = null; card.hidden = true; } }, '×')),
+      h('p', { class: 'muted' }, `${p.name} ${STATE_LABEL[v.state] ?? '…'}.`),
+      ths.length ? h('ul', { class: 'who-th' }, ths.map((t) => h('li', {}, `« ${t.text} »`))) : h('p', { class: 'muted' }, 'Pas encore d’avis.'),
+    ); card.hidden = false;
+  }
   canvas.addEventListener('click', (e) => {
-    if (!placing) return; const p = renderer.floorPoint(e.clientX, e.clientY); if (p) { placing.x = p.x; placing.z = p.z; }
+    if (!placing) { const id = renderer.pick(e.clientX, e.clientY); focus = id; showWho(); return; } const p = renderer.floorPoint(e.clientX, e.clientY, snapStep); if (p) { placing.x = p.x; placing.z = p.z; }
     const r = game.place({ uid: placing.uid, itemId: placing.itemId, x: placing.x, z: placing.z, rot: placing.rot }); say(r);
     if (r.ok) stopPlacing();
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { if (placing) stopPlacing(); else if (sheetKind === 'pc') closeSheet(); }
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement) return;
     if ((e.key === 'r' || e.key === 'R') && placing) placing.rot = (placing.rot + 1) % 4;
+    if (e.key === 'q' || e.key === 'Q') renderer.rotate(-1);
+    if (e.key === 'e' || e.key === 'E') renderer.rotate(1);
+    if (e.key === 'g' || e.key === 'G') $('view-grid').click();
+    if ((e.key === 'm' || e.key === 'M') && placing) magnet.click();
   });
 
   // --- boucle ---
@@ -195,7 +222,7 @@ function run(entry) {
     }
     if (sheetKind === 'counter' && !game.atCounter().length) closeSheet();
     if (placing) { const c = validatePlacement(s, placing.def, placing.x, placing.z, placing.rot, placing.itemId ?? null); placing.ok = c.ok; $('place-msg').textContent = c.ok ? 'Clique pour poser ici. R pour pivoter.' : c.message; renderer.setGhost(placing.def, placing.x, placing.z, placing.rot, c.ok); }
-    renderer.sync(s, s.paint.color); renderer.draw();
+    renderer.sync(s); renderer.draw();
     // barre d'état
     $('club').textContent = s.clubName; $('day').textContent = `J${s.day}`; $('clock').textContent = clockStr(s.t); $('cash').textContent = eur(s.cashCents);
     for (const b of speedBtns) b.setAttribute('aria-pressed', String(game.speed === b.dataset.speed));
@@ -214,8 +241,18 @@ function run(entry) {
     $('hots').dataset.n = String(acts.length);
     // visiteurs : pastilles de nom
     const people = Object.values(s.visitors).filter((v) => v.state !== 'gone'); const hints = $('names'); const have = new Map([...hints.children].map((c) => [c.dataset.id, c]));
-    for (const v of people) { let el = have.get(v.id); if (!el) { el = h('span', { class: 'name', dataset: { id: v.id } }, s.people[v.personId].name); hints.append(el); } const sc = renderer.screenOf(v.x, v.z, 1.55); el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -100%)`; have.delete(v.id); }
+    // Pensées récentes : la dernière de chaque visiteur reste affichée une vingtaine de secondes de jeu.
+    const recent = new Map(); for (let i = s.thoughts.length - 1; i >= 0 && i > s.thoughts.length - 40; i -= 1) { const th = s.thoughts[i]; if (th.day === s.day && s.t - th.t < 25 && !recent.has(th.visitId)) recent.set(th.visitId, th); }
+    for (const v of people) {
+      let el = have.get(v.id);
+      if (!el) { el = h('span', { class: 'name', dataset: { id: v.id } }, h('b', {}, s.people[v.personId].name), h('i', { class: 'thought', hidden: true })); hints.append(el); }
+      const th = recent.get(v.id); const bubble = el.querySelector('.thought');
+      if (th) { if (bubble.textContent !== th.text) bubble.textContent = th.text; bubble.hidden = false; el.dataset.mood = th.cause === 'POSITIVE' ? 'good' : 'bad'; } else if (!bubble.hidden) { bubble.hidden = true; delete el.dataset.mood; }
+      el.dataset.state = v.state === 'use' ? 'use' : v.state === 'queued' || v.state === 'counter_wait' || v.state === 'wait_decision' ? 'wait' : '';
+      const an = renderer.anchorOf(v.id) ?? v; const sc = renderer.screenOf(an.x, an.z, 1.85); el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -100%)`; have.delete(v.id);
+    }
     for (const el of have.values()) el.remove();
+    if (focus && (now - (showWho.at ?? 0)) > 500) { showWho.at = now; showWho(); }
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);

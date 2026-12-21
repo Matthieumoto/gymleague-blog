@@ -22,7 +22,15 @@
   <p id="objective" class="objective" role="status"></p>
   <div id="tip" class="tip" hidden></div>
   <p id="toast" class="toast" role="status" hidden></p>
-  <div id="place-bar" class="place-bar" hidden><span id="place-msg"></span><button id="place-rot" type="button" class="quiet sm">Pivoter (R)</button><button id="place-cancel" type="button" class="quiet sm">Annuler</button></div>
+  <aside id="who" class="who" hidden></aside>
+  <div class="view-ctl" role="group" aria-label="Vue">
+    <button id="view-left" type="button" title="Tourner à gauche (Q)" aria-label="Tourner la vue à gauche">⟲</button>
+    <button id="view-right" type="button" title="Tourner à droite (E)" aria-label="Tourner la vue à droite">⟳</button>
+    <button id="view-in" type="button" title="Rapprocher (molette)" aria-label="Rapprocher">+</button>
+    <button id="view-out" type="button" title="Éloigner (molette)" aria-label="Éloigner">−</button>
+    <button id="view-grid" type="button" title="Grille (G)" aria-label="Afficher la grille" aria-pressed="false">#</button>
+  </div>
+  <div id="place-bar" class="place-bar" hidden><span id="place-msg"></span><button id="place-rot" type="button" class="quiet sm">Pivoter (R)</button><button id="place-snap" type="button" class="quiet sm" aria-pressed="true">Aimant : 50 cm</button><button id="place-cancel" type="button" class="quiet sm">Annuler</button></div>
 </main>
 <div id="sheet" class="overlay" hidden></div>
 <div id="gate" class="overlay"></div>

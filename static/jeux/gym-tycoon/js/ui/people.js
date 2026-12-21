@@ -5,7 +5,8 @@ import * as THREE from 'three';
 const SKIN = [0xf1c8a4, 0xe0ac84, 0xc58c63, 0x9a6a46, 0x6f4a31];
 const HAIR = [0x1c1410, 0x3a2416, 0x6b4a2a, 0xb98a4b, 0x8a8f96, 0x2b2b2f];
 const BOTTOM = [0x1d2230, 0x2a2d33, 0x23303f, 0x3a2a2a];
-const hash = (s) => { let h = 7; for (const c of s) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h; };
+const hash = (s) => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+const SHIRTS = [0x2f6fde, 0xe5484d, 0x30a46c, 0xf5a524, 0x8e4ec6, 0x12a594, 0xf76b15, 0x3e63dd, 0xd6409f, 0x1d1d1f, 0xf2f2f2, 0x6e56cf];
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, metalness: 0, ...o });
 const caps = (r, len, m) => { const o = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 6, 14), m); o.castShadow = true; return o; };
 
@@ -25,7 +26,7 @@ const SEATS = Object.freeze({
 export function createPerson(personId) {
   const h = hash(personId);
   const skin = mat(SKIN[h % SKIN.length], { roughness: 0.7 });
-  const shirt = mat(new THREE.Color(`hsl(${h % 360} 62% 50%)`), { roughness: 0.75 });
+  const shirt = mat(SHIRTS[(h >>> 7) % SHIRTS.length], { roughness: 0.75 });
   const pants = mat(BOTTOM[(h >> 3) % BOTTOM.length]);
   const hairM = mat(HAIR[(h >> 5) % HAIR.length], { roughness: 0.9 });
   const root = new THREE.Group(); const yaw = new THREE.Group(); const tilt = new THREE.Group(); const body = new THREE.Group();
