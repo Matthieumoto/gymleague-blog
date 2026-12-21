@@ -3,9 +3,9 @@
 // (Game.plan() : exports de sim/geometry.js) : aucune coordonnée recopiée. Aucune règle ici.
 // Vue plan : plafond masqué, murs face à la caméra abaissés, murs intérieurs coupés à mi-hauteur. Première personne : tout en place.
 import * as THREE from 'three';
-import { parquetZones, exteriorWalls, facadeSpans, facadePiers, mullionXs, ceilingFixtures, roomLights, doorLeaf } from '../fp/layout.js';
+import { parquetZones, exteriorWalls, facadeSpans, facadePiers, facadePanels, mullionXs, ceilingFixtures, roomLights, doorLeaf } from '../fp/layout.js';
 import { hoursNotice } from './props.js';
-import { rubberTexture, woodTexture, concreteTexture, ceilingTexture, slatTexture, buildingTexture, std, slab, P } from './materials.js';
+import { rubberTexture, woodTexture, concreteTexture, ceilingTexture, slatTexture, buildingTexture, frostTexture, std, slab, P } from './materials.js';
 
 const WALL_T = 0.15;                 // épaisseur des murs extérieurs (m)
 const DOOR_HEAD = 2.3;               // hauteur sous traverse de la porte de façade
@@ -20,6 +20,7 @@ const HOURS_Y = 1.5;                 // horaires collés à hauteur des yeux
 const LEAF_RATE = 4;                 // vitesse de coulissement des vantaux (1/s)
 const SHUTTER_RATE = 1.2;            // vitesse du rideau métallique (1/s)
 const LAMP_IDLE = 0.08;              // luminaire éteint : diffuseur à peine visible
+const FILM_DAY = 0.3; const FILM_DUSK = 0.06;   // lumière du jour à travers le film du bureau, de jour puis le soir
 const lerp = (a, b, t) => a + (b - a) * t;
 
 function buildOutside(world, plan) {
@@ -86,10 +87,13 @@ function buildFacade(world, plan) {
   const wallM = std(0xf2f1ec, { roughness: 0.92 });
   const piers = facadePiers(plan);
   for (const p of piers) g.add(slab(p.x0, p.x1, -0.12, 0.012, 0, h, wallM));   // 12 mm devant les montants : pas de scintillement
-  for (const s of facadeSpans(plan, piers)) {
+  // Film dépoli côté bureau : le jour passe (matière lumineuse, moins le soir), on ne voit pas dedans depuis la rue.
+  const frost = frostTexture(); const film = std(0xffffff, { map: frost, roughness: 0.9, emissive: 0xffffff, emissiveMap: frost, emissiveIntensity: FILM_DAY });
+  for (const s of facadePanels(plan, facadeSpans(plan, piers))) {
     g.add(slab(s.x0, s.x1, -0.08, 0, 0, KICK, alu));
     g.add(slab(s.x0, s.x1, -0.08, 0, DOOR_HEAD, DOOR_HEAD + PROFILE, alu));
     const pane = slab(s.x0, s.x1, -0.05, -0.038, KICK, h, glass, { cast: false, receive: false }); pane.renderOrder = 2; g.add(pane);
+    if (s.frosted) g.add(slab(s.x0, s.x1, -0.036, -0.032, KICK, h, film, { cast: false }));
     [s.x0, s.x1, ...mullionXs(s)].forEach(post);
   }
   const door = plan.door;
@@ -98,7 +102,7 @@ function buildFacade(world, plan) {
   g.add(slab(door.x0, door.x1, -0.12, 0.02, 0, 0.012, std(0x9aa0a8, { metalness: 0.6, roughness: 0.3 }), { cast: false }));
   g.add(slab(0, plan.room.w, -0.11, -0.09, h - 0.12, h, alu));
   world.add(g);
-  return { group: g, n: { x: 0, z: 1 }, k: 1, deco: [], id: 'facade', leaves: buildLeaves(g, plan, alu, glass) };
+  return { group: g, n: { x: 0, z: 1 }, k: 1, deco: [], id: 'facade', film, leaves: buildLeaves(g, plan, alu, glass) };
 }
 
 // Porte automatique : deux vantaux vitrés qui coulissent quand quelqu'un approche ; horaires collés sur le vantail droit.
@@ -124,8 +128,8 @@ function buildLeaves(g, plan, alu, glass) {
   };
 }
 
-// Enseigne au-dessus de la porte, côté rue.
-function buildSign(world, plan) {
+// Enseigne au-dessus de la porte, côté rue, et la même à l'accueil, sur la cloison derrière le comptoir (première personne).
+function buildSign(world, plan, fpOnly) {
   const cx = (plan.door.x0 + plan.door.x1) / 2;
   const signM = std(0xff6a13, { roughness: 0.5 });
   world.add(slab(cx - 1.15, cx + 1.15, -0.32, -0.2, 2.86, 3.3, signM, { cast: false }));
@@ -133,6 +137,10 @@ function buildSign(world, plan) {
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const face = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.4), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
   face.position.copy(P(cx, -0.325, 3.08)); world.add(face);
+  const passage = plan.rooms.find((r) => r.id === 'passage'); const cz = (plan.counter.z0 + plan.counter.z1) / 2;
+  fpOnly.add(slab(passage.x0, passage.x0 + 0.04, cz - 1.45, cz + 1.45, 2.5, 3.12, signM, { cast: false }));
+  const inner = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 0.51), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+  inner.position.copy(P(passage.x0 + 0.045, cz, 2.82)); inner.rotation.y = Math.PI / 2; fpOnly.add(inner);
   let key = '';
   return (name, color, stripeM) => {
     const k = `${name}|${color}`; if (k === key) return; key = k;
@@ -162,14 +170,19 @@ function buildShutter(world, plan) {
 // Murs intérieurs (bureau, passage, réserve) d'après WALLS ; linteaux, chambranles et portes ouvertes (première personne).
 function buildInterior(world, plan, wallM, fpOnly) {
   const inner = new THREE.Group(); world.add(inner);
-  for (const w of plan.walls) (w.y0 > 0 ? fpOnly : inner).add(slab(w.x0, w.x1, w.z0, w.z1, w.y0, w.y1, wallM));
-  const trim = std(0xf7f6f2, { roughness: 0.5 }); const leafM = std(0xd9cdb8, { roughness: 0.55 }); const handle = std(0xb9bec6, { roughness: 0.3, metalness: 0.8 });
+  const capM = std(0xe8e2d8, { roughness: 0.3 });
+  for (const w of plan.walls) {
+    const low = w.y1 < plan.room.h;                // muret de l'accueil : sa hauteur ne change pas en vue plan
+    (w.y0 > 0 ? fpOnly : low ? world : inner).add(slab(w.x0, w.x1, w.z0, w.z1, w.y0, low ? w.y1 - 0.04 : w.y1, wallM));
+    if (low) world.add(slab(w.x0 - 0.02, w.x1 + 0.02, w.z0, w.z1, w.y1 - 0.04, w.y1, capM));
+  }
+  const trim = std(0xf7f6f2, { roughness: 0.5 }); const leafM = std(0xd9cdb8, { roughness: 0.55 }); const greyM = std(0x83898f, { roughness: 0.5, metalness: 0.25 }); const handle = std(0xb9bec6, { roughness: 0.3, metalness: 0.8 });
   for (const o of plan.openings.filter((x) => x.y1 > 2)) {
     const t = 0.025; const x0 = o.x0 - t; const x1 = o.x1 + t;
     fpOnly.add(slab(x0, x1, o.z0 - 0.05, o.z0, 0, o.y1, trim), slab(x0, x1, o.z1, o.z1 + 0.05, 0, o.y1, trim), slab(x0, x1, o.z0 - 0.05, o.z1 + 0.05, o.y1, o.y1 + 0.06, trim));
     // Porte ouverte à 90° dans la pièce, du côté où le battant ne cache aucun meuble (fp/layout.js).
     const lf = doorLeaf(plan, o); const hd = lf.handle;
-    fpOnly.add(slab(lf.x0, lf.x1, lf.z0, lf.z1, 0.01, o.y1 - 0.03, leafM));
+    fpOnly.add(slab(lf.x0, lf.x1, lf.z0, lf.z1, 0.01, o.y1 - 0.03, o.room === 'reserve' ? greyM : leafM));   // la « porte grise » des appels de Marc
     fpOnly.add(slab(hd.x - 0.03, hd.x + 0.03, hd.z - 0.02, hd.z + 0.02, 1.0, 1.03, handle, { cast: false }));
   }
   return inner;
@@ -210,7 +223,7 @@ export function buildRoom(world, plan) {
   const stripeM = buildStripes(walls, plan);
   const inner = buildInterior(world, plan, wallM, fpOnly);
   const lampM = buildCeiling(plan, fpOnly);
-  const paint = buildSign(world, plan); const shutter = buildShutter(world, plan);
+  const paint = buildSign(world, plan, fpOnly); const shutter = buildShutter(world, plan);
   const lights = buildLights(world, plan);
   let view = 'fp'; let powerT = -1; let dusk = 0;
   const sky = new THREE.Color();
@@ -245,6 +258,7 @@ export function buildRoom(world, plan) {
     shutter.update(!F.curtain && state.day === 1 ? 0 : F.clockRunning || state.day > 1 ? SHUTTER_H : 1.1, dt);
     const evening = state.phase === 'closing' || state.phase === 'closed' ? 1 : 0;
     dusk += (evening - dusk) * Math.min(1, dt * 0.8);
+    facade.film.emissiveIntensity = lerp(FILM_DAY, FILM_DUSK, dusk);
     lights.key.intensity = lerp(0.45, 1.5, on); lights.hemi.intensity = lerp(0.55, 0.85, on) * lerp(1, 0.8, dusk);
     lights.sun.intensity = lerp(1.3, 0.35, dusk); lights.sun.color.setHSL(lerp(0.09, 0.06, dusk), lerp(0.55, 0.85, dusk), lerp(0.86, 0.66, dusk));
     return sky.setHSL(lerp(0.58, 0.63, dusk), lerp(0.35, 0.3, dusk), lerp(0.82, 0.3, dusk));

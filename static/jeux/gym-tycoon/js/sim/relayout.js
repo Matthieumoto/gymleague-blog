@@ -1,9 +1,9 @@
-// Plan du local changé (J1a) : au chargement d'une sauvegarde, les objets posés qu'un ancien plan acceptait et que le plan
+// Plan du local changé (J1a, puis aile tournée vers la salle en J1c) : au chargement d'une sauvegarde, les objets posés qu'un ancien plan acceptait et que le plan
 // actuel refuse sont rangés dans le stock, comme le joueur le ferait (pickUpItem) : dans un mur ou une pièce du personnel,
 // sur la porte, poste devenu injoignable, place de la file au comptoir coupée. Pur et déterministe ; aucun effet sur une
 // disposition valide. Rien de nouveau dans la sauvegarde (aucune version de plan) : refait à chaque chargement, il suffit.
 import { DEFS } from '../data/catalog.js';
-import { planIssue, stationIssue, queueReach } from './geometry.js';
+import { planIssue, stationIssue, queueReach, queueSpot, inStaffZone, COUNTER, COUNTER_QUEUE } from './geometry.js';
 import { pickUpItem } from './state.js';
 
 const MAX_ROUNDS = 64;   // garde-fou : un objet rangé par tour
@@ -26,9 +26,24 @@ function nextAccessIssue(state) {
   return item ? { item, code: st.code } : null;
 }
 
+// Client enregistré là où le plan a mis depuis un mur, le comptoir ou une pièce du personnel (l'ancienne file, par exemple) :
+// il reprend sa place dans la file, ou se tient devant le comptoir, et garde la suite de son chemin. Qui s'entraîne ne bouge pas.
+const inCounter = (p) => p.x > COUNTER.x0 && p.x < COUNTER.x1 && p.z > COUNTER.z0 && p.z < COUNTER.z1;
+const walledIn = (p) => inStaffZone(p) || inCounter(p);
+const AT_STATION = Object.freeze(['use', 'queued']);
+function freeStrandedVisitors(state) {
+  for (const v of Object.values(state.visitors)) {
+    if (AT_STATION.includes(v.state) || !walledIn(v)) continue;
+    const rank = state.queue.indexOf(v.id); const spot = rank < 0 ? COUNTER_QUEUE : queueSpot(rank);
+    v.x = spot.x; v.z = spot.z;
+    if (v.path) { v.path = v.path.slice(v.pathI ?? 0).filter((p) => !walledIn(p)); v.pathI = 0; }
+  }
+}
+
 // Range les objets mal placés. Renvoie { moved, stuck } : [{ id, def, name, code }] rangés, et ceux qu'on n'a pas pu ranger
 // (quelqu'un s'en sert : ils le seront à un prochain chargement, ou par le joueur).
 export function storeMisplaced(state) {
+  freeStrandedVisitors(state);
   const moved = []; const stuck = [];
   const store = (item, code) => {
     const entry = Object.freeze({ id: item.id, def: item.def, name: DEFS[item.def]?.name ?? item.def, code });

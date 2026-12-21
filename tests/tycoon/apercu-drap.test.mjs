@@ -76,12 +76,12 @@ test('aperçu : rien dans la sauvegarde, rien rechargé ; même sauvegarde qu’
   assert.equal(Game.restore(json, { dev: true }).preview, null);
 });
 
-test('drap : maintenir E (holdSheet) le retire en 1,2 s, relâcher remet à zéro, retirer une seconde fois est refusé', async () => {
+test('drap : maintenir E (holdSheet) le retire en 1,6 s, relâcher remet à zéro, retirer une seconde fois est refusé', async () => {
   const p = (await apercu()).preview;
-  assert.deepEqual(p.holdSheet(0.6), { ok: true, progress: 0.5, removed: false });
+  assert.deepEqual(p.holdSheet(0.8), { ok: true, progress: 0.5, removed: false });
   assert.deepEqual(p.releaseSheet(), { ok: true, progress: 0 });
-  assert.deepEqual(p.holdSheet(0.6), { ok: true, progress: 0.5, removed: false });
-  assert.deepEqual(p.holdSheet(0.6), { ok: true, progress: 1, removed: true });
+  assert.deepEqual(p.holdSheet(0.8), { ok: true, progress: 0.5, removed: false });
+  assert.deepEqual(p.holdSheet(0.8), { ok: true, progress: 1, removed: true });
   assert.equal(p.stage, 'dirty');
   assert.equal(p.holdSheet(0.1).code, 'removed');
   assert.equal(p.removeSheet().code, 'removed');

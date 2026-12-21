@@ -5,7 +5,7 @@
 
 export const MASK_SIZE = 128;
 export const CLEAN_THRESHOLD = 99;          // % de texels propres à partir duquel l'objet est propre
-export const DRAPE_HOLD_SEC = 1.2;          // durée d'appui sur E pour retirer un drap
+export const DRAPE_HOLD_SEC = 1.6;          // durée d'appui sur E pour retirer un drap
 const DIRT_MIN = 60;                        // saleté minimale d'un texel sale (le plus clair reste visible)
 const DIRT_MAX = 255;
 const OCTAVES = Object.freeze([[4, 0.5], [9, 0.3], [21, 0.2]]);   // [cellules sur la largeur, poids]

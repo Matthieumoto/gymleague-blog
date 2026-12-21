@@ -9,13 +9,11 @@ const spot = (x, y, z) => Object.freeze({ x, y, z });
 const ON_TOP = 0.02;                 // un objet posé dépasse de 2 cm du plateau
 const MAX_PANEL = 1.6;               // m : largeur maximale d'un vitrage de façade entre deux montants
 
-// Zones de parquet : l'accueil (de la façade au mur avant du bureau, jusqu'au mur droit du passage), le passage et le bureau.
+// Zones de parquet : l'accueil d'un seul tenant (passage, comptoir et devant du comptoir, jusqu'à la porte) et le bureau.
 export function parquetZones(plan) {
-  const front = byId(plan.walls, 'office_front'); const right = byId(plan.walls, 'passage_right');
-  const office = byId(plan.rooms, 'office'); const passage = byId(plan.rooms, 'passage');
+  const office = byId(plan.rooms, 'office'); const back = byId(plan.walls, 'wing_back');
   return Object.freeze([
-    zone(0, right.x1, 0, front.z0),
-    zone(office.x1, passage.x1, passage.z0, passage.z1),
+    zone(office.x1, plan.door.x0, 0, back.z1),
     zone(office.x0, office.x1, office.z0, office.z1),
   ]);
 }
@@ -25,14 +23,19 @@ export function phoneSpot(plan) {
   const desk = byId(plan.furniture, 'desk');
   return spot(desk.x1 - 0.22, desk.y1 + ON_TOP, desk.z0 + 0.25);
 }
-// Clochette : côté clients (façade) du comptoir ; caisse : côté personnel (passage).
+// Clochette : côté clients (salle) du comptoir ; caisse : côté personnel (passage), à gauche du client qu'on sert.
 export function bellSpot(plan) {
   const c = plan.counter;
-  return spot(c.x0 + 0.25, c.y1 + ON_TOP, c.z0 + 0.14);
+  return spot(c.x1 - 0.14, c.y1 + ON_TOP, c.z0 + 0.35);
 }
 export function tillSpot(plan) {
   const c = plan.counter;
-  return spot(c.x1 - 0.35, c.y1 + ON_TOP, c.z1 - 0.2);
+  return spot(c.x0 + 0.2, c.y1 + ON_TOP, c.z1 - 0.4);
+}
+// Écran de la borne de badge : au sommet du meuble, tourné vers l'entrée (−x). Sert au rendu et au bip positionnel.
+export function kioskSpot(plan) {
+  const k = byId(plan.furniture, 'kiosk');
+  return spot(k.x0, k.y1 - 0.12, (k.z0 + k.z1) / 2);
 }
 // Châssis du banc sous son drap, tant qu'il dort dans la réserve : au chariot.
 export const storedSpot = () => spot(HOTSPOTS.trolley.x, 0, HOTSPOTS.trolley.z);
@@ -47,7 +50,7 @@ export function exteriorWalls(plan, t) {
     wall('wall_back', -t, w + t, d, d + t, 0, 1),
   ]);
 }
-// Trumeaux pleins de la façade : un par commande fixée sur la façade (disjoncteur, rideau), jamais devant la porte.
+// Trumeaux pleins de la façade : un par commande fixée sur la façade (rideau), jamais devant la porte.
 const PIER_HALF = 0.35;
 const FACADE_DEPTH = 0.1;
 export function facadePiers(plan) {
@@ -64,6 +67,14 @@ export function facadeSpans(plan, piers = []) {
   for (const c of cuts) { if (c.x0 > x) spans.push({ x0: x, x1: c.x0 }); x = Math.max(x, c.x1); }
   if (x < plan.room.w) spans.push({ x0: x, x1: plan.room.w });
   return spans;
+}
+// Vitrages coupés au droit des cloisons qui touchent la façade ; frosted : le bureau est derrière (film dépoli, on ne voit pas
+// dedans depuis la rue, le jour passe).
+export function facadePanels(plan, spans) {
+  const cuts = plan.walls.filter((w) => w.z0 < FACADE_DEPTH && w.y1 >= plan.room.h);
+  const office = byId(plan.rooms, 'office');
+  const parts = cuts.reduce((list, w) => list.flatMap((s) => (w.x0 <= s.x0 || w.x1 >= s.x1 ? [s] : [{ x0: s.x0, x1: w.x0 }, { x0: w.x1, x1: s.x1 }])), [...spans]);
+  return Object.freeze(parts.map((s) => Object.freeze({ x0: s.x0, x1: s.x1, frosted: office.z0 < FACADE_DEPTH && s.x0 >= office.x0 && s.x1 <= office.x1 })));
 }
 // Montants intermédiaires d'un vitrage : panneaux égaux, aucun plus large que maxPanel.
 export function mullionXs(span, maxPanel = MAX_PANEL) {
@@ -114,7 +125,7 @@ export function doorLeaf(plan, opening, { clearance = LEAF_CLEAR } = {}) {
   return Object.freeze({ x0, x1, z0: side.z0, z1: side.z1, hinge: side.hinge, handle: Object.freeze({ x: free + (intoLow ? 0.13 : -0.13), z: handleZ }) });
 }
 
-// Ligne de vue au sol entre deux points : aucun mur plein (linteaux exclus, ils sont au-dessus des yeux) ne la coupe.
+// Ligne de vue au sol entre deux points : aucun mur plein (linteaux au-dessus des yeux et muret en dessous exclus) ne la coupe.
 // Sert à ne nommer en première personne que les clients qu'on voit vraiment. Méthode des dalles sur chaque mur.
 const EYE_LEVEL = 1.7;
 function segmentHitsBox(a, b, box) {
@@ -128,5 +139,5 @@ function segmentHitsBox(a, b, box) {
   return true;
 }
 export function lineOfSight(plan, from, to) {
-  return plan.walls.filter((w) => (w.y0 ?? 0) < EYE_LEVEL).every((w) => !segmentHitsBox(from, to, w));
+  return plan.walls.filter((w) => (w.y0 ?? 0) < EYE_LEVEL && (w.y1 ?? Infinity) > EYE_LEVEL).every((w) => !segmentHitsBox(from, to, w));
 }

@@ -50,7 +50,7 @@ test('PC du bureau : visé par la porte, caché par le mur du bureau', async () 
   const inside = eyeAt(g.PLAYER_ACCESS.find((a) => a.id === 'pc'));
   const hit = aimAt(state, inside, toward(inside, pc));
   assert.deepEqual([hit?.id, hit?.kind], ['pc', 'pc']);
-  const behindWall = { x: 2.6, y: EYE, z: 4.0 };   // dans le passage, le mur du bureau entre le joueur et le PC
+  const behindWall = { x: 2.6, y: EYE, z: 1.9 };   // dans le passage, le mur du bureau entre le joueur et le PC
   const d = toward(behindWall, pc);
   const blocked = aimAt(state, behindWall, d, { reach: 3 });
   assert.ok(blocked === null || blocked.id !== 'pc', 'le mur cache le PC');
@@ -59,8 +59,8 @@ test('PC du bureau : visé par la porte, caché par le mur du bureau', async () 
 test('comptoir : visé depuis la salle comme depuis le passage', async () => {
   const { aimAt } = await R(); const g = await S('sim/geometry.js');
   const state = await fresh();
-  const top = { x: 2.75, y: 1.0, z: 1.8 };
-  for (const eye of [{ x: 2.75, y: EYE, z: 0.7 }, { x: 2.75, y: EYE, z: 2.8 }]) {
+  const top = { x: 3.6, y: 1.0, z: 2.2 };
+  for (const eye of [{ x: 4.7, y: EYE, z: 2.2 }, { x: 2.6, y: EYE, z: 2.2 }]) {
     const hit = aimAt(state, eye, toward(eye, top));
     assert.deepEqual([hit?.id, hit?.kind], ['counter', 'counter'], JSON.stringify(eye));
   }
@@ -81,13 +81,13 @@ test('machine posée : kind item, id de l’objet, nom du catalogue ; un objet r
 test('client : kind person à la position fournie ; le plus proche l’emporte (le client devant le comptoir cache le comptoir)', async () => {
   const { aimAt } = await R();
   const state = await fresh();
-  const eye = { x: 2.75, y: EYE, z: 0.2 };
-  const dir = toward(eye, { x: 2.75, y: 1.0, z: 1.8 });
-  const persons = [{ id: 'v7', x: 2.75, z: 0.95, label: 'Nora' }];
+  const eye = { x: 5.2, y: EYE, z: 2.2 };
+  const dir = toward(eye, { x: 3.6, y: 1.0, z: 2.2 });
+  const persons = [{ id: 'v7', x: 4.45, z: 2.2, label: 'Nora' }];
   const hit = aimAt(state, eye, dir, { persons });
   assert.deepEqual([hit.id, hit.kind, hit.label], ['v7', 'person', 'Nora']);
   assert.equal(aimAt(state, eye, dir).id, 'counter');
-  assert.equal(aimAt(state, eye, dir, { persons: [{ id: 'v8', x: 2.75, z: 0.95 }] }).label, 'Client');
+  assert.equal(aimAt(state, eye, dir, { persons: [{ id: 'v8', x: 4.45, z: 2.2 }] }).label, 'Client');
 });
 
 test('WC posé : nettoyage et fuite sur la cabine, qui suivent sa pose et sa rotation', async () => {
@@ -108,7 +108,7 @@ test('WC posé : nettoyage et fuite sur la cabine, qui suivent sa pose et sa rot
   assert.equal(aimAt(state, eye, toward(eye, leak.point)).id, 'leak_close');
 });
 
-test('ticket au mur du bureau, chariot dans la réserve, horaires et rideau côté façade', async () => {
+test('ticket et interrupteur au mur du bureau, chariot et vanne dans la réserve, horaires et rideau côté façade', async () => {
   const { findTarget } = await R(); const g = await S('sim/geometry.js'); const { HOTSPOTS } = await S('data/hotspots.js');
   const state = await fresh(); state.quests.flags.ticketFound = true;
   const office = g.ROOMS.find((r) => r.id === 'office'); const reserve = g.ROOMS.find((r) => r.id === 'reserve');
@@ -117,7 +117,10 @@ test('ticket au mur du bureau, chariot dans la réserve, horaires et rideau côt
   assert.ok(onWall && t.x >= office.x0 && t.x <= office.x1 && t.z >= office.z0 && t.z <= office.z1, 'ticket sur un mur du bureau');
   const tr = findTarget(state, 'trolley').point;
   assert.ok(tr.x > reserve.x0 && tr.x < reserve.x1 && tr.z > reserve.z0 && tr.z < reserve.z1, 'chariot dans la réserve');
-  for (const id of ['breaker', 'hours', 'curtain']) assert.ok(HOTSPOTS[id].z < 0.1, `${id} sur la façade`);
+  for (const id of ['hours', 'curtain']) assert.ok(HOTSPOTS[id].z < 0.1, `${id} sur la façade`);
+  const b = findTarget(state, 'breaker').point; const w = findTarget(state, 'water').point;
+  assert.ok(b.x < 0.06 && b.z > office.z0 && b.z < office.z1, 'interrupteur général au mur gauche du bureau (J1c)');
+  assert.ok(w.x < 0.06 && w.z > reserve.z0 && w.z < reserve.z1, 'vanne d’eau au mur gauche de la réserve (J1c)');
 });
 
 test('étape 9 : chaque point d’action du tutoriel est visé depuis son point d’appui, quand il est disponible', async () => {
@@ -151,7 +154,7 @@ test('targetDistance : distance de l’œil au point le plus proche de la cible'
   const { findTarget, targetDistance } = await R();
   const state = await fresh();
   const counter = findTarget(state, 'counter');
-  const d = targetDistance(counter, { x: 2.75, y: 1.0, z: 0.5 });
+  const d = targetDistance(counter, { x: 4.9, y: 1.0, z: 2.2 });
   assert.ok(Math.abs(d - 1.0) < 1e-9);
   const breaker = findTarget(state, 'breaker');
   assert.ok(targetDistance(breaker, { x: breaker.point.x, y: breaker.point.y, z: breaker.point.z }) === 0);

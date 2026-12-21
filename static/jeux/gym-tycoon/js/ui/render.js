@@ -199,7 +199,7 @@ export function createRenderer(canvas, plan) {
   let previewView = null; let previewSrc = null;
   function setPreview(preview) {
     previewSrc = preview ?? null;
-    previewView = previewSrc ? createDrapeBench(world, previewSrc.bench) : null;
+    previewView = previewSrc ? createDrapeBench(world, previewSrc.bench, { room: ROOM, camera: fpCam }) : null;
     return previewView;
   }
   const screenCenter = new THREE.Vector2(0, 0);

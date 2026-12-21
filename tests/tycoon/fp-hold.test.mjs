@@ -9,7 +9,7 @@ const tick = (fn, h, n, dt, opts) => { let s = h; for (let i = 0; i < n; i += 1)
 
 test('maintenir E 1,2 s : progression de 0 à 1, puis « terminé » une seule fois', async () => {
   const { IDLE_HOLD, holdSet, holdTick, holdRing, HOLD_SECONDS } = await H();
-  assert.equal(HOLD_SECONDS.sheet, 1.2);
+  assert.equal(HOLD_SECONDS.sheet, 1.6);
   assert.equal(holdRing(IDLE_HOLD), null, 'au repos : pas d’anneau');
   let h = holdSet(IDLE_HOLD, true, SHEET);
   assert.equal(h.active, true);

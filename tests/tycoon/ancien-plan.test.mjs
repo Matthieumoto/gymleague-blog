@@ -16,7 +16,7 @@ async function ancienneSauvegarde(edit) {
 test('chargement : un objet dans une pièce du personnel ou sur le comptoir est rangé dans le stock, et nommé', async () => {
   const { Game } = await S('game.js');
   const json = await ancienneSauvegarde((s) => {
-    Object.assign(s.items.find((i) => i.def === 'wc'), { x: 1, z: 5.5, rot: 0 });               // la future réserve
+    Object.assign(s.items.find((i) => i.def === 'wc'), { x: 1, z: 3, rot: 0 });                 // la réserve d'aujourd'hui
     Object.assign(s.items.find((i) => i.def === 'dumbbell_rack'), { x: 3.2, z: 3.6, rot: 0 });  // le passage derrière le comptoir
   });
   const g = Game.restore(json, { dev: true });
@@ -35,7 +35,7 @@ test('chargement : une disposition valide ne bouge pas (sans message), et deux c
   const g = Game.restore(json, { dev: true });
   assert.deepEqual(g.relayout, { moved: [], stuck: [] });
   assert.deepEqual(JSON.parse(g.serialize()).items, JSON.parse(json).items);
-  const moved = Game.restore(await ancienneSauvegarde((s) => { Object.assign(s.items.find((i) => i.def === 'wc'), { x: 1, z: 5.5 }); }), { dev: true });
+  const moved = Game.restore(await ancienneSauvegarde((s) => { Object.assign(s.items.find((i) => i.def === 'wc'), { x: 1, z: 3 }); }), { dev: true });
   const again = Game.restore(moved.serialize(), { dev: true });
   assert.deepEqual(again.relayout, { moved: [], stuck: [] }, 'idempotent');
   assert.equal(again.serialize(), Game.restore(again.serialize(), { dev: true }).serialize());
@@ -58,7 +58,7 @@ test('chargement : un poste devenu injoignable, puis une place de la file coupé
   const json = await ancienneSauvegarde((s) => {
     const inv = (def, x, z, rot, id) => ({ id, def, stored: false, serviceable: true, x, z, rot, level: 1, wear: 0, dirt: 0.05, status: 'ok', offer: 'test', water: true, demo: false });
     s.items.push(inv('bike_upright', 10.3, 9.2, 3, 'i90'), inv('dumbbell_rack', 11.2, 8.4, 2, 'i91'), inv('dumbbell_rack', 10.3, 9.75, 2, 'i92'));   // vélo muré
-    s.items.push(inv('bike_upright', 2.5, 0.75, 1, 'i93'));                                                                                     // sur la file
+    s.items.push(inv('bike_upright', 4.45, 1.1, 0, 'i93'));                                                                                     // sur la file, devant le muret
   });
   const g = Game.restore(json, { dev: true });
   assert.ok(g.relayout.moved.some((m) => m.id === 'i93' && m.code === 'queue'), JSON.stringify(g.relayout));
@@ -70,7 +70,8 @@ test('chargement : un poste devenu injoignable, puis une place de la file coupé
 test('planIssue : défaut d’une pose vis-à-vis du plan seul (sans les autres machines)', async () => {
   const geo = await S('sim/geometry.js');
   assert.equal(geo.planIssue('bench', 3, 5, 0), null);
-  assert.equal(geo.planIssue('wc', 1, 5.5, 0).code, 'staff');
+  assert.equal(geo.planIssue('wc', 1, 3, 0).code, 'staff');
+  assert.equal(geo.planIssue('wc', 1, 5.5, 0), null, 'l’ancienne réserve est rendue à la salle (J1c)');
   assert.equal(geo.planIssue('bench', 11.9, 5, 0).code, 'outside');
   assert.equal(geo.planIssue('dumbbell_rack', 6, 0.5, 0).code, 'door');
   assert.equal(geo.planIssue('nimporte', 6, 5, 0).code, 'unknown');

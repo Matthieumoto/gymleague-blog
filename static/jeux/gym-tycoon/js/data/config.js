@@ -12,6 +12,8 @@ export const CFG = Object.freeze({
   walkSpeed: 1.4,                 // m/s (temps de jeu)
   walkSpeedFp: 0.23,              // m par seconde de jeu : 1,4 m/s réels à la vitesse ×1 (6 s de jeu par seconde réelle)
   fpWalk: true,                   // marche réaliste des clients (décision 4 du plan) : active par défaut, oracles de caisse inchangés ; state.flags.fpWalk = false rend l'ancienne vitesse
+  badgeStop: true,                // les abonnés s'arrêtent à la borne de badge ; state.flags.badgeStop = false les laisse passer sans s'arrêter (soldes inchangés dans les deux cas)
+  badgeStopSec: 6,                // arrêt devant la borne, en secondes de jeu : une seconde réelle à ×1
   player: Object.freeze({ radius: 0.3, eyeHeight: 1.65, height: 1.8, walkSpeed: 1.5, runSpeed: 2.6 }), // joueur en première personne, m et m/s réels
   speeds: Object.freeze({ normal: 6, fast: 12, calm: 30 }),
   stepSec: 1,

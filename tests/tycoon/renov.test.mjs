@@ -86,17 +86,17 @@ test('maskAtPercent : recrée un masque au pourcentage voulu par le même bruit 
   assert.equal(cleanPercent(maskAtPercent(9, Number.NaN)), 0, 'illisible : rien de propre');
 });
 
-test('drap : maintenir 1,2 s le retire, relâcher avant remet la progression à zéro', async () => {
+test('drap : maintenir 1,6 s le retire, relâcher avant remet la progression à zéro', async () => {
   const { createDrape, holdStep, releaseHold, removeDrape, DRAPE_HOLD_SEC } = await R();
-  assert.equal(DRAPE_HOLD_SEC, 1.2);
+  assert.equal(DRAPE_HOLD_SEC, 1.6);
   const d0 = createDrape();
   assert.deepEqual({ ...d0 }, { covered: true, progress: 0 });
-  const d1 = holdStep(d0, 0.6);
+  const d1 = holdStep(d0, 0.8);
   assert.notEqual(d1, d0); assert.deepEqual({ ...d0 }, { covered: true, progress: 0 }, 'immuable');
   assert.equal(d1.covered, true); assert.ok(Math.abs(d1.progress - 0.5) < 1e-12);
   assert.deepEqual({ ...releaseHold(d1) }, { covered: true, progress: 0 });
   let d = d0;
-  for (let i = 0; i < 72; i += 1) d = holdStep(d, 1 / 60);   // 1,2 s à 60 images par seconde
+  for (let i = 0; i < 96; i += 1) d = holdStep(d, 1 / 60);   // 1,6 s à 60 images par seconde
   assert.deepEqual({ ...d }, { covered: false, progress: 1 });
   assert.equal(holdStep(d, 1), d, 'déjà retiré : rien ne change');
   assert.equal(releaseHold(d), d, 'déjà retiré : relâcher ne le remet pas');
