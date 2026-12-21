@@ -6,11 +6,14 @@ import { nextFloat, nextInt, pick } from './rng.js';
 import { addEntry, emit, deliverOrders } from './state.js';
 import { makePerson, spawnVisit, stepAll, thought } from './visits.js';
 import { processDue, hasAccess, refreshAggregates } from './contracts.js';
+import { nextId } from './ids.js';
+import { purgeState } from './purge.js';
 
 export function dayWindow(day) { return day === 1 ? { start: CFG.open.preopenStart, end: CFG.open.preopenEnd } : { start: CFG.open.dayStart, end: CFG.open.dayEnd }; }
 
+// Les personnes scénarisées n'arrivent qu'au premier soir : une purge qui viderait `people` plus tard ne doit pas les recréer.
 export function ensurePeople(state) {
-  if (Object.keys(state.people).length) return;
+  if (state.day !== 1 || Object.keys(state.people).length) return;
   for (const s of SCRIPTED) state.people[s.id] = makePerson(s);
 }
 
@@ -31,7 +34,7 @@ export function scheduleDay(state) {
     const n = nextInt(state, 3, 5) + Math.min(4, Math.floor(state.day / 8));
     for (let i = 0; i < n; i += 1) {
       const key = pick(state, ARCH_ORDER); const a = ARCHETYPES[key];
-      const id = `p${state.day}_${i}`;
+      const id = nextId(state, 'person');
       const person = makePerson({ id, name: pick(state, FIRST_NAMES), limitMin: a.limitMin, patienceMin: a.patienceMin, refMin: 12, acceptAlt: key !== 'runner_strict' && key !== 'upper', rotate: key === 'upper' || key === 'hybrid',
         budgetCents: 4500, fidelity: nextFloat(state) < 0.4 ? 'fidele' : 'moyen', writes: nextFloat(state) < 0.35, steps: a.steps, archetype: key, freq: nextInt(state, 6, 12) });
       state.people[id] = person;
@@ -116,6 +119,7 @@ export function nextDay(state) {
   for (const it of state.items) { it.occ = null; it.until = 0; it.queue = []; it.slots = it.def === 'lockers' ? [] : it.slots; it.dirt = Math.min(1, it.dirt + 0.02); }
   const due = processDue(state);
   generateReviews(state, prev);
+  purgeState(state);
   beginDay(state);
   refreshAggregates(state);
   return { ok: true, day: state.day, due };
@@ -137,17 +141,17 @@ export function generateReviews(state, day) {
     const tpl = (REVIEWS[key] ?? REVIEWS.OK)[state.eventSeq % (REVIEWS[key] ?? REVIEWS.OK).length];
     const dur = (missed ?? alt)?.min ?? 20;
     const text = fmt(tpl, { equip: NEED_LABEL[need] ?? need, min: Math.round((missed?.waitSec ?? v.waitSec) / 60) || Math.round(v.waitSec / 60), dur, sport: need === 'run' ? 'course' : (NEED_SHORT[need] ?? need) });
-    const r = { id: `r${state.reviews.length + 1}`, day: day + 1, forDay: day, personId: p.id, visitId: v.id, rating: Math.max(1, Math.min(5, Math.round(v.score / 20))), text, need, cause, requested: key === 'ALT' ? need === 'run' || (alt?.chosen === 'bike') ? 'run' : null : null };
+    const r = { id: nextId(state, 'review'), day: day + 1, forDay: day, personId: p.id, visitId: v.id, rating: Math.max(1, Math.min(5, Math.round(v.score / 20))), text, need, cause, requested: key === 'ALT' ? need === 'run' || (alt?.chosen === 'bike') ? 'run' : null : null };
     if (v.score < 60 || key === 'ALT') negative += 1;
     state.reviews.push(r); emit(state, 'ReviewPosted', { review: r.id, person: p.id, visit: v.id });
   }
   if (negative === 0 && visits.length) {
     const best = visits.sort((a, b) => b.score - a.score)[0];
-    state.reviews.push({ id: `r${state.reviews.length + 1}`, day: day + 1, forDay: day, personId: best.personId, visitId: best.id, rating: 5, text: pick(state, REVIEWS.COMPLIMENT), need: null, cause: 'OK' });
-    const id = `p${day}_req`;
+    state.reviews.push({ id: nextId(state, 'review'), day: day + 1, forDay: day, personId: best.personId, visitId: best.id, rating: 5, text: pick(state, REVIEWS.COMPLIMENT), need: null, cause: 'OK' });
+    const id = nextId(state, 'person');
     state.people[id] = makePerson({ id, name: pick(state, FIRST_NAMES), limitMin: 45, patienceMin: 8, acceptAlt: true, rotate: false, budgetCents: 4500, fidelity: 'moyen', writes: false, steps: ARCHETYPES.runner.steps, archetype: 'runner' });
     (state.callbacks ??= []).push({ personId: id, day: day + 1, t: at(17, 40), free: false, request: true });
-    state.reviews.push({ id: `r${state.reviews.length + 1}`, day: day + 1, forDay: day, personId: id, visitId: null, rating: null, text: 'Demande d’essai d’un prospect identifié.', need: 'run', cause: 'REQUEST', request: true });
+    state.reviews.push({ id: nextId(state, 'review'), day: day + 1, forDay: day, personId: id, visitId: null, rating: null, text: 'Demande d’essai d’un prospect identifié.', need: 'run', cause: 'REQUEST', request: true });
   }
 }
 
@@ -156,6 +160,7 @@ export function proposeTrial(state, reviewId) {
   const r = state.reviews.find((x) => x.id === reviewId);
   if (!r || !r.visitId) return { ok: false, message: 'Cet avis ne vient pas d’une visite identifiée.' };
   const first = state.visits[r.visitId]; const p = state.people[r.personId];
+  if (!first || !p) return { ok: false, message: 'La visite de cet avis n’est plus dans le journal.' };
   if ((state.callbacks ?? []).some((c) => c.retryOf === r.visitId)) return { ok: false, message: 'Un essai est déjà prévu.' };
   (state.callbacks ??= []).push({ personId: p.id, day: state.day + 1, t: first.t0, free: true, retryOf: r.visitId, need: r.need });
   p.fixedVerified = false; emit(state, 'TrialProposed', { person: p.id, retryOf: r.visitId });

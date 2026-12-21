@@ -5,6 +5,7 @@ import { DEFS } from '../data/catalog.js';
 import { emit } from './state.js';
 import { signContract } from './contracts.js';
 import { visitorsAtCounter } from './visits.js';
+import { nextId } from './ids.js';
 
 const stationCount = (state, tag) => state.items.filter((i) => !i.stored && DEFS[i.def]?.provides?.[tag]).length;
 
@@ -24,9 +25,9 @@ export function coverage(state, person) {
 
 export function counterInfo(state, visitId) {
   const v = state.visits[visitId]; const p = state.people[v.personId];
-  const cov = coverage(state, p);
-  return { visit: v, person: p, coverage: cov, free: state.queue.length, returning: v.state === 'counter_return', formula: CFG.formulas.libre, nextDueDay: state.day + CFG.periodDays,
-    trialPossible: !v.returning, wouldSign: willSign(state, v, p, cov) };
+  const cov = coverage(state, p); const returning = v.state === 'counter_return';
+  return { visit: v, person: p, coverage: cov, free: state.queue.length, returning, formula: CFG.formulas.libre, nextDueDay: state.day + CFG.periodDays,
+    trialPossible: !returning, wouldSign: willSign(state, v, p, cov) };   // un client qui revient a déjà essayé : serve() refuserait l'essai
 }
 function willSign(state, v, p, cov) {
   if (v.state === 'counter_return') return true;      // il a essayé et veut s'inscrire
@@ -41,7 +42,8 @@ function release(state, v, nextState) {
 
 function applyPromise(state, v, p, kind) {
   if (!kind) return { ok: true };
-  const id = `pr${Object.keys(state.promises).length + 1}`;
+  if (kind === 'show') { v.showWait = true; v.promiseId = null; return { ok: true, promiseId: null }; }
+  const id = nextId(state, 'promise');
   if (kind === 'reserve') {
     const bench = state.items.find((i) => !i.stored && DEFS[i.def]?.provides?.bench);
     if (!bench) return { ok: false, message: 'Aucun banc à réserver.' };
@@ -54,10 +56,8 @@ function applyPromise(state, v, p, kind) {
     const st = v.steps.find((s) => s.need === 'bench'); if (st) st.alts = { dumbbells: 0.75, kettlebells: 0.75 };
     state.promises[id] = { id, personId: p.id, need: 'bench', text: 'Un passage au banc avant 18 h 40', thresholdSec: 99999, deadlineT: at(18, 40), day: state.day, status: 'open', kind };
     emit(state, 'PromiseMade', { promise: id, person: p.id });
-  } else if (kind === 'show') {
-    v.showWait = true;
   }
-  v.promiseId = kind === 'show' ? null : id;
+  v.promiseId = id;
   return { ok: true, promiseId: id };
 }
 

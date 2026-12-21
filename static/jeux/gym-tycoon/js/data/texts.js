@@ -19,6 +19,8 @@ export const THOUGHTS = Object.freeze({
   SERVICE_KEPT: ['On m’avait promis {equip} en moins de {min} minutes. C’était vrai.'],
   SERVICE_BROKEN: ['On m’avait promis {equip} en moins de {min} minutes. J’ai attendu bien plus.'],
   COUNTER: ['Personne à l’accueil. Je repars.', 'J’attends au comptoir depuis un moment. Tant pis.'],
+  WC_CLOSED: ['Les WC sont fermés. Pas pratique.', 'Cabine WC fermée ce soir. J’espère que ça ne dure pas.'],
+  WC_LEAK: ['Le sol est trempé devant les WC. Personne n’a épongé ?', 'Une flaque devant les WC. Pas très propre ce soir.'],
 });
 
 export const REVIEWS = Object.freeze({

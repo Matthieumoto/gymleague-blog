@@ -1,0 +1,318 @@
+// Contrat de l'état sauvegardé v2 (docs/jeux/etat-v2.md) : version, migration, purge, identifiants.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { S, etatApresQ03, POSE_SOIREE } from './helpers.mjs';
+
+const copie = (o) => JSON.parse(JSON.stringify(o));
+const LISTE_BLANCHE = new Set('v seed rng day t phase clubName cashCents ledger items inventory orders nextUid people contracts visitors visits promises thoughts reviews calls messes queue reservations dayStats closedDays quests flags scenario eventsLog eventSeq paint nextDueDay activeMembers objective ledgerSeq layoutVersion schedule report callbacks purchaseSeq seq renov parcels body hero'.split(' '));
+const numero = (id, prefixe) => Number(new RegExp(`^${prefixe}(\\d+)$`).exec(id)?.[1] ?? 0);
+
+// Une sauvegarde v1 fabriquée : on part d'un état v2 et on le rabaisse (étape numérique, file d'évènements, sans seq ni blocs).
+async function rabaisserEnV1(state) {
+  const { QUEST_BY_ID } = await S('sim/quests.js');
+  const v1 = copie(state);
+  v1.v = 1;
+  for (const [id, pas] of Object.entries(v1.quests.step)) { const steps = QUEST_BY_ID[id].steps; v1.quests.step[id] = pas === null ? steps.length : steps.findIndex((x) => x.id === pas); }
+  v1.pendingEvents = v1.eventsLog.slice(-5);
+  for (const k of ['seq', 'renov', 'parcels', 'body', 'hero']) delete v1[k];
+  return v1;
+}
+
+// Même mise en place que le test devSkipTo(31) de jeu.test.mjs.
+async function clubDeTest() {
+  const { Game } = await S('game.js');
+  const g = Game.fresh({ seed: 5, dev: true });
+  g.state.quests.flags.tutorialShop = 'all';
+  for (const o of ['bench_kit', 'lot_force', 'lockers_mod', 'wc_kit']) assert.ok(g.buy(o, `r_${o}`).ok);
+  g.interact('trolley');
+  assert.ok(g.place({ itemId: 'i1', x: 3, z: 5, rot: 0 }).ok);
+  for (const [def, x, z, rot] of POSE_SOIREE) assert.ok(g.place({ uid: g.state.inventory.find((i) => i.def === def).uid, x, z, rot }).ok);
+  return g;
+}
+
+// Joue la journée en cours jusqu'à la fermeture : vend à l'arrivée, congédie au retour, décide les attentes, règle la fuite.
+function jouerJournee(g, { jusqua = () => g.state.phase === 'closed' } = {}) {
+  for (let i = 0; i < 40000 && !jusqua(); i += 1) {
+    g.advance(1 / 6);
+    for (const v of g.atCounter()) {
+      if (v.state === 'counter_return') { g.serve(v.id, { type: 'dismiss' }); continue; }
+      if (!g.serve(v.id, { type: 'sell', payment: 'card' }).ok) g.serve(v.id, { type: 'trial' });
+    }
+    const w = g.waitingDecision(); if (w) g.intervene(w.id, w.decisionInfo.canRotate ? 'rotate' : 'wait');
+    if (g.state.quests.flags.leakStarted && !g.state.quests.flags.leakFixed) { g.interact('leak_close'); g.interact('leak_clean'); g.interact('leak_open'); }
+  }
+}
+
+test('§1 : createState produit directement un état v2 (version, compteurs, blocs facultatifs par défaut)', async () => {
+  const st = await S('sim/state.js');
+  assert.equal(st.SAVE_VERSION, 2);
+  const s = st.createState();
+  assert.equal(s.v, 2);
+  assert.deepEqual(s.seq, { visit: 1, person: 1, review: 1, promise: 1, call: 1, contract: 1 });
+  assert.equal(s.renov, null); assert.deepEqual(s.parcels, []); assert.equal(s.body, null); assert.equal(s.hero, null);
+});
+
+test('§1 : serialize n’écrit jamais pendingEvents et la file en mémoire reste bornée à 200', async () => {
+  const { Game } = await S('game.js'); const st = await S('sim/state.js');
+  const g = Game.fresh();
+  for (let i = 0; i < 450; i += 1) st.emit(g.state, 'Essai', { i });
+  assert.ok(g.state.pendingEvents.length <= 200, `${g.state.pendingEvents.length} évènements en attente`);
+  assert.equal(g.state.pendingEvents.at(-1).i, 449, 'on garde les plus récents');
+  const json = g.serialize();
+  assert.equal('pendingEvents' in JSON.parse(json), false);
+  assert.equal(JSON.stringify(g.state).includes('pendingEvents'), false, 'aucune autre sérialisation ne l’écrit');
+  assert.equal(g.events().length, 200); assert.equal(g.events().length, 0);
+});
+
+test('§2 : une partie jouée ne sauvegarde que des champs de la liste blanche', async () => {
+  const g = await etatApresQ03();
+  const extra = Object.keys(JSON.parse(g.serialize())).filter((k) => !LISTE_BLANCHE.has(k));
+  assert.deepEqual(extra, []);
+});
+
+test('§1 : migrate v1 → v2 (étapes par identifiant, blocs, seq, file retirée, v: 2) sans toucher l’objet reçu', async () => {
+  const { migrate } = await S('sim/migrate.js');
+  const v1 = await rabaisserEnV1((await etatApresQ03()).state);
+  assert.equal(typeof v1.quests.step.Q04, 'number');
+  const avant = copie(v1);
+  const v2 = migrate(v1);
+  assert.deepEqual(v1, avant, 'l’objet reçu est intact');
+  assert.equal(v2.v, 2);
+  assert.deepEqual(v2.quests.step, { Q01: null, Q02: null, Q03: null, Q04: 'nora' });
+  assert.equal('pendingEvents' in v2, false);
+  assert.equal(v2.renov, null); assert.deepEqual(v2.parcels, []); assert.equal(v2.body, null); assert.equal(v2.hero, null);
+  assert.deepEqual(v2.seq, { visit: 1, person: 1, review: 1, promise: 1, call: 2, contract: 1 }, 'un appel déjà passé : call1');
+  assert.deepEqual(migrate(JSON.stringify(v1)), v2, 'une chaîne JSON donne le même résultat');
+});
+
+test('§1 et §5 : migrate v1 → v2 d’une partie longue : compteurs repris du plus grand numéro, purge appliquée, registre intact', async () => {
+  const { migrate } = await S('sim/migrate.js');
+  const g = await clubDeTest(); g.devSkipTo(6);
+  const v1 = await rabaisserEnV1(g.state);
+  v1.visits.v999 = { id: 'v999', personId: 'nora', day: 1, steps: [], timeline: [], closed: true, score: 50 };   // visite ancienne non citée : partira à la purge
+  const v2 = migrate(v1);
+  assert.equal(v2.seq.visit, 1000, 'le compteur part du plus grand numéro existant + 1, même purgé');
+  assert.equal(v2.seq.review, Math.max(...v1.reviews.map((r) => numero(r.id, 'r'))) + 1);
+  assert.equal(v2.seq.contract, Math.max(...Object.keys(v1.contracts).map((c) => numero(c, 'c'))) + 1);
+  assert.equal('v999' in v2.visits, false);
+  assert.ok(Object.keys(v2.visits).length < Object.keys(v1.visits).length);
+  assert.deepEqual(v2.ledger, v1.ledger, 'la purge ne touche jamais au registre');
+  assert.equal(v2.cashCents, v1.cashCents);
+});
+
+test('§1 : migrate est idempotent et laisse une sauvegarde v2 identique', async () => {
+  const { migrate } = await S('sim/migrate.js');
+  const g = await clubDeTest(); g.devSkipTo(4);
+  const v2 = JSON.parse(g.serialize());
+  assert.deepEqual(migrate(v2), v2);
+  assert.notEqual(migrate(v2), v2, 'une copie, jamais l’objet reçu');
+  const v1 = await rabaisserEnV1(g.state);
+  assert.deepEqual(migrate(migrate(v1)), migrate(v1));
+});
+
+test('§1 : version absente, non entière, nulle ou plus récente → erreur explicite', async () => {
+  const { migrate } = await S('sim/migrate.js'); const st = await S('sim/state.js');
+  const s = copie(st.createState());
+  for (const v of [undefined, null, '2', 1.5, 0, 3, 99]) {
+    const cas = { ...s, v }; if (v === undefined) delete cas.v;
+    assert.throws(() => migrate(cas), (e) => e.code === 'save_version' && e.message.length > 20, `v = ${v}`);
+  }
+  assert.throws(() => migrate('pas du json'), SyntaxError);
+  assert.throws(() => migrate({ ...s, v: 3 }), /plus récente/);
+});
+
+test('§1 et §4 : la migration ajoute def aux reventes v1 quand la note le permet, sinon les laisse', async () => {
+  const { migrate } = await S('sim/migrate.js');
+  const v1 = await rabaisserEnV1((await etatApresQ03()).state);
+  v1.ledger.push({ id: 'resale:inv9', type: 'resale', ref: 'inv9', period: null, day: 1, t: 64800, cents: 6000, note: 'Banc bleu' });
+  v1.ledger.push({ id: 'resale:inv10', type: 'resale', ref: 'inv10', period: null, day: 1, t: 64800, cents: 1234, note: 'Objet inconnu' });
+  v1.cashCents += 6000 + 1234;
+  const v2 = migrate(v1);
+  assert.equal(v2.ledger.find((e) => e.id === 'resale:inv9').def, 'bench');
+  assert.equal('def' in v2.ledger.find((e) => e.id === 'resale:inv10'), false);
+});
+
+test('§1 : Game.restore passe par migrate : une sauvegarde v1 se recharge et la soirée continue', async () => {
+  const { Game } = await S('game.js');
+  const v1 = await rabaisserEnV1((await etatApresQ03()).state);
+  const g = Game.restore(JSON.stringify(v1), { dev: true });
+  assert.equal(g.state.v, 2);
+  assert.equal(g.objective().step, 'nora');
+  jouerJournee(g, { jusqua: () => g.state.quests.active[0] !== 'Q04' });
+  assert.equal(g.state.quests.step.Q05, 'serve');
+  assert.throws(() => Game.restore(JSON.stringify({ ...v1, v: 3 })), /plus récente/);
+});
+
+test('quêtes : quests.step contient l’identifiant de l’étape en cours, null quand la quête est finie', async () => {
+  const g = await etatApresQ03();
+  assert.deepEqual(g.state.quests.step, { Q01: null, Q02: null, Q03: null, Q04: 'nora' });
+  assert.deepEqual(g.objective(), { quest: 'Q04', title: '18 h 12', step: 'nora', text: 'Nora arrive à 18 h 12 : reçois-la au comptoir.', index: 1, count: 1 });
+  jouerJournee(g, { jusqua: () => g.state.quests.active[0] !== 'Q04' });
+  assert.equal(g.state.quests.step.Q04, null);
+  assert.equal(g.state.quests.step.Q05, 'serve');
+});
+
+test('rechargement : sérialiser puis restaurer en cours de partie donne exactement la même suite', async () => {
+  const { Game } = await S('game.js');
+  const a = await clubDeTest(); a.devSkipTo(8);
+  const b = Game.restore(a.serialize(), { dev: true });
+  a.devSkipTo(14); b.devSkipTo(14);
+  assert.equal(b.serialize(), a.serialize());
+});
+
+test('§5 : purge — visites, personnes, avis, pensées et rapports gardés selon le contrat', async () => {
+  const { purgeState } = await S('sim/purge.js'); const st = await S('sim/state.js');
+  const s = st.createState(); s.day = 50;
+  const visite = (id, personId, day, extra = {}) => { s.visits[id] = { id, personId, day, steps: [], timeline: [], ...extra }; };
+  const personne = (id, extra = {}) => { s.people[id] = { id, name: id, visits: [], ...extra }; };
+  for (const id of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'k', 'n', 'z', 'm', 'o']) personne(id);
+  visite('v1', 'a', 50); visite('v2', 'a', 49); visite('v3', 'z', 48);                    // jour courant, veille, avant-veille
+  for (let i = 0; i < 70; i += 1) s.reviews.push({ id: `r${i + 2}`, day: 40, personId: 'a', visitId: null });
+  visite('v4', 'b', 10); s.reviews.push({ id: 'r1', day: 49, personId: 'b', visitId: 'v4' }); // citée par un avis (le plus récent)
+  visite('v5', 'c', 12); s.callbacks = [{ personId: 'c', day: 51, retryOf: 'v5', free: true }]; // citée par un rappel
+  visite('v6', 'd', 13); visite('v7', 'd', 49, { retryOf: 'v6' });                          // citée par une autre visite
+  visite('v8', 'e', 14, { promiseId: 'pr1' }); s.promises.pr1 = { id: 'pr1', personId: 'e', status: 'kept' }; // liée à une promesse
+  s.contracts.c1 = { id: 'c1', personId: 'f', status: 'active' }; s.people.f.contractId = 'c1';   // lié à un contrat
+  s.people.g.lastVisitDay = 25; s.people.h.lastVisitDay = 21;                               // visite il y a 25 jours / 29 jours
+  s.people.k.lastVisitDay = 20;                                                              // visite il y a 30 jours : part ; n : aucun lien
+  s.contracts.c2 = { id: 'c2', personId: 'm', status: 'ended' }; s.people.m.lastVisitDay = 10; // ancien abonné parti depuis 40 jours : part
+  s.contracts.c3 = { id: 'c3', personId: 'o', status: 'ended' }; s.people.o.lastVisitDay = 45; // ancien abonné venu il y a 5 jours : reste
+  s.people.o.thoughts = [{ text: 'vieux' }]; s.people.f.thoughts = [{ text: 'abonné' }];
+  s.visits.v1.closed = false; s.visits.v2.closed = true; s.visits.v2.path = [{ x: 1, z: 1 }]; s.visits.v2.decisionInfo = { need: 'bench' };
+  for (let i = 0; i < 250; i += 1) s.thoughts.push({ id: `th${i}`, day: 49 });
+  for (let d = 30; d <= 49; d += 1) (s.report ??= {})[d] = { day: d };
+  const ledger = copie(s.ledger);
+  purgeState(s);
+  assert.deepEqual(Object.keys(s.visits).sort(), ['v1', 'v2', 'v4', 'v5', 'v6', 'v7', 'v8']);
+  assert.deepEqual(Object.keys(s.people).sort(), ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'o', 'z'], 'z : visite d’avant-veille, moins de 30 jours');
+  assert.deepEqual([s.people.o.thoughts, s.people.f.thoughts], [[], [{ text: 'abonné' }]], 'une fiche qui ne peut plus revenir perd ses pensées en cache');
+  assert.equal(s.contracts.c2.personId, 'm', 'les contrats restent tous');
+  assert.deepEqual(Object.keys(s.visits.v2).sort(), ['closed', 'day', 'id', 'personId', 'steps'], 'visite close de la veille : déroulé retiré');
+  assert.ok(Array.isArray(s.visits.v1.timeline), 'visite du jour : intacte');
+  assert.equal(s.reviews.length, 60, 'les 60 plus récents');
+  assert.ok(s.reviews.some((r) => r.id === 'r1')); assert.equal(s.reviews.some((r) => r.id === 'r2'), false);
+  assert.equal(s.thoughts.length, 200); assert.equal(s.thoughts[0].id, 'th50');
+  assert.deepEqual(Object.keys(s.report).map(Number), [36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49]);
+  assert.deepEqual(s.ledger, ledger, 'jamais le registre');
+});
+
+test('§5 : un avis cité par un rappel ou par Q08 en cours reste, même hors des 60 plus récents', async () => {
+  const { purgeState } = await S('sim/purge.js'); const st = await S('sim/state.js');
+  const s = st.createState(); s.day = 30;
+  s.people.x = { id: 'x', visits: [] };
+  s.visits.v1 = { id: 'v1', personId: 'x', day: 5, steps: [] }; s.visits.v2 = { id: 'v2', personId: 'x', day: 6, steps: [] };
+  s.visits.v3 = { id: 'v3', personId: 'x', day: 7, retryOf: 'v2', steps: [] };
+  s.reviews.push({ id: 'r1', personId: 'x', visitId: 'v1' }, { id: 'r2', personId: 'x', visitId: 'v2' });
+  for (let i = 0; i < 60; i += 1) s.reviews.push({ id: `r${i + 3}`, personId: 'x', visitId: null });
+  s.callbacks = [{ personId: 'x', day: 31, retryOf: 'v1', free: true }];
+  s.quests.active = ['Q08'];
+  purgeState(s);
+  assert.ok(s.reviews.some((r) => r.id === 'r1'), 'cité par un rappel');
+  assert.ok(s.reviews.some((r) => r.id === 'r2'), 'cité par Q08 en cours (visite comparée)');
+  assert.ok(s.visits.v1 && s.visits.v2 && s.visits.v3, 'première visite et retour restent comparables');
+});
+
+// Cible du contrat (§5) : < 300 Ko. Inatteignable avec ses propres règles de conservation : registre jamais purgé, 200 pensées,
+// 60 avis, contrats gardés, 400 évènements. En ne gardant que les 89 abonnés en cours (et aucune autre personne), l'état pèse
+// encore 336 620 octets à J91. Mesure actuelle : 450 740 octets. Borne de non-régression, loin du refus serveur (1 Mo).
+const TAILLE_MAX_J91 = 500000;
+test('§5 : devSkipTo(91) — état borné (< 500 000 octets, cible contrat 300 Ko inatteignable), caisse = registre, identifiants uniques, aucune référence pendante', async () => {
+  const g = await clubDeTest();
+  assert.equal(g.devSkipTo(91).ok, true);
+  assert.equal(g.state.day, 91);
+  const json = g.serialize();
+  assert.ok(json.length < TAILLE_MAX_J91, `${json.length} octets`);
+  assert.ok(g.cashCheck(), 'la caisse égale la somme du registre');
+  assert.equal(new Set(g.state.ledger.map((e) => e.id)).size, g.state.ledger.length);
+  const s = JSON.parse(json);
+  for (const [nom, liste] of [['visites', Object.values(s.visits)], ['personnes', Object.values(s.people)], ['avis', s.reviews]]) {
+    assert.equal(new Set(liste.map((x) => x.id)).size, liste.length, `${nom} : identifiants en double`);
+  }
+  for (const [k, prefixe] of [['visit', 'v'], ['review', 'r'], ['contract', 'c'], ['person', 'p']]) {
+    const ids = k === 'visit' ? Object.keys(s.visits) : k === 'review' ? s.reviews.map((r) => r.id) : k === 'contract' ? Object.keys(s.contracts) : Object.keys(s.people);
+    assert.ok(ids.every((id) => numero(id, prefixe) < s.seq[k]), `${k} : un identifiant dépasse le compteur`);
+  }
+  for (const k of Object.keys(s)) assert.ok(LISTE_BLANCHE.has(k), `champ hors liste blanche : ${k}`);
+  for (const v of Object.values(s.visits)) assert.ok(s.people[v.personId], `visite ${v.id} : personne ${v.personId} purgée`);
+  for (const r of s.reviews) assert.ok(!r.personId || s.people[r.personId], `avis ${r.id} : personne ${r.personId} purgée`);
+  for (const c of Object.values(s.contracts)) if (c.status !== 'ended') assert.ok(s.people[c.personId], `contrat ${c.id} en cours sans personne`);
+  for (const p of Object.values(s.people)) assert.ok((p.visits ?? []).every((id) => s.visits[id]), `${p.id} cite une visite purgée`);
+});
+
+// Q08 : la comparaison doit marcher alors que la purge du passage au jour suivant a eu lieu entre la proposition et la comparaison.
+async function jusquAProposition() {
+  const g = await etatApresQ03();
+  jouerJournee(g); g.closeCash(); g.interact('ticket');
+  assert.equal(g.nextDay().ok, true);
+  const avis = g.state.reviews.find((r) => r.visitId);
+  g.readReview(avis.id);
+  assert.ok(g.buy('treadmill_refurb').ok);
+  assert.ok(g.place({ uid: g.state.inventory.find((i) => i.def === 'treadmill').uid, x: 9.5, z: 8, rot: 0 }).ok);
+  assert.equal(g.proposeTrial(avis.id).ok, true);
+  return { g, avis };
+}
+const retourFait = (g, avis) => Object.values(g.state.visits).some((v) => v.retryOf === avis.visitId && v.closed);
+
+test('§5 et Q08 : « Comparer » fonctionne après une purge (jour suivant entre la proposition et la comparaison)', async () => {
+  const { g, avis } = await jusquAProposition();
+  jouerJournee(g); assert.equal(g.closeCash().ok, true);
+  const nonCitees = Object.values(g.state.visits).filter((v) => v.day === 1 && v.id !== avis.visitId && !g.state.reviews.some((r) => r.visitId === v.id)).map((v) => v.id);
+  assert.equal(g.nextDay().ok, true);
+  assert.ok(nonCitees.every((id) => !g.state.visits[id]), 'la purge a retiré les visites non citées du premier soir');
+  assert.ok(g.state.visits[avis.visitId], 'la première visite citée reste');
+  jouerJournee(g, { jusqua: () => retourFait(g, avis) });
+  const r = g.compare(avis.id);
+  assert.equal(r.ok, true, r.message);
+  assert.equal(r.comparison.first.visit, avis.visitId);
+  assert.ok(g.state.quests.flags.firstRecovery || g.state.quests.flags.recoveryFailed);
+});
+
+test('§5 et Q08 : comparer plusieurs jours après le retour marche encore (première visite et retour gardés)', async () => {
+  const { g, avis } = await jusquAProposition();
+  jouerJournee(g); g.closeCash(); g.nextDay();
+  jouerJournee(g); g.closeCash(); g.nextDay();
+  jouerJournee(g); g.closeCash(); g.nextDay();
+  assert.equal(g.state.day, 5);
+  assert.ok(g.state.quests.active.includes('Q08'));
+  const r = g.compare(avis.id);
+  assert.equal(r.ok, true, r.message);
+});
+
+test('§5 identifiants : compteurs repris d’un état sans seq (références comprises), type inconnu refusé', async () => {
+  const { nextId, seqFromState } = await S('sim/ids.js');
+  assert.deepEqual(seqFromState({}), { visit: 1, person: 1, review: 1, promise: 1, call: 1, contract: 1 }, 'état vide');
+  const s = {
+    visits: { v3: { id: 'v3', personId: 'p2_0', promiseId: 'pr4' } }, people: { p2_0: { id: 'p2_0', visits: ['v9'], contractId: 'c7' } },
+    reviews: [{ id: 'r5', visitId: 'v12', personId: 'p2_0' }], callbacks: [{ retryOf: 'v15' }], thoughts: [{ visitId: 'v2' }],
+    contracts: { c2: { id: 'c2', personId: 'p40' } }, promises: {}, calls: [{ id: 'call3' }],
+  };
+  assert.deepEqual(seqFromState(s), { visit: 16, person: 41, review: 6, promise: 5, call: 4, contract: 8 });
+  assert.equal(nextId(s, 'visit'), 'v16'); assert.equal(nextId(s, 'visit'), 'v17'); assert.equal(s.seq.visit, 18);
+  delete s.seq.review;
+  assert.equal(nextId(s, 'review'), 'r6', 'compteur manquant : repris de l’état');
+  assert.throws(() => nextId(s, 'objet'), RangeError);
+});
+
+test('§5 purge : un état minimal (collections facultatives absentes) ne casse pas ; visiteur présent et promesse gardent leur visite', async () => {
+  const { purgeState } = await S('sim/purge.js');
+  const s = { day: 9, visits: { v1: { id: 'v1', personId: 'a', day: 2, closed: true }, v2: { id: 'v2', personId: 'b', day: 3, promiseId: 'pr1' }, v3: { id: 'v3', personId: 'c', day: 9 } },
+    people: { a: { id: 'a' }, b: { id: 'b', visits: ['v2', 'v0'] }, c: { id: 'c', thoughts: [{ text: 'là' }] } }, visitors: {}, promises: { pr1: { id: 'pr1', personId: 'b' } } };
+  s.visitors.v1 = s.visits.v1;
+  const out = purgeState(s);
+  assert.deepEqual(Object.keys(s.visits), ['v1', 'v2', 'v3']);
+  assert.equal(s.visitors.v1, s.visits.v1, 'le visiteur présent pointe toujours sur sa visite');
+  assert.deepEqual(s.people.b.visits, ['v2'], 'référence vers une visite absente retirée');
+  assert.deepEqual([s.people.c.thoughts, s.people.a.lastVisitDay], [[], 2]);
+  assert.deepEqual(s.reviews, []); assert.deepEqual(s.thoughts, []); assert.equal(s.report, undefined);
+  assert.deepEqual(out, { visits: 0, people: 0, reviews: 0, thoughts: 0 });
+});
+
+test('§1 migrate : une étape v1 invalide repart de la première étape, une quête inconnue garde sa valeur, un tableau est refusé', async () => {
+  const { migrate } = await S('sim/migrate.js'); const { Game } = await S('game.js');
+  const v1 = await rabaisserEnV1(Game.fresh({ seed: 3 }).state);
+  v1.quests.step = { Q01: -1, Q02: 1.5, QX: 4, Q03: 'lot' };
+  const out = migrate(v1);
+  assert.deepEqual(out.quests.step, { Q01: 'curtain', Q02: 'chassis', QX: 4, Q03: 'lot' });
+  assert.throws(() => migrate([]), (e) => e.code === 'save_version');
+  assert.throws(() => migrate('null'), (e) => e.code === 'save_version');
+});

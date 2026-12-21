@@ -16,6 +16,8 @@ export const CFG = Object.freeze({
   renewal: Object.freeze({ repeatedPenalty: 10, rivalPenalty: 8, rivalCheaper: 0.2, fixedBonus: 5, keepAt: 70, askAt: 50 }),
   reserveMinutes: 5,
   counterPatienceSec: 420,        // un client attend le joueur au comptoir au plus 7 min de jeu
+  breakAtWear: 1,                 // usure (0 à 1, +2 % par heure d'usage) à laquelle une machine tombe en panne : environ 50 h d'usage
+  wcClosedService: 0.6,           // service ressenti au plus quand la cabine WC est fermée (0,8 par défaut)
   grid: 0.25,
 });
 

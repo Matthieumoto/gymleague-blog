@@ -1,13 +1,16 @@
 // Façade du jeu : une seule porte d'entrée pour l'interface (3D, panneaux, tests). Rien ici ne touche au DOM ni à Three.js.
 import { CFG, at } from './data/config.js';
 import { DEFS } from './data/catalog.js';
-import { createState, loadState, buyOffer, placeItem, pickUpItem, sellItem, drainEvents, emit, cashFromLedger } from './sim/state.js';
+import { createState, loadState, buyOffer, placeItem, pickUpItem, sellItem, repairItem, drainEvents, emit, cashFromLedger } from './sim/state.js';
+import { migrate } from './sim/migrate.js';
 import { beginDay, tick, closeDay, nextDay, proposeTrial, compareVisits } from './sim/day.js';
 import { serve, intervene, counterInfo } from './sim/counter.js';
 import { visitorsAtCounter, resetPathCache } from './sim/visits.js';
 import { initQuests, updateQuests, answerCall, ignoreCall, callView, objectiveOf } from './sim/quests.js';
 import { interact, paintClub, scriptedEvents, availableInteractions } from './sim/interactions.js';
-import { refreshAggregates } from './sim/contracts.js';
+import { refreshAggregates, resolveRenewal } from './sim/contracts.js';
+
+const LEAK_STEPS = Object.freeze(['leak_close', 'leak_clean', 'leak_open']);   // politique de test : la fuite du premier soir est réglée
 
 const SPEEDS = { normal: CFG.speeds.normal, fast: CFG.speeds.fast, calm: CFG.speeds.calm };
 
@@ -18,8 +21,10 @@ export class Game {
     if (this.state.quests.flags.clockRunning && !this.state.schedule) beginDay(this.state);
   }
   static fresh({ seed = 1812, clubName = 'Les Forges', dev = false } = {}) { return new Game(createState({ seed, clubName }), { dev }); }
-  static restore(json, opts) { resetPathCache(); return new Game(loadState(json), opts); }
-  serialize() { return JSON.stringify(this.state); }
+  // Toute sauvegarde passe par migrate() (v1 → v2, version inconnue ou trop récente : erreur explicite) avant d'être chargée.
+  static restore(json, opts) { resetPathCache(); return new Game(loadState(migrate(json)), opts); }
+  // La file d'évènements à afficher est transitoire : jamais écrite dans la sauvegarde.
+  serialize() { const { pendingEvents: _transitoire, ...saved } = this.state; return JSON.stringify(saved); }
 
   on(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
   notify(kind = 'change') { this.dirty = true; for (const fn of this.listeners) fn(kind, this); }
@@ -63,6 +68,8 @@ export class Game {
   }
   pickUp(itemId) { return this.run(() => pickUpItem(this.state, itemId)); }
   sell(itemId) { return this.run(() => sellItem(this.state, itemId)); }
+  repair(itemId) { return this.run(() => repairItem(this.state, itemId)); }
+  answerRenewal(contractId, answer) { return this.run(() => resolveRenewal(this.state, contractId, answer)); }
   serve(visitId, action) { return this.run(() => serve(this.state, visitId, action)); }
   counterInfo(visitId) { return counterInfo(this.state, visitId); }
   atCounter() { return visitorsAtCounter(this.state); }
@@ -104,15 +111,18 @@ export class Game {
   }
 }
 
-// Politique de test : accueille tout le monde, vend à qui accepte, clôture, passe au jour suivant. Même graine, même résultat.
+// Politique de test : répare au matin ce qui est en panne, accueille tout le monde, vend à qui accepte, règle la fuite des WC,
+// clôture, passe au jour suivant. Même graine, même résultat.
 export function devFastForward(state, targetDay) {
   let guard = 0;
   state.quests.flags.clockRunning = true;
   if (!state.schedule && state.day === 1) beginDay(state);
   while (state.day < targetDay && guard++ < 400) {
     let g2 = 0;
+    for (const it of state.items) if (it.status === 'broken') repairItem(state, it.id);
     while (state.phase !== 'closed' && g2++ < 40000) {
       tick(state, 1); scriptedEvents(state);
+      if (state.quests.flags.leakStarted && !state.quests.flags.leakFixed) for (const id of LEAK_STEPS) interact(state, id);
       for (const v of visitorsAtCounter(state)) serve(state, v.id, v.state === 'counter_return' ? { type: 'sell', payment: 'card' } : { type: 'sell', payment: 'card' }).ok || serve(state, v.id, { type: 'trial' });
       const w = Object.values(state.visitors).find((x) => x.state === 'wait_decision'); if (w) intervene(state, w.id, w.decisionInfo?.canRotate ? 'rotate' : 'wait');
     }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { S } from './helpers.mjs';
+import { S, etatApresQ03, POSE_SOIREE } from './helpers.mjs';
 
 const G = async () => (await S('game.js')).Game;
 
@@ -17,7 +17,7 @@ async function jouerPremierSoir({ ventes = 4, ordre = 'normal' } = {}) {
   ok(g.buy('bench_kit'), 'kit');
   ok(g.place({ itemId: 'i1', x: 3, z: 5, rot: 0 }), 'banc');
   ok(g.buy('lot_force'), 'lot'); ok(g.buy('lockers_mod'), 'casiers'); ok(g.buy('wc_kit'), 'wc');
-  for (const [def, x, z, rot] of [['dumbbell_rack', 8, 6, 0], ['lockers', 11.75, 5, 1], ['wc', 1.5, 8, 0]]) ok(g.place({ uid: g.state.inventory.find((i) => i.def === def).uid, x, z, rot }), `pose ${def}`);
+  for (const [def, x, z, rot] of POSE_SOIREE) ok(g.place({ uid: g.state.inventory.find((i) => i.def === def).uid, x, z, rot }), `pose ${def}`);
   ok(g.interact('water'), 'eau'); ok(g.interact('clean_wc'), 'cuvette'); ok(g.interact('clean_sink'), 'lavabo');
   ok(g.paint('#ff6a13', 'Les Forges'), 'peinture'); ok(g.interact('hours'), 'horaires');
   return g;
@@ -50,8 +50,18 @@ test('Q01 : un joueur qui a déjà sorti le banc voit l’étape reconnue et un 
   assert.ok(g.state.quests.done.Q02);
 });
 
+// L'intro jouée et la donnée de test donnent le même club à 18 h : mêmes objets, même aléa, mêmes quêtes.
+test('etatApresQ03 : même club que l’intro jouée (objets, caisse, aléa, quêtes, arrivées)', async () => {
+  const joue = (await jouerPremierSoir()).state; const fab = (await etatApresQ03()).state;
+  const objets = (s) => s.items.map(({ id, def, x, z, rot, stored, serviceable, dirt, status }) => ({ id, def, x, z, rot, stored, serviceable, dirt, status }));
+  assert.deepEqual(objets(fab), objets(joue));
+  for (const k of ['cashCents', 'rng', 't', 'phase', 'day', 'scenario', 'schedule', 'nextUid', 'layoutVersion']) assert.deepEqual(fab[k], joue[k], k);
+  assert.deepEqual(fab.quests.done, joue.quests.done); assert.deepEqual(fab.quests.active, joue.quests.active); assert.deepEqual(fab.quests.step, joue.quests.step);
+  assert.deepEqual(fab.ledger.map((e) => [e.id, e.cents]), joue.ledger.map((e) => [e.id, e.cents]));
+});
+
 test('T1 par le jeu : quatre ventes donnent 386 €, et la quête Q06 suit la clôture', async () => {
-  const g = await jouerPremierSoir(); const n = accueillir(g, 4);
+  const g = await etatApresQ03(); const n = accueillir(g, 4);
   assert.equal(n, 4);
   assert.equal(g.state.quests.active[0], 'Q06');
   assert.equal(g.closeCash().ok, true);
@@ -63,13 +73,13 @@ test('T1 par le jeu : quatre ventes donnent 386 €, et la quête Q06 suit la cl
 });
 
 test('T1 par le jeu : zéro vente donne 218 € et le message adapté du patron', async () => {
-  const g = await jouerPremierSoir(); accueillir(g, 0); g.closeCash();
+  const g = await etatApresQ03(); accueillir(g, 0); g.closeCash();
   assert.equal(g.state.cashCents, 21800);
   assert.ok(g.state.calls.some((c) => c.callId === 'marc_close_none'));
 });
 
 test('Q07 puis Q08 : avis du lendemain, achat d’un tapis, deuxième visite mesurée', async () => {
-  const g = await jouerPremierSoir(); accueillir(g, 4); g.closeCash(); g.interact('ticket');
+  const g = await etatApresQ03(); accueillir(g, 4); g.closeCash(); g.interact('ticket');
   assert.equal(g.nextDay().ok, true);
   assert.equal(g.state.day, 2);
   assert.ok(g.state.reviews.length >= 1, 'un avis généré par la veille');

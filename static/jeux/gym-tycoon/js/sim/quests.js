@@ -5,6 +5,7 @@ import { CALLS } from '../data/calls.js';
 import { DEFS } from '../data/catalog.js';
 import { emit, addEntry } from './state.js';
 import { beginDay } from './day.js';
+import { nextId } from './ids.js';
 
 const F = (s, k) => Boolean(s.quests.flags[k]);
 const placed = (s, def) => s.items.some((i) => i.def === def && !i.stored && (def !== 'bench' || i.serviceable));
@@ -36,7 +37,7 @@ export const CONDITIONS = Object.freeze({
 // --- Actions nommées (état → effet) ---------------------------------------------
 export function ring(state, callId) {
   if (state.calls.some((c) => c.callId === callId)) return null;
-  const c = { id: `call${state.calls.length + 1}`, callId, status: 'ringing', t: Math.round(state.t), day: state.day, answer: null };
+  const c = { id: nextId(state, 'call'), callId, status: 'ringing', t: Math.round(state.t), day: state.day, answer: null };
   state.calls.push(c); emit(state, 'CallRinging', { call: c.id, callId });
   return c;
 }
@@ -99,6 +100,10 @@ export const QUESTS = Object.freeze([
 ]);
 export const QUEST_BY_ID = Object.freeze(Object.fromEntries(QUESTS.map((q) => [q.id, q])));
 
+// quests.step[id] : identifiant de l'étape en cours, null quand la quête est finie (contrat v2). Un identifiant inconnu repart de la première étape.
+export const stepIndex = (q, stepId) => (stepId === null ? q.steps.length : Math.max(0, q.steps.findIndex((st) => st.id === stepId)));
+const stepIdAt = (q, i) => q.steps[i]?.id ?? null;
+
 export function initQuests(state) {
   const q = state.quests;
   q.active ??= []; q.step ??= {}; q.done ??= {}; q.flags ??= {};
@@ -107,7 +112,7 @@ export function initQuests(state) {
 }
 function activate(state, id) {
   const q = QUEST_BY_ID[id]; if (!q || state.quests.active.includes(id) || state.quests.done[id]) return;
-  state.quests.active.push(id); state.quests.step[id] = 0;
+  state.quests.active.push(id); state.quests.step[id] = stepIdAt(q, 0);
   for (const [name, arg] of q.start ?? []) ACTIONS[name](state, arg);
   emit(state, 'QuestStarted', { quest: id });
 }
@@ -118,13 +123,13 @@ export function updateQuests(state) {
   while (moved && guard++ < 40) {
     moved = false;
     for (const id of [...state.quests.active]) {
-      const q = QUEST_BY_ID[id]; let i = state.quests.step[id] ?? 0;
+      const q = QUEST_BY_ID[id]; let i = stepIndex(q, state.quests.step[id]);
       while (i < q.steps.length && CONDITIONS[q.steps[i].cond[0]](state, q.steps[i].cond[1])) {
         for (const [name, arg] of q.steps[i].done ?? []) ACTIONS[name](state, arg);
         emit(state, 'QuestStepDone', { quest: id, step: q.steps[i].id });
         i += 1; moved = true;
       }
-      state.quests.step[id] = i;
+      state.quests.step[id] = stepIdAt(q, i);
       if (i >= q.steps.length) {
         state.quests.active = state.quests.active.filter((x) => x !== id); state.quests.done[id] = state.day;
         emit(state, 'QuestDone', { quest: id });
@@ -139,8 +144,8 @@ export function updateQuests(state) {
 
 export function objectiveOf(state) {
   const id = state.quests.active[0]; if (!id) return null;
-  const q = QUEST_BY_ID[id]; const s = q.steps[state.quests.step[id] ?? 0];
-  return s ? { quest: id, title: q.title, step: s.id, text: s.text, index: (state.quests.step[id] ?? 0) + 1, count: q.steps.length } : null;
+  const q = QUEST_BY_ID[id]; const i = stepIndex(q, state.quests.step[id]); const s = q.steps[i];
+  return s ? { quest: id, title: q.title, step: s.id, text: s.text, index: i + 1, count: q.steps.length } : null;
 }
 
 // --- Appels --------------------------------------------------------------------------

@@ -34,6 +34,33 @@ export async function firstEvening({ sellTo = ['nora', 'malik', 'lucie', 'sami']
   return { state, day, ctr, st };
 }
 
+// Pose de la première soirée (banc, haltères, casiers, WC), partagée par l'intro jouée et la donnée de test.
+export const POSE_SOIREE = Object.freeze([['dumbbell_rack', 8, 6, 0], ['lockers', 11.75, 5, 1], ['wc', 1.5, 8, 0]]);
+
+// Donnée de test : l'état juste après Q03 (18 h 00, caisse 235 €), construit par l'API de la simulation sans jouer l'intro.
+// Les conditions de Q01 à Q03 sont posées dans l'état, puis le moteur de quêtes les reconnaît d'office et démarre l'horloge.
+export async function etatApresQ03({ seed = 1812, dev = true } = {}) {
+  const { Game } = await S('game.js'); const st = await S('sim/state.js'); const q = await S('sim/quests.js'); const vis = await S('sim/visits.js');
+  vis.resetPathCache?.();
+  const doit = (r, quoi) => { if (!r?.ok) throw new Error(`etatApresQ03, ${quoi} : ${r?.message ?? ''}`); return r; };
+  const state = st.createState({ seed });
+  const F = state.quests.flags;
+  Object.assign(F, { curtain: true, power: true, chassisOut: true, tutorialShop: 'all' });
+  for (const o of ['bench_kit', 'lot_force', 'lockers_mod', 'wc_kit']) doit(st.buyOffer(state, o), `achat ${o}`);
+  doit(st.placeItem(state, { itemId: 'i1', x: 3, z: 5, rot: 0 }), 'pose du banc');
+  for (const [def, x, z, rot] of POSE_SOIREE) doit(st.placeItem(state, { uid: state.inventory.find((i) => i.def === def).uid, x, z, rot }), `pose ${def}`);
+  Object.assign(state.items.find((i) => i.def === 'wc'), { water: true, dirt: 0.05 });   // eau ouverte, cuvette et lavabo nettoyés
+  Object.assign(F, { water: true, cleanWc: true, cleanSink: true, painted: true, named: true, hours: true });
+  state.paint = { color: '#ff6a13', name: 'Les Forges' }; state.clubName = 'Les Forges';
+  q.initQuests(state);
+  const call = state.calls.find((c) => c.callId === 'marc_intro');
+  doit(q.answerCall(state, call.id, 'equipped'), 'appel de Marc');
+  const g = new Game(state, { dev });
+  const attendu = { cash: 23500, t: 18 * 3600, quete: 'Q04' };
+  if (state.cashCents !== attendu.cash || state.t !== attendu.t || state.quests.active[0] !== attendu.quete) throw new Error(`etatApresQ03 incohérent : ${JSON.stringify({ cash: state.cashCents, t: state.t, active: state.quests.active })}`);
+  return g;
+}
+
 // Scène isolée : un club équipé à la main, des personnes déjà abonnées (elles passent par le portique), arrivées à l'heure voulue.
 let seq = 0;
 export async function scene({ items = [], people = [], day = 2, guided = false } = {}) {

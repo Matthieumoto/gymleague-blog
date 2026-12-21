@@ -7,6 +7,7 @@ import { nextFloat, pick } from './rng.js';
 import { buildGrid, findPath, accessPoint, footprint, layoutVersion, pathLength, OUTSIDE_SPAWN, COUNTER_QUEUE, WAIT_SPOTS, DOOR } from './geometry.js';
 import { emit } from './state.js';
 import { hasAccess } from './contracts.js';
+import { nextId } from './ids.js';
 import { visitScore, priceFit, nextMemory, repeatedMotive } from './satisfaction.js';
 
 const gridCache = new Map();
@@ -20,6 +21,8 @@ export const resetPathCache = () => gridCache.clear();
 const stationItems = (state, tag) => state.items.filter((i) => !i.stored && DEFS[i.def]?.provides?.[tag]);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
+// Pensées gardées sur la fiche d'une personne : la carte « qui est-ce » n'en montre que 3 (le journal complet est state.thoughts).
+const PERSON_THOUGHTS = 3;
 function log(state, v, ev, data = {}) { v.timeline.push({ t: Math.round(state.t), ev, ...data }); }
 
 export function thought(state, v, cause, vars = {}) {
@@ -27,7 +30,7 @@ export function thought(state, v, cause, vars = {}) {
   const list = THOUGHTS[cause] ?? THOUGHTS.POSITIVE;
   const text = fmt(pick(state, list), vars);
   const th = { id: `th${state.eventSeq}`, day: state.day, t: Math.round(state.t), personId: p.id, visitId: v.id, cause, text, need: vars.need ?? null };
-  p.thoughts = [...(p.thoughts ?? []), th].slice(-5);
+  p.thoughts = [...(p.thoughts ?? []), th].slice(-PERSON_THOUGHTS);
   state.thoughts.push(th);
   if (state.thoughts.length > 300) state.thoughts.splice(0, state.thoughts.length - 300);
   emit(state, 'ThoughtCreated', { person: p.id, visit: v.id, cause });
@@ -45,15 +48,14 @@ export function makePerson(spec, extra = {}) {
 }
 
 export function spawnVisit(state, person, { callback = false } = {}) {
-  const n = Object.keys(state.visits).length + 1;
   const member = hasAccess(state, person.id);
   const v = {
-    id: `v${n}`, personId: person.id, day: state.day, t0: Math.round(state.t), state: 'approach', x: OUTSIDE_SPAWN.x + (nextFloat(state) - 0.5), z: OUTSIDE_SPAWN.z,
+    id: nextId(state, 'visit'), personId: person.id, day: state.day, t0: Math.round(state.t), state: 'approach', x: OUTSIDE_SPAWN.x + (nextFloat(state) - 0.5), z: OUTSIDE_SPAWN.z,
     path: null, pathI: 0, timeline: [], steps: person.steps.map((s) => ({ ...s, status: 'todo', waitSec: 0, deferred: false, cause: null })), stepIdx: -1,
     waitSec: 0, cleanSamples: [], service: 0.8, noLocker: false, member, trial: false, badge: member, callback, stationId: null, lockerId: null, leaveBy: Math.round(state.t) + person.limitMin * 60,
     timer: 0, counterWait: 0, decision: null, closed: false, willing: false, promiseId: null, reserved: false, score: null,
   };
-  state.visits[v.id] = v; state.visitors[v.id] = v; person.visits.push(v.id);
+  state.visits[v.id] = v; state.visitors[v.id] = v; person.visits.push(v.id); person.lastVisitDay = state.day;
   log(state, v, 'arrive'); emit(state, 'MemberArrived', { visit: v.id, person: person.id });
   return v;
 }
@@ -208,7 +210,7 @@ export function stepVisitor(state, v, dt) {
       if (walk(v, dt)) { v.state = 'dressing'; v.timer = 8; v.path = null; v.cleanSamples.push(1 - zoneDirt(state, 'lockers')); log(state, v, 'locker'); }
       break;
     }
-    case 'dressing': v.timer -= dt; if (v.timer <= 0) v.state = 'choose'; break;
+    case 'dressing': v.timer -= dt; if (v.timer <= 0) { passByWc(state, v); v.state = 'choose'; } break;
     case 'choose': planNext(state, v); break;
     case 'wait_decision': {
       v.timer -= dt; v.waitSec += dt;
@@ -245,6 +247,7 @@ export function stepVisitor(state, v, dt) {
         const s = v.steps[v.stepIdx];
         log(state, v, 'end', { need: s.need }); emit(state, 'StepCompleted', { visit: v.id, need: s.need });
         finishStep(state, v, s.alt ? 'alt' : 'done');
+        wearOut(state, it);
         if (v.steps.every((x) => x.status !== 'todo')) emit(state, 'WorkoutCompleted', { visit: v.id });
         v.state = 'choose';
       }
@@ -276,6 +279,27 @@ export function stepVisitor(state, v, dt) {
 }
 
 function zoneDirt(state, def) { const it = state.items.find((i) => i.def === def && !i.stored); return it ? it.dirt : 0; }
+
+// Passage aux WC en sortant du vestiaire. Une cabine fermée n'est pas utilisée : le visiteur le remarque (service moindre).
+// Une fuite laissée ouverte salit le passage (propreté nulle). Une cabine ouverte et sans fuite ne change rien.
+function passByWc(state, v) {
+  const w = state.items.find((i) => i.def === 'wc' && !i.stored);
+  if (!w) return;
+  if (w.closed) {
+    v.service = Math.min(v.service, CFG.wcClosedService);
+    log(state, v, 'wc_closed'); thought(state, v, 'WC_CLOSED', { equip: NEED_LABEL.wc, need: 'wc' });
+  } else if (w.leak) {
+    v.cleanSamples.push(0);
+    log(state, v, 'wc_leak'); thought(state, v, 'WC_LEAK', { equip: NEED_LABEL.wc, need: 'wc' });
+  }
+}
+
+// Usure : une machine usée à fond (CFG.breakAtWear) tombe en panne à la fin d'une séance. Le visiteur en cours termine la sienne.
+function wearOut(state, it) {
+  if (!it || it.status === 'broken' || it.wear < CFG.breakAtWear) return;
+  it.status = 'broken';
+  emit(state, 'ItemBroken', { item: it.id, def: it.def });
+}
 
 // Bilan : note, mémoire, motif répété, avis plus tard (jamais avant la visite).
 export function closeVisit(state, v) {

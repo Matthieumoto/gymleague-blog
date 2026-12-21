@@ -2,6 +2,7 @@
 import { CFG } from '../data/config.js';
 import { addEntry, emit } from './state.js';
 import { renewalIntent, renewalDecision } from './satisfaction.js';
+import { nextId } from './ids.js';
 
 export const paidThrough = (c) => c.startDay + CFG.periodDays * c.paidPeriods.length - 1;
 export const hasAccess = (state, personId) => {
@@ -13,8 +14,7 @@ export function signContract(state, person, formulaId = 'libre', { payment = 'ca
   const f = CFG.formulas[formulaId];
   if (!f) return { ok: false, message: 'Formule inconnue.' };
   if (person.contractId && state.contracts[person.contractId]?.status !== 'ended') return { ok: false, message: 'Déjà abonné.' };
-  const n = Object.keys(state.contracts).length + 1;
-  const c = { id: `c${n}`, personId: person.id, formula: formulaId, priceCents: f.priceCents, startDay: state.day, paidPeriods: [state.day], status: 'active', cancelAt: null, payment };
+  const c = { id: nextId(state, 'contract'), personId: person.id, formula: formulaId, priceCents: f.priceCents, startDay: state.day, paidPeriods: [state.day], status: 'active', cancelAt: null, payment };
   const entry = addEntry(state, { type: 'subscription', cents: f.priceCents, ref: c.id, period: 0, note: `Abonnement ${f.name} · ${person.name}` });
   if (!entry) return { ok: false, message: 'Paiement déjà enregistré.' };
   state.contracts[c.id] = c;
@@ -35,7 +35,22 @@ export function requestCancellation(state, personId, reason = 'other') {
   return { ok: true, endsAfterDay: paidThrough(c) };
 }
 
+function endContract(state, c, p, reason) {
+  c.status = 'ended'; if (p) p.status = 'former';
+  emit(state, 'SubscriptionCancelled', { contract: c.id, person: c.personId, reason });
+}
+function renew(state, c, p, note) {
+  const period = c.paidPeriods.length;
+  const e = addEntry(state, { type: 'subscription', cents: c.priceCents, ref: c.id, period, note: `${note} ${p?.name ?? ''}`.trim() });
+  if (!e) return null;
+  c.paidPeriods.push(state.day); c.status = 'active'; delete c.askedDay; if (p) p.status = 'member';
+  emit(state, 'SubscriptionRenewed', { contract: c.id, person: c.personId, period });
+  return period;
+}
+
 // Au début de la journée `state.day` : échéances. Une échéance = (contrat, période) unique, jamais débitée deux fois.
+// « À demander » (intention entre askAt et keepAt, fidélité moyenne) : ni débit ni départ. Le membre attend qu'on lui parle
+// pendant CFG.graceDays jours (sans accès, rien n'est payé) ; sans réponse du joueur, il part à l'issue du délai.
 export function processDue(state, { rivalCheaper = false } = {}) {
   const out = [];
   for (const c of Object.values(state.contracts)) {
@@ -43,24 +58,42 @@ export function processDue(state, { rivalCheaper = false } = {}) {
     if (state.day < due || c.status === 'ended') continue;
     const p = state.people[c.personId];
     if (c.status === 'cancelling') {            // d'abord les résiliations demandées : accès jusqu'à la fin de la période payée, aucun nouveau débit
-      c.status = 'ended'; p.status = 'former'; emit(state, 'SubscriptionCancelled', { contract: c.id, person: p.id, reason: c.reason ?? 'requested' });
+      endContract(state, c, p, c.reason ?? 'requested');
       out.push({ contract: c.id, result: 'cancelled' }); continue;
+    }
+    if (c.status === 'ask') {
+      if (state.day > c.askedDay + CFG.graceDays) { endContract(state, c, p, 'no_answer'); out.push({ contract: c.id, result: 'left', reason: 'no_answer' }); }
+      continue;
     }
     const intent = renewalIntent(p.memory, { motiveOpen: Boolean(p.motiveOpen), rivalCheaper, fixedVerified: Boolean(p.fixedVerified) });
     const decision = renewalDecision(intent, p.fidelity);
     p.lastIntent = intent;
     if (decision === 'renew') {
-      const period = c.paidPeriods.length;
-      const e = addEntry(state, { type: 'subscription', cents: c.priceCents, ref: c.id, period, note: `Renouvellement ${p.name}` });
-      if (e) { c.paidPeriods.push(state.day); emit(state, 'SubscriptionRenewed', { contract: c.id, person: p.id, period }); out.push({ contract: c.id, result: 'renewed', period }); }
+      const period = renew(state, c, p, 'Renouvellement');
+      if (period !== null) out.push({ contract: c.id, result: 'renewed', period });
+    } else if (decision === 'ask') {
+      c.status = 'ask'; c.askedDay = state.day; p.status = 'hesitant';
+      emit(state, 'SubscriptionRenewalAsked', { contract: c.id, person: p.id, intent });
+      out.push({ contract: c.id, result: 'ask', intent });
     } else {
-      c.status = 'ended'; p.status = 'former';
-      emit(state, 'SubscriptionCancelled', { contract: c.id, person: p.id, reason: p.motiveOpen ?? 'intent' });
+      endContract(state, c, p, p.motiveOpen ?? 'intent');
       out.push({ contract: c.id, result: 'left', intent });
     }
   }
   refreshAggregates(state);
   return out;
+}
+
+// Réponse du joueur à un membre qui hésite : 'renew' (il reprend, une période débitée) ou 'release' (départ accepté).
+export function resolveRenewal(state, contractId, answer) {
+  const c = state.contracts[contractId];
+  if (!c || c.status !== 'ask') return { ok: false, message: 'Aucun renouvellement en attente pour ce contrat.' };
+  if (!['renew', 'release'].includes(answer)) return { ok: false, message: 'Réponse inconnue.' };
+  const p = state.people[c.personId];
+  if (answer === 'release') { endContract(state, c, p, 'accepted'); refreshAggregates(state); return { ok: true, result: 'left' }; }
+  const period = renew(state, c, p, 'Renouvellement après échange');
+  refreshAggregates(state);
+  return period === null ? { ok: false, message: 'Période déjà payée.' } : { ok: true, result: 'renewed', period };
 }
 
 // Indicateurs : revenu mensuel récurrent (tarifs actifs, hors frais ponctuels). Jamais ajouté une seconde fois à la trésorerie.

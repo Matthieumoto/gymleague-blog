@@ -2,8 +2,15 @@
 import { CFG, at } from '../data/config.js';
 import { DEFS, OFFERS } from '../data/catalog.js';
 import { validatePlacement } from './geometry.js';
+import { ID_PREFIX } from './ids.js';
 
-export const SAVE_VERSION = 1;
+// Version du contrat de sauvegarde (docs/jeux/etat-v2.md). Une sauvegarde plus ancienne passe par sim/migrate.js.
+export const SAVE_VERSION = 2;
+export const PENDING_MAX = 200;           // file transitoire des évènements à afficher : bornée, jamais sauvegardée
+export const freshSeq = () => Object.fromEntries(Object.keys(ID_PREFIX).map((k) => [k, 1]));
+// Blocs facultatifs de la v2, inertes tant que leur jalon n'est pas codé (§3 du contrat).
+export const OPTIONAL_BLOCKS = Object.freeze({ renov: null, parcels: [], body: null, hero: null });
+export const optionalBlocks = () => JSON.parse(JSON.stringify(OPTIONAL_BLOCKS));
 
 export function createState({ seed = 1812, clubName = 'Les Forges' } = {}) {
   const s = {
@@ -17,6 +24,7 @@ export function createState({ seed = 1812, clubName = 'Les Forges' } = {}) {
     quests: { done: {}, active: [], flags: {} }, flags: { guided: true }, scenario: {},
     eventsLog: [], eventSeq: 1, paint: { color: '#ff6a13', name: '' },
     nextDueDay: null, activeMembers: 0, objective: 'Récupérer le banc dans la réserve.', ledgerSeq: 1,
+    seq: freshSeq(), ...optionalBlocks(),
   };
   addEntry(s, { type: 'opening_float', cents: CFG.startCash, ref: 'fund' });
   return s;
@@ -31,10 +39,10 @@ export function loadState(json) {
 
 // --- Registre de caisse ----------------------------------------------------------
 // Toute variation de caisse a une écriture : identifiant unique, motif, journée. Rejouer la même écriture ne fait rien.
-export function addEntry(state, { type, cents, ref = '', period = null, note = '' }) {
+export function addEntry(state, { type, cents, ref = '', period = null, note = '', def = null }) {
   const id = `${type}:${ref}${period === null ? '' : `:${period}`}${['fixed_costs', 'consumables', 'close'].includes(type) ? `:d${state.day}` : ''}`;
   if (state.ledger.some((e) => e.id === id)) return null;
-  const e = { id, type, ref, period, day: state.day, t: Math.round(state.t), cents, note };
+  const e = { id, type, ref, period, day: state.day, t: Math.round(state.t), cents, note, ...(def ? { def } : {}) };
   state.ledger.push(e);
   state.cashCents += cents;
   return e;
@@ -43,14 +51,22 @@ export const cashFromLedger = (state) => state.ledger.reduce((a, e) => a + e.cen
 
 // --- Évènements nommés ----------------------------------------------------------
 // Chaque évènement : identifiant unique, heure simulée, entités concernées, cause. Les quêtes écoutent les évènements confirmés.
+// La file `pendingEvents` est une propriété non énumérable : aucune sérialisation JSON ne peut l'écrire dans une sauvegarde.
+function pendingQueue(state) {
+  const d = Object.getOwnPropertyDescriptor(state, 'pendingEvents');
+  if (!d || d.enumerable) Object.defineProperty(state, 'pendingEvents', { value: Array.isArray(d?.value) ? d.value : [], writable: true, enumerable: false, configurable: true });
+  return state.pendingEvents;
+}
 export function emit(state, type, data = {}) {
   const ev = { id: state.eventSeq++, type, day: state.day, t: Math.round(state.t), ...data };
   state.eventsLog.push(ev);
   if (state.eventsLog.length > 400) state.eventsLog.splice(0, state.eventsLog.length - 400);
-  (state.pendingEvents ??= []).push(ev);
+  const queue = pendingQueue(state);
+  queue.push(ev);
+  if (queue.length > PENDING_MAX) queue.splice(0, queue.length - PENDING_MAX);
   return ev;
 }
-export function drainEvents(state) { const e = state.pendingEvents ?? []; state.pendingEvents = []; return e; }
+export function drainEvents(state) { const e = pendingQueue(state); state.pendingEvents = []; return e; }
 
 // --- Achats -----------------------------------------------------------------
 const uid = (state, p) => `${p}${state.nextUid++}`;
@@ -72,12 +88,13 @@ export function buyOffer(state, offerId, { requestId = null } = {}) {
   }
   if (offer.lot && state.scenario.lot) return { ok: false, message: 'Un seul lot subventionné par club.' };
   if (offer.tutorial && offerId !== 'bench_kit' && state.scenario[`bought_${offerId}`]) return { ok: false, message: 'Déjà acheté.' };
+  if (offerId === 'bench_kit' && !state.items.some((i) => i.def === 'bench' && !i.serviceable)) return { ok: false, message: 'Aucun châssis de banc à remettre en service.' };
   if (state.cashCents < offer.priceCents) return { ok: false, message: 'Caisse insuffisante.', short: offer.priceCents - state.cashCents };
   if (offer.priceCents > 0) addEntry(state, { type: 'purchase', cents: -offer.priceCents, ref: rid, note: offer.name }); else state.ledger.push({ id: `purchase:${rid}`, type: 'purchase', ref: rid, period: null, day: state.day, t: Math.round(state.t), cents: 0, note: offer.name });
   state.ledger[state.ledger.length - 1].offer = offerId;
   if (offer.lot) state.scenario.lot = offerId;
   if (offer.tutorial) state.scenario[`bought_${offerId}`] = true;
-  if (offerId === 'bench_kit') state.items.find((i) => i.def === 'bench').serviceable = true;
+  if (offerId === 'bench_kit') state.items.find((i) => i.def === 'bench' && !i.serviceable).serviceable = true;
   for (const def of offer.delivers) {
     if ((offer.delay ?? 0) > 0) state.orders.push({ uid: uid(state, 'o'), def, offer: offerId, deliverDay: state.day + offer.delay });
     else state.inventory.push({ uid: uid(state, 'inv'), def, offer: offerId, demo: Boolean(offer.demo) });
@@ -121,10 +138,13 @@ export function placeItem(state, { uid: invUid = null, itemId = null, x, z, rot 
   return { ok: true, item, check };
 }
 
+// Une machine est occupée tant qu'un visiteur s'en sert (état « use » écrit par la simulation des visites).
+const inUse = (state, itemId) => Object.values(state.visitors ?? {}).some((v) => v.stationId === itemId && v.state === 'use');
+
 export function pickUpItem(state, itemId) {
   const it = state.items.find((i) => i.id === itemId);
   if (!it || it.stored) return { ok: false, message: 'Rien à ranger.' };
-  if (state.visitors && Object.values(state.visitors).some((v) => v.stationId === itemId && v.state === 'using')) return { ok: false, message: 'Quelqu’un s’en sert.' };
+  if (inUse(state, itemId)) return { ok: false, message: 'Quelqu’un s’en sert.' };
   if (it.def === 'bench' && it.id === 'i1') { it.stored = true; } else {
     state.items = state.items.filter((i) => i.id !== itemId);
     state.inventory.push({ uid: uid(state, 'inv'), def: it.def, offer: it.offer });
@@ -134,13 +154,27 @@ export function pickUpItem(state, itemId) {
 }
 
 // Revente : toujours inférieure au prix payé pour les lots de départ (les valeurs sont dans DEFS).
+// L'écriture porte sur l'objet vendu lui-même (référence = son identifiant, unique) et nomme sa référence catalogue (def).
 export function sellItem(state, itemId) {
   const it = state.items.find((i) => i.id === itemId);
-  if (!it || !DEFS[it.def]) return { ok: false, message: 'Introuvable.' };
-  const res = pickUpItem(state, itemId);
-  if (!res.ok) return res;
-  const inv = state.inventory.pop();
+  if (!it || !DEFS[it.def] || it.stored) return { ok: false, message: 'Rien à revendre ici.' };
+  if (it.demo) return { ok: false, message: 'La démonstration fournisseur ne se revend pas : elle est reprise à la clôture.' };
+  if (inUse(state, itemId)) return { ok: false, message: 'Quelqu’un s’en sert.' };
   const cents = DEFS[it.def].resale ?? 0;
-  addEntry(state, { type: 'resale', cents, ref: inv ? inv.uid : it.id, note: DEFS[it.def].name });
+  const entry = addEntry(state, { type: 'resale', cents, ref: it.id, note: DEFS[it.def].name, def: it.def });
+  if (!entry) return { ok: false, message: 'Cet objet a déjà été revendu.' };
+  state.items = state.items.filter((i) => i.id !== itemId);
+  state.layoutVersion = (state.layoutVersion ?? 0) + 1;
+  emit(state, 'ItemSold', { item: it.id, def: it.def, cents });
   return { ok: true, cents };
+}
+
+// Réparation d'une machine en panne : gratuite pour l'instant (une révision payante demanderait un type d'écriture au contrat).
+export function repairItem(state, itemId) {
+  const it = state.items.find((i) => i.id === itemId);
+  if (!it || it.stored) return { ok: false, message: 'Machine introuvable.' };
+  if (it.status !== 'broken') return { ok: false, message: 'Cette machine fonctionne.' };
+  it.status = 'ok'; it.wear = 0;
+  emit(state, 'ItemRepaired', { item: it.id, def: it.def });
+  return { ok: true, message: `${DEFS[it.def]?.name ?? 'Machine'} réparé(e).` };
 }

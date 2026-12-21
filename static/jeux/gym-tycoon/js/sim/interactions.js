@@ -19,7 +19,7 @@ export const INTERACTIONS = Object.freeze({
   hours:    { label: 'Poser les horaires sur la vitrine', when: (s) => !F(s, 'hours'), run: (s) => { s.quests.flags.hours = true; return ok('Ouvert tous les jours de 17 h à 20 h.'); } },
   ticket:   { label: 'Accrocher le vieux ticket au mur', when: (s) => F(s, 'ticketFound') && !F(s, 'ticketHung'), run: (s) => { s.quests.flags.ticketHung = true; return ok('Le ticket est au mur du bureau.'); } },
   leak_close: { label: 'Fermer la cabine WC', when: (s) => F(s, 'leakStarted') && !F(s, 'leakClosed'), run: (s) => { s.quests.flags.leakClosed = true; const w = wc(s); if (w) w.closed = true; return ok('Cabine fermée.'); } },
-  leak_clean: { label: 'Éponger et nettoyer le sol', when: (s) => F(s, 'leakClosed') && !F(s, 'leakCleaned'), run: (s) => { s.quests.flags.leakCleaned = true; const w = wc(s); if (w) w.dirt = 0.05; return ok('Le sol est sec.'); } },
+  leak_clean: { label: 'Éponger et nettoyer le sol', when: (s) => F(s, 'leakClosed') && !F(s, 'leakCleaned'), run: (s) => { s.quests.flags.leakCleaned = true; const w = wc(s); if (w) { w.dirt = 0.05; w.leak = false; } return ok('Le sol est sec.'); } },
   leak_open:  { label: 'Rouvrir la cabine WC', when: (s) => F(s, 'leakCleaned') && !F(s, 'leakFixed'), run: (s) => { s.quests.flags.leakFixed = true; const w = wc(s); if (w) w.closed = false; s.quests.flags.leakFixedAt = Math.round(s.t); return ok('Cabine rouverte.'); } },
 });
 
