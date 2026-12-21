@@ -1,0 +1,48 @@
+// Enveloppe de la première personne : réglages (lus et enregistrés dans le navigateur, jamais dans la partie), HUD et menu
+// pause, son. Un réglage changé s'applique tout de suite (volume, sous-titres, champ de vision lu à chaque image).
+import { createHud } from '../fp/hud.js';
+import { createAudio } from '../fp/audio.js';
+import { loadSettings, saveSettings, updateSetting, sanitizeSettings } from '../fp/settings.js';
+import { DEFAULT_KEYS, rebindKey, keyLabel, learnKeyLabel, readLayoutMap } from '../fp/keys.js';
+
+// Stockage du navigateur ; null s'il est bloqué (navigation privée stricte, réglages de confidentialité).
+function browserStorage() {
+  try { return globalThis.localStorage ?? null; } catch { return null; }
+}
+
+// onResume() : clic sur « Reprendre » ou sur le voile (geste de l'utilisateur : la capture de la souris y est permise).
+// menuActions : [{ id, label, onClick }] ajoutés en tête du menu pause.
+export function createFpShell({ root = document.body, onResume, menuActions = [], onSaveError = () => {} }) {
+  const storage = browserStorage();
+  let settings = loadSettings(storage);
+  let learned = Object.freeze({}); let layoutMap = null;
+  const languages = globalThis.navigator?.languages ?? [];
+  const labelOf = (code) => keyLabel(code, { layoutMap, learned, languages });
+  let hud = null;
+  const audio = createAudio({ volume: settings.volume, onCaption: (c) => hud?.caption(c) });
+
+  function apply(next) {
+    settings = next;
+    const saved = saveSettings(storage, settings);
+    if (!saved.ok) onSaveError(saved.message);
+    audio.setVolume(settings.volume); hud.setSettings(settings);
+  }
+  hud = createHud({
+    root, settings, keyLabel: labelOf, onResume, menuActions,
+    onSettingChange: (name, value) => apply(updateSetting(settings, name, value)),
+    onRebind: (action, code) => {
+      const r = rebindKey(settings.keys, action, code);
+      if (r.ok) apply(sanitizeSettings({ ...settings, keys: r.keys }));
+      return r;
+    },
+    onResetKeys: () => apply(sanitizeSettings({ ...settings, keys: DEFAULT_KEYS })),
+  });
+  readLayoutMap().then((m) => { if (m) { layoutMap = m; hud.setKeyLabel(labelOf); } }).catch(() => {});
+
+  return {
+    get settings() { return settings; },
+    hud, audio,
+    // Touche vue : apprend son libellé réel (clavier AZERTY sans getLayoutMap, Firefox et Safari).
+    onKeySeen(e) { const next = learnKeyLabel(learned, e); if (next !== learned) { learned = next; hud.setKeyLabel(labelOf); } },
+  };
+}

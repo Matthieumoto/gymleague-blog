@@ -94,5 +94,7 @@ export function updatePerson(m, v, dt, T, station) {
     ud.heading = turn(ud.heading, Math.atan2(-(c.x - x), -(c.z - z)), 0.35); m.rotation.y = ud.heading;
     applyPose(r, seat.pose === 'carry' ? 'walk' : seat.pose, T, (ud.phase += 0.12), ud.seed); return;
   }
-  if (dist > 0.002) { ud.phase += dist * 4.6; ud.heading = turn(ud.heading, Math.atan2(-dx, -dz), 0.3); m.rotation.y = ud.heading; applyPose(r, 'walk', T, ud.phase, ud.seed); } else { m.rotation.y = ud.heading; applyPose(r, 'wait', T, 0, ud.seed); }
+  // Cap de la marche : celui de la simulation s'il est fourni (scène : rotation.y = −cap), sinon le sens du déplacement.
+  const walkHeading = Number.isFinite(v.heading) ? -v.heading : Math.atan2(-dx, -dz);
+  if (dist > 0.002) { ud.phase += dist * 4.6; ud.heading = turn(ud.heading, walkHeading, 0.3); m.rotation.y = ud.heading; applyPose(r, 'walk', T, ud.phase, ud.seed); } else { m.rotation.y = ud.heading; applyPose(r, 'wait', T, 0, ud.seed); }
 }

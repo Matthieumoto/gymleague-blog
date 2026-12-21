@@ -135,10 +135,92 @@ async function checkRenewals() {
   return out;
 }
 
+// Courte partie en première personne (crochets window.__tycoon.fp du mode local : pas de vraie capture de la souris
+// dans un navigateur sans tête). Viser le rideau, lire l'invite, interagir ; marcher sans traverser de mur ; entrer au
+// bureau par sa porte et ouvrir le PC en le visant. Puis Tab : la vue plan reprend le parcours habituel du robot.
+const fp = (name, ...args) => page.evaluate(([n, a]) => window.__tycoon.fp[n](...a), [name, args]);
+const pause = (ms) => page.waitForTimeout(ms);
+// Se place en (x, z) et vise le point (tx, ty, tz) : cap et tangage calculés comme sim/reach.js (yaw 0 = vers +z).
+const lookFrom = (x, z, t) => { const eye = 1.65; const dx = t.x - x; const dz = t.z - z; return fp('teleport', x, z, Math.atan2(dx, dz), Math.atan2(t.y - eye, Math.hypot(dx, dz))); };
+// Marche touche tenue jusqu'à la condition ou au délai (le rendu logiciel peut être lent : on mesure, on n'attend pas un temps fixe).
+async function walk(code, until, maxMs) {
+  await fp('keyDown', code); const start = Date.now(); let m = await fp('mode');
+  while (!until(m.pos) && Date.now() - start < maxMs) { await pause(100); m = await fp('mode'); }
+  await fp('keyUp', code); await pause(60); return (await fp('mode')).pos;
+}
+async function pauseAndResume(miss) {
+  await page.evaluate(() => { const c = document.getElementById('stage'); window.__lockAsks = 0; window.__lockKeep = c.requestPointerLock; c.requestPointerLock = () => { window.__lockAsks += 1; }; });
+  await fp('keyDown', 'Escape'); await fp('keyUp', 'Escape');
+  const menu = await fp('mode');
+  if (menu.input !== 'pause' || menu.paused !== true) miss(`touche pause : ${JSON.stringify(menu)}`);
+  await page.locator('.fp-resume').click();
+  const asks = await page.evaluate(() => window.__lockAsks);
+  if (asks !== 1) miss(`« Reprendre » : ${asks} demande(s) de capture de la souris, 1 attendue`);
+  await page.keyboard.press('Escape');
+  const veil = await fp('mode');
+  if (veil.input !== 'cursor' || veil.paused !== true) miss(`voile « Clique pour reprendre » : ${JSON.stringify(veil)}`);
+  await page.evaluate(() => { document.getElementById('stage').requestPointerLock = window.__lockKeep; });
+  return { menu: menu.input, demandesDeCapture: asks, voile: veil.input, tempsArrete: veil.paused };
+}
+async function firstPersonPart() {
+  const out = { ok: false, ecarts: [] };
+  const miss = (x) => out.ecarts.push(x);
+  const start = await fp('mode');
+  if (start.view !== 'fp') miss(`vue de départ ${start.view}, première personne attendue`);
+  if (start.paused !== true) miss(`le temps de jeu court sous le voile « Clique pour jouer » : ${JSON.stringify(start)}`);
+  const H = await page.evaluate(() => { const g = window.__tycoon.game; const p = g.plan(); return { room: p.room, pc: p.pc, office: p.rooms.find((r) => r.id === 'office'), curtain: { x: 9, y: 1.3, z: 0.03 } }; });
+  // 1. Viser le rideau depuis sa place devant la façade, lire l'invite, appuyer sur E.
+  await lookFrom(9, 0.65, H.curtain); await pause(250);
+  const aimed = await fp('aim'); const shown = (await fp('mode')).prompt;
+  out.vise = aimed?.id ?? null; out.invite = shown;
+  if (aimed?.id !== 'curtain') miss(`visée : ${JSON.stringify(aimed)}`);
+  if (shown !== 'Lever le rideau à moitié') miss(`invite affichée : ${shown}`);
+  const r = await fp('interact');
+  const curtain = await page.evaluate(() => window.__tycoon.game.state.quests.flags.curtain === true);
+  out.interaction = r?.result?.message ?? null;
+  if (!r?.result?.ok || !curtain) miss(`interaction rideau : ${JSON.stringify(r)} drapeau=${curtain}`);
+  // 1 bis. Touche pause : menu, temps arrêté ; « Reprendre » redemande la capture de la souris dans le clic (câblage de app.js).
+  // Puis Échap ferme le menu vers le voile « Clique pour reprendre », sous lequel le temps reste arrêté.
+  out.pause = await pauseAndResume(miss);
+  // 2. Marcher vers le mur droit : on avance, sans le traverser.
+  await fp('teleport', 9.5, 5, Math.PI / 2, 0);
+  const wall = H.room.w - 0.3;
+  const p1 = await walk('KeyW', (p) => p.x >= wall - 1e-3, 8000);
+  await pause(400); const p2 = (await fp('mode')).pos;
+  out.marche = { depart: 9.5, arrivee: Number(p1.x.toFixed(3)), mur: wall };
+  if (!(p1.x > 10)) miss(`marche : position inchangée (${p1.x})`);
+  if (p1.x > wall + 1e-6 || p2.x > wall + 1e-6) miss(`mur traversé : x=${p1.x}`);
+  // 3. Entrer au bureau par sa porte (depuis le passage), puis viser l'écran du PC et l'ouvrir.
+  await fp('teleport', 3.2, 3.0, -Math.PI / 2, 0);
+  const p3 = await walk('KeyW', (p) => p.x < H.office.x1 - 0.5, 9000);
+  out.bureau = { x: Number(p3.x.toFixed(3)), z: Number(p3.z.toFixed(3)) };
+  if (!(p3.x < H.office.x1 - 0.3)) miss(`porte du bureau non franchie : ${JSON.stringify(p3)}`);
+  const pc = { x: (H.pc.x0 + H.pc.x1) / 2, y: (H.pc.y0 + H.pc.y1) / 2, z: H.pc.z0 };
+  await lookFrom(1.625, 3.125, pc); await pause(250);
+  const aimPc = await fp('aim');
+  if (aimPc?.id !== 'pc') miss(`visée du PC : ${JSON.stringify(aimPc)}`);
+  const opened = await fp('interact');
+  const title = await page.locator('#sheet [role=dialog]').first().getAttribute('aria-label').catch(() => null);
+  out.pc = title;
+  if (opened?.result?.open !== 'pc' || !/PC du bureau/.test(title ?? '')) miss(`PC non ouvert : ${JSON.stringify(opened)} ${title}`);
+  await capture('fp-pc-ouvert');
+  if (title) await page.locator('#sheet button', { hasText: 'Fermer' }).first().click();
+  const afterClose = await fp('mode');
+  if (afterClose.input !== 'cursor' || afterClose.sheet) miss(`après fermeture du PC : ${JSON.stringify(afterClose)}`);
+  // 4. Tab : vue plan, le parcours habituel continue.
+  await fp('keyDown', 'Tab'); await fp('keyUp', 'Tab'); await pause(150);
+  const plan = await fp('mode'); out.vue = plan.view;
+  if (plan.view !== 'plan') miss(`Tab : vue ${plan.view}`);
+  for (const x of out.ecarts) findings.add(`première personne : ${x}`);
+  out.ok = out.ecarts.length === 0;
+  return out;
+}
+
 try {
   await page.goto(URL_GAME);
   await page.waitForFunction(() => window.__tycoon && document.getElementById('gate').hidden, null, { timeout: 20000 });
   await capture('ouverture');
+  const premierePersonne = await firstPersonPart();
   let last = '';
   let sold = 0;
   let stalls = 0;
@@ -201,9 +283,9 @@ try {
   const end = await state();
   await capture('fin');
   const renouvellements = await checkRenewals();
-  const report = { url: URL_GAME, secondes: Math.round((Date.now() - t0) / 1000), fin: end, ventes: sold, renouvellements, constats: [...findings], erreurs: errors.slice(0, 30), captures: SHOTS, etapes: timeline };
+  const report = { url: URL_GAME, secondes: Math.round((Date.now() - t0) / 1000), fin: end, ventes: sold, premierePersonne, renouvellements, constats: [...findings], erreurs: errors.slice(0, 30), captures: SHOTS, etapes: timeline };
   console.log(JSON.stringify(report, null, 2));
-  process.exitCode = errors.some((e) => e.startsWith('exception')) || !end.cashOk || !renouvellements.ok ? 1 : 0;
+  process.exitCode = errors.some((e) => e.startsWith('exception')) || !end.cashOk || !renouvellements.ok || !premierePersonne.ok ? 1 : 0;
 } finally {
   await browser.close();
   server.kill();

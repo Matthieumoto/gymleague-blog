@@ -69,3 +69,8 @@ button { cursor: pointer; }
 .tip { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 5; padding: 8px 14px; border-radius: 14px; background: rgb(29 29 31 / .92); color: #fff; font-size: 13px; line-height: 1.35; box-shadow: 0 8px 24px rgb(0 0 0 / .18); max-width: 240px; }
 .tip small { display: block; color: #c7c7cc; }
 .tip .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: #30c46b; } .tip .dot.busy { background: #ffa31a; } .tip .dot.broken { background: #e5484d; }
+
+/* Première personne : la scène prend tout l'écran. Barre d'état, points d'action et commandes de vue appartiennent à la vue plan. */
+body.fp #bar, body.fp .view-ctl, body.fp #hots { display: none; }
+body:not(.fp) .fp-status { display: none; }
+body.fp .who { top: 76px; }
