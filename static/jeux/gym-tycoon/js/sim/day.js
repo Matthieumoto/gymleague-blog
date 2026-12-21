@@ -1,0 +1,174 @@
+// Journée : horloge, arrivées, fermeture, clôture de caisse (une seule fois), journée suivante, avis du lendemain.
+import { CFG, at } from '../data/config.js';
+import { SCRIPTED, ARCHETYPES, ARCH_ORDER, FIRST_NAMES } from '../data/people.js';
+import { REVIEWS, NEED_LABEL, NEED_SHORT, fmt } from '../data/texts.js';
+import { nextFloat, nextInt, pick } from './rng.js';
+import { addEntry, emit, deliverOrders } from './state.js';
+import { makePerson, spawnVisit, stepAll, thought } from './visits.js';
+import { processDue, hasAccess, refreshAggregates } from './contracts.js';
+
+export function dayWindow(day) { return day === 1 ? { start: CFG.open.preopenStart, end: CFG.open.preopenEnd } : { start: CFG.open.dayStart, end: CFG.open.dayEnd }; }
+
+export function ensurePeople(state) {
+  if (Object.keys(state.people).length) return;
+  for (const s of SCRIPTED) state.people[s.id] = makePerson(s);
+}
+
+// Les arrivées d'une journée sont tirées au début, une fois, avec l'aléa sauvegardé : recharger ne change rien.
+export function scheduleDay(state) {
+  const sched = [];
+  if (state.day === 1) {
+    for (const s of SCRIPTED) sched.push({ t: s.arrive, personId: s.id });
+  } else {
+    const { start, end } = dayWindow(state.day);
+    for (const p of Object.values(state.people)) {
+      if (hasAccess(state, p.id) && p.freq > 0 && nextFloat(state) < p.freq / 30 * 1.2) sched.push({ t: start + Math.floor(nextFloat(state) * (end - start - 3600)), personId: p.id });
+      if (state.day === 2 && p.id === 'nora') sched.push({ t: at(18, 12), personId: p.id, fixed: true });
+    }
+    // Retours promis (report, essai gratuit demandé).
+    for (const cb of state.callbacks ?? []) if (cb.day === state.day) sched.push({ t: cb.t, personId: cb.personId, callback: cb });
+    state.callbacks = (state.callbacks ?? []).filter((c) => c.day !== state.day);
+    const n = nextInt(state, 3, 5) + Math.min(4, Math.floor(state.day / 8));
+    for (let i = 0; i < n; i += 1) {
+      const key = pick(state, ARCH_ORDER); const a = ARCHETYPES[key];
+      const id = `p${state.day}_${i}`;
+      const person = makePerson({ id, name: pick(state, FIRST_NAMES), limitMin: a.limitMin, patienceMin: a.patienceMin, refMin: 12, acceptAlt: key !== 'runner_strict' && key !== 'upper', rotate: key === 'upper' || key === 'hybrid',
+        budgetCents: 4500, fidelity: nextFloat(state) < 0.4 ? 'fidele' : 'moyen', writes: nextFloat(state) < 0.35, steps: a.steps, archetype: key, freq: nextInt(state, 6, 12) });
+      state.people[id] = person;
+      sched.push({ t: start0(state) + Math.floor(nextFloat(state) * (dayWindow(state.day).end - dayWindow(state.day).start - 3600)), personId: id });
+    }
+  }
+  sched.sort((a, b) => a.t - b.t);
+  state.schedule = sched;
+}
+const start0 = (state) => dayWindow(state.day).start;
+
+export function beginDay(state) {
+  ensurePeople(state);
+  state.phase = state.day === 1 ? 'preopen' : 'open';
+  state.t = dayWindow(state.day).start;
+  state.dayStats[state.day] = { visits: 0, entered: 0, before_badge: 0, sales: 0, trials: 0 };
+  deliverOrders(state);
+  scheduleDay(state);
+  emit(state, 'DayStarted', { day: state.day });
+}
+
+// Avance d'un pas de dt secondes de jeu (dt entier de 1 s). Aucun rendu, aucun DOM.
+export function tick(state, dt = 1) {
+  state.t += dt;
+  if (state.phase === 'preopen' || state.phase === 'open') {
+    while (state.schedule?.length && state.schedule[0].t <= state.t) {
+      const a = state.schedule.shift(); const p = state.people[a.personId];
+      if (!p) continue;
+      const v = spawnVisit(state, p, { callback: Boolean(a.callback) });
+      if (a.callback?.free) { v.trial = true; v.badge = true; v.state = 'approach'; v.member = true; v.retryOf = a.callback.retryOf; }
+      if (state.flags.guided && state.day === 1) v.askPlayer = true;
+    }
+    if (state.t >= dayWindow(state.day).end) { state.phase = 'closing'; emit(state, 'DoorsClosed', {}); }
+  }
+  // Promesse « avant 18 h 40 » (même soir) : échec si l'heure passe sans passage réalisé.
+  for (const pr of Object.values(state.promises)) {
+    if (pr.status === 'open' && pr.deadlineT && state.t > pr.deadlineT) {
+      const v = Object.values(state.visits).find((x) => x.personId === pr.personId && x.day === state.day);
+      const st = v?.steps.find((s) => s.need === pr.need);
+      pr.status = st && (st.status === 'done') ? 'kept' : (v ? 'broken' : 'void');
+      if (pr.status === 'void') continue;
+      emit(state, 'PromiseResolved', { promise: pr.id, person: pr.personId, result: pr.status });
+      if (v) v.promiseResult = pr.status;
+    }
+  }
+  stepAll(state, dt);
+  if (state.phase === 'closing') {
+    const stillIn = Object.values(state.visitors).some((v) => !['gone'].includes(v.state));
+    if (!stillIn) { state.phase = 'closed'; emit(state, 'ReadyToClose', {}); }
+  }
+}
+
+export function advanceSeconds(state, seconds) { for (let i = 0; i < seconds; i += 1) tick(state, 1); }
+export function runUntil(state, predicate, maxSeconds = 20000) { let n = 0; while (!predicate(state) && n < maxSeconds) { tick(state, 1); n += 1; } return n; }
+
+// Clôture : une seule fois par journée, frais fixes et consommables, rapport séparé caisse / achats / encaissements.
+export function closeDay(state) {
+  if (state.closedDays.includes(state.day)) return { ok: false, message: 'Journée déjà clôturée.', report: state.report?.[state.day] };
+  if (state.phase !== 'closed') return { ok: false, message: 'Des visiteurs sont encore dans le club.' };
+  const stats = state.dayStats[state.day];
+  addEntry(state, { type: 'fixed_costs', cents: -CFG.fixedCostPerDay, ref: 'club', note: 'Frais fixes de la journée' });
+  const visits = stats.entered;
+  if (visits > 0) addEntry(state, { type: 'consumables', cents: -visits * CFG.visitCost, ref: 'visits', note: `${visits} visite(s) à 0,50 €` });
+  state.closedDays.push(state.day);
+  const e = state.ledger.filter((x) => x.day === state.day);
+  const sum = (f) => e.filter(f).reduce((a, b) => a + b.cents, 0);
+  const report = { day: state.day, visits, enteredNames: Object.values(state.visits).filter((v) => v.day === state.day && v.score !== null).map((v) => v.personId),
+    opening: state.cashCents - sum(() => true), purchases: sum((x) => x.type === 'purchase'), collected: sum((x) => x.type === 'subscription'), fixed: sum((x) => x.type === 'fixed_costs'),
+    consumables: sum((x) => x.type === 'consumables'), closing: state.cashCents, activeMembers: state.activeMembers, nextDueDay: state.nextDueDay, leftBeforeBadge: stats.before_badge };
+  (state.report ??= {})[state.day] = report;
+  emit(state, 'ShiftClosed', { day: state.day, cash: state.cashCents });
+  return { ok: true, report };
+}
+
+// Journée suivante : livraisons, échéances, avis (jamais avant la visite), nouvelles arrivées.
+export function nextDay(state) {
+  if (!state.closedDays.includes(state.day)) return { ok: false, message: 'Clôture la caisse d’abord.' };
+  const prev = state.day;
+  state.items = state.items.filter((i) => !i.demo); state.inventory = state.inventory.filter((i) => !i.demo);   // la démonstration fournisseur est reprise
+  state.day += 1; state.visitors = {}; state.queue = []; state.reservations = []; state.phase = 'open';
+  state.dayStats[state.day] = { visits: 0, entered: 0, before_badge: 0, sales: 0, trials: 0 };
+  for (const it of state.items) { it.occ = null; it.until = 0; it.queue = []; it.slots = it.def === 'lockers' ? [] : it.slots; it.dirt = Math.min(1, it.dirt + 0.02); }
+  const due = processDue(state);
+  generateReviews(state, prev);
+  beginDay(state);
+  refreshAggregates(state);
+  return { ok: true, day: state.day, due };
+}
+
+// Avis du lendemain, générés par ce qui s'est produit la veille. Un avis est une publication fictive volontaire.
+export function generateReviews(state, day) {
+  const visits = Object.values(state.visits).filter((v) => v.day === day && v.score !== null);
+  let negative = 0;
+  for (const v of visits) {
+    const p = state.people[v.personId];
+    const missed = v.steps.find((s) => s.status === 'missed' && s.cause);
+    const alt = v.steps.find((s) => s.status === 'alt');
+    const wrote = missed || (alt && p.writes) || (p.writes && v.score < 75) || (v.waitSec > 240 && p.writes);
+    if (!wrote) continue;
+    const need = (missed ?? alt)?.need ?? v.steps[0]?.need;
+    const cause = missed?.cause ?? (alt ? 'ALT' : 'OK');
+    const key = missed ? (missed.cause === 'FULL' || missed.cause === 'RESERVATION' ? 'FULL' : 'MISSING') : alt ? 'ALT' : 'OK';
+    const tpl = (REVIEWS[key] ?? REVIEWS.OK)[state.eventSeq % (REVIEWS[key] ?? REVIEWS.OK).length];
+    const dur = (missed ?? alt)?.min ?? 20;
+    const text = fmt(tpl, { equip: NEED_LABEL[need] ?? need, min: Math.round((missed?.waitSec ?? v.waitSec) / 60) || Math.round(v.waitSec / 60), dur, sport: need === 'run' ? 'course' : (NEED_SHORT[need] ?? need) });
+    const r = { id: `r${state.reviews.length + 1}`, day: day + 1, forDay: day, personId: p.id, visitId: v.id, rating: Math.max(1, Math.min(5, Math.round(v.score / 20))), text, need, cause, requested: key === 'ALT' ? need === 'run' || (alt?.chosen === 'bike') ? 'run' : null : null };
+    if (v.score < 60 || key === 'ALT') negative += 1;
+    state.reviews.push(r); emit(state, 'ReviewPosted', { review: r.id, person: p.id, visit: v.id });
+  }
+  if (negative === 0 && visits.length) {
+    const best = visits.sort((a, b) => b.score - a.score)[0];
+    state.reviews.push({ id: `r${state.reviews.length + 1}`, day: day + 1, forDay: day, personId: best.personId, visitId: best.id, rating: 5, text: pick(state, REVIEWS.COMPLIMENT), need: null, cause: 'OK' });
+    const id = `p${day}_req`;
+    state.people[id] = makePerson({ id, name: pick(state, FIRST_NAMES), limitMin: 45, patienceMin: 8, acceptAlt: true, rotate: false, budgetCents: 4500, fidelity: 'moyen', writes: false, steps: ARCHETYPES.runner.steps, archetype: 'runner' });
+    (state.callbacks ??= []).push({ personId: id, day: day + 1, t: at(17, 40), free: false, request: true });
+    state.reviews.push({ id: `r${state.reviews.length + 1}`, day: day + 1, forDay: day, personId: id, visitId: null, rating: null, text: 'Demande d’essai d’un prospect identifié.', need: 'run', cause: 'REQUEST', request: true });
+  }
+}
+
+// Q08 : proposer un nouvel essai gratuit à une personne, au créneau comparable à celui du problème.
+export function proposeTrial(state, reviewId) {
+  const r = state.reviews.find((x) => x.id === reviewId);
+  if (!r || !r.visitId) return { ok: false, message: 'Cet avis ne vient pas d’une visite identifiée.' };
+  const first = state.visits[r.visitId]; const p = state.people[r.personId];
+  if ((state.callbacks ?? []).some((c) => c.retryOf === r.visitId)) return { ok: false, message: 'Un essai est déjà prévu.' };
+  (state.callbacks ??= []).push({ personId: p.id, day: state.day + 1, t: first.t0, free: true, retryOf: r.visitId, need: r.need });
+  p.fixedVerified = false; emit(state, 'TrialProposed', { person: p.id, retryOf: r.visitId });
+  return { ok: true, day: state.day + 1 };
+}
+
+// Comparaison « première visite / retour » à partir du journal.
+export function compareVisits(state, firstId, backId) {
+  const col = (v) => ({ visit: v.id, day: v.day, programme: v.steps.map((s) => `${NEED_SHORT[s.need] ?? s.need}`).join(' + '), done: v.steps.filter((s) => s.status !== 'missed').length, total: v.steps.length,
+    waitSec: Math.round(v.waitSec), substitution: v.steps.find((s) => s.status === 'alt')?.alt ?? null, score: Math.round(v.score ?? 0), cause: v.steps.find((s) => s.cause)?.cause ?? null, intent: null });
+  const a = state.visits[firstId]; const b = state.visits[backId];
+  const first = col(a); const back = col(b);
+  const p = state.people[a.personId];
+  return { first, back, improved: back.score > first.score || back.done > first.done || back.waitSec < first.waitSec, memory: p.memory };
+}
+export { thought };

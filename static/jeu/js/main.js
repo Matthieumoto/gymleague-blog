@@ -3,10 +3,15 @@ import { hussArrayBuffer } from './huss-data.js';
 import {
   AUTOSAVE_MS, OFFLINE_MIN_ANNOUNCE_SECONDS, PUSH_DURATION_MS, AUTO_HUSS_VOLUME, GEAR_ORDER,
 } from './config.js';
-import { createInitialState, barWeight, muscleBuild, gearFlags, withMuted } from './economy.js';
+import { createInitialState, barWeight, muscleBuild, gearFlags, withMuted, kgPerSecond } from './economy.js';
 import { unlockedOutfitIds, newlyUnlockedOutfits } from './outfits.js';
 import { rankFor } from './ranks.js';
-import { loadGame, saveGame, clearGame } from './save.js';
+import { serialize } from './save.js';
+import { createAccountApi, newOperationId } from './account-api.js';
+import { createGate } from './account-ui.js';
+import { enterGame, stateFromServer, deviceLabel, GAME } from './enter.js';
+import { createSync } from './sync.js';
+import { statusLabel } from './boot-flow.js';
 import { startPush, sampleMotion } from './kinematics.js';
 import { createScene, MOUTH } from './scene.js';
 import {
@@ -47,7 +52,11 @@ const synth = createSynth({ getContext: () => audio.context, isMuted: () => audi
 const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 const isReduced = () => reducedQuery.matches;
 
-const loaded = loadGame(storage, Date.now());
+// Compte d'abord : le contrôleur, les minuteries et la première sauvegarde n'existent qu'après l'accusé du serveur.
+const api = createAccountApi();
+const gate = createGate(doc);
+const entry = await enterGame({ doc, storage, api, gate });
+const loaded = { state: entry.state, status: 'ok', offline: entry.gain };
 const ctrl = createController({ state: loaded.state });
 ctrl.setPlayerId(randomId());
 const scene = createScene(doc.getElementById('scene'));
@@ -79,7 +88,62 @@ function randomId() {
   return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 const mouth = () => scene.mouth?.() ?? MOUTH;
-const save = () => saveGame(storage, ctrl.state, Date.now());
+const syncEl = doc.getElementById('sync-status');
+let sync = null;
+function onSyncStatus(info) {
+  if (syncEl) { syncEl.textContent = statusLabel(info); syncEl.dataset.state = info.status; }
+  if (info.status === 'conflict' || info.status === 'expired' || info.status === 'missing' || info.status === 'rejected') handleHalt(info);
+}
+function makeSync(e) {
+  return createSync({ api, game: GAME, accountRef: e.accountRef, playSession: e.playSession, revision: e.revision,
+    serialize: (t) => serialize(ctrl.state, t), hints: () => ({ kgPerSecond: kgPerSecond(ctrl.state) }), onStatus: onSyncStatus });
+}
+const save = () => sync?.request();
+const saveNow = () => sync?.requestNow();
+let haltBusy = false;
+
+// Écriture refusée ou bail perdu : le jeu se met en pause derrière un écran explicite, rien n'est écrasé.
+async function handleHalt(info) {
+  if (haltBusy) return;
+  haltBusy = true;
+  ctrl.pause?.();
+  try {
+    if (info.status === 'conflict') {
+      await gate.conflict(info.code);
+      const fresh = await enterGame({ doc, storage, api, gate });
+      adopt(fresh);
+    } else if (info.status === 'expired') {
+      for (;;) {
+        await gate.expired();
+        const s = await api.session();
+        if (s.error) { await gate.retry('session'); continue; }
+        if (!s.authenticated) continue;
+        if (s.accountRef !== sync.accountRef) { await gate.wrongAccount(); location.reload(); return; }
+        gate.hide();
+        sync = makeSync({ accountRef: sync.accountRef, playSession: entry.playSession, revision: sync.revision });
+        sync.requestNow();
+        break;
+      }
+    } else {
+      await gate.notice(info.status === 'missing' ? 'Partie introuvable' : 'Enregistrement refusé',
+        info.status === 'missing' ? 'La partie a été réinitialisée ou supprimée depuis un autre écran.' : 'Le serveur a refusé cet enregistrement. Recharge la page pour reprendre depuis ton compte.');
+      location.reload();
+    }
+  } finally { haltBusy = false; ctrl.resume?.(); }
+}
+
+// Nouvel état du compte (reprise sur cet appareil, réinitialisation) : on remplace tout, jamais de fusion.
+function adopt(e) {
+  entry.playSession = e.playSession;
+  ctrl.replaceState(e.state);
+  ctrl.setPlayerId(e.state.playerId || randomId());
+  lastRank = rankFor(e.state.totalKg).index; lastTier = -1; anim = null; viewSig = ''; lastRender = 0;
+  knownOutfits = new Set(unlockedOutfitIds(e.state));
+  hideGolden();
+  sync?.halt();
+  sync = makeSync(e);
+  if (e.gain && e.gain.seconds >= OFFLINE_MIN_ANNOUNCE_SECONDS) showAway(e.gain);
+}
 
 function checkRank() {
   const rank = rankFor(ctrl.state.totalKg);
@@ -214,16 +278,20 @@ function onRebirth() {
   save();
 }
 
-function onReset() {
-  clearGame(storage);
+async function onReset() {
+  // Archive côté serveur puis nouvelle partie explicite ; les autres onglets perdent leur bail.
+  const wasSync = sync;
+  const flushed = await wasSync.saveAndWait();
+  if (!flushed) { banners.toast('Impossible de confirmer l’enregistrement : réinitialisation annulée.'); return; }
+  const r = await api.reset({ game: GAME, expectedRevision: wasSync.revision, confirm: 'reset', operationId: newOperationId() });
+  if (r.status !== 200 || !r.data?.ok) { banners.toast('Réinitialisation impossible pour l’instant.'); return; }
+  wasSync.halt();
   const fresh = withMuted(createInitialState(Date.now()), ctrl.state.muted);
-  ctrl.replaceState(fresh);
-  ctrl.setPlayerId(randomId());
-  lastRank = 0; lastTier = -1; anim = null; viewSig = ''; lastRender = 0;
-  knownOutfits = new Set(unlockedOutfitIds(fresh));
-  hideGolden();
-  save();
-  banners.toast('Partie réinitialisée.');
+  const created = await api.start({ game: GAME, operationId: newOperationId(), create: true, state: serialize(fresh, Date.now()), deviceLabel: deviceLabel() });
+  if (created.status !== 200 || !created.data?.ok) { await gate.notice('Nouvelle partie impossible', 'La partie a été archivée. Recharge la page pour en démarrer une nouvelle.'); location.reload(); return; }
+  const e = stateFromServer(created.data);
+  adopt({ ...e, playSession: created.data.playSession, revision: created.data.revision, accountRef: wasSync.accountRef });
+  banners.toast('Partie réinitialisée. L’ancienne est archivée sur ton compte.');
 }
 
 function applyView() {
@@ -323,7 +391,7 @@ function frame(nowMs) {
 }
 
 function onVisibility() {
-  if (doc.visibilityState === 'hidden') { hiddenAt = Date.now(); save(); return; }
+  if (doc.visibilityState === 'hidden') { hiddenAt = Date.now(); sync?.flushQuick(); return; }
   if (!hiddenAt) return;
   const was = hiddenAt;
   hiddenAt = 0;
@@ -372,9 +440,15 @@ function start() {
   bindInput();
   ui = bindUi({ doc, ctrl, hud, banners, scene, synth, audio, ads, isReduced, save, route, onRebirth, onReset, onReward: reward });
   doc.addEventListener('visibilitychange', onVisibility);
-  window.addEventListener('pagehide', () => { hiddenAt = Date.now(); save(); });
+  window.addEventListener('pagehide', () => { hiddenAt = Date.now(); sync?.flushQuick(); });
+  window.addEventListener('beforeunload', (e) => { if (sync?.status === 'offline') { e.preventDefault(); e.returnValue = ''; } });
   window.addEventListener('pageshow', (e) => { if (e.persisted && hiddenAt) { const was = hiddenAt; hiddenAt = 0; absence(was); } });
+  sync = makeSync(entry);
   setInterval(save, AUTOSAVE_MS);
+  doc.getElementById('save-quit')?.addEventListener('click', async () => {
+    const ok = await sync.saveAndWait();
+    if (ok) location.href = 'https://app.gymleague.fr/mes-jeux.php'; else banners.toast('Enregistrement non confirmé : ta partie n’est pas quittée.');
+  });
   setInterval(() => {
     if (!hiddenAt && breaker.tick(Date.now())) banners.toast('Une pause ? Ton coach continue de pousser quand tu es absent, et rien ne se perd.', { big: true });
   }, 30000);

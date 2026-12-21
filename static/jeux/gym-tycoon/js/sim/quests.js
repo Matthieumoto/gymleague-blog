@@ -1,0 +1,165 @@
+// Moteur de quêtes en données. Chaque condition et chaque action est une fonction nommée et testée : aucune évaluation de chaînes de code.
+// Les quêtes jugent le résultat dans l'état, pas un clic : un joueur qui a déjà acheté le bon matériel voit l'étape reconnue d'office.
+import { CFG, at } from '../data/config.js';
+import { CALLS } from '../data/calls.js';
+import { DEFS } from '../data/catalog.js';
+import { emit, addEntry } from './state.js';
+import { beginDay } from './day.js';
+
+const F = (s, k) => Boolean(s.quests.flags[k]);
+const placed = (s, def) => s.items.some((i) => i.def === def && !i.stored && (def !== 'bench' || i.serviceable));
+const visitOf = (s, pid) => Object.values(s.visits).filter((v) => v.personId === pid && v.day === 1)[0] ?? null;
+const decided = (s, pid) => { const v = visitOf(s, pid); return Boolean(v) && !['approach', 'counter_wait'].includes(v.state); };
+
+// --- Conditions nommées (état → booléen) ----------------------------------------
+export const CONDITIONS = Object.freeze({
+  flag: (s, a) => F(s, a),
+  flags: (s, a) => a.every((k) => F(s, k)),
+  installedAll: (s) => CONDITIONS.lotPlaced(s) && placed(s, 'lockers') && placed(s, 'wc'),
+  bought: (s, a) => Boolean(s.scenario[`bought_${a}`]),
+  lotChosen: (s) => Boolean(s.scenario.lot),
+  placedDef: (s, a) => placed(s, a),
+  lotPlaced: (s) => Object.values({ lot_force: 'dumbbell_rack', lot_cardio: 'bike_upright', lot_hybrid: 'kettlebell_rack' }).some((d) => placed(s, d) && s.scenario.lot && DEFS[d]) && placed(s, { lot_force: 'dumbbell_rack', lot_cardio: 'bike_upright', lot_hybrid: 'kettlebell_rack' }[s.scenario.lot] ?? '-'),
+  callAnswered: (s, a) => s.calls.some((c) => c.callId === a && c.status === 'answered'),
+  callHandled: (s, a) => s.calls.some((c) => c.callId === a && c.status !== 'ringing'),
+  personDecided: (s, a) => decided(s, a),
+  allDecided: (s) => ['nora', 'malik', 'lucie', 'sami'].every((p) => decided(s, p)),
+  clockAtLeast: (s, a) => s.day > 1 || s.t >= a,
+  closedDay: (s, a) => s.closedDays.includes(a),
+  dayAtLeast: (s, a) => s.day >= a,
+  reviewRead: (s) => F(s, 'reviewRead'),
+  boughtAfterDay1: (s) => s.ledger.some((e) => e.type === 'purchase' && e.day >= 2) || F(s, 'skipPurchase'),
+  trialProposed: (s) => (s.callbacks ?? []).some((c) => c.retryOf) || F(s, 'retryDone'),
+  recovered: (s) => F(s, 'firstRecovery'),
+});
+
+// --- Actions nommées (état → effet) ---------------------------------------------
+export function ring(state, callId) {
+  if (state.calls.some((c) => c.callId === callId)) return null;
+  const c = { id: `call${state.calls.length + 1}`, callId, status: 'ringing', t: Math.round(state.t), day: state.day, answer: null };
+  state.calls.push(c); emit(state, 'CallRinging', { call: c.id, callId });
+  return c;
+}
+export const ACTIONS = Object.freeze({
+  ring: (s, a) => ring(s, a),
+  flag: (s, a) => { s.quests.flags[a] = true; },
+  shop: (s, a) => { s.quests.flags.tutorialShop = a; },
+  openCatalog: (s) => { s.flags.catalogOpen = true; },
+  startClock: (s) => { beginDay(s); s.t = at(18, 0); s.quests.flags.clockRunning = true; },
+  ringClose: (s) => {
+    const r = s.report?.[1]; const n = r ? Object.values(s.contracts).length : 0;
+    ring(s, n >= 4 ? 'marc_close_4' : n >= 1 ? 'marc_close_some' : 'marc_close_none');
+  },
+});
+
+// --- Données de quêtes Q01 à Q08 ---------------------------------------------------
+// Chaque étape : texte affiché, condition nommée [nom, argument], actions à l'entrée et à la validation.
+export const QUESTS = Object.freeze([
+  { id: 'Q01', title: 'Les clés', requires: [], steps: [
+    { id: 'curtain', text: 'Lève le rideau de la façade à moitié.', cond: ['flag', 'curtain'] },
+    { id: 'breaker', text: 'Rétablis le courant : le tableau électrique près de la porte brille.', cond: ['flag', 'power'], done: [['ring', 'marc_intro']] },
+    { id: 'call', text: 'Décroche le téléphone qui sonne sur le comptoir.', cond: ['callHandled', 'marc_intro'] },
+  ] },
+  { id: 'Q02', title: 'Le banc bleu', requires: ['Q01'], start: [['shop', 'bench_kit']], steps: [
+    { id: 'chassis', text: 'Sors le châssis du banc de la réserve (porte grise) avec le chariot.', cond: ['flag', 'chassisOut'] },
+    { id: 'kit', text: 'Achète le kit de remise en service (180 €) au catalogue du PC.', cond: ['bought', 'bench_kit'] },
+    { id: 'place', text: 'Place le banc dans la salle (R pour pivoter, clic pour confirmer).', cond: ['placedDef', 'bench'] },
+  ] },
+  { id: 'Q03', title: 'Ouvrir à l’heure', requires: ['Q02'], start: [['shop', 'all']], steps: [
+    { id: 'lot', text: 'Choisis ta première spécialité à 80 € : lot Force, Cardio ou Hybride (une seule fois).', cond: ['lotChosen'] },
+    { id: 'lockers', text: 'Commande le module de quatre casiers (60 €).', cond: ['bought', 'lockers_mod'] },
+    { id: 'wckit', text: 'Commande la remise en service des WC (45 €).', cond: ['bought', 'wc_kit'] },
+    { id: 'install', text: 'Installe le lot, les casiers (contre un mur) et la cabine WC.', cond: ['installedAll'] },
+    { id: 'water', text: 'Ouvre l’arrivée d’eau du local technique.', cond: ['flag', 'water'] },
+    { id: 'clean', text: 'Nettoie la cuvette puis le lavabo.', cond: ['flags', ['cleanWc', 'cleanSink']] },
+    { id: 'paint', text: 'Peins le panneau de façade à la couleur du club et nomme la salle.', cond: ['flags', ['painted', 'named']] },
+    { id: 'hours', text: 'Pose les horaires sur la vitrine.', cond: ['flag', 'hours'], done: [['startClock'], ['openCatalog']] },
+  ] },
+  { id: 'Q04', title: '18 h 12', requires: ['Q03'], steps: [
+    { id: 'nora', text: 'Nora arrive à 18 h 12 : reçois-la au comptoir.', cond: ['personDecided', 'nora'] },
+  ] },
+  { id: 'Q05', title: 'Le premier embouteillage', requires: ['Q04'], steps: [
+    { id: 'serve', text: 'Reçois Malik, Lucie et Sami. Décide pour chacun : vendre, essai ou refus.', cond: ['allDecided'] },
+    { id: 'leak', text: 'Fuite devant les WC (18 h 26) : ferme la cabine, nettoie, rouvre-la.', cond: ['flag', 'leakFixed'] },
+  ] },
+  { id: 'Q06', title: 'La caisse', requires: ['Q05'], steps: [
+    { id: 'close', text: 'À 19 h les entrées se ferment. Laisse sortir les derniers clients.', cond: ['clockAtLeast', at(19)] },
+    { id: 'pc', text: 'Ouvre le PC du bureau et clôture la caisse.', cond: ['closedDay', 1], done: [['ringClose']] },
+    { id: 'ticket', text: 'Accroche le vieux ticket « 18 h 12 · repartis avant badge » au mur.', cond: ['flag', 'ticketHung'] },
+  ] },
+  { id: 'Q07', title: '« J’ai payé pour courir »', requires: ['Q06'], start: [['openCatalog']], steps: [
+    { id: 'next', text: 'Passe au jour 2 depuis le PC.', cond: ['dayAtLeast', 2], done: [['ring', 'marc_axial']] },
+    { id: 'review', text: 'Ouvre le premier avis dans le PC : il met en évidence le besoin absent.', cond: ['flag', 'reviewRead'] },
+    { id: 'buy', text: 'Équipe-toi pour la demande réelle (catalogue du PC), ou décide de décaler les groupes.', cond: ['boughtAfterDay1'] },
+  ] },
+  { id: 'Q08', title: 'La deuxième visite', requires: ['Q07'], steps: [
+    { id: 'propose', text: 'Dans Avis, propose un nouvel essai gratuit à la personne concernée.', cond: ['trialProposed'] },
+    { id: 'recover', text: 'Observe sa deuxième visite puis compare « Première visite » et « Retour ».', cond: ['recovered'] },
+  ] },
+]);
+export const QUEST_BY_ID = Object.freeze(Object.fromEntries(QUESTS.map((q) => [q.id, q])));
+
+export function initQuests(state) {
+  const q = state.quests;
+  q.active ??= []; q.step ??= {}; q.done ??= {}; q.flags ??= {};
+  if (!q.active.length && !Object.keys(q.done).length) activate(state, 'Q01');
+  updateQuests(state);
+}
+function activate(state, id) {
+  const q = QUEST_BY_ID[id]; if (!q || state.quests.active.includes(id) || state.quests.done[id]) return;
+  state.quests.active.push(id); state.quests.step[id] = 0;
+  for (const [name, arg] of q.start ?? []) ACTIONS[name](state, arg);
+  emit(state, 'QuestStarted', { quest: id });
+}
+
+// Évalue les quêtes actives. Appelée après chaque action et chaque pas de simulation visible. Idempotente : rappeler ne change rien.
+export function updateQuests(state) {
+  let moved = true; let guard = 0;
+  while (moved && guard++ < 40) {
+    moved = false;
+    for (const id of [...state.quests.active]) {
+      const q = QUEST_BY_ID[id]; let i = state.quests.step[id] ?? 0;
+      while (i < q.steps.length && CONDITIONS[q.steps[i].cond[0]](state, q.steps[i].cond[1])) {
+        for (const [name, arg] of q.steps[i].done ?? []) ACTIONS[name](state, arg);
+        emit(state, 'QuestStepDone', { quest: id, step: q.steps[i].id });
+        i += 1; moved = true;
+      }
+      state.quests.step[id] = i;
+      if (i >= q.steps.length) {
+        state.quests.active = state.quests.active.filter((x) => x !== id); state.quests.done[id] = state.day;
+        emit(state, 'QuestDone', { quest: id });
+        for (const nq of QUESTS) if (nq.requires.length && nq.requires.every((r) => state.quests.done[r])) activate(state, nq.id);
+        moved = true;
+      }
+    }
+  }
+  const cur = objectiveOf(state);
+  state.objective = cur ? cur.text : 'Journée libre : accueille, équipe, fidélise.';
+}
+
+export function objectiveOf(state) {
+  const id = state.quests.active[0]; if (!id) return null;
+  const q = QUEST_BY_ID[id]; const s = q.steps[state.quests.step[id] ?? 0];
+  return s ? { quest: id, title: q.title, step: s.id, text: s.text, index: (state.quests.step[id] ?? 0) + 1, count: q.steps.length } : null;
+}
+
+// --- Appels --------------------------------------------------------------------------
+export function callView(state, call) {
+  const def = CALLS[call.callId]; if (!def) return null;
+  const v = (def.variants ?? []).find((x) => CONDITIONS[x.when]?.(state, x.arg ?? x.when) || F(state, x.when));
+  return { ...call, from: def.from, role: def.role, lines: v ? v.lines : def.lines, answers: def.answers };
+}
+export function answerCall(state, callId, answerId) {
+  const call = state.calls.find((c) => c.id === callId); if (!call) return { ok: false, message: 'Appel introuvable.' };
+  const def = CALLS[call.callId]; const ans = def.answers.find((a) => a.id === answerId);
+  if (!ans) return { ok: false, message: 'Réponse inconnue.' };
+  if (call.status === 'answered') return { ok: true, replay: true, reply: ans.reply };           // rejouer ne refait aucun effet
+  call.status = 'answered'; call.answer = answerId; call.answeredAt = Math.round(state.t);
+  Object.assign(state.quests.flags, ans.set ?? {});
+  if (ans.set?.pricesAsked) state.quests.flags.tutorialShop = state.quests.flags.tutorialShop ?? 'bench_kit';
+  emit(state, 'CallAnswered', { call: call.id, answer: answerId });
+  updateQuests(state);
+  return { ok: true, reply: ans.reply };
+}
+export function ignoreCall(state, callId) { const c = state.calls.find((x) => x.id === callId); if (c && c.status === 'ringing') { c.status = 'missed'; updateQuests(state); } return { ok: Boolean(c) }; }
+export { addEntry };

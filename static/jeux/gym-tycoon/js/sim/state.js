@@ -1,0 +1,146 @@
+// État du club, caisse en centimes et registre, achats, pose. Tout est JSON : la sauvegarde sérialise cet objet tel quel.
+import { CFG, at } from '../data/config.js';
+import { DEFS, OFFERS } from '../data/catalog.js';
+import { validatePlacement } from './geometry.js';
+
+export const SAVE_VERSION = 1;
+
+export function createState({ seed = 1812, clubName = 'Les Forges' } = {}) {
+  const s = {
+    v: SAVE_VERSION, seed, rng: seed >>> 0,
+    day: 1, t: CFG.open.preopenStart, phase: 'preopen',     // preopen | open | closing | closed
+    clubName, cashCents: 0, ledger: [],
+    items: [{ id: 'i1', def: 'bench', stored: true, serviceable: false, x: 0, z: 0, rot: 0, level: 1, wear: 0, dirt: 0, status: 'ok' }],
+    inventory: [], orders: [], nextUid: 1,
+    people: {}, contracts: {}, visitors: {}, visits: {}, promises: {}, thoughts: [], reviews: [], calls: [], messes: [],
+    queue: [], reservations: [], dayStats: {}, closedDays: [],
+    quests: { done: {}, active: [], flags: {} }, flags: { guided: true }, scenario: {},
+    eventsLog: [], eventSeq: 1, paint: { color: '#ff6a13', name: '' },
+    nextDueDay: null, activeMembers: 0, objective: 'Récupérer le banc dans la réserve.', ledgerSeq: 1,
+  };
+  addEntry(s, { type: 'opening_float', cents: CFG.startCash, ref: 'fund' });
+  return s;
+}
+
+// Rechargement : le JSON ne conserve pas les références partagées, on relie donc les visiteurs présents à leur visite.
+export function loadState(json) {
+  const s = typeof json === 'string' ? JSON.parse(json) : json;
+  for (const id of Object.keys(s.visitors ?? {})) { if (s.visits[id]) s.visitors[id] = s.visits[id]; else delete s.visitors[id]; }
+  return s;
+}
+
+// --- Registre de caisse ----------------------------------------------------------
+// Toute variation de caisse a une écriture : identifiant unique, motif, journée. Rejouer la même écriture ne fait rien.
+export function addEntry(state, { type, cents, ref = '', period = null, note = '' }) {
+  const id = `${type}:${ref}${period === null ? '' : `:${period}`}${['fixed_costs', 'consumables', 'close'].includes(type) ? `:d${state.day}` : ''}`;
+  if (state.ledger.some((e) => e.id === id)) return null;
+  const e = { id, type, ref, period, day: state.day, t: Math.round(state.t), cents, note };
+  state.ledger.push(e);
+  state.cashCents += cents;
+  return e;
+}
+export const cashFromLedger = (state) => state.ledger.reduce((a, e) => a + e.cents, 0);
+
+// --- Évènements nommés ----------------------------------------------------------
+// Chaque évènement : identifiant unique, heure simulée, entités concernées, cause. Les quêtes écoutent les évènements confirmés.
+export function emit(state, type, data = {}) {
+  const ev = { id: state.eventSeq++, type, day: state.day, t: Math.round(state.t), ...data };
+  state.eventsLog.push(ev);
+  if (state.eventsLog.length > 400) state.eventsLog.splice(0, state.eventsLog.length - 400);
+  (state.pendingEvents ??= []).push(ev);
+  return ev;
+}
+export function drainEvents(state) { const e = state.pendingEvents ?? []; state.pendingEvents = []; return e; }
+
+// --- Achats -----------------------------------------------------------------
+const uid = (state, p) => `${p}${state.nextUid++}`;
+export function availableOffers(state) {
+  return Object.values(OFFERS).filter((o) => (o.tutorial ? state.quests.flags.tutorialShop === o.id || state.quests.flags.tutorialShop === 'all' : state.flags.catalogOpen));
+}
+
+export function buyOffer(state, offerId, { requestId = null } = {}) {
+  const offer = OFFERS[offerId];
+  if (!offer) return { ok: false, message: 'Offre inconnue.' };
+  const rid = requestId ?? `p${(state.purchaseSeq = (state.purchaseSeq ?? 0) + 1)}`;
+  if (state.ledger.some((e) => e.id === `purchase:${rid}`)) return { ok: true, duplicate: true };   // même demande : jamais payée deux fois
+  const allowed = offer.tutorial ? (state.quests.flags.tutorialShop === offerId || state.quests.flags.tutorialShop === 'all') : state.flags.catalogOpen;
+  if (!allowed) return { ok: false, message: 'Cette offre n’est pas encore disponible.' };
+  if (offer.demo) {
+    if (state.scenario.demoUsed) return { ok: false, message: 'La démonstration fournisseur n’est offerte qu’une fois par partie.' };
+    if (state.cashCents >= 16000) return { ok: false, message: 'La démonstration n’est proposée que si la caisse ne permet pas d’acheter un tapis.' };
+    state.scenario.demoUsed = true;
+  }
+  if (offer.lot && state.scenario.lot) return { ok: false, message: 'Un seul lot subventionné par club.' };
+  if (offer.tutorial && offerId !== 'bench_kit' && state.scenario[`bought_${offerId}`]) return { ok: false, message: 'Déjà acheté.' };
+  if (state.cashCents < offer.priceCents) return { ok: false, message: 'Caisse insuffisante.', short: offer.priceCents - state.cashCents };
+  if (offer.priceCents > 0) addEntry(state, { type: 'purchase', cents: -offer.priceCents, ref: rid, note: offer.name }); else state.ledger.push({ id: `purchase:${rid}`, type: 'purchase', ref: rid, period: null, day: state.day, t: Math.round(state.t), cents: 0, note: offer.name });
+  state.ledger[state.ledger.length - 1].offer = offerId;
+  if (offer.lot) state.scenario.lot = offerId;
+  if (offer.tutorial) state.scenario[`bought_${offerId}`] = true;
+  if (offerId === 'bench_kit') state.items.find((i) => i.def === 'bench').serviceable = true;
+  for (const def of offer.delivers) {
+    if ((offer.delay ?? 0) > 0) state.orders.push({ uid: uid(state, 'o'), def, offer: offerId, deliverDay: state.day + offer.delay });
+    else state.inventory.push({ uid: uid(state, 'inv'), def, offer: offerId, demo: Boolean(offer.demo) });
+  }
+  emit(state, 'ItemPurchased', { offer: offerId, cents: offer.priceCents });
+  return { ok: true, offer };
+}
+
+// Livraisons du lendemain : appelées à l'ouverture de la journée.
+export function deliverOrders(state) {
+  const due = state.orders.filter((o) => o.deliverDay <= state.day);
+  state.orders = state.orders.filter((o) => o.deliverDay > state.day);
+  for (const o of due) state.inventory.push({ uid: uid(state, 'inv'), def: o.def, offer: o.offer });
+  return due.length;
+}
+
+// --- Pose ---------------------------------------------------------------------
+// Aucun prélèvement au survol ni à l'annulation : l'achat est fait AVANT, la pose ne coûte rien, annuler rend l'objet au stock exactement une fois.
+export function placeItem(state, { uid: invUid = null, itemId = null, x, z, rot }) {
+  let item = null; let inv = null;
+  if (itemId) {
+    item = state.items.find((i) => i.id === itemId);
+    if (!item) return { ok: false, message: 'Objet introuvable.' };
+    if (item.def === 'bench' && !item.serviceable) return { ok: false, message: 'Il faut d’abord le kit de remise en service.' };
+  } else {
+    inv = state.inventory.find((i) => i.uid === invUid);
+    if (!inv) return { ok: false, message: 'Cet objet n’est plus en stock.' };
+  }
+  const defId = item ? item.def : inv.def;
+  const check = validatePlacement(state, defId, x, z, rot, item?.id ?? null);
+  if (!check.ok) return check;
+  if (inv) {
+    state.inventory = state.inventory.filter((i) => i.uid !== invUid);
+    item = { id: uid(state, 'i'), def: defId, stored: false, serviceable: true, x, z, rot, level: 1, wear: 0, dirt: defId === 'wc' ? 0.85 : 0.05, status: 'ok', offer: inv.offer, water: defId !== 'wc' || Boolean(state.quests.flags.water), demo: inv.demo };
+    state.items.push(item);
+  } else {
+    Object.assign(item, { x, z, rot, stored: false });
+  }
+  state.layoutVersion = (state.layoutVersion ?? 0) + 1;
+  emit(state, 'ItemPlaced', { item: item.id, def: item.def });
+  return { ok: true, item, check };
+}
+
+export function pickUpItem(state, itemId) {
+  const it = state.items.find((i) => i.id === itemId);
+  if (!it || it.stored) return { ok: false, message: 'Rien à ranger.' };
+  if (state.visitors && Object.values(state.visitors).some((v) => v.stationId === itemId && v.state === 'using')) return { ok: false, message: 'Quelqu’un s’en sert.' };
+  if (it.def === 'bench' && it.id === 'i1') { it.stored = true; } else {
+    state.items = state.items.filter((i) => i.id !== itemId);
+    state.inventory.push({ uid: uid(state, 'inv'), def: it.def, offer: it.offer });
+  }
+  state.layoutVersion = (state.layoutVersion ?? 0) + 1;
+  return { ok: true };
+}
+
+// Revente : toujours inférieure au prix payé pour les lots de départ (les valeurs sont dans DEFS).
+export function sellItem(state, itemId) {
+  const it = state.items.find((i) => i.id === itemId);
+  if (!it || !DEFS[it.def]) return { ok: false, message: 'Introuvable.' };
+  const res = pickUpItem(state, itemId);
+  if (!res.ok) return res;
+  const inv = state.inventory.pop();
+  const cents = DEFS[it.def].resale ?? 0;
+  addEntry(state, { type: 'resale', cents, ref: inv ? inv.uid : it.id, note: DEFS[it.def].name });
+  return { ok: true, cents };
+}

@@ -1,0 +1,31 @@
+// Dictionnaire de variantes conditionnelles : aucun appel IA payant par PNJ. {equip} {min} {need} {name} sont remplacés.
+export const NEED_LABEL = Object.freeze({
+  bench: 'le banc', run: 'un tapis de course', bike: 'un vélo', dumbbells: 'des haltères', carry: 'le couloir de portage',
+  kettlebells: 'des kettlebells', rower: 'un rameur', wc: 'les WC', locker: 'un casier', lat: 'une poulie', chest: 'une machine pectoraux', legs: 'une machine jambes',
+});
+export const NEED_SHORT = Object.freeze({ bench: 'banc', run: 'tapis', bike: 'vélo', dumbbells: 'haltères', carry: 'portage', kettlebells: 'kettlebells', rower: 'rameur', wc: 'WC', locker: 'casier', lat: 'poulie', chest: 'pectoraux', legs: 'jambes' });
+
+export const THOUGHTS = Object.freeze({
+  MISSING: ['Je ne vois aucun poste pour {equip}.', 'Pas de {equip} ici. Je suis venu(e) pour ça.', 'On m’avait parlé de {equip}. Je ne le trouve nulle part.'],
+  FULL: ['{equip} : déjà du monde devant moi, {min} minutes que j’attends.', 'Un seul poste pour {equip} et il est pris. Je n’ai pas le temps.', 'Je regarde l’heure. {min} minutes pour {equip}, c’est trop.'],
+  BLOCKED: ['{equip} est libre, mais je ne peux pas y aller.', 'Je vois {equip} au fond. Il y a un meuble en travers.'],
+  BROKEN: ['{equip} est encore hors service.', 'Panne sur {equip}. Ça ne me donne pas envie de revenir.'],
+  DIRTY: ['Je préfère partir que retourner dans ces vestiaires.', 'Le sol n’est pas propre près des WC. Ça gâche tout.'],
+  NO_LOCKER: ['J’ai payé mais j’ai toujours mon sac à la main.', 'Aucun casier libre. Je range où, mon sac ?'],
+  PRICE: ['À ce tarif je pensais avoir plus de postes.', 'Quarante-deux euros pour ça ? Il manque des machines.'],
+  RESERVATION: ['Le poste est vide et pourtant il est réservé.', 'On me dit que c’est réservé, mais personne n’y est.'],
+  ALT: ['{equip} m’a dépanné(e). Pour mon prochain passage, je voudrais vraiment {want}.', 'J’ai pris {equip} faute de mieux. Ça passe, sans plus.'],
+  POSITIVE: ['J’ai pu terminer ma séance sans attendre. Ça fait plaisir.', 'Tout était à sa place. Je reviens demain.', 'Ils ont mis un deuxième banc depuis ma dernière visite.'],
+  SERVICE_KEPT: ['On m’avait promis {equip} en moins de {min} minutes. C’était vrai.'],
+  SERVICE_BROKEN: ['On m’avait promis {equip} en moins de {min} minutes. J’ai attendu bien plus.'],
+  COUNTER: ['Personne à l’accueil. Je repars.', 'J’attends au comptoir depuis un moment. Tant pis.'],
+});
+
+export const REVIEWS = Object.freeze({
+  MISSING: ['J’avais prévu {dur} minutes de {sport}. J’ai fait le tour de la salle deux fois et je suis rentré(e).', 'Pas de {equip}. Dommage, le reste est correct.'],
+  FULL: ['{equip} occupé pendant {min} minutes. Je suis parti(e) avant mon tour.', 'Une seule machine pour {equip} à l’heure de pointe : trop juste.'],
+  ALT: ['Le vélo m’a dépanné(e). Pour mon prochain passage, je voudrais vraiment courir.', '{equip} a fait l’affaire, mais ce n’est pas ce que je cherchais.'],
+  OK: ['Séance terminée sans attendre. Accueil sympa.', 'Rien à redire ce soir.'],
+  COMPLIMENT: ['Petite salle mais bien tenue. J’y reviens.'],
+});
+export const fmt = (tpl, vars) => tpl.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));

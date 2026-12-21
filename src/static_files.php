@@ -14,6 +14,8 @@ const MAX_STATIC_TOTAL_BYTES = 30 * 1024 * 1024;
 const STATIC_RESERVED_TOP_LEVEL = ['index.html', 'assets', 'sitemap.xml', 'robots.txt', 'llms.txt', 'manifest.json', '404', '404.html'];
 // Page d'accueil du jeu : le lien de l'accueil n'est affiché que si ce fichier est dans la sortie.
 const STATIC_GAME_INDEX = 'jeu/index.html';
+// Catalogue des jeux : s'il est dans la sortie, la navigation affiche « Jeux » vers /jeux/ ; sinon elle retombe sur « Jouer » vers /jeu/.
+const STATIC_GAMES_INDEX = 'jeux/index.html';
 
 /**
  * Fichiers de static/ (sous-dossiers compris), chemins relatifs à static/.
