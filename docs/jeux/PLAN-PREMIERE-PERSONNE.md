@@ -94,6 +94,16 @@ Chaque étape numérotée finit par des tests verts, un commit et `git push -u`.
 7. Crochets de test (`window.__tycoon`, téléportation, entrées simulées) réservés au mode local. Relecture sécurité.
 - Sortie : Q04 à Q08 jouables en première personne, prouvé par le robot et par Playwright.
 
+### J1c. Retours de Matt (ajouté le 21/12/2026, après essai de J1a)
+1. **Affichage à l'écran refait** : carte d'objectif belle et lisible (étape, progression), heure et caisse soignées, invites cohérentes. Moins de petits textes : un effet visuel et un son suffisent quand l'action se voit (les néons qui s'allument) ; un texte seulement s'il apprend quelque chose.
+2. **PC façon bureau d'ordinateur** : écran plein, barre de menus, icônes et Dock, fenêtres qu'on ouvre, déplace et ferme (Aujourd'hui, Catalogue, Stock et salle, Avis, Finances, Club, Réglages). Contenu actuel des onglets repris dans les fenêtres. Interface originale, sans logo ni icône d'un système existant.
+3. **Nouveau plan de l'aile du personnel** : comptoir tourné de 90° vers la droite, face à la salle ; bureau et réserve regroupés derrière ; plus de place dans la salle. Esquisse validée par Matt avant de coder. Soldes 386 / 344 / 218 / 235 € revérifiés, objets des anciennes parties rangés par `sim/relayout.js`.
+4. **Commandes déplacées** : interrupteur général dans le bureau, vanne d'eau dans la réserve.
+5. **Flèches au sol** vers l'objectif pendant le tutoriel (chemin de `sim/playerpath.js`), désactivables.
+6. **Borne de badge** à l'entrée : les abonnés badgent seuls. Pas de portique au début. Portique achetable plus tard (gestion, J8), avec des entrées sans abonnement à empêcher.
+7. **Textures et modèles réels** (avance sur J2) : branche `feat/tycoon-textures`, à fusionner puis brancher dans `room.js`, `props.js` et `machines.js`. Cuir, métal, caoutchouc, murs, bois, vrai miroir, haltères tout en métal.
+- Sortie : Q01 à Q08 jouables dans le nouveau plan, robots et e2e verts, captures montrées à Matt.
+
 ### J2. Rendu réaliste de la salle (10 à 14 j)
 1. **Bibliothèque Blender** : biseaux, normales pondérées, matériaux PBR, feuille de textures 1K partagée, **UV1 unique par objet à rénover** (occlusion cuite et saleté), export glb meshopt. Scripts versionnés, glb régénérables.
 2. `tools/assets-check.mjs` : ≤ 300 Ko par machine, ≤ 5 Mo par fichier, triangles, pièces mobiles nommées, UV1 présente.

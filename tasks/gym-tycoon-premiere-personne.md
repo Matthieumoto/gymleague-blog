@@ -12,6 +12,7 @@ Passer Gym Tycoon en vue première personne, réaliste, machines modélisées pa
 - FPS première personne : 60 sur GPU (Apple M6), 17 sur SwiftShader.
 - Oracles de caisse inchangés : 386 €, 344 €, 218 €, 235 €.
 - Worktrees : blog `/Users/matthieu/Projets/gymleague-blog-jeux`, app `/Users/matthieu/Projets/gymleague-jeux`.
+- J1b « Jouer la soirée » terminé : lieux à pied, décisions sans gel, pose en main, aperçu du drap. Tycoon 427/427, robot et `fp-e2e` verts.
 - Rien n'est en ligne.
 
 ## Plan (détail : `docs/jeux/PLAN-PREMIERE-PERSONNE.md`)
@@ -20,7 +21,8 @@ Passer Gym Tycoon en vue première personne, réaliste, machines modélisées pa
 |---|---|---|
 | J0 | Fondations : purge, registre serveur, migration v2, tests | Fait |
 | J1a | Socle : marcher et viser, sons, réglages d'accessibilité | Fait |
-| J1b | Socle : jouer la soirée (PC, comptoir, téléphone), robot Q04 à Q08 | Prochain |
+| J1b | Socle : jouer la soirée (PC, comptoir, téléphone), robot Q04 à Q08 | Fait |
+| J1c | Retours de Matt : affichage, PC façon bureau d'ordinateur, comptoir tourné, flèches au sol, borne, textures réelles | Prochain |
 | J2 | Rendu réaliste de la salle, budget de performance | À faire |
 | J3a / J3b / J3c | Rénovation, intro et Q01 à Q03 (premier jalon visible), comptoir physique | À faire |
 | J4 à J9 | Machines et personnages, son, corps du joueur, campagne, gestion, ouverture test | À faire |
@@ -50,12 +52,9 @@ Passer Gym Tycoon en vue première personne, réaliste, machines modélisées pa
 | Borne de débit | Par compte en base (migration additive), avant l'ouverture publique |
 
 ## Points ouverts (J1a)
-- Feuilles du comptoir et du PC encore ouvertes par la simulation : à traiter en J1b.
-- Capture de la souris prouvée seulement sur faux DOM.
 - Sons synthétisés non écoutés par Matt. Sous-titres coupés par défaut.
 - Au-delà de 6 clients, la file longe la façade devant la porte.
 - Battant de porte intérieure non bloquant.
-- Addons Three.js reportés à J2.
 - `window.__tycoon` exposé sur localhost/127.0.0.1 seulement. Les crochets fp exigent `?local=1`.
 - `accessPoint` utilise `def.w` pour la demi-profondeur quand `rot` est impair (signalé, rien ne casse).
 
@@ -67,11 +66,10 @@ Passer Gym Tycoon en vue première personne, réaliste, machines modélisées pa
 - `includes/games_tycoon.php` fait 797 lignes : le découper au prochain ajout.
 
 ## Prochaines étapes
-1. J1b « Jouer la soirée » : PC, comptoir et téléphone rejoints à pied.
-2. Décisions sans figer la salle ; indicateurs hors champ.
-3. Feuilles du comptoir et du PC ouvertes par la simulation.
-4. E2e Playwright en première personne.
-5. Aperçu : retirer un drap, essuyer le banc.
+1. J1c « Retours de Matt » : affichage refait, PC façon bureau d'ordinateur, flèches au sol, moins de petits textes.
+2. Nouveau plan (comptoir face à la salle, bureau et réserve derrière, interrupteur au bureau, vanne en réserve, borne à droite de la porte) : attend l'accord de Matt sur l'esquisse.
+3. Fusionner `feat/tycoon-textures` (copie `/Users/matthieu/Projets/gymleague-blog-textures`) et brancher les matières réelles.
+4. Puis J2 (réalisme), J3 (rénovation).
 
 ## Tests
 Tableau complet dans `docs/jeux/ETAT.md`. Commandes principales :

@@ -21,6 +21,16 @@ Dernière mise à jour : 21/12/2026. Branche de travail `feat/tycoon-premiere-pe
 - Relecture JavaScript et sécurité avec vérification contradictoire : 13 constats corrigés (dont « Reprendre » sans effet et temps qui tournait sous le voile).
 - Images par seconde en première personne : 60 avec le GPU (Apple M6, plafond de l'écran), 17 en rendu logiciel.
 
+## Jalon J1b (jouer la soirée) : terminé le 21/12/2026
+- Plus aucune feuille ne s'ouvre seule : clochette au comptoir, sonnerie du téléphone, main levée du client, flèches en bord d'écran et liste « En attente ».
+- Lieux : on s'assoit au PC (E), on décroche au bureau (E ou T), on sert depuis l'arrière du comptoir. Ces trois écrans arrêtent le temps.
+- Décisions sans gel : le temps continue à ×1, délai de 120 s de jeu (20 s réelles), choix en cercle sans libérer la souris (`fp/radial.js`).
+- Pose en main au réticule (aimant 50 / 25 cm, R, clic, clic droit pour annuler), refusée à travers un mur ; vue plan sur Tab.
+- Aperçu `?local=1&apercu=drap` : drap retiré en maintenant E, banc essuyé au chiffon jusqu'à 100 %. Rien n'est sauvegardé. Logique pure dans `sim/renov.js`, reprise en J3.
+- Robot Node qui joue Q04 à Q08 en marchant (`robot-joueur.test.mjs`) et e2e première personne avec vraie capture de la souris (`fp-e2e.mjs`, session du Mac déverrouillée).
+- Relecture JavaScript, sécurité et jouabilité avec vérification contradictoire : 9 constats, tous corrigés ; aucun constat de sécurité.
+- Aucune donnée sauvegardée nouvelle, aucun changement côté serveur.
+
 ## Ce qui est en production
 | Élément | Où | État |
 |---|---|---|
@@ -48,11 +58,12 @@ Dernière mise à jour : 21/12/2026. Branche de travail `feat/tycoon-premiere-pe
 ## Tests (commandes)
 | Quoi | Commande | Résultat (21/12/2026) |
 |---|---|---|
-| Simulation et première personne Tycoon | `GL_APP_DIR=… node --test tests/tycoon/*.test.mjs` | 285 réussis |
+| Simulation et première personne Tycoon | `GL_APP_DIR=… node --test tests/tycoon/*.test.mjs` | 427 réussis |
 | Serveur des jeux | `GL_TEST_PORT=8791 php -d error_reporting='E_ALL & ~E_DEPRECATED' scripts/test_games.php --db=GymLeague_test` (dépôt gymleague) | 329 réussis |
 | Tycoon, navigateur, A→B, accès test | `GL_APP_DIR=… GL_DB_USER=$(whoami) node tests/e2e-compte/tycoon-e2e.mjs` | 8 réussis |
 | Bench, navigateur, A→B | `GL_APP_DIR=… GL_DB_USER=$(whoami) node tests/e2e-compte/account-e2e.mjs` | 15 réussis |
 | Robot de la première soirée | `node tests/tycoon/soiree-navigateur.mjs` (Playwright) | Q01 à Q08 validées, 4 ventes, caisse juste, renouvellements au PC, partie première personne (visée, mur, PC, pause) vérifiés |
+| Première personne, vraie souris | `node tests/tycoon/fp-e2e.mjs` (Chromium avec écran) | capture, marche, regard, Q07 et Q08, drap : vert (19 s) |
 | Bench, unitaires | `node --test tests/jeu/*.test.mjs` | 296 réussis |
 | Blog | `php tests/run.php` puis `php build.php --check` | 365 sur 367 (2 échecs connus, déjà corrigés sur `main`) ; génération OK |
 
@@ -77,7 +88,8 @@ Limite : avec cette salle et ces patiences, les gens repartent avant d'être 60 
 
 ## Limites connues
 - Rendu encore simple (boîtes, textures dessinées en canvas) : le réalisme vient en J2 (modèles Blender, éclairage précalculé). Addons Three.js reportés à J2.
-- Feuilles du comptoir et du PC encore ouvertes par la simulation (J1b les rend accessibles à pied) ; capture de la souris prouvée seulement sur faux DOM (Chromium sans écran la refuse).
+- Échap sort toujours de la capture de la souris (règle du navigateur) : il mène au voile « Clique pour reprendre ». Clic droit ou Retour arrière annulent sans la libérer.
+- Robot de la soirée fragile quand la machine est très chargée (clics sur des pastilles mobiles en vue plan). E2e Bench : 1 échec sur 4 passages le 21/12, machine très chargée, code de Bench non modifié ; cas en échec non relevé.
 - Sons synthétisés non écoutés par Matt ; sous-titres coupés par défaut.
 - Au-delà de 6 clients, la file du comptoir longe la façade devant la porte.
 - Limite de débit : refus comptés par session (N sessions = N × 150 refus par minute) ; borne par compte en base à prévoir avant l'ouverture publique.
@@ -87,4 +99,4 @@ Limite : avec cette salle et ces patiences, les gens repartent avant d'être 60 
 - Aucun test HTTPS inter-origines réel avant déploiement (CORS testé par en-têtes). Images par seconde mesurées sur Mac seulement (pas d'ordinateur modeste ni de téléphone).
 
 ## Prochaine action
-J1b « Jouer la soirée » : PC, comptoir et téléphone rejoints à pied, décisions sans figer la salle, indicateurs pour les clients hors champ, e2e Playwright en première personne, aperçu « retirer un drap, essuyer le banc ». Suivi détaillé : `tasks/gym-tycoon-premiere-personne.md`.
+J1c « Retours de Matt » (voir le plan) : affichage refait, PC façon bureau d'ordinateur, comptoir tourné vers la salle, flèches au sol, borne de badge, textures et modèles réels (branche `feat/tycoon-textures`). Suivi détaillé : `tasks/gym-tycoon-premiere-personne.md`.
