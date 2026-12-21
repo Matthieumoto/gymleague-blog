@@ -50,8 +50,8 @@ Entrée : `{ id, type, ref, period, day, t, cents, note, offer?, def? }`. Montan
 | Type | Montant | Identifiant | Compte |
 |---|---|---|---|
 | `opening_float` | `60000` | `opening_float:fund` | exactement une, en première position |
-| `purchase` | `-prix(offer)` (`GL_TYCOON_OFFERS`) | `purchase:<rid>` | une par identifiant ; `treadmill_demo` (0) une fois au plus |
-| `subscription` | `4200` | `subscription:<contrat>:<période>` | une par contrat et par période ; `0 ≤ période ≤ floor((day - 1) / 30) + 1` |
+| `purchase` | `-prix(offer)` (`GL_TYCOON_OFFERS`) | `purchase:<rid>` | une par identifiant ; `treadmill_demo` (0) une fois au plus, seulement si la caisse courante (somme des écritures qui précèdent) est sous 16 000 |
+| `subscription` | `4200` | `subscription:<contrat>:<période>` | une par contrat et par période ; `0 ≤ période ≤ floor((day - 1) / 30)` ; la période `p ≥ 1` exige l'écriture de la période `p − 1` du même contrat |
 | `fixed_costs` | `-1500` | `fixed_costs:club:d<jour>` | **exactement une par jour de `closedDays`**, aucune pour un jour non clôturé |
 | `consumables` | `≤ 0`, multiple de 50, `≥ -50000` | `consumables:visits:d<jour>` | une par jour au plus, jour clôturé |
 | `resale` | `= GL_TYCOON_RESALE[def]` | `resale:<ref>` | `def` obligatoire en v2 ; reventes d'un `def` ≤ exemplaires possédés (banc de départ + livraisons des achats) ; le tapis de démonstration ne se revend jamais |
@@ -72,6 +72,12 @@ Règles d'écriture (serveur, `gl_games_assert_tycoon_delta($old, $new, $elapsed
 11. **Inscriptions par jour** : au plus **20** écritures `subscription` de période 0 par jour, et au plus 20 contrats de même `startDay` (la simulation fait arriver au plus 9 nouveaux visiteurs par jour, plus les retours d'essai ; mesuré : 6 au plus sur 365 jours).
 12. **Équipement possédé** : pour chaque `def`, les exemplaires présents dans `items`, `inventory` et `orders` (hors tapis de démonstration) ne dépassent pas les livraisons des achats du registre (`GL_TYCOON_OFFER_DELIVERS`, miroir de `OFFERS[].delivers`, vérifié par le test de parité) plus le banc de départ, moins les reventes. Un seul tapis de démonstration au plus, et seulement si l'achat `treadmill_demo` existe. Forme d'un objet : `id` texte, `def` connu, `x` dans [0, 12], `z` dans [0, 10], `rot` entier de 0 à 3, `stored` booléen, `status` ∈ `ok`, `broken`.
 8. Statuts de contrat connus : `active`, `ask` (renouvellement à demander, ni débit ni accès, réponse du joueur au PC), `cancelling` (résiliation demandée, fin à l'échéance), `ended`.
+
+13. **Pas d'antidatage** : toute nouvelle écriture a `day ≥ ancien day` (le jour de l'état déjà enregistré) ; tout nouveau contrat a `startDay ≥ ancien day`.
+14. **Contrats durables** : tout contrat de l'état déjà enregistré subsiste, avec `id`, `personId`, `formula`, `priceCents`, `startDay` et `payment` identiques ; `paidPeriods` ne fait que s'allonger (l'ancienne liste en est le préfixe exact). Un contrat `ended` reste identique en entier (statut terminal). Transitions admises : `active` → `ask`, `cancelling` ou `ended` ; `ask` → `active` ou `ended` ; `cancelling` → `ended` (ou `active` si la résiliation est annulée) ; même statut. Chaque période de `paidPeriods` a son écriture `subscription` dans le registre, et inversement.
+15. **Tapis de démonstration** : un objet marqué `demo` (ou d'offre `treadmill_demo`) n'est admis que le jour de l'achat `treadmill_demo` (`day` de l'écriture = `day` de l'état).
+16. **Refus comptés** : la limite de 150 opérations par minute compte aussi les requêtes refusées, et elle est vérifiée avant le décodage et la validation de l'état.
+17. **Archives bornées** : `game_save_history` garde au plus 5 archives par compte, par jeu et par raison (`before_reset`, `before_migrate`, `before_import`), les plus récentes ; la purge a lieu à chaque insertion. « Recommencer » exige le bail d'écriture.
 
 Limites connues : l'omission des consommables (au plus 0,50 € par visite) n'est pas détectable par le serveur. Sans simulation côté serveur, un client modifié peut encore inventer des inscriptions dans les bornes ci-dessus (20 par jour, jours bornés par le temps réel) : le gain reste du même ordre qu'une partie très réussie et n'ouvre aucun classement.
 
