@@ -1,0 +1,92 @@
+/* Interface tête haute de la première personne (fp/hud.js). Sobre, propre au jeu, lisible sur une scène claire comme sombre.
+   Contrastes calculés sur le pire fond (scène blanche sous les panneaux translucides) : texte ≥ 4,5:1, grands titres ≥ 3:1. */
+.fp-hud {
+  --fp-ink: #f4f4f2; --fp-muted: #b9bec4; --fp-panel: rgb(14 16 18 / .82); --fp-solid: #16191c; --fp-field: #0f1114;
+  --fp-line: #2e3338; --fp-edge: #444b52; --fp-accent: #e8c170; --fp-focus: #7cc4ff;
+  position: fixed; inset: 0; z-index: 40; pointer-events: none;
+  font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif; color: var(--fp-ink);
+  -webkit-font-smoothing: antialiased;
+}
+.fp-hud [hidden] { display: none !important; }
+.fp-hud :focus-visible { outline: 3px solid var(--fp-focus); outline-offset: 2px; }
+.fp-hud button, .fp-hud select, .fp-hud input { font: inherit; color: inherit; }
+
+/* Réticule : point clair cerné de sombre, anneau quand un objet est visé. */
+.fp-reticle { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 0 1.5px rgb(0 0 0 / .7); }
+.fp-reticle[data-size="small"] { width: 4px; height: 4px; margin: -2px 0 0 -2px; }
+.fp-reticle[data-size="large"] { width: 10px; height: 10px; margin: -5px 0 0 -5px; }
+.fp-reticle::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / .55), inset 0 0 0 1px rgb(0 0 0 / .55); opacity: 0; transform: scale(.7); transition: opacity .12s, transform .12s; }
+.fp-reticle[data-size="large"]::after { inset: -8px; }
+.fp-reticle[data-target="on"]::after { opacity: 1; transform: none; }
+
+/* Invite d'interaction, sous le réticule. */
+.fp-prompt { position: absolute; left: 50%; top: calc(50% + 30px); transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
+  max-width: min(520px, calc(100vw - 32px)); padding: 6px 14px 6px 6px; border-radius: 10px; background: var(--fp-panel); font-size: 15px; }
+.fp-key { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 8px; border-radius: 6px;
+  background: var(--fp-ink); color: #111; border-bottom: 2px solid #9aa0a6; font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1; white-space: nowrap; }
+
+/* Heure de jeu et caisse, en haut à droite. */
+.fp-status { position: absolute; right: 16px; top: 16px; display: flex; gap: 18px; padding: 8px 14px; border-radius: 10px; background: var(--fp-panel); }
+.fp-status-item { display: flex; flex-direction: column; line-height: 1.15; }
+.fp-status-label { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--fp-muted); }
+.fp-clock, .fp-cash { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Message bref, en haut au centre. */
+.fp-flash { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); margin: 0; max-width: min(560px, calc(100vw - 32px));
+  padding: 8px 16px; border-radius: 10px; background: var(--fp-panel); font-size: 15px; text-align: center; }
+
+/* Sous-titres des sons, en bas au centre. */
+.fp-captions { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px;
+  margin: 0; padding: 0; list-style: none; max-width: calc(100vw - 32px); }
+.fp-caption { padding: 4px 12px; border-radius: 6px; background: rgb(0 0 0 / .8); font-size: 16px; }
+.fp-caption.fp-minor { font-size: 14px; color: #c9ccd0; }
+
+/* Voile « Clique pour jouer / reprendre » : toute la surface est cliquable. */
+.fp-veil { position: absolute; inset: 0; pointer-events: auto; background: rgb(10 12 14 / .45); }
+.fp-veil-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 100%;
+  margin: 0; padding: 24px; border: 0; background: transparent; cursor: pointer; }
+.fp-veil-btn:focus-visible { outline: none; }
+.fp-veil-btn:focus-visible .fp-veil-title { outline: 3px solid var(--fp-focus); outline-offset: 3px; }
+.fp-veil-title, .fp-veil-hint { padding: 10px 18px; border-radius: 10px; background: rgb(14 16 18 / .86); text-align: center; }
+.fp-veil-title { font-size: 26px; font-weight: 600; letter-spacing: -.01em; }
+.fp-veil-hint { max-width: 640px; font-size: 15px; color: #e3e5e8; }
+
+/* Menu pause. */
+.fp-pause { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px 16px; overflow-y: auto; pointer-events: auto;
+  background: rgb(8 10 12 / .62); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.fp-panel { width: min(580px, 100%); max-height: calc(100vh - 48px); overflow-y: auto; padding: 22px 24px 18px; border: 1px solid var(--fp-line);
+  border-radius: 14px; background: var(--fp-solid); box-shadow: 0 24px 60px rgb(0 0 0 / .45); }
+.fp-pause-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 6px; }
+.fp-pause-head h2 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -.01em; }
+.fp-resume { min-height: 44px; padding: 10px 22px; border: 0; border-radius: 8px; background: var(--fp-ink); color: #111 !important; font-weight: 600; cursor: pointer; }
+.fp-resume:hover { background: #fff; }
+.fp-menu-tip { margin: 4px 0 10px; padding: 8px 12px; border-left: 3px solid #8fb3ff; color: #e3e5e8; font-size: 14px; }
+.fp-menu-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 12px; }
+.fp-menu-action { min-height: 40px; padding: 8px 16px; border: 1px solid var(--fp-edge); border-radius: 8px; background: var(--fp-field); cursor: pointer; font-weight: 500; }
+.fp-menu-action:hover { border-color: #6b737b; }
+.fp-settings fieldset { margin: 0; padding: 12px 0 6px; border: 0; border-top: 1px solid var(--fp-line); }
+.fp-settings legend { padding: 0; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--fp-muted); }
+.fp-row { display: grid; grid-template-columns: 1fr minmax(140px, 220px) 56px; align-items: center; gap: 12px; min-height: 42px; }
+.fp-row.fp-check { display: flex; gap: 10px; }
+.fp-row.fp-key-row { grid-template-columns: 1fr auto; }
+.fp-row select { grid-column: 2 / 4; }
+.fp-row output { text-align: right; font-variant-numeric: tabular-nums; }
+.fp-row input[type="range"] { width: 100%; accent-color: var(--fp-accent); }
+.fp-row input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var(--fp-accent); }
+.fp-row select, .fp-rebind, .fp-reset-keys { min-height: 36px; padding: 4px 12px; border: 1px solid var(--fp-edge); border-radius: 8px; background: var(--fp-field); }
+.fp-rebind { min-width: 132px; cursor: pointer; font-weight: 600; }
+.fp-rebind[aria-pressed="true"] { border-color: var(--fp-accent); color: var(--fp-accent); font-weight: 500; }
+.fp-reset-keys { margin-top: 8px; cursor: pointer; }
+.fp-rebind:hover, .fp-reset-keys:hover { border-color: #6b737b; }
+.fp-menu-msg { min-height: 1.4em; margin: 10px 0 0; color: #e3e5e8; }
+
+@media (max-width: 520px) {
+  .fp-row { grid-template-columns: 1fr 56px; }
+  .fp-row input[type="range"] { grid-column: 1 / 2; }
+  .fp-row select { grid-column: 1 / 3; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fp-reticle::after { transition: none; }
+}

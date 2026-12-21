@@ -1,0 +1,93 @@
+// Réglages de la première personne : bornés, en liste blanche, lus avec garde depuis un stockage injecté (localStorage).
+// Hors sauvegarde de partie (contrat etat-v2 §6) ; aucune donnée personnelle, aucun secret.
+import { DEFAULT_KEYS, sanitizeKeys } from './keys.js';
+
+export const SETTINGS_STORAGE_KEY = 'gl.tycoon.fp.settings.v1';
+export const SETTINGS_MAX_CHARS = 4096;
+export const RETICLE_SIZES = Object.freeze(['small', 'medium', 'large']);
+export const HOLD_MODES = Object.freeze(['hold', 'toggle']);
+
+// Bornes et pas des réglages numériques (les curseurs du menu pause les reprennent).
+export const BOUNDS = Object.freeze({
+  sensitivity: Object.freeze({ min: 0.1, max: 5, step: 0.1, decimals: 2 }),
+  fov: Object.freeze({ min: 60, max: 100, step: 1, decimals: 0 }),
+  volume: Object.freeze({ min: 0, max: 1, step: 0.05, decimals: 2 }),
+});
+
+export const DEFAULT_SETTINGS = Object.freeze({
+  sensitivity: 1,
+  invertY: false,
+  fov: 75,
+  headBob: true,
+  reticle: 'medium',
+  holdMode: 'hold',
+  volume: 0.8,
+  captions: false,
+  keys: DEFAULT_KEYS,
+});
+
+const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const round = (v, decimals) => { const f = 10 ** decimals; return Math.round(v * f) / f; };
+const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+
+function numberSetting(name, value) {
+  const b = BOUNDS[name];
+  if (typeof value !== 'number' || !Number.isFinite(value)) return DEFAULT_SETTINGS[name];
+  return round(clamp(value, b.min, b.max), b.decimals);
+}
+
+const CHECKS = Object.freeze({
+  sensitivity: (v) => numberSetting('sensitivity', v),
+  fov: (v) => numberSetting('fov', v),
+  volume: (v) => numberSetting('volume', v),
+  invertY: (v) => (typeof v === 'boolean' ? v : DEFAULT_SETTINGS.invertY),
+  headBob: (v) => (typeof v === 'boolean' ? v : DEFAULT_SETTINGS.headBob),
+  captions: (v) => (typeof v === 'boolean' ? v : DEFAULT_SETTINGS.captions),
+  reticle: (v) => (RETICLE_SIZES.includes(v) ? v : DEFAULT_SETTINGS.reticle),
+  holdMode: (v) => (HOLD_MODES.includes(v) ? v : DEFAULT_SETTINGS.holdMode),
+  keys: (v) => sanitizeKeys(v),
+});
+
+// Copie figée : seules les clés connues, chacune validée ; tout le reste prend la valeur par défaut.
+export function sanitizeSettings(input) {
+  if (!isPlainObject(input)) return DEFAULT_SETTINGS;
+  const out = {};
+  for (const [name, check] of Object.entries(CHECKS)) out[name] = check(Object.hasOwn(input, name) ? input[name] : undefined);
+  return Object.freeze(out);
+}
+
+// Change un réglage (curseur, case, liste). Les touches passent par rebindKey, jamais par ici.
+export function updateSetting(settings, name, value) {
+  if (!Object.hasOwn(CHECKS, name) || name === 'keys') return settings;
+  return Object.freeze({ ...settings, [name]: CHECKS[name](value) });
+}
+
+function readRaw(storage, key) {
+  try {
+    const raw = storage?.getItem?.(key);
+    return typeof raw === 'string' && raw.length <= SETTINGS_MAX_CHARS ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+// Lecture avec garde : stockage absent ou bloqué, texte trop long, JSON cassé ou d'une autre forme → réglages par défaut.
+export function loadSettings(storage, key = SETTINGS_STORAGE_KEY) {
+  const raw = readRaw(storage, key);
+  if (raw === null) return DEFAULT_SETTINGS;
+  try {
+    return sanitizeSettings(JSON.parse(raw));
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+export function saveSettings(storage, settings, key = SETTINGS_STORAGE_KEY) {
+  try {
+    if (typeof storage?.setItem !== 'function') return { ok: false, message: 'Réglages non enregistrés : stockage indisponible.' };
+    storage.setItem(key, JSON.stringify(sanitizeSettings(settings)));
+    return { ok: true, message: '' };
+  } catch {
+    return { ok: false, message: 'Réglages non enregistrés : stockage plein ou bloqué.' };
+  }
+}

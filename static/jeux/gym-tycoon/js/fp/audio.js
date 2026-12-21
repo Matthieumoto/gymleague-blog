@@ -1,0 +1,160 @@
+// Moteur sonore de la première personne : contexte WebAudio créé paresseusement au premier geste de l'utilisateur,
+// volume maître lié au réglage, sons positionnels (PannerNode), et pour chaque son un rappel d'équivalent visuel.
+// Repère : simulation (x, y, z) → rendu (x, y, -z). Cap 0 = regard vers +z de la simulation.
+import { RECIPES, createVoice, makeNoiseBuffer } from './sounds.js';
+import { SURFACES } from './controls.js';
+
+export const SOUNDS = Object.freeze({ STEP_RUBBER: 'step_rubber', STEP_PARQUET: 'step_parquet', CLICK: 'click', BELL: 'bell', PHONE: 'phone', TILL: 'till' });
+export const CAPTIONS = Object.freeze({
+  step_rubber: 'Pas sur le caoutchouc', step_parquet: 'Pas sur le parquet', click: 'Clic',
+  bell: 'Clochette du comptoir', phone: 'Le téléphone sonne', till: 'Tiroir-caisse',
+});
+const MINOR = new Set([SOUNDS.STEP_RUBBER, SOUNDS.STEP_PARQUET, SOUNDS.CLICK]);
+export const RING_CYCLE_MS = 4000;           // une sonnerie de RING_ON_SEC toutes les 4 s
+const LEAD_SEC = 0.01;                        // petite avance pour ne jamais planifier dans le passé
+const VOLUME_SMOOTH_SEC = 0.02;
+const NEAR_METERS = 0.75;                     // en deçà, pas de direction dans la légende
+const QUARTER = Math.PI / 4;
+const NOOP = () => {};
+
+export const footstepSound = (surface) => (surface === SURFACES.PARQUET ? SOUNDS.STEP_PARQUET : SOUNDS.STEP_RUBBER);
+
+// Direction d'une source par rapport à l'auditeur, pour la légende : 'devant', 'à droite', 'derrière', 'à gauche' ou ''.
+export function directionLabel(listener, source) {
+  const dx = source.x - listener.x; const dz = source.z - listener.z;
+  if (Math.hypot(dx, dz) < NEAR_METERS) return '';
+  const yaw = listener.yaw ?? 0;
+  const ahead = dx * Math.sin(yaw) + dz * Math.cos(yaw);
+  const side = dx * Math.cos(yaw) - dz * Math.sin(yaw);
+  const a = Math.atan2(side, ahead);
+  if (Math.abs(a) <= QUARTER) return 'devant';
+  if (Math.abs(a) >= 3 * QUARTER) return 'derrière';
+  return a > 0 ? 'à droite' : 'à gauche';
+}
+
+function defaultContext() {
+  const Ctor = globalThis.AudioContext ?? globalThis.webkitAudioContext;
+  if (!Ctor) throw new Error('WebAudio absent');
+  return new Ctor({ latencyHint: 'interactive' });
+}
+
+const clampVolume = (v, fallback) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : fallback);
+const setParam = (param, value) => { if (param) param.value = value; };
+
+function applyListener(ctx, l) {
+  const L = ctx.listener; const fx = Math.sin(l.yaw); const fz = -Math.cos(l.yaw);
+  if (L.positionX) {
+    setParam(L.positionX, l.x); setParam(L.positionY, l.y); setParam(L.positionZ, -l.z);
+    setParam(L.forwardX, fx); setParam(L.forwardY, 0); setParam(L.forwardZ, fz);
+    setParam(L.upX, 0); setParam(L.upY, 1); setParam(L.upZ, 0);
+  } else {
+    L.setPosition?.(l.x, l.y, -l.z);
+    L.setOrientation?.(fx, 0, fz, 0, 1, 0);
+  }
+}
+
+function placePanner(p, at) {
+  const y = at.y ?? 1;
+  if (p.positionX) { setParam(p.positionX, at.x); setParam(p.positionY, y); setParam(p.positionZ, -at.z); } else p.setPosition?.(at.x, y, -at.z);
+}
+
+export function createAudio({ createContext = defaultContext, volume = 0.8, onCaption = NOOP, random = Math.random, timers = globalThis } = {}) {
+  let ctx = null; let master = null; let noise = null; let failed = false;
+  let level = clampVolume(volume, 0.8);
+  let listener = { x: 0, y: 1.6, z: 0, yaw: 0 };
+  const rings = new Set();
+
+  function caption(name, at) {
+    const dir = at ? directionLabel(listener, at) : '';
+    const text = dir ? `${CAPTIONS[name]} (${dir})` : CAPTIONS[name];
+    onCaption(Object.freeze({ sound: name, text, minor: MINOR.has(name), direction: dir }));
+  }
+
+  function build() {
+    ctx = createContext();
+    const comp = ctx.createDynamicsCompressor?.();
+    master = ctx.createGain();
+    master.gain.value = level * level;
+    if (comp) master.connect(comp).connect(ctx.destination); else master.connect(ctx.destination);
+    noise = makeNoiseBuffer(ctx, random);
+    applyListener(ctx, listener);
+  }
+
+  // À appeler dans un geste de l'utilisateur (clic) : crée le contexte la première fois, le reprend s'il est suspendu.
+  function unlock() {
+    if (failed) return { ok: false, message: 'Son indisponible sur ce navigateur.' };
+    try {
+      if (!ctx) build();
+      if (ctx.state === 'suspended') ctx.resume?.()?.catch?.(NOOP);
+      return { ok: true, message: '' };
+    } catch {
+      failed = true; ctx = null; master = null;
+      return { ok: false, message: 'Son indisponible sur ce navigateur.' };
+    }
+  }
+
+  function output(at) {
+    if (!at) return { out: master, extra: null };
+    const p = ctx.createPanner();
+    Object.assign(p, { panningModel: 'HRTF', distanceModel: 'inverse', refDistance: 1, rolloffFactor: 1, maxDistance: 30 });
+    placePanner(p, at);
+    p.connect(master);
+    return { out: p, extra: p };
+  }
+
+  function synth(name, at) {
+    if (!ctx || level === 0) return false;
+    const { out, extra } = output(at);
+    const voice = createVoice(ctx, out);
+    if (extra) voice.track(extra);
+    RECIPES[name](voice, ctx.currentTime + LEAD_SEC, { noise, random });
+    return true;
+  }
+
+  // Joue un son ; renvoie true si des nœuds ont été planifiés. La légende est toujours donnée (équivalent visuel).
+  function play(name, { at = null } = {}) {
+    if (!Object.hasOwn(RECIPES, name)) return false;
+    caption(name, at);
+    return synth(name, at);
+  }
+
+  function ring(pos) {
+    const handle = { pos, active: true, id: null };
+    // Contexte suspendu (onglet interrompu, mise en veille) : rien n'est planifié, les sonneries ne s'accumulent pas.
+    const burst = () => { if (handle.active && ctx?.state !== 'suspended') play(SOUNDS.PHONE, { at: handle.pos }); };
+    burst();
+    handle.id = timers.setInterval(burst, RING_CYCLE_MS);
+    const api = {
+      get active() { return handle.active; },
+      move: (p) => { handle.pos = p; },
+      stop: () => { if (!handle.active) return; handle.active = false; timers.clearInterval(handle.id); rings.delete(api); },
+    };
+    rings.add(api);
+    return api;
+  }
+
+  function setVolume(v) {
+    level = clampVolume(v, level);
+    if (!master) return;
+    const gain = level * level;
+    if (typeof master.gain.setTargetAtTime === 'function') master.gain.setTargetAtTime(gain, ctx.currentTime, VOLUME_SMOOTH_SEC);
+    else master.gain.value = gain;
+  }
+
+  function setListener(l) {
+    listener = { x: l.x, y: l.y ?? 1.6, z: l.z, yaw: l.yaw ?? 0 };
+    if (ctx) applyListener(ctx, listener);
+  }
+
+  function dispose() {
+    [...rings].forEach((r) => r.stop());
+    ctx?.close?.()?.catch?.(NOOP);
+    ctx = null; master = null;
+  }
+
+  return {
+    get unlocked() { return ctx !== null; },
+    get volume() { return level; },
+    unlock, play, ring, setVolume, setListener, dispose,
+  };
+}
