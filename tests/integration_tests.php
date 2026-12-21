@@ -160,7 +160,8 @@ test('intégration : aucune ressource externe chargée par les pages', function 
             }
             assert_true(preg_match('~(?:https?:)?//~i', $url) !== 1, "{$page} : ressource externe <{$element->localName}> {$url}");
         }
-        assert_same(0, $dom->querySelectorAll('script:not([type="application/ld+json"]):not([src="' . AHREFS_SCRIPT_URL . '"])')->length, "{$page} : script exécutable");
+        // Scripts autorisés : JSON-LD, Ahrefs, et les modules du site servis depuis /assets/ (même origine).
+        assert_same(0, $dom->querySelectorAll('script:not([type="application/ld+json"]):not([src="' . AHREFS_SCRIPT_URL . '"]):not([type="module"][src^="/assets/"])')->length, "{$page} : script exécutable");
         assert_same(0, $dom->querySelectorAll('style, [style]')->length, "{$page} : style en ligne");
     }
     $css = read_file_contents($out . '/assets/style.css');
@@ -222,7 +223,7 @@ test('intégration : JSON-LD de chaque page est du JSON valide et du bon type', 
         }
     }
     assert_same(['Organization', 'WebSite'], $types['index.html']);
-    assert_same(['BlogPosting', 'BreadcrumbList'], $types['musculation/proteines-par-jour/index.html']);
+    assert_same(['BlogPosting', 'BreadcrumbList', 'FAQPage'], $types['musculation/proteines-par-jour/index.html']);
     assert_same('2026-12-08T09:00:00+01:00', $articleData['datePublished']);
     assert_same('2026-12-09T09:00:00+01:00', $articleData['dateModified']);
     assert_same('https://gymleague.fr/musculation/proteines-par-jour/couverture.png', $articleData['image'], 'jamais un SVG');
