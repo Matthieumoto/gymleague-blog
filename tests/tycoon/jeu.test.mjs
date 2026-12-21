@@ -80,3 +80,25 @@ test('Q07 puis Q08 : avis du lendemain, achat d’un tapis, deuxième visite mes
   assert.ok(g.state.quests.done.Q07, 'Q07 validée après l’achat');
   assert.equal(g.state.quests.active[0], 'Q08');
 });
+
+// Scénario de test déterministe : atteindre la première échéance mensuelle (J31) sans jouer 30 jours.
+test('devSkipTo(31) : la première échéance débite chaque abonné actif, le registre reste cohérent, refusé hors mode développement', async () => {
+  const { Game } = await S('game.js');
+  const prod = Game.fresh({ seed: 5 });
+  assert.equal(prod.devSkipTo(31).ok, false);
+  const g = Game.fresh({ seed: 5, dev: true });
+  g.state.quests.flags.tutorialShop = 'all';
+  for (const o of ['bench_kit', 'lot_force', 'lockers_mod', 'wc_kit']) assert.ok(g.buy(o, `r_${o}`).ok);
+  const inv = (d) => g.state.inventory.find((i) => i.def === d).uid;
+  g.interact('trolley');
+  assert.ok(g.place({ itemId: 'i1', x: 3, z: 5, rot: 0 }).ok); assert.ok(g.place({ uid: inv('dumbbell_rack'), x: 8, z: 6, rot: 0 }).ok);
+  assert.ok(g.place({ uid: inv('lockers'), x: 11.75, z: 5, rot: 1 }).ok); assert.ok(g.place({ uid: inv('wc'), x: 1.5, z: 8, rot: 0 }).ok);
+  const r = g.devSkipTo(31);
+  assert.equal(r.ok, true);
+  assert.equal(g.state.day, 31);
+  assert.ok(g.cashCheck(), 'la caisse égale la somme du registre');
+  const subs = g.state.ledger.filter((e) => e.type === 'subscription');
+  assert.ok(subs.length >= 1 && subs.every((e) => e.cents === 4200));
+  assert.equal(new Set(g.state.ledger.map((e) => e.id)).size, g.state.ledger.length, 'aucune écriture en double');
+  assert.ok(subs.some((e) => e.period >= 1) || g.state.activeMembers === 0, 'la période 2 est débitée à J31 pour les membres actifs');
+});

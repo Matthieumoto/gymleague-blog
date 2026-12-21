@@ -6,7 +6,7 @@ import { DEFS, OFFERS } from '../data/catalog.js';
 import { CFG, clockStr, eur } from '../data/config.js';
 import { availableOffers } from '../sim/state.js';
 import { validatePlacement } from '../sim/geometry.js';
-import { NEED_SHORT } from '../data/texts.js';
+import { NEED_SHORT, NEED_LABEL } from '../data/texts.js';
 import { createSync } from '../../../../jeu/js/sync.js';
 import { createAccountApi, newOperationId, loginUrl, registerUrl } from '../../../../jeu/js/account-api.js';
 import { enter, GAME } from './account.js';
@@ -146,7 +146,7 @@ function run(entry) {
     const v = game.waitingDecision(); if (!v) { closeSheet(); return; }
     const info = v.decisionInfo ?? {}; const p = game.state.people[v.personId];
     const go = (c) => { say(game.intervene(v.id, c)); closeSheet(); };
-    frame(`${p.name} attend`, h('div', {}, h('p', { class: 'big' }, `${p.name} attend ${NEED_SHORT[info.need] ?? 'un poste'} depuis un moment. Que fais-tu ?`), h('div', { class: 'actions col' }, info.canRotate ? btn('Lui faire faire un autre exercice en attendant', () => go('rotate'), 'quiet') : null, btn('Lui demander d’attendre', () => go('wait'), 'quiet'), btn('Reporter cet exercice', () => go('defer'), 'quiet'))), { close: false });
+    frame(`${p.name} attend`, h('div', {}, h('p', { class: 'big' }, `${p.name} attend ${NEED_LABEL[info.need] ?? 'un poste'} depuis un moment. Que fais-tu ?`), h('div', { class: 'actions col' }, info.canRotate ? btn('Lui faire faire un autre exercice en attendant', () => go('rotate'), 'quiet') : null, btn('Lui demander d’attendre', () => go('wait'), 'quiet'), btn('Reporter cet exercice', () => go('defer'), 'quiet'))), { close: false });
   }
 
   function draw() {
