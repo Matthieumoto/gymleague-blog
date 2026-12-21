@@ -1,0 +1,6 @@
+{
+ "file": "en.md",
+ "method": "skill unslop : lecture du contrat, scan des expressions bannies (grep), contrôle de structure manuel (silhouette_scan : fichier de référence absent)",
+ "counts": {"hard": 0, "soft": 0, "structure_flags": 0},
+ "changes": "aucun défaut confirmé : en-clean.md identique à en.md ; chiffres et sources vérifiés contre sources.md"
+}

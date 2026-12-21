@@ -288,5 +288,32 @@
       "pmc.ncbi.nlm.nih.gov"
     ],
     "date": "2026-12-18"
+  },
+  {
+    "slug": "rester-assis-toute-la-journee",
+    "rubrique": "fitness",
+    "titre": "Rester assis toute la journée : que changer au bureau ?",
+    "intention": "Comment limiter les effets de longues heures assis par jour quand on travaille au bureau ?",
+    "angle": "Part de l'absence de seuil de temps assis dans les lignes directrices de l'OMS, compare quatre essais de pauses de marche de 2 minutes toutes les 20 minutes et en tire une checklist chiffrée pour le bureau et le télétravail.",
+    "audience": "salariés de bureau et télétravailleurs, adultes (essais : 17 à 19 personnes, souvent en surpoids)",
+    "mots_cles": [
+      "rester assis toute la journée",
+      "pauses de mouvement au bureau",
+      "sédentarité effets sur la santé",
+      "marcher pendant le travail",
+      "marcher après le repas",
+      "tapis de marche sous le bureau"
+    ],
+    "ce_que_le_lecteur_apprend": [
+      "L'OMS (2020) demande de limiter le temps assis et de le remplacer par de l'activité, même légère, mais ne fixe aucun seuil chiffré faute de preuves.",
+      "Dans l'essai de Dunstan (2012, 19 adultes en surpoids), 2 minutes de marche toutes les 20 minutes pendant 5 heures ont baissé la glycémie de 24,1 % (3,2 km/h) ou 29,6 % (5,8 à 6,4 km/h) et l'insuline de 23 %.",
+      "Chez 17 employés de bureau (Brocklebank, 2017), la marche légère a baissé la glycémie de 55,5 % ; rester debout seulement, de 29,6 % avec un écart non significatif.",
+      "Notre calcul : 2 minutes toutes les 20 minutes représentent 10 % du temps, soit 24 pauses et 48 minutes de marche pour 8 heures assis.",
+      "Dans une analyse de 1 005 791 personnes (Ekelund, 2016), environ 60 à 75 minutes d'activité modérée par jour allaient avec un risque de décès non augmenté à plus de 8 heures assis, mais pas à 5 heures de télévision par jour ; notre calcul : 420 à 525 minutes par semaine."
+    ],
+    "format": "checklist",
+    "outil": null,
+    "sources": ["pmc.ncbi.nlm.nih.gov", "doi.org"],
+    "date": "2026-12-21"
   }
 ]

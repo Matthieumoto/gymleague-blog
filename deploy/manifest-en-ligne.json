@@ -273,8 +273,8 @@
         },
         {
             "path": "fitness/index.html",
-            "sha1": "838df317989a0d788cd96994b8b555c22013de88",
-            "size": 5072
+            "sha1": "945c07fda66b848908eba6220adee566f18b8e63",
+            "size": 5667
         },
         {
             "path": "guides/comprendre-le-1rm-estime.php",
@@ -303,8 +303,8 @@
         },
         {
             "path": "index.html",
-            "sha1": "1d48cd1478374be72215d817bc3358ef07d7968e",
-            "size": 16914
+            "sha1": "1390dc7da4e816980d05b5801fd6e46c0cfb5334",
+            "size": 16917
         },
         {
             "path": "jeu/affiche.png",
@@ -943,8 +943,8 @@
         },
         {
             "path": "sitemap.xml",
-            "sha1": "2dc2847e30bafa673ae45ddfc33f7d18d50644b4",
-            "size": 2064
+            "sha1": "03151747b6011cb062a6859e6b51db78219c563e",
+            "size": 2190
         },
         {
             "path": "musculation/double-progression-musculation/progression-60kg.svg",
@@ -1108,8 +1108,8 @@
         },
         {
             "path": "blog/index.html",
-            "sha1": "2d16863d9fcc99a343b8cb5334cee2e8baecfd50",
-            "size": 9944
+            "sha1": "9161af88f72b50daa6953e7bfdb050ae18fb4049",
+            "size": 10539
         },
         {
             "path": "fitness/sentrainer-chez-soi-sans-materiel/charge-pompes.svg",
@@ -1185,6 +1185,31 @@
             "path": "musculation/perte-de-muscle-avec-lage/index.html",
             "sha1": "6ae50075c0383af80016d32b2dc1ae0c65b7194f",
             "size": 22193
+        },
+        {
+            "path": "fitness/rester-assis-toute-la-journee/index.html",
+            "sha1": "f023dd1065fa13c6ad9620b568c69642624844e4",
+            "size": 22689
+        },
+        {
+            "path": "fitness/rester-assis-toute-la-journee/couverture.svg",
+            "sha1": "180651438dd31ff7ca95421edfc1c41966cb5d23",
+            "size": 1113
+        },
+        {
+            "path": "fitness/rester-assis-toute-la-journee/glycemie-pauses.svg",
+            "sha1": "70a89a470040b2f7536d805a7d85809ed617c3d4",
+            "size": 1672
+        },
+        {
+            "path": "fitness/rester-assis-toute-la-journee/une-heure-type.svg",
+            "sha1": "7145eb9f431ac44a1a72bdd92bfa67c9cc388c00",
+            "size": 1961
+        },
+        {
+            "path": "fitness/rester-assis-toute-la-journee/bureau-vide.webp",
+            "sha1": "9790a91ca58ce707789a252d8648ed76a76a1d05",
+            "size": 58436
         }
     ]
 }

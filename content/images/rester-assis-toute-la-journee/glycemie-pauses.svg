@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 330" width="560" height="330" role="img">
+<title>Glycémie après un repas test selon la façon de passer 5 heures</title>
+<desc>Aire sous la courbe de glycémie sur 5 heures : assis sans pause 6,9 ; marche légère 5,2, soit 24,1 % de moins ; marche modérée 4,9, soit 29,6 % de moins.</desc>
+<style>svg { font-family: -apple-system, BlinkMacSystemFont, Helvetica Neue, system-ui, sans-serif; } .bg { fill: #ffffff; } .fg { fill: #1d1d1f; } .mu { fill: #6e6e73; } .ac { fill: #ff6a13; } .at { fill: #c2410c; } .gr { fill: #d2d2d7; } .li { fill: #f5f5f7; }</style>
+<rect class="bg" x="0" y="0" width="560" height="330"/>
+<text class="fg" x="28" y="44" font-size="26" font-weight="600">Glycémie sur 5 heures</text><text class="mu" x="28" y="72" font-size="17">Plus la barre est courte, plus la hausse est faible</text>
+<text class="fg" x="28" y="116" font-size="19">Assis, sans pause</text><rect class="gr" x="28" y="128" width="340" height="26" rx="8"/><text class="fg" x="378" y="148" font-size="19" font-weight="600">6,9</text>
+<text class="fg" x="28" y="186" font-size="19">Pauses de marche légère</text><rect class="ac" x="28" y="198" width="256" height="26" rx="8"/><text class="fg" x="294" y="218" font-size="19" font-weight="600">5,2 (−24 %)</text>
+<text class="fg" x="28" y="256" font-size="19">Pauses de marche modérée</text><rect class="at" x="28" y="268" width="238" height="26" rx="8"/><text class="fg" x="276" y="288" font-size="19" font-weight="600">4,9 (−30 %)</text>
+<text class="mu" x="28" y="318" font-size="15">Dunstan et coll., 2012 : 2 min toutes les 20 min, 19 adultes</text>
+</svg>

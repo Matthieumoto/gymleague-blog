@@ -29,8 +29,8 @@ Seules les questions ont été lues : les réponses affichées par Google ne son
 | Quels sont les bienfaits de l'activité physique ? | F01, F08 |10000-pas-par-jour |
 | Qu'arrive-t-il à ton corps quand tu commences à faire de l'exercice ? | M09, M04 | |
 | À quelle vitesse faut-il marcher pour que ce soit une marche rapide ? *(recherche)* | F02 | |
-| Un tapis de marche sous le bureau est-il utile ? *(recherche)* | F08 | |
-| Marcher après le repas fait-il du bien ? *(recherche)* | F08 | |
+| Un tapis de marche sous le bureau est-il utile ? *(recherche)* | F08 | rester-assis-toute-la-journee |
+| Marcher après le repas fait-il du bien ? *(recherche)* | F08 | rester-assis-toute-la-journee |
 | Faut-il s'étirer juste après la séance ? *(recherche)* | F04 | |
 | Combien de séances de HIIT par semaine au maximum ? *(recherche)* | F10 | |
 | Faut-il un bilan médical avant de reprendre le sport après 50 ans ? *(recherche)* | F05 | |
@@ -41,6 +41,13 @@ Seules les questions ont été lues : les réponses affichées par Google ne son
 | Est-ce normal de ne pas avoir de courbatures après une séance ? *(recherche)* | M09 | |
 | Combien de temps durent les courbatures ? *(recherche)* | M09 | |
 | Faut-il adapter son entraînement à son cycle menstruel ? *(recherche)* | F09 | |
+| Combien d'heures assis par jour, c'est trop ? *(recherche)* | F08 | rester-assis-toute-la-journee |
+| Le sport compense-t-il le temps passé assis ? *(recherche)* | F08 | rester-assis-toute-la-journee |
+| Faut-il se lever toutes les 30 minutes quand on travaille assis ? *(recherche)* | F08 | |
+| Travailler debout est-il meilleur que travailler assis ? *(recherche)* | F08 | |
+| Un bureau assis-debout est-il utile ? *(recherche)* | F08 | |
+| Combien d'étages faut-il monter par jour pour la santé ? *(recherche)* | F15 | |
+| Monter les escaliers est-il un bon exercice pour le cœur ? *(recherche)* | F15 | |
 
 ## Musculation
 

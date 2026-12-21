@@ -1,10 +1,11 @@
 {
     "blog": {
-        "https://gymleague.fr/": "2026-12-18",
+        "https://gymleague.fr/": "2026-12-21",
         "https://gymleague.fr/musculation/": "2026-12-18",
-        "https://gymleague.fr/fitness/": "2026-12-15",
+        "https://gymleague.fr/fitness/": "2026-12-21",
         "https://gymleague.fr/nutrition/": "2026-12-16",
-        "https://gymleague.fr/blog/": "2026-12-18",
+        "https://gymleague.fr/blog/": "2026-12-21",
+        "https://gymleague.fr/fitness/rester-assis-toute-la-journee/": "2026-12-21",
         "https://gymleague.fr/musculation/perte-de-muscle-avec-lage/": "2026-12-18",
         "https://gymleague.fr/nutrition/sentrainer-a-jeun-perdre-du-gras/": "2026-12-16",
         "https://gymleague.fr/fitness/sentrainer-chez-soi-sans-materiel/": "2026-12-15",
@@ -17,7 +18,7 @@
         "https://gymleague.fr/nutrition/proteines-par-jour-prise-de-muscle/": "2026-12-12",
         "https://gymleague.fr/a-propos/": "h:4c382f0ba882cc1f02463736723d1d087b7f4018",
         "https://gymleague.fr/mentions-legales/": "h:b1c23a1c2364ff3a63128456e868ea4b0431e5df",
-        "https://gymleague.fr/jeu/": "h:63c95021d085d5d6480363faefb30ee09993a8da"
+        "https://gymleague.fr/jeu/": "h:8f491468074cc3ed6a254c12ddcf854e5a74c654"
     },
     "app": {
         "https://app.gymleague.fr/": "h:b393fa16ea70c879aff027d9343cc458607795ff",

@@ -243,7 +243,7 @@ Dépendances : N01 après N02 ; N06, N08 et N10 après la vérification des tene
 - **Pas de chevauchement** : l'article séances ne consacre qu'une phrase à la sédentarité ; ici c'est le sujet complet, avec des études ciblées sur les pauses.
 - **Outil** : aucun
 - **Sources à vérifier** : OMS 2020 (comportement sédentaire) ; essais randomisés sur les pauses de mouvement (PubMed : « breaking up sitting randomized trial »).
-- **Statut** : à faire
+- **Statut** : fait (rester-assis-toute-la-journee, 2026-12-21)
 
 ### F09 Cycle menstruel : adapter son entraînement ?
 - **Intention** : Faut-il adapter son entraînement à son cycle menstruel ?
@@ -309,6 +309,17 @@ Dépendances : N01 après N02 ; N06, N08 et N10 après la vérification des tene
 - **Pas de chevauchement** : l'article sur l'entraînement chez soi donne un plan à 3 séances et ne traite pas des défis quotidiens ; l'article séances porte sur la fréquence générale ; liens internes.
 - **Outil** : aucun
 - **Sources à vérifier** : PubMed : « daily resistance training frequency push-up trial » ; ACSM 2026 (PMC).
+- **Statut** : à faire
+
+### F15 Monter les escaliers : un vrai exercice ?
+- **Intention** : Monter les escaliers chaque jour compte-t-il comme un exercice, et combien d'étages faut-il viser ?
+- **Angle** : Examine les cohortes et les essais sur la montée d'escaliers (risque cardiovasculaire, capacité cardio), traduit le résultat en étages par jour et signale que ce sont des associations.
+- **Format** : FAQ sourcée
+- **Audience** : actifs et étudiants sans salle, immeubles sans ascenseur
+- **Mots-clés** : monter les escaliers sport ; combien d'étages par jour ; escaliers et santé du cœur ; monter les escaliers tous les jours
+- **Pas de chevauchement** : l'article sur rester assis teste des pauses de marche de 2 minutes contre la glycémie ; l'article sur les 10 000 pas parle du nombre de pas ; ici la question est l'effort court et intense de la montée, avec des sources différentes. Lien interne vers les deux.
+- **Outil** : aucun
+- **Sources à vérifier** : PubMed : « stair climbing cardiorespiratory fitness randomized trial » ; PubMed : « stair climbing cardiovascular disease cohort UK Biobank » ; OMS 2020 (intensité).
 - **Statut** : à faire
 
 ---

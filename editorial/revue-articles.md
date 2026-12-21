@@ -270,3 +270,27 @@ Images : couverture + 2 schémas SVG. Liens PMC préférés au DOI quand le text
 | Ton | OK : tutoiement, sans promesse |
 
 À revoir : consensus EWGSOP2 financé par Abbott et corrigé (correctif non lu) ; Mitchell lu aux deux tiers ; chiffres OMS 65 ans et plus non relus (PDF en 403) ; Dodds 2014 non lu ; méta-analyse de Peterson sans chiffre de force lu, avec comptes de cohortes incohérents.
+
+---
+
+## Revue SEO de « Rester assis toute la journée : que changer au bureau ? » (`rester-assis-toute-la-journee`), 2026-12-21
+
+Article neuf : pas de champ `updated`. Expressions de `work/rester-assis-toute-la-journee/seo.md`.
+
+| Expression | Décision |
+|---|---|
+| rester assis toute la journée (requête principale) | gardée : titre, description, introduction (reprise de la question), H2 |
+| pauses de mouvement au bureau, marcher pendant le travail | gardées : H2 « Que changent les pauses de mouvement au bureau ? », checklist |
+| sédentarité, comportement sédentaire | gardées : intitulés et corps (temps assis, limites de l'OMS) |
+| marcher après le repas, tapis de marche | gardées : H3 en questions |
+| bureau assis-debout, TMS, ergonomie | écartées : aucune source lue (pas d'ajout sans source) |
+| alterner assis et debout | partiellement : seule la comparaison debout/marche de Brocklebank est citée |
+
+| Axe | Résultat |
+|---|---|
+| Lisibilité | OK : 0 problème (`php tools/lisibilite.php`) |
+| SEO | OK : requête dans titre, description, intro et H2 ; 3 liens internes ; 2 schémas SVG avec alt, 1 photo ; couverture SVG sans équivalent raster (avertissement connu) |
+| Originalité | OK : calcul 24 pauses / 48 minutes, tableau des essais, tableau de durées, checklist par profil ; aucune phrase reprise |
+| Ton | OK : tutoiement, sans promesse |
+
+À revoir : Brocklebank, Larsen, Han et Li et Ekelund lus via leur résumé (Europe PMC) ; page Anses sur 5 minutes de marche toutes les 30 minutes illisible (contrôle anti-robot), à lire pour une mise à jour ; unité de l'aire sous la courbe de Dunstan non précisée dans l'article.
