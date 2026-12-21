@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Gym Tycoon — Gym League</title>
+<link rel="stylesheet" href="tycoon.css">
+<script type="importmap">{ "imports": { "three": "/jeu/vendor/three/three.module.js" } }</script>
+</head>
+<body>
+<header id="bar" class="bar">
+  <div class="brand"><strong id="club">Gym Tycoon</strong><span id="day" class="pill">J1</span><span id="clock" class="pill">17 h 30</span></div>
+  <div class="stat"><span class="label">Caisse</span><strong id="cash">0,00 €</strong></div>
+  <div id="speeds" class="speeds" role="group" aria-label="Vitesse"></div>
+  <div class="tools"><span id="save" class="muted" role="status"></span><button id="pc" type="button" class="solid sm">PC du bureau</button><button id="quit" type="button" class="quiet sm">Sauvegarder et quitter</button></div>
+</header>
+<main id="stage-wrap" class="stage-wrap">
+  <canvas id="stage" aria-label="Salle de sport vue de dessus"></canvas>
+  <div id="hots" class="hots"></div>
+  <div id="names" class="names" aria-hidden="true"></div>
+  <p id="objective" class="objective" role="status"></p>
+  <p id="toast" class="toast" role="status" hidden></p>
+  <div id="place-bar" class="place-bar" hidden><span id="place-msg"></span><button id="place-rot" type="button" class="quiet sm">Pivoter (R)</button><button id="place-cancel" type="button" class="quiet sm">Annuler</button></div>
+</main>
+<div id="sheet" class="overlay" hidden></div>
+<div id="gate" class="overlay"></div>
+<noscript><p style="padding:24px">Gym Tycoon demande JavaScript.</p></noscript>
+<script type="module" src="js/ui/app.js"></script>
+</body>
+</html>

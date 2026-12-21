@@ -76,7 +76,7 @@ export const QUESTS = Object.freeze([
     { id: 'hours', text: 'Pose les horaires sur la vitrine.', cond: ['flag', 'hours'], done: [['startClock'], ['openCatalog']] },
   ] },
   { id: 'Q04', title: '18 h 12', requires: ['Q03'], steps: [
-    { id: 'nora', text: 'Nora arrive à 18 h 12 : reçois-la au comptoir (E).', cond: ['personDecided', 'nora'] },
+    { id: 'nora', text: 'Nora arrive à 18 h 12 : reçois-la au comptoir.', cond: ['personDecided', 'nora'] },
   ] },
   { id: 'Q05', title: 'Le premier embouteillage', requires: ['Q04'], steps: [
     { id: 'serve', text: 'Reçois Malik, Lucie et Sami. Décide pour chacun : vendre, essai ou refus.', cond: ['allDecided'] },
