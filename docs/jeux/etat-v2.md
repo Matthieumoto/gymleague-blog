@@ -1,0 +1,88 @@
+# Gym Tycoon : contrat de l'état sauvegardé v2
+
+Source unique des règles partagées par la simulation (`static/jeux/gym-tycoon/js/`) et le serveur (`includes/games.php` du dépôt de l'app). Toute règle ajoutée ici est codée **des deux côtés dans le même lot de travail**, avec un test de chaque côté.
+
+Mesure qui motive la v2 (graine 5, politique de `devSkipTo`) : l'état v1 pèse 25 Ko à J2, 1,55 Mo à J31, **9,5 Mo à J91**. Le serveur refuse au-delà de 1 Mo. Les deux postes lourds : `visits` (4,5 Mo) et `pendingEvents` (3,5 Mo, jamais vidé par l'interface).
+
+## 1. Version et migration
+
+| Règle | Détail |
+|---|---|
+| Version | `v: 2` (`SAVE_VERSION = 2` dans `sim/state.js`). |
+| Migration | `migrate(json)` dans `sim/migrate.js` : pure, idempotente, sans effet sur l'objet reçu (renvoie une copie). v1 → v2. v2 → identique. `v` absente, non entière ou supérieure à 2 → erreur explicite (client trop ancien). |
+| Chargement | `Game.restore(json)` passe toujours par `migrate()` puis `loadState()`. |
+| Sauvegarde | `Game.serialize()` n'écrit jamais `pendingEvents` (file transitoire). |
+
+Ce que fait la migration v1 → v2 :
+1. `quests.step[id]` passe d'un indice numérique à l'**identifiant d'étape** (`'curtain'`, `'kit'`…), pris dans `QUESTS`. Un indice au-delà de la dernière étape donne `null` (quête terminée, elle est déjà dans `done`).
+2. Ajoute les blocs facultatifs avec leur valeur par défaut (§3) s'ils manquent.
+3. Supprime `pendingEvents`.
+4. Écritures de revente existantes : ajoute `def` si la note permet de la retrouver, sinon les laisse telles quelles (le serveur les accepte en v1 seulement, voir §4).
+5. Crée `seq` (§5) puis applique la purge une fois.
+6. Pose `v: 2`.
+
+## 2. Champs de premier niveau (liste blanche)
+
+Le serveur refuse tout autre champ en v2.
+
+`v seed rng day t phase clubName cashCents ledger items inventory orders nextUid people contracts visitors visits promises thoughts reviews calls messes queue reservations dayStats closedDays quests flags scenario eventsLog eventSeq paint nextDueDay activeMembers objective ledgerSeq layoutVersion schedule report callbacks purchaseSeq seq renov parcels body hero`
+
+- `seq` (nouveau) : compteurs d'identifiants `{ visit, person, review, promise, call, contract }` (§5).
+- `pendingEvents` : interdit en v2 (toléré en v1).
+
+Bornes de taille (serveur) : `people` ≤ 3 000 entrées, `visits` ≤ 3 000, `reviews` ≤ 400, `thoughts` ≤ 400, `calls` ≤ 400, `eventsLog` ≤ 400, `ledger` ≤ 20 000, `items` ≤ 200, `inventory` ≤ 200, `orders` ≤ 200, `closedDays` ≤ 100 000. Texte total ≤ 1 Mo (inchangé).
+
+## 3. Blocs facultatifs (inertes en J0)
+
+| Bloc | Défaut | Jalon qui le remplit | Règle serveur en J0 |
+|---|---|---|---|
+| `renov` | `null` | J3a (rénovation) | absent ou `null` |
+| `parcels` | `[]` | J3b (cartons du matin) | absent ou tableau vide |
+| `body` | `null` | J6 (corps du joueur) | absent ou `null` |
+| `hero` | `null` | J3b (nom du héros) | absent ou `null` |
+
+Chaque jalon qui remplit un bloc ajoute sa règle serveur et son test PHP dans le même commit.
+
+## 4. Registre de caisse
+
+Entrée : `{ id, type, ref, period, day, t, cents, note, offer?, def? }`. Montants entiers en centimes. Somme des `cents` = `cashCents`.
+
+| Type | Montant | Identifiant | Compte |
+|---|---|---|---|
+| `opening_float` | `60000` | `opening_float:fund` | exactement une, en première position |
+| `purchase` | `-prix(offer)` (`GL_TYCOON_OFFERS`) | `purchase:<rid>` | une par identifiant ; `treadmill_demo` (0) une fois au plus |
+| `subscription` | `4200` | `subscription:<contrat>:<période>` | une par contrat et par période ; `0 ≤ période ≤ floor((day - 1) / 30) + 1` |
+| `fixed_costs` | `-1500` | `fixed_costs:club:d<jour>` | **exactement une par jour de `closedDays`**, aucune pour un jour non clôturé |
+| `consumables` | `≤ 0`, multiple de 50, `≥ -50000` | `consumables:visits:d<jour>` | une par jour au plus, jour clôturé |
+| `resale` | `= GL_TYCOON_RESALE[def]` | `resale:<ref>` | `def` obligatoire en v2 ; reventes d'un `def` ≤ exemplaires possédés (banc de départ + livraisons des achats) |
+
+Valeurs de revente (`DEFS[def].resale`, miroir serveur `GL_TYCOON_RESALE`) : `bench` 6000, `dumbbell_rack` 3500, `kettlebell_rack` 3000, `carry_lane` 2500, `bike_upright` 3500, `treadmill` 9000, `lockers` 3000, `wc` 2500, `pec_fly` 14000, `lat_pulldown` 18000, `leg_curl` 12000. Le test de parité compare ces valeurs aux deux endroits.
+
+Règles d'écriture (serveur, `gl_games_assert_tycoon_delta($old, $new, $elapsedMs)`) :
+1. **Ajout seul** : le registre reçu commence par le registre déjà enregistré, entrée par entrée (`id`, `type`, `cents`, `day` identiques).
+2. **Jours bornés par le temps réel** : `new.day - old.day ≤ 1 + floor(elapsedMs / 120000)`. `elapsedMs` = maintenant − `last_simulated_ms` de la ligne. Une journée ouverte dure au moins 360 s réelles même en « Calme » (3 h de jeu à ×30) ; 120 s laissent une marge.
+3. **Débit des nouvelles écritures** : au plus `80 × (jours avancés + 1)` nouvelles écritures par synchronisation.
+4. La journée ne recule jamais (règle existante). `closedDays` ⊆ `[1 … day]`, sans doublon.
+5. Retour de v2 à v1 refusé : **422** `downgrade`.
+6. Passage de v1 à v2 : l'ancien état est archivé dans `game_save_history` avec la raison `before_migrate`, puis `schema_version` vaut 2.
+
+## 5. Purge et identifiants
+
+Appelée à chaque passage au jour suivant et par la migration. Elle ne touche jamais au registre.
+
+| Donnée | On garde |
+|---|---|
+| `visits` | jour courant et veille ; toute visite citée par un avis (`reviews[].visitId`), un rappel (`callbacks[].retryOf`), une autre visite (`retryOf`) ou une promesse |
+| `people` | lié à un contrat, un rappel, un avis, une promesse, ou une visite de moins de 30 jours |
+| `reviews` | les 60 plus récents et tous ceux qu'une quête active ou un rappel cite |
+| `thoughts` | les 200 plus récentes |
+| `report` | les 14 derniers jours |
+| `pendingEvents` | rien (jamais sauvegardé) |
+
+Les identifiants ne sont plus calculés depuis une longueur de tableau (une purge créerait des doublons). Ils viennent de `seq` ; à la migration, chaque compteur part du plus grand numéro existant + 1.
+
+Cibles testées : `devSkipTo(91)` donne un état **< 300 Ko**, caisse = registre, identifiants uniques ; Q08 (« Comparer ») fonctionne après une purge.
+
+## 6. Ce qui reste hors sauvegarde
+
+Position du joueur, objet porté, caméra, réglages graphiques et sonores (ces derniers en `localStorage`, jamais de secret). Le joueur réapparaît à l'entrée ; un objet porté retourne au stock.
