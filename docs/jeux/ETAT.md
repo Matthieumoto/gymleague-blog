@@ -12,6 +12,14 @@ Dernière mise à jour : 21/12/2026. Branche `claude/project-thread-hjd822` dans
 | Bench Clicker avec compte | gymleague.fr/jeu | en ligne, 8 fichiers JS identiques au dépôt (sha256) |
 | Écran de connexion du jeu (nouveau style) | gymleague.fr/jeu | en ligne |
 
+## Rendu 3D de Gym Tycoon (dans le dépôt, pas en ligne)
+- Machines 3D génériques pour tout le catalogue (`js/ui/machines.js`), animation de fabrication bleue du bas vers le haut à chaque pose.
+- Personnages articulés assis et animés sur chaque machine (`js/ui/people.js`), bulles de pensée, fiche client au clic, infobulle et diode d'état des machines.
+- Décor (caoutchouc, parquet, miroir, enseigne au nom du club, rideau, néons, drap sur le châssis), ombres et reflets, lumière du soir.
+- Vue orientable (Q/E), zoom (molette), murs coupés côté caméra, grille (G) et aimant 50/25 cm à la pose.
+- Vérifié en captures en mode local ; images par seconde non mesurées.
+- Prompt complet de reprise : `docs/jeux/PROMPT-TYCOON.md`. Conception (histoire, entraînement, endgame) : `docs/jeux/gym-tycoon-design.md`.
+
 ## Ce qui n'est PAS en ligne
 - Gym Tycoon (jeu, page `/jeux/`, lien « Jeux » du menu, capture) : prêt dans le dépôt, volontairement non déployé.
 - Texte des mentions légales sur les jeux.
