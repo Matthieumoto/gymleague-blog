@@ -1,0 +1,157 @@
+// Robot de jeu : joue la première soirée (Q01 à Q08) dans un vrai navigateur, en mode local sans compte.
+// Il clique ce qu'un joueur clique (pastilles, téléphone, comptoir, décisions) et passe par la façade
+// pour ce qui demande de viser dans la 3D (pose) ou une feuille du PC (achats, avis, comparaison).
+// Une capture par étape, les erreurs de la console, le temps réel passé et un rapport final.
+//   node tests/tycoon/soiree-navigateur.mjs            (captures dans le dossier temporaire du système)
+//   GL_SHOTS_DIR=/chemin GL_PORT=8099 node tests/tycoon/soiree-navigateur.mjs
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { mkdirSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const here = path.dirname(fileURLToPath(import.meta.url));
+const STATIC = path.join(here, '../../static');
+const PORT = Number(process.env.GL_PORT ?? 8099);
+const SHOTS = process.env.GL_SHOTS_DIR ?? mkdtempSync(path.join(tmpdir(), 'tycoon-soiree-'));
+mkdirSync(SHOTS, { recursive: true });
+const URL_GAME = `http://127.0.0.1:${PORT}/jeux/gym-tycoon/?local=1`;
+const STEP_LIMIT = 4000;
+const DEADLINE_MS = Number(process.env.GL_DEADLINE_MS ?? 240000);
+
+const server = spawn('php', ['-S', `127.0.0.1:${PORT}`, '-t', STATIC], { stdio: 'ignore' });
+await new Promise((r) => setTimeout(r, 700));
+const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(`exception : ${e.message}`));
+page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(`${m.type()} : ${m.text()}`); });
+
+const t0 = Date.now();
+const timeline = [];
+const findings = new Set();
+let shot = 0;
+const capture = async (label) => {
+  shot += 1;
+  const file = path.join(SHOTS, `${String(shot).padStart(2, '0')}-${label.replace(/[^a-z0-9]+/gi, '-').slice(0, 40)}.png`);
+  await page.screenshot({ path: file });
+  return file;
+};
+const state = () => page.evaluate(() => {
+  const g = window.__tycoon.game; const s = g.state; const o = g.objective();
+  return { day: s.day, t: s.t, phase: s.phase, cash: s.cashCents, quest: o?.quest ?? null, step: o?.step ?? null, text: o?.text ?? null,
+    done: Object.keys(s.quests.done), sheet: !document.getElementById('sheet').hidden, hots: document.querySelectorAll('#hots .hot').length,
+    visitors: Object.keys(s.visitors).length, cashOk: g.cashCheck() };
+});
+// Clique un bouton d'une feuille ouverte, en préférant une réponse précise si elle existe.
+const clickSheet = async (prefer = []) => {
+  for (const label of prefer) {
+    const b = page.locator('#sheet button', { hasText: label }).first();
+    if (await b.count() && await b.isVisible()) { await b.click(); return label; }
+  }
+  for (const sel of ['#sheet .actions button', '#sheet button']) {
+    const b = page.locator(sel).first();
+    if (await b.count() && await b.isVisible()) { const txt = (await b.textContent()).trim(); await b.click(); return txt; }
+  }
+  return null;
+};
+// Passe par la façade, comme le ferait la feuille du PC ou la pose à la souris.
+const facade = (fn, arg) => page.evaluate(([src, a]) => (0, eval)(`(${src})`)(window.__tycoon.game, a), [fn.toString(), arg]);
+
+// Ce que ferait le joueur au PC ou à la souris pour l'étape en cours. Renvoie { idle } si rien n'est à faire.
+function nextFacadeAction(g) {
+  const s = g.state; const inv = (def) => s.inventory.find((x) => x.def === def);
+  const review = s.reviews.find((x) => x.visitId);
+  if (s.quests.flags.chassisOut && !s.scenario.bought_bench_kit) return g.buy('bench_kit');
+  if (s.scenario.bought_bench_kit && s.items.find((x) => x.id === 'i1').stored) return g.place({ itemId: 'i1', x: 3, z: 5, rot: 0 });
+  if (s.quests.done.Q02 && s.quests.flags.tutorialShop && !s.scenario.lot) return g.buy('lot_force');
+  if (s.scenario.lot && !s.scenario.bought_lockers_mod) return g.buy('lockers_mod');
+  if (s.scenario.lot && !s.scenario.bought_wc_kit) return g.buy('wc_kit');
+  for (const [def, x, z, rot] of [['dumbbell_rack', 8, 6, 0], ['lockers', 11.75, 5, 1], ['wc', 1.5, 8, 0]]) if (inv(def)) return g.place({ uid: inv(def).uid, x, z, rot });
+  const o = g.objective();
+  if (o && /peins|nom|enseigne|couleur/i.test(o.text)) return g.paint('#ff6a13', s.clubName);
+  if (s.phase === 'closed' && !s.closedDays.includes(s.day)) return g.closeCash();
+  if (s.day >= 2 && review && !review.read) return g.readReview(review.id);
+  if (s.day >= 2 && s.quests.active.includes('Q07') && !s.items.some((x) => x.def === 'treadmill') && !inv('treadmill')) return g.buy('treadmill_refurb');
+  if (inv('treadmill')) return g.place({ uid: inv('treadmill').uid, x: 9, z: 2.5, rot: 0 });
+  if (s.day >= 2 && review && s.quests.active.includes('Q08') && !(s.callbacks ?? []).some((c) => c.retryOf)) return g.proposeTrial(review.id);
+  if (s.day >= 2 && review && s.quests.active.includes('Q08')) { const c = g.compare(review.id); if (c.ok) return c; }
+  if (s.phase === 'closed' && s.closedDays.includes(s.day) && !g.ringing()) return g.nextDay();
+  return { ok: true, idle: true };
+}
+
+try {
+  await page.goto(URL_GAME);
+  await page.waitForFunction(() => window.__tycoon && document.getElementById('gate').hidden, null, { timeout: 20000 });
+  await capture('ouverture');
+  let last = '';
+  let sold = 0;
+  let stalls = 0;
+  let branch = '';
+  let sameSheet = 0;
+  let lastTitle = '';
+  for (let i = 0; i < STEP_LIMIT; i += 1) {
+    if (Date.now() - t0 > DEADLINE_MS) { findings.add(`temps réel dépassé (${DEADLINE_MS / 1000} s)`); break; }
+    const s = await state();
+    if (i % 25 === 0) process.stderr.write(`[${i}] J${s.day} ${s.t} ${s.phase} ${s.quest}/${s.step} sheet=${s.sheet} hots=${s.hots} branche=${branch}\n`);
+    const key = `${s.quest}:${s.step}:${s.day}`;
+    if (key !== last) {
+      last = key;
+      timeline.push({ sec: Math.round((Date.now() - t0) / 1000), day: s.day, clock: s.t, quest: s.quest, step: s.step, text: s.text, cash: s.cash, file: path.basename(await capture(`${s.quest ?? 'libre'}-${s.step ?? ''}`)) });
+    }
+    if (s.done.includes('Q08') || s.day >= 4) break;
+    if (s.sheet) {
+      branch = 'feuille';
+      const title = (await page.locator('#sheet [role=dialog]').first().textContent().catch(() => '')) ?? '';
+      sameSheet = title === lastTitle ? sameSheet + 1 : 0; lastTitle = title;
+      if (sameSheet >= 3) {
+        findings.add(`feuille qui ne se ferme pas après un clic : ${title.slice(0, 60)}`);
+        await page.locator('#sheet .actions button').last().click({ timeout: 5000 }).catch(() => {});
+        sameSheet = 0; continue;
+      }
+      if (/Comptoir/.test(title)) {
+        const sell = sold < 4;
+        const r = await clickSheet(sell ? ['Encaisser'] : ['Proposer un essai', 'Congédier']);
+        if (sell && r === 'Encaisser') sold += 1;
+      } else {
+        branch = `feuille:${title.slice(0, 40)}`;
+        const got = await clickSheet(['Lui faire faire un autre exercice', 'équipé', 'Continuer', 'Fermer', 'OK']);
+        if (!got) findings.add(`feuille sans bouton : ${title.slice(0, 80)}`);
+      }
+      continue;
+    }
+    if (s.hots > 0) {
+      const first = page.locator('#hots .hot').first();
+      const label = (await first.textContent()).trim();
+      try { await first.click({ timeout: 2000 }); } catch {
+        findings.add(`pastille « ${label} » masquée par une autre : clic impossible`);
+        await page.locator('#hots .hot').last().click({ timeout: 5000 });
+      }
+      await page.waitForTimeout(80); continue;
+    }
+    lastTitle = ''; sameSheet = 0;
+    const r = await facade(nextFacadeAction);
+    branch = r?.idle ? 'attente' : `facade:${r?.ok}:${(r?.message ?? '').slice(0, 30)}`;
+    if (r?.idle) {
+      const moved = await facade((g) => { const t = g.state.t; g.setSpeed('fast'); for (let k = 0; k < 40; k += 1) g.advance(0.25); return g.state.t !== t; });
+      stalls = moved ? 0 : stalls + 1;
+      if (stalls >= 15) {
+        const why = await facade((g) => ({ pauses: [...g.pauses], running: g.running, phase: g.state.phase, t: g.state.t, ringing: g.ringing()?.callId ?? null, decision: Boolean(g.waitingDecision()), counter: g.atCounter().length, sheetHidden: document.getElementById('sheet').hidden }));
+        findings.add(`horloge figée : ${JSON.stringify(why)}`);
+        break;
+      }
+    }
+    else if (r && r.ok === false) timeline.push({ sec: Math.round((Date.now() - t0) / 1000), refus: r.message, quest: s.quest, step: s.step });
+  }
+  const end = await state();
+  await capture('fin');
+  const report = { url: URL_GAME, secondes: Math.round((Date.now() - t0) / 1000), fin: end, ventes: sold, constats: [...findings], erreurs: errors.slice(0, 30), captures: SHOTS, etapes: timeline };
+  console.log(JSON.stringify(report, null, 2));
+  process.exitCode = errors.some((e) => e.startsWith('exception')) || !end.cashOk ? 1 : 0;
+} finally {
+  await browser.close();
+  server.kill();
+}

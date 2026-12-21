@@ -24,11 +24,11 @@ const SEATS = Object.freeze({
 });
 
 export function createPerson(personId) {
-  const h = hash(personId);
+  const h = hash(personId) >>> 0;   // non signé : un indice négatif donnait une couleur absente (personnage tout blanc)
   const skin = mat(SKIN[h % SKIN.length], { roughness: 0.7 });
   const shirt = mat(SHIRTS[(h >>> 7) % SHIRTS.length], { roughness: 0.75 });
-  const pants = mat(BOTTOM[(h >> 3) % BOTTOM.length]);
-  const hairM = mat(HAIR[(h >> 5) % HAIR.length], { roughness: 0.9 });
+  const pants = mat(BOTTOM[(h >>> 3) % BOTTOM.length]);
+  const hairM = mat(HAIR[(h >>> 5) % HAIR.length], { roughness: 0.9 });
   const root = new THREE.Group(); const yaw = new THREE.Group(); const tilt = new THREE.Group(); const body = new THREE.Group();
   root.add(yaw); yaw.add(tilt); tilt.add(body);
 

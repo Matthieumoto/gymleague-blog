@@ -235,7 +235,7 @@ function run(entry) {
       let el = hotEls.get(a.id);
       if (!el) { el = h('button', { type: 'button', class: 'hot', onclick: () => say(game.interact(a.id)) }, a.label); hotEls.set(a.id, el); $('hots').append(el); }
       const w = s.items.find((i) => i.def === 'wc' && !i.stored); const pos = HOTSPOTS[a.id] ?? (w ? [w.x, w.z] : [6, 5]);
-      const sc = renderer.screenOf(pos[0], pos[1], 1.2); el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -50%)`;
+      const sc = renderer.screenOf(pos[0], pos[1], a.id === 'clean_sink' ? 2.0 : 1.2); el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -50%)`;
     }
     for (const [id, el] of hotEls) if (!ids.has(id)) { el.remove(); hotEls.delete(id); }
     $('hots').dataset.n = String(acts.length);
