@@ -113,7 +113,11 @@ export function deliverOrders(state) {
 
 // --- Pose ---------------------------------------------------------------------
 // Aucun prélèvement au survol ni à l'annulation : l'achat est fait AVANT, la pose ne coûte rien, annuler rend l'objet au stock exactement une fois.
+// Position finie et rotation entière de 0 à 3 (contrat etat-v2 §4 règle 12) ; la salle elle-même est vérifiée par validatePlacement.
+const validPose = (x, z, rot) => Number.isFinite(x) && Number.isFinite(z) && Number.isInteger(rot) && rot >= 0 && rot <= 3;
+
 export function placeItem(state, { uid: invUid = null, itemId = null, x, z, rot }) {
+  if (!validPose(x, z, rot)) return { ok: false, message: 'Position ou orientation invalide.' };
   let item = null; let inv = null;
   if (itemId) {
     item = state.items.find((i) => i.id === itemId);
@@ -128,7 +132,7 @@ export function placeItem(state, { uid: invUid = null, itemId = null, x, z, rot 
   if (!check.ok) return check;
   if (inv) {
     state.inventory = state.inventory.filter((i) => i.uid !== invUid);
-    item = { id: uid(state, 'i'), def: defId, stored: false, serviceable: true, x, z, rot, level: 1, wear: 0, dirt: defId === 'wc' ? 0.85 : 0.05, status: 'ok', offer: inv.offer, water: defId !== 'wc' || Boolean(state.quests.flags.water), demo: inv.demo };
+    item = { id: uid(state, 'i'), def: defId, stored: false, serviceable: true, x, z, rot, level: 1, wear: 0, dirt: defId === 'wc' ? 0.85 : 0.05, status: 'ok', offer: inv.offer, water: defId !== 'wc' || Boolean(state.quests.flags.water), demo: Boolean(inv.demo) };
     state.items.push(item);
   } else {
     Object.assign(item, { x, z, rot, stored: false });
@@ -147,7 +151,7 @@ export function pickUpItem(state, itemId) {
   if (inUse(state, itemId)) return { ok: false, message: 'Quelqu’un s’en sert.' };
   if (it.def === 'bench' && it.id === 'i1') { it.stored = true; } else {
     state.items = state.items.filter((i) => i.id !== itemId);
-    state.inventory.push({ uid: uid(state, 'inv'), def: it.def, offer: it.offer });
+    state.inventory.push({ uid: uid(state, 'inv'), def: it.def, offer: it.offer, demo: Boolean(it.demo) });   // la démonstration reste une démonstration
   }
   state.layoutVersion = (state.layoutVersion ?? 0) + 1;
   return { ok: true };
@@ -167,6 +171,16 @@ export function sellItem(state, itemId) {
   state.layoutVersion = (state.layoutVersion ?? 0) + 1;
   emit(state, 'ItemSold', { item: it.id, def: it.def, cents });
   return { ok: true, cents };
+}
+
+// Pannes : une partie les active par state.flags.breakdowns, sinon la valeur par défaut CFG.breakdowns (désactivées tant
+// qu'aucune interface ne permet de réparer).
+export const breakdownsEnabled = (state) => Boolean(state.flags?.breakdowns ?? CFG.breakdowns);
+
+// Sans pannes, une machine restée en panne dans une ancienne sauvegarde ne pourrait plus jamais servir : on la remet en service.
+export function repairWithoutBreakdowns(state) {
+  if (breakdownsEnabled(state)) return [];
+  return state.items.filter((it) => it.status === 'broken').map((it) => repairItem(state, it.id)).filter((r) => r.ok);
 }
 
 // Réparation d'une machine en panne : gratuite pour l'instant (une révision payante demanderait un type d'écriture au contrat).

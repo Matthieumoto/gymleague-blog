@@ -1,5 +1,4 @@
 // Migration des sauvegardes vers le contrat v2 (docs/jeux/etat-v2.md §1). Pure et idempotente : renvoie toujours une copie.
-import { DEFS } from '../data/catalog.js';
 import { SAVE_VERSION, optionalBlocks } from './state.js';
 import { QUEST_BY_ID } from './quests.js';
 import { seqFromState } from './ids.js';
@@ -29,16 +28,10 @@ function stepIdsFromIndexes(quests) {
   return { ...quests, step };
 }
 
-// Reventes v1 sans référence catalogue : la note (nom du catalogue) et le montant permettent souvent de la retrouver.
-const DEF_BY_NAME = new Map(Object.values(DEFS).map((d) => [d.name, d.id]));
-function resaleWithDef(entry) {
-  if (entry.type !== 'resale' || entry.def) return entry;
-  const def = DEF_BY_NAME.get(entry.note);
-  return def && DEFS[def].resale === entry.cents ? { ...entry, def } : entry;
-}
-
+// Le registre n'est jamais modifié (contrat §1 point 4, §4 règle 1 : ajout seul, tous les champs identiques). Une revente v1 sans
+// def reste telle quelle : le serveur la tolère parce qu'elle fait partie du registre déjà enregistré.
 function v1ToV2(s) {
-  const out = { ...s, quests: stepIdsFromIndexes(s.quests), ledger: (s.ledger ?? []).map(resaleWithDef) };
+  const out = { ...s, quests: stepIdsFromIndexes(s.quests) };
   for (const [k, value] of Object.entries(optionalBlocks())) if (out[k] === undefined) out[k] = value;
   delete out.pendingEvents;
   out.seq ??= seqFromState(out);

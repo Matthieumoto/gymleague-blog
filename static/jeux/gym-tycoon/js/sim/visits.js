@@ -5,7 +5,7 @@ import { DEFS } from '../data/catalog.js';
 import { THOUGHTS, NEED_LABEL, fmt } from '../data/texts.js';
 import { nextFloat, pick } from './rng.js';
 import { buildGrid, findPath, accessPoint, footprint, layoutVersion, pathLength, OUTSIDE_SPAWN, COUNTER_QUEUE, WAIT_SPOTS, DOOR } from './geometry.js';
-import { emit } from './state.js';
+import { emit, breakdownsEnabled } from './state.js';
 import { hasAccess } from './contracts.js';
 import { nextId } from './ids.js';
 import { visitScore, priceFit, nextMemory, repeatedMotive } from './satisfaction.js';
@@ -295,8 +295,9 @@ function passByWc(state, v) {
 }
 
 // Usure : une machine usée à fond (CFG.breakAtWear) tombe en panne à la fin d'une séance. Le visiteur en cours termine la sienne.
+// Règle désactivée par défaut (CFG.breakdowns) tant qu'aucune interface ne permet de réparer.
 function wearOut(state, it) {
-  if (!it || it.status === 'broken' || it.wear < CFG.breakAtWear) return;
+  if (!breakdownsEnabled(state) || !it || it.status === 'broken' || it.wear < CFG.breakAtWear) return;
   it.status = 'broken';
   emit(state, 'ItemBroken', { item: it.id, def: it.def });
 }

@@ -110,7 +110,8 @@ export function closeDay(state) {
 }
 
 // Journée suivante : livraisons, échéances, avis (jamais avant la visite), nouvelles arrivées.
-export function nextDay(state) {
+// purge: false ne sert qu'aux tests de déterminisme (la purge ne doit rien changer à la suite de la partie).
+export function nextDay(state, { purge = true } = {}) {
   if (!state.closedDays.includes(state.day)) return { ok: false, message: 'Clôture la caisse d’abord.' };
   const prev = state.day;
   state.items = state.items.filter((i) => !i.demo); state.inventory = state.inventory.filter((i) => !i.demo);   // la démonstration fournisseur est reprise
@@ -119,7 +120,7 @@ export function nextDay(state) {
   for (const it of state.items) { it.occ = null; it.until = 0; it.queue = []; it.slots = it.def === 'lockers' ? [] : it.slots; it.dirt = Math.min(1, it.dirt + 0.02); }
   const due = processDue(state);
   generateReviews(state, prev);
-  purgeState(state);
+  if (purge) purgeState(state);
   beginDay(state);
   refreshAggregates(state);
   return { ok: true, day: state.day, due };

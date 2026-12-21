@@ -1,7 +1,7 @@
 // Non-régression des corrections de la simulation : revente, pannes, renouvellement à demander, WC fermés, rangement, essai.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { S, scene, firstEvening, etatApresQ03 } from './helpers.mjs';
+import { S, scene, firstEvening, etatApresQ03, clubEquipe } from './helpers.mjs';
 
 const LK = ['lockers', 11.75, 5, 1];
 const banc = (id, extra = {}) => ({ id, steps: [{ need: 'bench', min: 12, required: true }], ...extra });
@@ -53,9 +53,56 @@ test('§4 : racheter le kit du banc sans châssis à remettre en service est ref
   assert.equal(state.cashCents, cash);
 });
 
+test('§4 démonstration : posée, rangée puis reposée, elle reste une démonstration : jamais revendue, reprise à la clôture', async () => {
+  const g = await etatApresQ03();
+  assert.ok(g.buy('bench_2').ok, 'caisse sous 160 € : la démonstration devient possible');
+  assert.ok(g.buy('treadmill_demo').ok);
+  const pose = () => g.place({ uid: g.state.inventory.find((i) => i.def === 'treadmill').uid, x: 9.5, z: 8, rot: 0 });
+  const tapis = () => g.state.items.find((i) => i.def === 'treadmill');
+  assert.ok(pose().ok);
+  assert.ok(g.pickUp(tapis().id).ok);
+  assert.equal(g.state.inventory.find((i) => i.def === 'treadmill').demo, true, 'rangée : toujours une démonstration');
+  assert.ok(pose().ok);
+  assert.equal(tapis().demo, true, 'reposée : toujours une démonstration');
+  const cash = g.state.cashCents;
+  assert.equal(g.sell(tapis().id).ok, false, 'jamais revendue');
+  assert.equal(g.state.cashCents, cash);
+  assert.equal(g.devSkipTo(2).ok, true, 'clôture puis jour suivant');
+  assert.equal([...g.state.items, ...g.state.inventory].some((i) => i.def === 'treadmill'), false, 'reprise à la clôture');
+  assert.equal(g.state.ledger.some((e) => e.type === 'resale' && e.def === 'treadmill'), false);
+  assert.ok(g.cashCheck());
+});
+
 // --- (a) pannes ----------------------------------------------------------------------
-test('(a) panne : une machine usée à fond tombe en panne à la fin de la séance ; le suivant voit BROKEN ; réparer la remet en service', async () => {
+test('(a) pannes désactivées par défaut : une machine usée à fond reste en service, aucune panne en 91 jours', async () => {
   const sc = await scene({ items: [LK, ['bench', 3, 5, 0]], people: [banc('a'), banc('b', { arriveIn: 1500 })] });
+  const b = sc.state.items.find((i) => i.def === 'bench'); b.wear = 0.999;
+  sc.run(2300);
+  assert.equal(b.status, 'ok');
+  assert.equal(sc.state.eventsLog.some((e) => e.type === 'ItemBroken'), false);
+  assert.equal(sc.visitOf('b').steps[0].status, 'done', 'le suivant s’entraîne normalement');
+  const g = await clubEquipe();
+  g.devSkipTo(91);
+  assert.equal(g.state.eventsLog.some((e) => e.type === 'ItemBroken' || e.type === 'ItemRepaired'), false);
+  assert.ok(g.state.items.every((i) => i.status === 'ok'));
+});
+
+test('(a) pannes désactivées : une machine restée en panne dans une sauvegarde est remise en service au chargement', async () => {
+  const { Game } = await S('game.js');
+  const g = await clubEquipe(); g.devSkipTo(2);
+  const s = JSON.parse(g.serialize());
+  Object.assign(s.items.find((i) => i.def === 'bench'), { status: 'broken', wear: 1 });
+  const r = Game.restore(JSON.stringify(s), { dev: true });
+  const b = r.state.items.find((i) => i.def === 'bench');
+  assert.deepEqual([b.status, b.wear], ['ok', 0]);
+  s.flags.breakdowns = true;
+  const actives = Game.restore(JSON.stringify(s), { dev: true });
+  assert.equal(actives.state.items.find((i) => i.def === 'bench').status, 'broken', 'règle activée : la panne reste');
+});
+
+test('(a) panne (règle activée) : une machine usée à fond tombe en panne à la fin de la séance ; le suivant voit BROKEN ; réparer la remet en service', async () => {
+  const sc = await scene({ items: [LK, ['bench', 3, 5, 0]], people: [banc('a'), banc('b', { arriveIn: 1500 })] });
+  sc.state.flags.breakdowns = true;
   const b = sc.state.items.find((i) => i.def === 'bench'); b.wear = 0.999;
   sc.run(1400);
   assert.equal(sc.visitOf('a').steps[0].status, 'done', 'la séance en cours se termine');
@@ -101,6 +148,19 @@ test('(b) renouvellement « à demander » : ni départ ni débit à l’échéa
   state.day = 34; const fin = c.processDue(state);
   assert.equal(contrat.status, 'ended'); assert.equal(departs(state), 1);
   assert.deepEqual(fin.map((o) => [o.result, o.reason]), [['left', 'no_answer']]);
+});
+
+test('(b) renouvellement « à demander » : la façade liste les membres qui hésitent, avec le dernier jour pour répondre', async () => {
+  const { Game } = await S('game.js');
+  const { state, c, contrat } = await abonneHesitant();
+  const g = new Game(state);
+  assert.deepEqual(g.pendingRenewals(), []);
+  state.day = 31; c.processDue(state);
+  assert.deepEqual(g.pendingRenewals(), [{ contractId: contrat.id, personId: 'x', name: 'Test', lastDay: 33 }]);
+  const r = g.answerRenewal(contrat.id, 'renew');
+  assert.equal(r.ok, true);
+  assert.deepEqual(g.pendingRenewals(), []);
+  assert.ok(g.cashCheck());
 });
 
 test('(b) renouvellement « à demander » : le joueur obtient le renouvellement (un débit, accès rendu) ou accepte le départ', async () => {

@@ -100,9 +100,26 @@ export const QUESTS = Object.freeze([
 ]);
 export const QUEST_BY_ID = Object.freeze(Object.fromEntries(QUESTS.map((q) => [q.id, q])));
 
-// quests.step[id] : identifiant de l'étape en cours, null quand la quête est finie (contrat v2). Un identifiant inconnu repart de la première étape.
-export const stepIndex = (q, stepId) => (stepId === null ? q.steps.length : Math.max(0, q.steps.findIndex((st) => st.id === stepId)));
+// quests.step[id] : identifiant de l'étape en cours, null quand la quête est finie (contrat v2).
+// Étapes renommées : { quête: { ancien identifiant: nouveau } }. Vide tant qu'aucune étape n'a été renommée.
+export const STEP_ALIASES = Object.freeze({});
+// Indice de l'étape en cours ; -1 pour un identifiant inconnu (étape renommée sans alias, sauvegarde abîmée).
+export function stepIndex(q, stepId, aliases = STEP_ALIASES) {
+  if (stepId === null) return q.steps.length;
+  const id = aliases[q.id]?.[stepId] ?? stepId;
+  return q.steps.findIndex((st) => st.id === id);
+}
 const stepIdAt = (q, i) => q.steps[i]?.id ?? null;
+const holds = (state, step) => CONDITIONS[step.cond[0]](state, step.cond[1]);
+// Première étape dont la condition est encore fausse (q.steps.length si toutes sont remplies). Aucune action, aucun évènement.
+const firstPendingStep = (state, q) => { const i = q.steps.findIndex((st) => !holds(state, st)); return i < 0 ? q.steps.length : i; };
+// Étape inconnue : on reprend à la première étape non remplie SANS rejouer les actions des étapes passées (sonneries, horloge,
+// drapeaux) ni les revalider, et on le signale par un évènement d'anomalie.
+function resumeUnknownStep(state, q) {
+  const i = firstPendingStep(state, q);
+  emit(state, 'QuestStepUnknown', { quest: q.id, step: state.quests.step[q.id] ?? null, resumedAt: stepIdAt(q, i) });
+  return i;
+}
 
 export function initQuests(state) {
   const q = state.quests;
@@ -118,13 +135,15 @@ function activate(state, id) {
 }
 
 // Évalue les quêtes actives. Appelée après chaque action et chaque pas de simulation visible. Idempotente : rappeler ne change rien.
-export function updateQuests(state) {
+// aliases : table des étapes renommées (STEP_ALIASES par défaut, remplaçable par les tests).
+export function updateQuests(state, { aliases = STEP_ALIASES } = {}) {
   let moved = true; let guard = 0;
   while (moved && guard++ < 40) {
     moved = false;
     for (const id of [...state.quests.active]) {
-      const q = QUEST_BY_ID[id]; let i = stepIndex(q, state.quests.step[id]);
-      while (i < q.steps.length && CONDITIONS[q.steps[i].cond[0]](state, q.steps[i].cond[1])) {
+      const q = QUEST_BY_ID[id]; let i = stepIndex(q, state.quests.step[id], aliases);
+      if (i < 0) i = resumeUnknownStep(state, q);
+      while (i < q.steps.length && holds(state, q.steps[i])) {
         for (const [name, arg] of q.steps[i].done ?? []) ACTIONS[name](state, arg);
         emit(state, 'QuestStepDone', { quest: id, step: q.steps[i].id });
         i += 1; moved = true;
@@ -144,7 +163,7 @@ export function updateQuests(state) {
 
 export function objectiveOf(state) {
   const id = state.quests.active[0]; if (!id) return null;
-  const q = QUEST_BY_ID[id]; const i = stepIndex(q, state.quests.step[id]); const s = q.steps[i];
+  const q = QUEST_BY_ID[id]; const known = stepIndex(q, state.quests.step[id]); const i = known < 0 ? firstPendingStep(state, q) : known; const s = q.steps[i];
   return s ? { quest: id, title: q.title, step: s.id, text: s.text, index: i + 1, count: q.steps.length } : null;
 }
 

@@ -17,6 +17,8 @@ export const CFG = Object.freeze({
   reserveMinutes: 5,
   counterPatienceSec: 420,        // un client attend le joueur au comptoir au plus 7 min de jeu
   breakAtWear: 1,                 // usure (0 à 1, +2 % par heure d'usage) à laquelle une machine tombe en panne : environ 50 h d'usage
+  breakdowns: false,              // pannes désactivées tant qu'aucune interface ne permet de réparer ; une partie peut les activer (state.flags.breakdowns)
+  maxSignupsPerDay: 20,           // inscriptions (contrats signés) par jour au plus : contrat etat-v2 §4 règle 11, refusé au-delà par le serveur
   wcClosedService: 0.6,           // service ressenti au plus quand la cabine WC est fermée (0,8 par défaut)
   grid: 0.25,
 });

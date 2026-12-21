@@ -61,6 +61,20 @@ export async function etatApresQ03({ seed = 1812, dev = true } = {}) {
   return g;
 }
 
+// Club neuf équipé par la façade (kit, lot Force, casiers, WC posés), prêt pour devSkipTo. Même graine, même partie.
+export async function clubEquipe({ seed = 5 } = {}) {
+  const { Game } = await S('game.js'); const vis = await S('sim/visits.js');
+  vis.resetPathCache?.();
+  const doit = (r, quoi) => { if (!r?.ok) throw new Error(`clubEquipe, ${quoi} : ${r?.message ?? ''}`); return r; };
+  const g = Game.fresh({ seed, dev: true });
+  g.state.quests.flags.tutorialShop = 'all';
+  for (const o of ['bench_kit', 'lot_force', 'lockers_mod', 'wc_kit']) doit(g.buy(o, `r_${o}`), `achat ${o}`);
+  g.interact('trolley');
+  doit(g.place({ itemId: 'i1', x: 3, z: 5, rot: 0 }), 'pose du banc');
+  for (const [def, x, z, rot] of POSE_SOIREE) doit(g.place({ uid: g.state.inventory.find((i) => i.def === def).uid, x, z, rot }), `pose ${def}`);
+  return g;
+}
+
 // Scène isolée : un club équipé à la main, des personnes déjà abonnées (elles passent par le portique), arrivées à l'heure voulue.
 let seq = 0;
 export async function scene({ items = [], people = [], day = 2, guided = false } = {}) {

@@ -9,7 +9,7 @@ import { validatePlacement } from '../sim/geometry.js';
 import { NEED_SHORT, NEED_LABEL } from '../data/texts.js';
 import { createSync } from '../../../../jeu/js/sync.js';
 import { createAccountApi, newOperationId, loginUrl, registerUrl } from '../../../../jeu/js/account-api.js';
-import { enter, GAME } from './account.js';
+import { enter, unreadableScreen, GAME } from './account.js';
 
 const $ = (id) => document.getElementById(id);
 const HOTSPOTS = { curtain: [9, 0.2], breaker: [4.4, 0.25], trolley: [0.75, 2.0], water: [11.5, 1.0], hours: [6, 0.25], ticket: [3, 2.6] };
@@ -28,7 +28,9 @@ async function boot() {
   if (local) entry = { game: Game.fresh({ dev: true }), api: null, local: true };
   else {
     gate('Gym Tycoon', 'Connexion à ton compte…');
-    entry = await enter(createAccountApi());
+    // Une sauvegarde illisible ne doit pas bloquer le chargement : écran clair, aucune partie ouverte, donc aucune écriture.
+    try { entry = await enter(createAccountApi()); } catch (err) { console.error('Gym Tycoon : partie impossible à ouvrir', err); entry = unreadableScreen(null, err); }
+    if (entry.screen === 'version' || entry.screen === 'unreadable') return gate(entry.title, entry.text, [btn('Recharger', () => location.reload())]);
     if (entry.screen === 'login') return gate('Connecte-toi pour jouer', 'Ta partie est enregistrée sur ton compte Gym League : tu la retrouves sur n’importe quel ordinateur.', [h('a', { class: 'solid', href: loginUrl('tycoon') }, 'Se connecter'), h('a', { class: 'quiet', href: registerUrl('tycoon') }, 'Créer un compte')]);
     if (entry.screen === 'closed') return gate('Pas encore ouvert', 'Gym Tycoon est en cours de test et n’est pas encore ouvert à tous. Ta connexion est bien prise en compte.', [h('a', { class: 'quiet', href: 'https://app.gymleague.fr/mes-jeux.php' }, 'Mes jeux')]);
     if (entry.screen) return gate('Impossible de joindre ton compte', 'Le serveur ne répond pas pour l’instant. Ta partie n’est pas perdue.', [btn('Réessayer', () => location.reload())]);
@@ -86,6 +88,7 @@ function run(entry) {
       if (s.phase === 'closed' && !s.closedDays.includes(s.day)) body.append(btn('Clôturer la caisse', () => { const r = say(game.closeCash()); if (r.ok) { tab.v = 'money'; draw(); } }));
       if (s.closedDays.includes(s.day)) body.append(btn('Passer au jour suivant', () => { say(game.nextDay()); closeSheet(); }));
       if (s.phase !== 'closed' && !s.closedDays.includes(s.day)) body.append(h('p', { class: 'muted' }, s.phase === 'closing' ? 'Les portes sont fermées : laisse sortir les derniers clients.' : 'La caisse se clôture quand tous les clients sont sortis.'));
+      body.append(...renewalsBlock());
     } else if (tab.v === 'catalog') {
       const offers = availableOffers(s);
       body.append(offers.length ? h('ul', { class: 'list' }, offers.map((o) => h('li', {}, h('div', {}, h('strong', {}, o.name), o.note ? h('div', { class: 'muted' }, o.note) : null), h('div', { class: 'right' }, h('span', {}, o.priceCents ? eur(o.priceCents) : 'Gratuit'), btn('Acheter', () => { say(game.buy(o.id, rid())); draw(); }, 'solid sm'))))) : h('p', { class: 'muted' }, 'Aucune offre disponible pour l’instant.'));
@@ -114,6 +117,14 @@ function run(entry) {
     frame(`PC du bureau · ${s.clubName}`, h('div', {}, nav, body));
   }
   const row = (k, v) => h('div', {}, h('dt', {}, k), h('dd', {}, String(v)));
+  // Renouvellements à demander : sans réponse avant la fin du dernier jour, le membre part (aucun débit sans son accord).
+  function renewalsBlock() {
+    const list = game.pendingRenewals(); if (!list.length) return [];
+    const answer = (id, a) => { say(game.answerRenewal(id, a)); draw(); };
+    return [h('h3', {}, 'Renouvellements à demander'), h('ul', { class: 'list', 'aria-label': 'Renouvellements à demander' }, list.map((r) => h('li', { 'data-contract': r.contractId },
+      h('div', {}, h('strong', {}, r.name), h('div', { class: 'muted' }, `Hésite à renouveler. Réponds avant la fin de J${r.lastDay}.`)),
+      h('div', { class: 'right' }, btn('Renouveler', () => answer(r.contractId, 'renew'), 'solid sm'), btn('Laisser partir', () => answer(r.contractId, 'release'), 'quiet sm')))))];
+  }
   function compareView(c) {
     frame('Première visite et retour', h('div', {}, h('table', { class: 'cmp' }, h('thead', {}, h('tr', {}, h('th', {}, ''), h('th', {}, 'Première visite'), h('th', {}, 'Retour'))),
       h('tbody', {}, [['Programme', 'programme'], ['Exercices faits', null], ['Attente', 'waitSec'], ['Note', 'score']].map(([l, k]) => h('tr', {}, h('th', {}, l), ...['first', 'back'].map((w) => h('td', {}, k === null ? `${c[w].done}/${c[w].total}` : k === 'waitSec' ? `${Math.round(c[w].waitSec / 60)} min` : String(c[w][k]))))))),

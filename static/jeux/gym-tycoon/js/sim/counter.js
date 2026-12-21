@@ -3,7 +3,7 @@ import { CFG, at } from '../data/config.js';
 import { NEED_LABEL } from '../data/texts.js';
 import { DEFS } from '../data/catalog.js';
 import { emit } from './state.js';
-import { signContract } from './contracts.js';
+import { signContract, canSign } from './contracts.js';
 import { visitorsAtCounter } from './visits.js';
 import { nextId } from './ids.js';
 
@@ -75,6 +75,7 @@ export function serve(state, visitId, action) {
     return { ok: true, trial: true };
   }
   if (action.type === 'sell') {
+    const allowed = canSign(state, action.payment ?? 'card'); if (!allowed.ok) return allowed;
     const cov = coverage(state, p);
     if (!willSign(state, v, p, cov)) {
       const miss = cov.lines.find((l) => l.how === 'missing' && l.required);

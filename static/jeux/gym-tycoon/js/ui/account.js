@@ -22,6 +22,14 @@ function guardVersion(fn) {
   try { return { value: fn() }; } catch (e) { if (isSaveVersionError(e)) return { error: e }; throw e; }
 }
 
+// Partie impossible à ouvrir pour une autre raison (sauvegarde illisible ou incohérente) : écran clair, aucune partie ouverte,
+// donc aucune synchronisation ni écriture. detail : message technique, pour la console seulement.
+export function unreadableScreen(api, err) {
+  return { screen: 'unreadable', api, title: 'Impossible d’ouvrir ta partie',
+    text: 'Ta sauvegarde n’a pas pu être lue par le jeu. Elle n’a pas été modifiée. Recharge la page ; si le problème revient, signale-le depuis ton compte Gym League.',
+    detail: String(err?.message ?? err) };
+}
+
 // Retourne { game, api, playSession, revision, accountRef } ou { screen } quand une carte doit rester affichée.
 // screen 'version' porte aussi { title, text, version } : le message à montrer au joueur.
 export async function enter(api = createAccountApi()) {
@@ -35,6 +43,7 @@ export async function enter(api = createAccountApi()) {
   if (r.data.exists && r.data.state != null) {
     const checked = guardVersion(() => readSaveVersion(r.data.state));
     if (checked.error) return versionScreen(api, checked.error);
+    Game.restore(r.data.state);   // essai à blanc, en mémoire : une sauvegarde impossible à rouvrir lève ici, avant tout bail ou écriture
   }
   const body = r.data.exists
     ? { game: GAME, operationId: newOperationId(), deviceLabel: deviceLabel() }
