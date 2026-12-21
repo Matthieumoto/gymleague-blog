@@ -1,6 +1,15 @@
 # État des jeux Gym League
 
-Dernière mise à jour : 21/12/2026. Branche `claude/project-thread-hjd822` dans `gymleague-blog` (PR n°4) et `gymleague` (PR n°3).
+Dernière mise à jour : 21/12/2026. Branche de travail `feat/tycoon-premiere-personne` dans `gymleague-blog` et `gymleague` (partie de `claude/project-thread-hjd822`, PR n°4 et n°3 inchangées).
+
+**Cap (choix de Matt, 21/12/2026)** : Gym Tycoon passe entièrement en première personne, réaliste, machines modélisées par script dans Blender, ordinateur d'abord. Plan suivi : `docs/jeux/PLAN-PREMIERE-PERSONNE.md`. Contrat de l'état sauvegardé : `docs/jeux/etat-v2.md`.
+
+## Jalon J0 (fondations) : terminé le 21/12/2026
+- État sauvegardé v2 : migration au chargement, étapes de quête par identifiant, compteurs d'identifiants, purge au jour suivant. Taille mesurée : 466 Ko à J91, 809 Ko à J365 (9,5 Mo à J91 avant).
+- Serveur : registre de caisse obligatoire, compté et en ajout seul ; jours bornés par le temps réel ; création = partie neuve ; contrats vérifiés, durables et chaînés ; au plus 20 inscriptions par jour ; équipement recoupé avec les achats ; démonstration du jour seulement ; écritures v1 refusées ; refus comptés dans la limite de débit ; archives Tycoon bornées. Règles Tycoon dans `includes/games_tycoon.php`.
+- Trois relectures (sécurité, PHP, JavaScript) avec vérification contradictoire : une faille critique (abonnements inventés) et plusieurs hautes corrigées.
+- Simulation : 5 bugs corrigés (identifiants, pannes, rangement d'une machine occupée, revente du banc, essai gratuit), pannes désactivées tant qu'il n'y a pas de réparation, renouvellements « à demander » au PC, écran de version de sauvegarde.
+- Outils : MariaDB locale, Playwright, robot qui joue Q01 à Q08 dans un navigateur, test de parité des prix et livraisons avec le serveur, garde-fou de respect des textes, fichiers `.glb` admis par la génération du blog.
 
 ## Ce qui est en production
 | Élément | Où | État |
@@ -27,21 +36,23 @@ Dernière mise à jour : 21/12/2026. Branche `claude/project-thread-hjd822` dans
 - Fichier `config/tycoon.php` (accès test) : à créer sur le serveur au moment de l'ouverture test.
 
 ## Tests (commandes)
-| Quoi | Commande | Résultat |
+| Quoi | Commande | Résultat (21/12/2026) |
 |---|---|---|
-| Serveur des jeux | `php scripts/test_games.php --db=GymLeague_test` (dépôt gymleague) | 57 réussis |
-| Bench, navigateur, A→B | `GL_APP_DIR=… node tests/e2e-compte/account-e2e.mjs` | 15 réussis |
-| Tycoon, navigateur, A→B, accès test | `GL_APP_DIR=… node tests/e2e-compte/tycoon-e2e.mjs` | 8 réussis |
-| Simulation Tycoon | `node --test tests/tycoon/*.test.mjs` | 26 réussis |
+| Simulation Tycoon | `GL_APP_DIR=… node --test tests/tycoon/*.test.mjs` | 108 réussis |
+| Serveur des jeux | `GL_TEST_PORT=8791 php -d error_reporting='E_ALL & ~E_DEPRECATED' scripts/test_games.php --db=GymLeague_test` (dépôt gymleague) | 329 réussis |
+| Tycoon, navigateur, A→B, accès test | `GL_APP_DIR=… GL_DB_USER=$(whoami) node tests/e2e-compte/tycoon-e2e.mjs` | 8 réussis |
+| Bench, navigateur, A→B | `GL_APP_DIR=… GL_DB_USER=$(whoami) node tests/e2e-compte/account-e2e.mjs` | 15 réussis |
+| Robot de la première soirée | `node tests/tycoon/soiree-navigateur.mjs` (Playwright) | Q01 à Q08 validées, 4 ventes, caisse juste, renouvellements au PC vérifiés (73 s) |
 | Bench, unitaires | `node --test tests/jeu/*.test.mjs` | 296 réussis |
-| Blog | `php tests/run.php` | 348 OK, 17 en échec : tous liés à `Dom\HTMLDocument` (PHP 8.4 requis, 8.3 en local) |
+| Blog | `php tests/run.php` puis `php build.php --check` | 365 sur 367 (2 échecs connus, déjà corrigés sur `main`) ; génération OK |
 
-Préparer la base de test : MariaDB locale, base `GymLeague_test`, fichiers `config/db.php` et `config/oauth.php` factices (ignorés par git).
+Préparer la base de test : MariaDB locale (Homebrew, socket `/tmp/mysql.sock`, utilisateur du système), base `GymLeague_test`, fichiers `config/db.php` et `config/oauth.php` factices (ignorés par git). Playwright : `npm ci` puis `npx playwright install chromium` dans le dépôt du blog.
 
 ## Décisions
 - La partie vit sur le serveur ; le navigateur n'a jamais de sauvegarde de référence. Un seul onglet écrit (bail), toute écriture est rejouable sans double effet.
 - Gym Tycoon est fermé par défaut côté serveur (`403 tycoon_closed`). Accès test : `config/tycoon.php` hors dépôt, `return ['open' => false, 'testers' => [id, …]];`.
-- Le registre de caisse de Tycoon est validé par le serveur : types connus, montants égaux aux prix du jeu. Un client modifié ne peut pas s'offrir de l'argent. Les prix sont dupliqués entre `catalog.js` et `includes/games.php` (`GL_TYCOON_OFFERS`) : à garder synchronisés.
+- Le registre de caisse de Tycoon est validé par le serveur selon `docs/jeux/etat-v2.md` (§4, règles 0 à 17). Les prix et livraisons sont dupliqués entre `catalog.js` et `includes/games_tycoon.php` : le test de parité les compare.
+- Les oracles de caisse de la première soirée (386 €, 344 €, 218 €, 235 €) ne changent pas sans l'accord de Matt.
 - Instantanés Bench « déclarés » : le serveur ne peut pas les vérifier, il les borne seulement. Les droits (achats) ne s'importent jamais.
 - Q09 à Q40 et les trois issues sont écrites en données (`js/data/campaign.js`), statut « écrit » : aucune n'est branchée ni testée.
 
@@ -54,11 +65,12 @@ Préparer la base de test : MariaDB locale, base `GymLeague_test`, fichiers `con
 Limite : avec cette salle et ces patiences, les gens repartent avant d'être 60 ensemble (13 présents au pic). La mesure rend compte du calcul, pas d'une salle pleine à craquer. Le rendu 3D n'est pas mesuré ici.
 
 ## Limites connues
-- Gym Tycoon : Q01 à Q06 se jouent dans l'interface ; Q07 et Q08 passent en test de simulation mais pas encore en test navigateur de bout en bout.
-- Pas de personnage en vue subjective, de téléphone sonore ni de sous-titres animés : vue de dessus, panneaux et appels en texte.
-- Pas de test de parité automatique entre les prix JS et PHP.
-- Aucun test HTTPS inter-origines réel avant déploiement (CORS testé par en-têtes).
-- L'inscription demande toujours un poids (formulaire du site).
+- Vue de dessus encore en place : la première personne commence en J1a.
+- Limite de débit : refus comptés par session (N sessions = N × 150 refus par minute) ; borne par compte en base à prévoir avant l'ouverture publique.
+- Archives de Bench Clicker non bornées (en production) : purge en attente de la décision de Matt.
+- Offres à usage unique (lots, tutoriel) contrôlées côté client seulement ; consommables omis indétectables par le serveur.
+- Clôture mensuelle du registre à faire avant l'ouverture (l'état dépasserait 1 Mo vers J470).
+- Aucun test HTTPS inter-origines réel avant déploiement (CORS testé par en-têtes). Images par seconde non mesurées.
 
 ## Prochaine action
-Ouvrir Gym Tycoon en accès test : déployer `/jeux/` et `/jeux/gym-tycoon/` (nouveaux fichiers uniquement), créer `config/tycoon.php` avec l'identifiant de Matt, jouer un soir complet sur deux navigateurs.
+J1a « Marcher » : nouveau plan du local (bureau praticable), déplacement ZQSD et visée à la souris, capture du pointeur, interaction en visant, sons de base, réglages d'accessibilité. Suivi détaillé : `tasks/gym-tycoon-premiere-personne.md`.

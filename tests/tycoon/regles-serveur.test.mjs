@@ -1,8 +1,10 @@
-// Règles serveur 9 à 12 du contrat (docs/jeux/etat-v2.md §4) : la simulation honnête ne produit jamais un état que le serveur refuse.
+// Règles serveur 9 à 15 du contrat (docs/jeux/etat-v2.md §4) : la simulation honnête ne produit jamais un état que le serveur refuse.
 // Chaque contrôle renvoie la liste des écarts (vide = conforme) ; un auto-test vérifie qu'il voit chaque entorse.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { S, firstEvening, etatApresQ03, clubEquipe } from './helpers.mjs';
+
+const numero = (id) => Number(/(\d+)$/.exec(id)?.[1] ?? 0);
 
 const copie = (o) => JSON.parse(JSON.stringify(o));
 
@@ -17,8 +19,14 @@ const SALLE = { x: 12, z: 10 };
 const STATUTS_OBJET = new Set(['ok', 'broken']);
 const DEPART = { bench: 1 };
 const OFFRE_DEMO = 'treadmill_demo';
+const DEMO_SOUS = 16000;        // démonstration seulement si la caisse courante est sous 16 000 (tableau du registre)
+// Règle 14 : champs d'identité d'un contrat et transitions de statut admises (même statut compris).
+const IDENTITE = ['id', 'personId', 'formula', 'priceCents', 'startDay', 'payment'];
+const TOUS = ['active', 'ask', 'cancelling', 'ended'];
+const TRANSITIONS = { active: TOUS, ask: TOUS, cancelling: TOUS, ended: ['ended'] };   // ended terminal, les autres se composent librement
 
 const compter = (liste, cle) => liste.reduce((m, x) => m.set(cle(x), (m.get(cle(x)) ?? 0) + 1), new Map());
+const meme = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const croissante = (l) => Array.isArray(l) && l.every((n, i) => Number.isInteger(n) && (i === 0 || n > l[i - 1]));
 
 // Règle 9 : une création est forcément une partie neuve.
@@ -69,20 +77,24 @@ function ecartsInscriptions(s) {
 }
 
 // Règle 12 : exemplaires présents (hors démonstration) ≤ livraisons des achats + banc de départ − reventes ; une démonstration au plus,
-// seulement si l'achat existe ; forme de chaque objet posé ou rangé.
-function ecartsEquipement(s, { DEFS, OWNED_DELIVERS }) {
+// un tapis, seulement si l'achat existe ; forme de chaque objet posé ou rangé. Livraisons : OFFERS[].delivers tel quel (le test de
+// parité le compare à GL_TYCOON_OFFER_DELIVERS du serveur). Démonstration comme le serveur : l'achat treadmill_demo ne livre aucun
+// exemplaire possédé ; un objet est une démonstration s'il est marqué demo === true OU s'il vient de l'offre treadmill_demo.
+const estDemo = (o) => o?.demo === true || o?.offer === OFFRE_DEMO;
+function ecartsEquipement(s, { DEFS, OFFERS }) {
   const e = [];
   const possedes = new Map(Object.entries(DEPART));
   const ajoute = (def, n) => possedes.set(def, (possedes.get(def) ?? 0) + n);
   for (const x of s.ledger) {
-    if (x.type === 'purchase') for (const def of OWNED_DELIVERS[x.offer] ?? []) ajoute(def, 1);
+    if (x.type === 'purchase' && x.offer !== OFFRE_DEMO) for (const def of OFFERS[x.offer]?.delivers ?? []) ajoute(def, 1);
     if (x.type === 'resale') ajoute(x.def, -1);
   }
   const tous = [...s.items, ...s.inventory, ...s.orders];
-  for (const [def, n] of compter(tous.filter((x) => !x.demo), (x) => x.def)) if (n > (possedes.get(def) ?? 0)) e.push(`${def} : ${n} présent(s), ${possedes.get(def) ?? 0} possédé(s)`);
-  const demos = tous.filter((x) => x.demo);
+  for (const [def, n] of compter(tous.filter((x) => !estDemo(x)), (x) => x.def)) if (n > (possedes.get(def) ?? 0)) e.push(`${def} : ${n} présent(s), ${possedes.get(def) ?? 0} possédé(s)`);
+  const demos = tous.filter(estDemo);
   if (demos.length > 1) e.push(`${demos.length} démonstrations`);
   if (demos.length && !s.ledger.some((x) => x.type === 'purchase' && x.offer === OFFRE_DEMO)) e.push('démonstration sans achat treadmill_demo');
+  for (const d of demos) if (!(OFFERS[OFFRE_DEMO]?.delivers ?? []).includes(d.def)) e.push(`démonstration ${d.id ?? d.uid} : ${d.def}, pas un tapis`);
   for (const it of s.items) {
     const nom = `objet ${it.id}`;
     if (typeof it.id !== 'string' || !it.id) e.push(`${nom} : id`);
@@ -95,10 +107,91 @@ function ecartsEquipement(s, { DEFS, OWNED_DELIVERS }) {
   return e;
 }
 
+// Tableau du registre et règle 14 (état seul) : 0 ≤ période ≤ floor((jour − 1) / 30), jour de l'écriture ; la période p ≥ 1 exige
+// l'écriture de la période p − 1 du même contrat, plus tôt dans le registre ; chaque période de paidPeriods a son écriture
+// subscription et chaque écriture subscription a sa période dans paidPeriods.
+function ecartsPeriodes(s) {
+  const e = [];
+  const ecrites = new Set();
+  for (const x of s.ledger.filter((l) => l.type === 'subscription')) {
+    const p = x.period; const borne = Math.floor((x.day - 1) / PERIODE);
+    if (!Number.isInteger(p) || p < 0 || p > borne) e.push(`${x.id} : période ${p} hors de 0..${borne} (jour ${x.day})`);
+    if (p >= 1 && !ecrites.has(`${x.ref}:${p - 1}`)) e.push(`${x.id} : période ${p} sans écriture de la période ${p - 1}`);
+    if (!(p < (s.contracts[x.ref]?.paidPeriods?.length ?? 0))) e.push(`${x.id} : période ${p} absente de paidPeriods`);
+    ecrites.add(`${x.ref}:${p}`);
+  }
+  for (const c of Object.values(s.contracts)) for (let p = 0; p < (c.paidPeriods?.length ?? 0); p += 1) if (!ecrites.has(`${c.id}:${p}`)) e.push(`${c.id} : paidPeriods[${p}] sans écriture subscription`);
+  return e;
+}
+
+// Règle 15 et tableau du registre : un achat treadmill_demo au plus, seulement si la caisse courante (somme des écritures qui
+// précèdent) est sous 16 000 ; un objet de démonstration n'est admis que le jour de cet achat.
+function ecartsDemo(s) {
+  const e = [];
+  const achats = s.ledger.filter((x) => x.type === 'purchase' && x.offer === OFFRE_DEMO);
+  if (achats.length > 1) e.push(`${achats.length} achats treadmill_demo`);
+  let caisse = 0;
+  for (const x of s.ledger) {
+    if (x.type === 'purchase' && x.offer === OFFRE_DEMO && !(caisse < DEMO_SOUS)) e.push(`${x.id} : démonstration achetée avec ${caisse} en caisse`);
+    caisse += x.cents;
+  }
+  const demos = [...s.items, ...s.inventory, ...s.orders].filter(estDemo);
+  if (demos.length && !achats.some((x) => x.day === s.day)) e.push(`règle 15 : démonstration au jour ${s.day}, achat treadmill_demo du jour ${achats.map((x) => x.day).join(', ') || '(aucun)'}`);
+  return e;
+}
+
+// Ce que le serveur détient déjà (état enregistré) : jour, registre, contrats.
+const enregistre = (s) => ({ day: s.day, n: s.ledger.length, ledger: JSON.stringify(s.ledger), contracts: copie(s.contracts) });
+
+// Règles 1, 13 et 14 entre l'état enregistré `a` et l'état reçu `s` : registre en ajout seul ; aucune nouvelle écriture ni aucun
+// nouveau contrat antérieur au jour enregistré ; chaque contrat subsiste (identité, paidPeriods prolongé, terminé intact,
+// transition admise).
+function ecartsSuccession(a, s) {
+  const e = [];
+  if (s.day < a.day) e.push(`jour ${a.day} → ${s.day}`);
+  if (JSON.stringify(s.ledger.slice(0, a.n)) !== a.ledger) e.push('règle 1 : registre déjà enregistré modifié');
+  for (const x of s.ledger.slice(a.n)) if (!(x.day >= a.day)) e.push(`règle 13 : ${x.id} daté du jour ${x.day}, état enregistré au jour ${a.day}`);
+  for (const [id, c] of Object.entries(s.contracts)) if (!a.contracts[id] && !(c.startDay >= a.day)) e.push(`règle 13 : contrat ${id} commencé le jour ${c.startDay}, état enregistré au jour ${a.day}`);
+  for (const [id, v] of Object.entries(a.contracts)) {
+    const c = s.contracts[id];
+    if (!c) { e.push(`règle 14 : contrat ${id} disparu`); continue; }
+    for (const k of IDENTITE) if (!meme(c[k], v[k])) e.push(`règle 14 : ${id}.${k} ${v[k]} → ${c[k]}`);
+    if (!Array.isArray(c.paidPeriods) || !meme(c.paidPeriods.slice(0, v.paidPeriods.length), v.paidPeriods)) e.push(`règle 14 : ${id}.paidPeriods ${JSON.stringify(v.paidPeriods)} → ${JSON.stringify(c.paidPeriods)}`);
+    if (v.status === 'ended' && !meme(c, v)) e.push(`règle 14 : contrat terminé ${id} modifié`);
+    if (!(TRANSITIONS[v.status] ?? []).includes(c.status)) e.push(`règle 14 : ${id} ${v.status} → ${c.status}`);
+  }
+  return e;
+}
+
+// Suit une partie et compare chaque état qu'une synchronisation peut envoyer à l'état enregistré juste avant (règles 13 à 15),
+// et vérifie chaque état seul. Un état est pris à chaque pas où le registre ou l'équipement change, au plus tard toutes les
+// 20 minutes de jeu, et à chaque appel explicite (commande, clôture, jour suivant). Un client resté longtemps sans synchroniser
+// envoie un état bien plus récent que l'état enregistré : chaque état est aussi comparé à un état ancien, renouvelé tous les
+// 10 jours (les champs d'identité, paidPeriods et le statut terminal doivent tenir aussi depuis cet état ancien).
+const ECART_ANCIEN_JOURS = 10;
+function suivreSynchros(cat) {
+  let avant = null; let ancien = null; let jourVu = 0; let t = -Infinity; let sig = '';
+  const r = { etats: 0, jours: new Set(), ecarts: [] };
+  const signature = (st) => `${st.day}:${st.ledger.length}:${st.items.length}:${st.inventory.length}:${st.orders.length}`;
+  const prendre = (state, ou) => {
+    // Lecture seule et synchrone : les contrôles lisent l'état vivant ; seuls les états enregistrés sont copiés (ils survivent à la suite).
+    const s = { day: state.day, ledger: state.ledger, contracts: state.contracts, items: state.items, inventory: state.inventory, orders: state.orders };
+    const ecarts = [...ecartsContrats(s), ...ecartsInscriptions(s), ...ecartsEquipement(s, cat), ...ecartsPeriodes(s), ...ecartsDemo(s),
+      ...(avant ? ecartsSuccession(avant, s) : []), ...(ancien ? ecartsSuccession(ancien, s).map((x) => `depuis J${ancien.day} : ${x}`) : [])];
+    for (const x of ecarts) if (r.ecarts.length < 20) r.ecarts.push(`J${state.day} ${Math.round(state.t)} (${ou}) : ${x}`);
+    avant = enregistre(s); r.etats += 1; r.jours.add(state.day); t = state.t; jourVu = state.day; sig = signature(state);
+    if (!ancien || state.day - ancien.day >= ECART_ANCIEN_JOURS) ancien = avant;
+  };
+  const observer = (state, ou = 'pas') => {
+    if (ou !== 'pas' || signature(state) !== sig || state.day !== jourVu || state.t - t >= 1200) prendre(state, ou);
+  };
+  return { observer, prendre, r };
+}
+
 async function ecartsServeur(state) {
   const cat = await S('data/catalog.js');
   const s = copie(state);   // ce que le serveur reçoit : l'état sérialisé
-  return [...ecartsContrats(s), ...ecartsInscriptions(s), ...ecartsEquipement(s, cat)];
+  return [...ecartsContrats(s), ...ecartsInscriptions(s), ...ecartsEquipement(s, cat), ...ecartsPeriodes(s), ...ecartsDemo(s)];
 }
 
 test('§4 règle 9 : une partie neuve (Game.fresh, état envoyé à la création) est une création valide', async () => {
@@ -229,6 +322,90 @@ test('§4 règle 12 : la pose refuse une rotation ou une position invalide (rien
   assert.deepEqual(await ecartsServeur(state), []);
 });
 
+// --- Règles 13 à 15 : états successifs, pris à chaque synchronisation possible ---------------------------------------
+
+test('§4 règles 13 à 15 : première soirée (quatre ventes), états pris pendant la soirée, à la clôture et au jour suivant', async () => {
+  const cat = await S('data/catalog.js');
+  const suivi = suivreSynchros(cat);
+  const { state, day } = await firstEvening({ onSync: suivi.observer });
+  assert.equal(day.closeDay(state).ok, true); suivi.prendre(state, 'cloture');
+  assert.equal(state.cashCents, 38600, 'oracle de caisse inchangé : 386 € avec quatre ventes');
+  assert.equal(day.nextDay(state).ok, true); suivi.prendre(state, 'jour');
+  assert.deepEqual(suivi.r.ecarts, []);
+  assert.ok(suivi.r.etats >= 10, `${suivi.r.etats} états comparés`);
+  assert.deepEqual([...suivi.r.jours], [1, 2]);
+});
+
+test('§4 règle 15 : démonstration achetée et posée en fin de journée (caisse sous 160 €), clôturée, reprise au jour suivant', async () => {
+  const cat = await S('data/catalog.js'); const st = await S('sim/state.js');
+  const suivi = suivreSynchros(cat);
+  const { state, day } = await firstEvening({ sellTo: [], onSync: suivi.observer });
+  assert.equal(state.phase, 'closed', 'portes fermées, derniers clients sortis');
+  state.flags.catalogOpen = true;
+  assert.equal(st.buyOffer(state, 'treadmill_demo').ok, false, 'caisse à 235 € : pas de démonstration');
+  assert.ok(st.buyOffer(state, 'bench_2').ok); suivi.prendre(state, 'commande');
+  assert.ok(state.cashCents < DEMO_SOUS);
+  assert.ok(st.buyOffer(state, 'treadmill_demo').ok); suivi.prendre(state, 'commande');
+  assert.ok(st.placeItem(state, { uid: state.inventory.find((i) => i.def === 'treadmill').uid, x: 9.5, z: 8, rot: 0 }).ok); suivi.prendre(state, 'commande');
+  assert.equal(day.closeDay(state).ok, true); suivi.prendre(state, 'cloture');
+  assert.equal(state.cashCents, 21800 - 15000, 'oracle de caisse inchangé : 218 € sans vente, moins le deuxième banc');
+  assert.ok(state.items.some((i) => i.demo), 'clôturée, la démonstration reste jusqu’au jour suivant (même jour que l’achat)');
+  assert.equal(day.nextDay(state).ok, true); suivi.prendre(state, 'jour');
+  assert.equal([...state.items, ...state.inventory, ...state.orders].some((i) => i.demo || i.offer === OFFRE_DEMO), false);
+  assert.deepEqual(suivi.r.ecarts, []);
+});
+
+test('§4 règles 13 à 15 : soirée par la façade après Q03, démonstration en cours de soirée, devSkipTo(3) suivi pas à pas', async () => {
+  const cat = await S('data/catalog.js');
+  const g = await etatApresQ03();
+  const suivi = suivreSynchros(cat);
+  suivi.prendre(g.state, 'chargement');
+  assert.equal(g.state.cashCents, 23500, 'oracle de caisse inchangé : 235 € après Q01 à Q03');
+  assert.ok(g.buy('bench_2').ok); suivi.prendre(g.state, 'commande');
+  assert.ok(g.buy('treadmill_demo').ok); suivi.prendre(g.state, 'commande');
+  assert.ok(g.place({ uid: g.state.inventory.find((i) => i.def === 'treadmill').uid, x: 9.5, z: 8, rot: 0 }).ok); suivi.prendre(g.state, 'commande');
+  assert.equal(g.devSkipTo(3, { onSync: suivi.observer }).ok, true);
+  assert.deepEqual(suivi.r.ecarts, []);
+  assert.deepEqual([...suivi.r.jours], [1, 2, 3]);
+  assert.equal([...g.state.items, ...g.state.inventory].some((i) => i.demo), false);
+});
+
+test('§4 règles 13 à 15 : devSkipTo jusqu’à J91, renouvellements « à demander » répondus en retard au PC, états pris pendant chaque journée', async () => {
+  const cat = await S('data/catalog.js'); const con = await S('sim/contracts.js'); const { CFG } = await S('data/config.js');
+  const g = await clubEquipe();
+  const suivi = suivreSynchros(cat);
+  suivi.prendre(g.state, 'chargement');
+  const n = { hesitants: 0, renouveles: 0, liberes: 0, sansReponse: 0 };
+  let jourRepondu = 0;
+  // Politique de test : à la clôture de la veille d'une échéance, un abonné sur trois hésite (intention 60, fidélité moyenne).
+  // Le dernier jour pour répondre, une heure après l'ouverture, le joueur répond au PC : renouveler, laisser partir, ou rien.
+  const politique = (state, ou) => {
+    if (ou === 'cloture') {
+      const dus = Object.values(state.contracts).filter((c) => c.status === 'active' && con.dueDay(c) === state.day + 1).sort((a, b) => numero(a.id) - numero(b.id));
+      for (const c of dus.filter((_, i) => i % 3 === 0)) { Object.assign(state.people[c.personId], { memory: 60, fidelity: 'moyen', motiveOpen: null, fixedVerified: false }); n.hesitants += 1; }
+    }
+    if (ou === 'pas' && state.t >= CFG.open.dayStart + 3600 && jourRepondu !== state.day) {
+      jourRepondu = state.day;
+      for (const c of Object.values(state.contracts)) {
+        if (c.status !== 'ask' || con.answerByDay(c) !== state.day) continue;
+        const choix = ['renew', 'release', null][numero(c.id) % 3];
+        if (!choix) { n.sansReponse += 1; continue; }
+        assert.equal(con.resolveRenewal(state, c.id, choix).ok, true, `${c.id} : ${choix}`);
+        n[choix === 'renew' ? 'renouveles' : 'liberes'] += 1;
+        suivi.prendre(state, `PC ${choix}`);
+      }
+    }
+    suivi.observer(state, ou);
+  };
+  assert.equal(g.devSkipTo(91, { onSync: politique }).ok, true);
+  assert.deepEqual(suivi.r.ecarts, []);
+  assert.equal(suivi.r.jours.size, 91, 'des états de chaque journée');
+  assert.ok(suivi.r.etats > 91 * 4, `${suivi.r.etats} états comparés : plusieurs par journée`);
+  assert.ok(n.renouveles > 0 && n.liberes > 0 && n.sansReponse > 0, JSON.stringify(n));
+  const tard = g.state.ledger.filter((e) => e.type === 'subscription' && e.period > 0 && e.day > g.state.contracts[e.ref].paidPeriods[e.period]);
+  assert.ok(tard.length > 0, 'des renouvellements écrits après leur échéance (réponse tardive au PC)');
+});
+
 test('règles serveur : chaque contrôle voit l’entorse qu’il vise', async () => {
   const cat = await S('data/catalog.js'); const { Game } = await S('game.js');
   const { state, day } = await firstEvening(); day.closeDay(state);
@@ -245,6 +422,9 @@ test('règles serveur : chaque contrôle voit l’entorse qu’il vise', async (
     'trop de contrats le même jour': [ecartsInscriptions, (s) => { for (let i = 0; i < 21; i += 1) s.contracts[`z${i}`] = { ...s.contracts[cid], id: `z${i}` }; }],
     'tapis non acheté': [(s) => ecartsEquipement(s, cat), (s) => { s.inventory.push({ uid: 'inv99', def: 'treadmill', offer: 'treadmill_refurb' }); }],
     'démonstration sans achat': [(s) => ecartsEquipement(s, cat), (s) => { s.inventory.push({ uid: 'inv99', def: 'treadmill', offer: OFFRE_DEMO, demo: true }); }],
+    'démonstration non marquée sans achat': [(s) => ecartsEquipement(s, cat), (s) => { s.inventory.push({ uid: 'inv99', def: 'treadmill', offer: OFFRE_DEMO }); }],
+    'démonstration qui n’est pas un tapis': [(s) => ecartsEquipement(s, cat), (s) => { s.ledger.push({ id: 'purchase:d', type: 'purchase', offer: OFFRE_DEMO, cents: 0, day: 1 }); s.inventory.push({ uid: 'inv99', def: 'bench', demo: true }); }],
+    'tapis de démonstration compté comme possédé': [(s) => ecartsEquipement(s, cat), (s) => { s.ledger.push({ id: 'purchase:d', type: 'purchase', offer: OFFRE_DEMO, cents: 0, day: 1 }); s.inventory.push({ uid: 'inv99', def: 'treadmill', offer: 'treadmill_refurb' }); }],
     'revente non retirée': [(s) => ecartsEquipement(s, cat), (s) => { s.ledger.push({ id: 'resale:i1', type: 'resale', ref: 'i1', def: 'bench', cents: 6000, day: 1 }); }],
     'rotation hors bornes': [(s) => ecartsEquipement(s, cat), (s) => { s.items[0].rot = 4; }],
     'objet hors salle': [(s) => ecartsEquipement(s, cat), (s) => { s.items[0].x = 12.5; }],
@@ -255,6 +435,59 @@ test('règles serveur : chaque contrôle voit l’entorse qu’il vise', async (
     const x = copie(base); abime(x);
     assert.notDeepEqual(controle(x), [], nom);
   }
+  const periodes = {
+    'période 1 sans période 0': (s) => { s.ledger.push({ id: `subscription:${cid}:2`, type: 'subscription', ref: cid, period: 2, day: 61, cents: PRIX }); s.contracts[cid].paidPeriods.push(31, 61); },
+    'période au-delà de la borne': (s) => { s.ledger.push({ id: `subscription:${cid}:1`, type: 'subscription', ref: cid, period: 1, day: 30, cents: PRIX }); s.contracts[cid].paidPeriods.push(31); },
+    'paidPeriods sans écriture': (s) => { s.contracts[cid].paidPeriods.push(31); },
+    'écriture hors de paidPeriods': (s) => { s.ledger.push({ id: `subscription:${cid}:1`, type: 'subscription', ref: cid, period: 1, day: 31, cents: PRIX }); },
+  };
+  for (const [nom, abime] of Object.entries(periodes)) { assert.deepEqual(ecartsPeriodes(copie(base)), []); const x = copie(base); abime(x); assert.notDeepEqual(ecartsPeriodes(x), [], nom); }
+  // Démonstration achetée sous le seuil : un deuxième banc (−150 €) après les achats guidés ramène la caisse courante à 85 €.
+  const sousSeuil = (s, day) => s.ledger.splice(5, 0, { id: 'purchase:b2', type: 'purchase', offer: 'bench_2', cents: -15000, day: 1 }, { id: 'purchase:d', type: 'purchase', offer: OFFRE_DEMO, cents: 0, day });
+  assert.equal(base.ledger.slice(0, 5).reduce((a, x) => a + x.cents, 0), 23500, 'caisse courante après les achats guidés');
+  const demos = {
+    'démonstration achetée avec 16 000 ou plus en caisse': (s) => { s.ledger.push({ id: 'purchase:d', type: 'purchase', offer: OFFRE_DEMO, cents: 0, day: s.day }); },
+    'démonstration d’un jour passé': (s) => { sousSeuil(s, 1); s.day = 2; s.items.push({ id: 'i99', def: 'treadmill', demo: true }); },
+    'démonstration non marquée d’un jour passé': (s) => { sousSeuil(s, 1); s.day = 2; s.inventory.push({ uid: 'inv99', def: 'treadmill', offer: OFFRE_DEMO }); },
+    'deux achats treadmill_demo': (s) => { sousSeuil(s, 1); s.ledger.splice(7, 0, { id: 'purchase:d2', type: 'purchase', offer: OFFRE_DEMO, cents: 0, day: 1 }); },
+  };
+  for (const [nom, abime] of Object.entries(demos)) { assert.deepEqual(ecartsDemo(copie(base)), []); const x = copie(base); abime(x); assert.notDeepEqual(ecartsDemo(x), [], nom); }
+  const admise = copie(base); sousSeuil(admise, admise.day); admise.items.push({ id: 'i99', def: 'treadmill', demo: true });
+  assert.deepEqual(ecartsDemo(admise), [], 'démonstration achetée sous 16 000, présente le jour de l’achat : admise');
+  const lendemain = copie(base); lendemain.day = 2;
+  const succ = {
+    'écriture antidatée': (s) => { s.ledger.push({ id: 'fixed_costs:club:d1b', type: 'fixed_costs', ref: 'club', day: 1, cents: -1500 }); },
+    'contrat antidaté': (s) => { s.contracts.z9 = { ...s.contracts[cid], id: 'z9', startDay: 1 }; },
+    'contrat disparu': (s) => { delete s.contracts[cid]; },
+    'identité changée': (s) => { s.contracts[cid].payment = 'cash'; },
+    'paidPeriods raccourci': (s) => { s.contracts[cid].paidPeriods = []; },
+    'paidPeriods réécrit': (s) => { s.contracts[cid].paidPeriods = [2, 31]; },
+    'transition ended → ask': [(a) => { a.contracts[cid].status = 'ended'; }, (s) => { s.contracts[cid].status = 'ask'; }],
+    'contrat terminé rouvert': [(a) => { a.contracts[cid].status = 'ended'; }, (s) => { s.contracts[cid].status = 'active'; }],
+    'contrat terminé modifié': [(a) => { a.contracts[cid].status = 'ended'; }, (s) => { s.contracts[cid].status = 'ended'; s.contracts[cid].cancelAt = 40; }],
+    'registre réécrit': (s) => { s.ledger[1].cents -= 1; },
+  };
+  for (const [nom, f] of Object.entries(succ)) {
+    const [avantAbime, apresAbime] = Array.isArray(f) ? f : [() => {}, f];
+    const a = copie(lendemain); avantAbime(a);
+    const x = copie(a); apresAbime(x);
+    assert.deepEqual(ecartsSuccession(enregistre(a), a), [], `${nom} : succession identique conforme`);
+    assert.notDeepEqual(ecartsSuccession(enregistre(a), x), [], nom);
+  }
+  for (const [de, vers] of [['active', 'ask'], ['active', 'cancelling'], ['active', 'ended'], ['ask', 'active'], ['ask', 'ended'], ['cancelling', 'ended'], ['cancelling', 'active'], ['ask', 'cancelling'], ['cancelling', 'ask']]) {
+    const a = copie(lendemain); a.contracts[cid].status = de; const x = copie(a); x.contracts[cid].status = vers;
+    assert.deepEqual(ecartsSuccession(enregistre(a), x), [], `${de} → ${vers} admise`);
+  }
+  // Le suivi pas à pas voit une entorse entre deux états pris, et aussi depuis l'état ancien (transitions composées).
+  const suivi = suivreSynchros(cat);
+  const vivant = copie(base); vivant.contracts[cid].status = 'ask';
+  suivi.prendre(vivant, 'a');
+  Object.assign(vivant, { day: 5, t: vivant.t + 1 }); vivant.contracts[cid].status = 'active'; suivi.prendre(vivant, 'b');
+  assert.deepEqual(suivi.r.ecarts, [], 'ask → active : admise');
+  Object.assign(vivant, { day: 12 }); vivant.contracts[cid].status = 'cancelling'; suivi.prendre(vivant, 'c');
+  assert.deepEqual(suivi.r.ecarts, [], 'ask → active → cancelling : admise, y compris depuis l’état ancien (transitions composées)');
+  Object.assign(vivant, { day: 13 }); vivant.contracts[cid].payment = 'cash'; suivi.prendre(vivant, 'd');
+  assert.ok(suivi.r.ecarts.some((x) => new RegExp(`depuis J\\d+ : règle 14 : ${cid}\\.payment`).test(x)), `identité changée vue depuis l’état ancien : ${suivi.r.ecarts.join(' | ')}`);
   const neuve = copie(Game.fresh().state);
   for (const abime of [(s) => { s.day = 2; }, (s) => { s.contracts.c1 = {}; }, (s) => { s.items[0].stored = false; }, (s) => { s.inventory.push({}); }, (s) => { s.ledger.push({ type: 'purchase' }); }]) {
     const x = copie(neuve); abime(x); assert.notDeepEqual(ecartsCreation(x), []);

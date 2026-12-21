@@ -32,8 +32,10 @@ export const OFFERS = Object.freeze({
   leg_curl_buy: { id: 'leg_curl_buy', name: 'Leg curl assis à disques', priceCents: 24000, delivers: ['leg_curl'], delay: 0 },
   carry_kit:   { id: 'carry_kit', name: 'Kit de portage', priceCents: 9000, delivers: ['carry_lane'], delay: 0 },
 });
-// Exemplaires possédés livrés par chaque offre (contrat etat-v2 §4 règle 12, miroir serveur GL_TYCOON_OFFER_DELIVERS, test de parité).
-// La démonstration fournisseur n'en livre aucun : son tapis est repris à la clôture suivante et ne se revend jamais.
-export const OWNED_DELIVERS = Object.freeze(Object.fromEntries(Object.values(OFFERS).map((o) => [o.id, Object.freeze(o.demo ? [] : [...o.delivers])])));
-export const FIRST_ORDERS =Object.freeze(['treadmill_refurb', 'bench_2', 'dumbbell_set', 'carry_kit']);
+// OFFERS[].delivers est copié tel quel par le serveur (GL_TYCOON_OFFER_DELIVERS, contrat etat-v2 §4 règle 12, test de parité).
+// Démonstration fournisseur (miroir serveur GL_TYCOON_DEMO_OFFER) : son tapis n'est jamais un exemplaire possédé, il est repris à
+// la clôture suivante et ne se revend pas. Un objet est une démonstration s'il est marqué demo OU s'il vient de cette offre.
+export const DEMO_OFFER = 'treadmill_demo';
+export const isDemo = (o) => o?.demo === true || o?.offer === DEMO_OFFER;
+export const FIRST_ORDERS = Object.freeze(['treadmill_refurb', 'bench_2', 'dumbbell_set', 'carry_kit']);
 export const offerPrice = (id) => OFFERS[id]?.priceCents ?? null;

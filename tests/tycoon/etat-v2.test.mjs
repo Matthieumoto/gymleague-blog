@@ -261,6 +261,43 @@ test('quêtes : étape inconnue au milieu d’une quête — reprise à la premi
   assert.equal(q.stepIndex(q.QUEST_BY_ID.Q07, null), 3);
 });
 
+test('quêtes : quête ACTIVE d’identifiant inconnu — aucune exception, retirée de active, anomalie signalée une fois, partie lisible', async () => {
+  const { Game } = await S('game.js'); const q = await S('sim/quests.js');
+  const g = await etatApresQ03();
+  const s = JSON.parse(g.serialize());
+  s.quests.active = ['QXX', ...s.quests.active]; s.quests.step.QXX = 'etape';   // quête d'une autre version du jeu, placée en tête
+  const r = Game.restore(JSON.stringify(s), { dev: true });
+  assert.deepEqual(r.state.quests.active, ['Q04']);
+  assert.equal(r.objective().step, 'nora', 'l’objectif suit la première quête connue');
+  assert.deepEqual(r.events().filter((e) => e.type === 'QuestUnknown').map((e) => [e.quest, e.step]), [['QXX', 'etape']]);
+  q.updateQuests(r.state);
+  assert.equal(r.state.eventsLog.filter((e) => e.type === 'QuestUnknown').length, 1, 'rappeler updateQuests ne signale rien de plus');
+  assert.equal(r.state.quests.done.QXX, undefined, 'une quête inconnue n’est pas marquée finie');
+  // Appels directs, sans passer par la reprise : objectiveOf ne lève pas, updateQuests vide la liste.
+  const seul = copie(g.state); seul.quests.active = ['QXX'];
+  assert.doesNotThrow(() => q.objectiveOf(seul));
+  assert.equal(q.objectiveOf(seul), null);
+  const avant = copie(g.state); avant.quests.active = ['QXX', 'Q04'];
+  assert.equal(q.objectiveOf(avant).step, 'nora', 'objectiveOf saute la quête inconnue sans rien modifier');
+  assert.deepEqual(avant.quests.active, ['QXX', 'Q04']);
+  assert.doesNotThrow(() => q.updateQuests(seul));
+  assert.deepEqual(seul.quests.active, []);
+  assert.equal(seul.objective, 'Journée libre : accueille, équipe, fidélise.');
+});
+
+test('quêtes : une quête inconnue SEULE ne relance pas le tutoriel aux rechargements suivants', async () => {
+  const { Game } = await S('game.js');
+  const g = await etatApresQ03();
+  const s = JSON.parse(g.serialize());
+  s.quests.active = ['QXX']; s.quests.done = {}; s.quests.step = { QXX: 'etape' };   // club avancé, seule quête d'une autre version
+  const r1 = Game.restore(JSON.stringify(s), { dev: true });
+  assert.deepEqual(r1.state.quests.active, []);
+  const r2 = Game.restore(r1.serialize(), { dev: true });
+  assert.deepEqual(r2.state.quests.active, [], 'Q01 n’est pas relancée sur un club déjà avancé');
+  assert.equal(r2.events().some((e) => e.type === 'QuestStarted'), false);
+  assert.equal(Game.fresh({ seed: 5, dev: true }).state.quests.active[0], 'Q01', 'une partie neuve commence toujours par Q01');
+});
+
 test('rechargement : sérialiser puis restaurer en cours de partie donne exactement la même suite', async () => {
   const { Game } = await S('game.js');
   const a = await clubDeTest(); a.devSkipTo(8);

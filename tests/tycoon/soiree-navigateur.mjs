@@ -1,4 +1,5 @@
-// Robot de jeu : joue la première soirée (Q01 à Q08) dans un vrai navigateur, en mode local sans compte.
+// Robot de jeu : joue la première soirée (Q01 à Q08) dans un vrai navigateur, en mode local sans compte, puis vérifie la feuille
+// des renouvellements à demander du PC à la première échéance (J31).
 // Il clique ce qu'un joueur clique (pastilles, téléphone, comptoir, décisions) et passe par la façade
 // pour ce qui demande de viser dans la 3D (pose) ou une feuille du PC (achats, avis, comparaison).
 // Une capture par étape, les erreurs de la console, le temps réel passé et un rapport final.
@@ -83,6 +84,57 @@ function nextFacadeAction(g) {
   return { ok: true, idle: true };
 }
 
+// Feuille « Renouvellements à demander » (PC, onglet Aujourd'hui). L'avance de développement mène à la première échéance (J31) ;
+// à la clôture de J30, les abonnés dont l'échéance tombe le lendemain hésitent (intention 60, fidélité moyenne : « à demander »).
+// Puis on répond dans la feuille comme le joueur : « Renouveler » pour le premier, « Laisser partir » pour le deuxième.
+// Le jeu reste en pause (« robot ») pendant la vérification : aucune arrivée ne vient ouvrir une autre feuille.
+async function checkRenewals() {
+  const out = { ok: false, attendus: [], vus: 0, renouvele: null, parti: null };
+  const prep = await facade((g) => {
+    g.pause('robot');
+    const hesite = (st, moment) => {
+      if (moment !== 'cloture' || st.day !== 30) return;
+      for (const c of Object.values(st.contracts)) if (c.status === 'active' && c.startDay + 30 * c.paidPeriods.length === 31) Object.assign(st.people[c.personId], { memory: 60, fidelity: 'moyen', motiveOpen: null, fixedVerified: false });
+    };
+    const r = g.devSkipTo(31, { onSync: hesite });
+    return { ok: r.ok, day: g.state.day, pending: g.pendingRenewals() };
+  });
+  out.attendus = prep.pending.map((x) => ({ contrat: x.contractId, dernierJour: x.lastDay }));
+  if (!prep.ok || prep.day !== 31 || prep.pending.length < 2) { findings.add(`renouvellements : préparation incomplète ${JSON.stringify(prep).slice(0, 200)}`); return out; }
+  // Une feuille restée ouverte (appel, décision) est d'abord fermée par sa réponse, comme le ferait le joueur.
+  for (let k = 0; k < 5 && !(await page.locator('#sheet').isHidden()); k += 1) await clickSheet(['Raccrocher', 'Lui demander d’attendre', 'Continuer', 'Fermer', 'OK']);
+  await page.locator('#pc').click();
+  await page.locator('#sheet [role=tab]', { hasText: 'Aujourd’hui' }).click();
+  const items = page.locator('#sheet ul[aria-label="Renouvellements à demander"] > li');
+  await items.first().waitFor({ timeout: 5000 });
+  out.vus = await items.count();
+  const [a, b] = prep.pending;
+  const ligne = (id) => page.locator(`#sheet li[data-contract="${id}"]`);
+  const texteA = await ligne(a.contractId).textContent();
+  await capture('renouvellements-a-demander');
+  await ligne(a.contractId).getByRole('button', { name: 'Renouveler' }).click();
+  await ligne(b.contractId).getByRole('button', { name: 'Laisser partir' }).click();
+  const apres = await facade((g, ids) => {
+    const s = g.state; const ca = s.contracts[ids[0]]; const cb = s.contracts[ids[1]];
+    const e = s.ledger.find((x) => x.id === `subscription:${ids[0]}:1`);
+    return { a: [ca.status, ca.paidPeriods.length, e?.day ?? null], b: [cb.status, s.ledger.some((x) => x.id === `subscription:${ids[1]}:1`)], restants: g.pendingRenewals().length, cashOk: g.cashCheck() };
+  }, [a.contractId, b.contractId]);
+  const restantsVus = await items.count();
+  out.renouvele = apres.a; out.parti = apres.b;
+  const ecarts = [];
+  if (out.vus !== prep.pending.length) ecarts.push(`${out.vus} ligne(s) affichée(s) pour ${prep.pending.length} attendue(s)`);
+  if (!texteA.includes(`J${a.lastDay}`)) ecarts.push(`dernier jour J${a.lastDay} absent de « ${texteA.trim().slice(0, 80)} »`);
+  if (JSON.stringify(apres.a) !== JSON.stringify(['active', 2, 31])) ecarts.push(`« Renouveler » : ${JSON.stringify(apres.a)}`);
+  if (JSON.stringify(apres.b) !== JSON.stringify(['ended', false])) ecarts.push(`« Laisser partir » : ${JSON.stringify(apres.b)}`);
+  if (apres.restants !== prep.pending.length - 2 || restantsVus !== apres.restants) ecarts.push(`restants : ${apres.restants} attendu(s) ${prep.pending.length - 2}, ${restantsVus} affiché(s)`);
+  if (!apres.cashOk) ecarts.push('caisse différente du registre');
+  for (const x of ecarts) findings.add(`renouvellements : ${x}`);
+  await page.locator('#sheet button', { hasText: 'Fermer' }).first().click();
+  await facade((g) => g.resume('robot'));
+  out.ok = ecarts.length === 0;
+  return out;
+}
+
 try {
   await page.goto(URL_GAME);
   await page.waitForFunction(() => window.__tycoon && document.getElementById('gate').hidden, null, { timeout: 20000 });
@@ -148,9 +200,10 @@ try {
   }
   const end = await state();
   await capture('fin');
-  const report = { url: URL_GAME, secondes: Math.round((Date.now() - t0) / 1000), fin: end, ventes: sold, constats: [...findings], erreurs: errors.slice(0, 30), captures: SHOTS, etapes: timeline };
+  const renouvellements = await checkRenewals();
+  const report = { url: URL_GAME, secondes: Math.round((Date.now() - t0) / 1000), fin: end, ventes: sold, renouvellements, constats: [...findings], erreurs: errors.slice(0, 30), captures: SHOTS, etapes: timeline };
   console.log(JSON.stringify(report, null, 2));
-  process.exitCode = errors.some((e) => e.startsWith('exception')) || !end.cashOk ? 1 : 0;
+  process.exitCode = errors.some((e) => e.startsWith('exception')) || !end.cashOk || !renouvellements.ok ? 1 : 0;
 } finally {
   await browser.close();
   server.kill();

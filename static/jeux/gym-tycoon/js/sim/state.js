@@ -1,6 +1,6 @@
 // État du club, caisse en centimes et registre, achats, pose. Tout est JSON : la sauvegarde sérialise cet objet tel quel.
 import { CFG, at } from '../data/config.js';
-import { DEFS, OFFERS } from '../data/catalog.js';
+import { DEFS, OFFERS, DEMO_OFFER, isDemo } from '../data/catalog.js';
 import { validatePlacement } from './geometry.js';
 import { ID_PREFIX } from './ids.js';
 
@@ -97,7 +97,7 @@ export function buyOffer(state, offerId, { requestId = null } = {}) {
   if (offerId === 'bench_kit') state.items.find((i) => i.def === 'bench' && !i.serviceable).serviceable = true;
   for (const def of offer.delivers) {
     if ((offer.delay ?? 0) > 0) state.orders.push({ uid: uid(state, 'o'), def, offer: offerId, deliverDay: state.day + offer.delay });
-    else state.inventory.push({ uid: uid(state, 'inv'), def, offer: offerId, demo: Boolean(offer.demo) });
+    else state.inventory.push({ uid: uid(state, 'inv'), def, offer: offerId, demo: offerId === DEMO_OFFER });
   }
   emit(state, 'ItemPurchased', { offer: offerId, cents: offer.priceCents });
   return { ok: true, offer };
@@ -132,7 +132,7 @@ export function placeItem(state, { uid: invUid = null, itemId = null, x, z, rot 
   if (!check.ok) return check;
   if (inv) {
     state.inventory = state.inventory.filter((i) => i.uid !== invUid);
-    item = { id: uid(state, 'i'), def: defId, stored: false, serviceable: true, x, z, rot, level: 1, wear: 0, dirt: defId === 'wc' ? 0.85 : 0.05, status: 'ok', offer: inv.offer, water: defId !== 'wc' || Boolean(state.quests.flags.water), demo: Boolean(inv.demo) };
+    item = { id: uid(state, 'i'), def: defId, stored: false, serviceable: true, x, z, rot, level: 1, wear: 0, dirt: defId === 'wc' ? 0.85 : 0.05, status: 'ok', offer: inv.offer, water: defId !== 'wc' || Boolean(state.quests.flags.water), demo: isDemo(inv) };
     state.items.push(item);
   } else {
     Object.assign(item, { x, z, rot, stored: false });
@@ -151,7 +151,7 @@ export function pickUpItem(state, itemId) {
   if (inUse(state, itemId)) return { ok: false, message: 'Quelqu’un s’en sert.' };
   if (it.def === 'bench' && it.id === 'i1') { it.stored = true; } else {
     state.items = state.items.filter((i) => i.id !== itemId);
-    state.inventory.push({ uid: uid(state, 'inv'), def: it.def, offer: it.offer, demo: Boolean(it.demo) });   // la démonstration reste une démonstration
+    state.inventory.push({ uid: uid(state, 'inv'), def: it.def, offer: it.offer, demo: isDemo(it) });   // la démonstration reste une démonstration
   }
   state.layoutVersion = (state.layoutVersion ?? 0) + 1;
   return { ok: true };
@@ -162,7 +162,7 @@ export function pickUpItem(state, itemId) {
 export function sellItem(state, itemId) {
   const it = state.items.find((i) => i.id === itemId);
   if (!it || !DEFS[it.def] || it.stored) return { ok: false, message: 'Rien à revendre ici.' };
-  if (it.demo) return { ok: false, message: 'La démonstration fournisseur ne se revend pas : elle est reprise à la clôture.' };
+  if (isDemo(it)) return { ok: false, message: 'La démonstration fournisseur ne se revend pas : elle est reprise à la clôture.' };
   if (inUse(state, itemId)) return { ok: false, message: 'Quelqu’un s’en sert.' };
   const cents = DEFS[it.def].resale ?? 0;
   const entry = addEntry(state, { type: 'resale', cents, ref: it.id, note: DEFS[it.def].name, def: it.def });
@@ -171,6 +171,23 @@ export function sellItem(state, itemId) {
   state.layoutVersion = (state.layoutVersion ?? 0) + 1;
   emit(state, 'ItemSold', { item: it.id, def: it.def, cents });
   return { ok: true, cents };
+}
+
+// Démonstration fournisseur : reprise à la clôture de son jour d'achat (contrat etat-v2 §4 règle 15, appelée par nextDay).
+const DEMO_LISTS = Object.freeze(['items', 'inventory', 'orders']);
+export function returnDemo(state) {
+  let n = 0;
+  for (const k of DEMO_LISTS) { const kept = (state[k] ?? []).filter((o) => !isDemo(o)); n += (state[k] ?? []).length - kept.length; if (state[k]) state[k] = kept; }
+  if (n) state.layoutVersion = (state.layoutVersion ?? 0) + 1;
+  return n;
+}
+// Anciennes sauvegardes : un tapis de démonstration rangé avant le correctif n'a pas le drapeau demo, seule son offre le désigne.
+// Au chargement, il le reprend (offre treadmill_demo ⇒ demo: true). S'il a survécu à sa clôture (aucun achat treadmill_demo
+// aujourd'hui), il est repris tout de suite : le serveur ne l'admet que le jour de l'achat (règle 15).
+export function normalizeDemo(state) {
+  for (const k of DEMO_LISTS) for (const o of state[k] ?? []) if (isDemo(o) && o.demo !== true) o.demo = true;
+  const boughtToday = (state.ledger ?? []).some((e) => e.type === 'purchase' && e.offer === DEMO_OFFER && e.day === state.day);
+  return boughtToday ? 0 : returnDemo(state);
 }
 
 // Pannes : une partie les active par state.flags.breakdowns, sinon la valeur par défaut CFG.breakdowns (désactivées tant

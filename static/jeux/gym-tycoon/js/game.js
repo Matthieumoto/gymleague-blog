@@ -1,7 +1,7 @@
 // Façade du jeu : une seule porte d'entrée pour l'interface (3D, panneaux, tests). Rien ici ne touche au DOM ni à Three.js.
 import { CFG, at } from './data/config.js';
 import { DEFS } from './data/catalog.js';
-import { createState, loadState, buyOffer, placeItem, pickUpItem, sellItem, repairItem, repairWithoutBreakdowns, drainEvents, emit, cashFromLedger } from './sim/state.js';
+import { createState, loadState, buyOffer, placeItem, pickUpItem, sellItem, repairItem, repairWithoutBreakdowns, normalizeDemo, drainEvents, emit, cashFromLedger } from './sim/state.js';
 import { migrate } from './sim/migrate.js';
 import { beginDay, tick, closeDay, nextDay, proposeTrial, compareVisits } from './sim/day.js';
 import { serve, intervene, counterInfo } from './sim/counter.js';
@@ -17,7 +17,7 @@ const SPEEDS = { normal: CFG.speeds.normal, fast: CFG.speeds.fast, calm: CFG.spe
 export class Game {
   constructor(state, { dev = false } = {}) {
     this.state = state; this.dev = dev; this.speed = 'normal'; this.pauses = new Set(); this.acc = 0; this.listeners = new Set(); this.dirty = false;
-    this.state.flags ??= {}; normalizeContracts(this.state); repairWithoutBreakdowns(this.state); initQuests(this.state); refreshAggregates(this.state);
+    this.state.flags ??= {}; normalizeContracts(this.state); normalizeDemo(this.state); repairWithoutBreakdowns(this.state); initQuests(this.state); refreshAggregates(this.state);
     if (this.state.quests.flags.clockRunning && !this.state.schedule) beginDay(this.state);
   }
   static fresh({ seed = 1812, clubName = 'Les Forges', dev = false } = {}) { return new Game(createState({ seed, clubName }), { dev }); }
@@ -111,16 +111,19 @@ export class Game {
   events() { return drainEvents(this.state); }
   cashCheck() { return cashFromLedger(this.state) === this.state.cashCents; }
 
-  // Avance de test déterministe : réservée au développement (jamais proposée sans le drapeau dev).
-  devSkipTo(day) {
+  // Avance de test déterministe : réservée au développement (jamais proposée sans le drapeau dev). onSync : voir devFastForward.
+  devSkipTo(day, { onSync = null } = {}) {
     if (!this.dev) return { ok: false, message: 'Réservé au développement.' };
-    return this.run(() => devFastForward(this.state, day));
+    return this.run(() => devFastForward(this.state, day, { onSync }));
   }
 }
 
 // Politique de test : répare au matin ce qui est en panne, accueille tout le monde, vend à qui accepte, règle la fuite des WC,
 // clôture, passe au jour suivant. Même graine, même résultat.
-export function devFastForward(state, targetDay, { purge = true } = {}) {
+// onSync(state, moment) : appelé là où une synchronisation peut partir ('pas' après chaque seconde de jeu et ses décisions,
+// 'cloture' après la clôture, 'jour' après le passage au jour suivant). Réservé aux tests des règles serveur 13 à 15.
+export function devFastForward(state, targetDay, { purge = true, onSync = null } = {}) {
+  const sync = (moment) => onSync?.(state, moment);
   let guard = 0;
   state.quests.flags.clockRunning = true;
   if (!state.schedule && state.day === 1) beginDay(state);
@@ -132,8 +135,10 @@ export function devFastForward(state, targetDay, { purge = true } = {}) {
       if (state.quests.flags.leakStarted && !state.quests.flags.leakFixed) for (const id of LEAK_STEPS) interact(state, id);
       for (const v of visitorsAtCounter(state)) serve(state, v.id, v.state === 'counter_return' ? { type: 'sell', payment: 'card' } : { type: 'sell', payment: 'card' }).ok || serve(state, v.id, { type: 'trial' });
       const w = Object.values(state.visitors).find((x) => x.state === 'wait_decision'); if (w) intervene(state, w.id, w.decisionInfo?.canRotate ? 'rotate' : 'wait');
+      sync('pas');
     }
-    closeDay(state); nextDay(state, { purge });
+    closeDay(state); sync('cloture');
+    nextDay(state, { purge }); sync('jour');
   }
   updateQuests(state);
   return { ok: true, day: state.day };

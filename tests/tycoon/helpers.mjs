@@ -2,7 +2,8 @@
 export const S = (p) => import(new URL(`../../static/jeux/gym-tycoon/js/${p}`, import.meta.url).href);
 
 // Première soirée : achats guidés, pose, ouverture, puis une politique de caisse donnée.
-export async function firstEvening({ sellTo = ['nora', 'malik', 'lucie', 'sami'], placement } = {}) {
+// onSync(state, moment) : appelé après chaque seconde de jeu ('pas') et chaque décision au comptoir ('comptoir') : synchronisations possibles.
+export async function firstEvening({ sellTo = ['nora', 'malik', 'lucie', 'sami'], placement, onSync = null } = {}) {
   const st = await S('sim/state.js'); const day = await S('sim/day.js'); const ctr = await S('sim/counter.js'); const vis = await S('sim/visits.js');
   vis.resetPathCache?.();
   const state = st.createState({ seed: 1812 });
@@ -20,15 +21,16 @@ export async function firstEvening({ sellTo = ['nora', 'malik', 'lucie', 'sami']
   const served = [];
   let guard = 0;
   while (state.phase !== 'closed' && guard++ < 20000) {
-    day.tick(state, 1);
+    day.tick(state, 1); onSync?.(state, 'pas');
     for (const v of vis.visitorsAtCounter(state)) {
       const key = `${v.id}:${v.state}`;
       if (served.includes(key)) continue;
       served.push(key);
-      if (v.state === 'counter_return') { ctr.serve(state, v.id, sellTo.includes(v.personId) ? { type: 'sell', payment: 'card' } : { type: 'dismiss' }); continue; }
+      if (v.state === 'counter_return') { ctr.serve(state, v.id, sellTo.includes(v.personId) ? { type: 'sell', payment: 'card' } : { type: 'dismiss' }); onSync?.(state, 'comptoir'); continue; }
       // Les personnes à qui on ne vend pas sont invitées à essayer : elles entrent (consommables) sans signer à l'arrivée.
       if (sellTo.includes(v.personId)) ctr.serve(state, v.id, { type: 'sell', payment: 'card' });
       else ctr.serve(state, v.id, { type: 'trial' });
+      onSync?.(state, 'comptoir');
     }
   }
   return { state, day, ctr, st };

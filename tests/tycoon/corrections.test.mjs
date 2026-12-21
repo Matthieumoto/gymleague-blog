@@ -73,11 +73,55 @@ test('§4 démonstration : posée, rangée puis reposée, elle reste une démons
   assert.ok(g.cashCheck());
 });
 
+// Ancienne sauvegarde : tapis de démonstration rangé avant le correctif, sans drapeau demo (seule son offre le désigne).
+async function demoSansDrapeau() {
+  const g = await etatApresQ03();
+  assert.ok(g.buy('bench_2').ok); assert.ok(g.buy('treadmill_demo').ok);
+  assert.ok(g.place({ uid: g.state.inventory.find((i) => i.def === 'treadmill').uid, x: 9.5, z: 8, rot: 0 }).ok);
+  const tapis = g.state.items.find((i) => i.def === 'treadmill');
+  delete tapis.demo;
+  return { g, tapis };
+}
+
+test('§4 démonstration sans drapeau (ancienne sauvegarde) : jamais revendue, reprise à la clôture', async () => {
+  const st = await S('sim/state.js');
+  const { g, tapis } = await demoSansDrapeau();
+  assert.equal(tapis.offer, 'treadmill_demo');
+  const cash = g.state.cashCents;
+  assert.equal(st.sellItem(g.state, tapis.id).ok, false, 'l’offre suffit à refuser la revente');
+  assert.equal(g.state.cashCents, cash);
+  assert.ok(st.pickUpItem(g.state, tapis.id).ok);
+  assert.equal(g.state.inventory.find((i) => i.def === 'treadmill').demo, true, 'rangée : marquée démonstration');
+  delete g.state.inventory.find((i) => i.def === 'treadmill').demo;
+  g.devSkipTo(2);
+  assert.equal(g.state.day, 2);
+  assert.equal([...g.state.items, ...g.state.inventory, ...g.state.orders].some((i) => i.offer === 'treadmill_demo'), false, 'reprise par nextDay même sans drapeau');
+  assert.ok(g.cashCheck());
+});
+
+test('§4 démonstration sans drapeau : normalisée au chargement (demo: true) le jour de l’achat, reprise au chargement si sa clôture est passée', async () => {
+  const { Game } = await S('game.js');
+  const { g } = await demoSansDrapeau();
+  const s = JSON.parse(g.serialize());
+  const r = Game.restore(JSON.stringify(s), { dev: true });
+  const t = r.state.items.find((i) => i.def === 'treadmill');
+  assert.equal(t.demo, true, 'offre treadmill_demo ⇒ demo: true');
+  assert.equal(r.sell(t.id).ok, false);
+  // Sauvegarde abîmée par l'ancien défaut : le tapis a survécu à la clôture (jour suivant, achat d'un jour passé).
+  const vieux = JSON.parse(g.serialize());
+  vieux.day = 2; vieux.closedDays = [1];
+  const r2 = Game.restore(JSON.stringify(vieux), { dev: true });
+  assert.equal([...r2.state.items, ...r2.state.inventory].some((i) => i.def === 'treadmill'), false, 'contrat §4 règle 15 : la démonstration n’existe que le jour de son achat');
+  assert.ok(r2.state.items.some((i) => i.def === 'bench'), 'rien d’autre ne bouge');
+});
+
 // --- (a) pannes ----------------------------------------------------------------------
 test('(a) pannes désactivées par défaut : une machine usée à fond reste en service, aucune panne en 91 jours', async () => {
   const sc = await scene({ items: [LK, ['bench', 3, 5, 0]], people: [banc('a'), banc('b', { arriveIn: 1500 })] });
   const b = sc.state.items.find((i) => i.def === 'bench'); b.wear = 0.999;
   sc.run(2300);
+  assert.equal(sc.visitOf('a').steps[0].status, 'done', 'une séance s’est terminée sur ce banc');
+  assert.equal(b.wear, 1, 'l’usure a atteint le seuil de panne (CFG.breakAtWear)');
   assert.equal(b.status, 'ok');
   assert.equal(sc.state.eventsLog.some((e) => e.type === 'ItemBroken'), false);
   assert.equal(sc.visitOf('b').steps[0].status, 'done', 'le suivant s’entraîne normalement');

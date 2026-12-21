@@ -121,10 +121,18 @@ function resumeUnknownStep(state, q) {
   return i;
 }
 
+// Quête active d'identifiant inconnu (sauvegarde d'une autre version, abîmée) : retirée de la liste sans exception ni fin de quête,
+// signalée par un évènement d'anomalie. Son étape reste dans quests.step : rien d'autre n'est effacé.
+function dropUnknownQuest(state, id) {
+  state.quests.active = state.quests.active.filter((x) => x !== id);
+  emit(state, 'QuestUnknown', { quest: id, step: state.quests.step?.[id] ?? null });
+}
+
 export function initQuests(state) {
   const q = state.quests;
   q.active ??= []; q.step ??= {}; q.done ??= {}; q.flags ??= {};
-  if (!q.active.length && !Object.keys(q.done).length) activate(state, 'Q01');
+  // Seule une partie neuve (aucune quête active, finie ni commencée) démarre le tutoriel : une quête inconnue retirée ne le relance pas.
+  if (!q.active.length && !Object.keys(q.done).length && !Object.keys(q.step).length) activate(state, 'Q01');
   updateQuests(state);
 }
 function activate(state, id) {
@@ -141,7 +149,9 @@ export function updateQuests(state, { aliases = STEP_ALIASES } = {}) {
   while (moved && guard++ < 40) {
     moved = false;
     for (const id of [...state.quests.active]) {
-      const q = QUEST_BY_ID[id]; let i = stepIndex(q, state.quests.step[id], aliases);
+      const q = QUEST_BY_ID[id];
+      if (!q) { dropUnknownQuest(state, id); continue; }
+      let i = stepIndex(q, state.quests.step[id], aliases);
       if (i < 0) i = resumeUnknownStep(state, q);
       while (i < q.steps.length && holds(state, q.steps[i])) {
         for (const [name, arg] of q.steps[i].done ?? []) ACTIONS[name](state, arg);
@@ -162,7 +172,7 @@ export function updateQuests(state, { aliases = STEP_ALIASES } = {}) {
 }
 
 export function objectiveOf(state) {
-  const id = state.quests.active[0]; if (!id) return null;
+  const id = state.quests.active.find((x) => QUEST_BY_ID[x]); if (!id) return null;   // une quête inconnue n'a pas d'objectif
   const q = QUEST_BY_ID[id]; const known = stepIndex(q, state.quests.step[id]); const i = known < 0 ? firstPendingStep(state, q) : known; const s = q.steps[i];
   return s ? { quest: id, title: q.title, step: s.id, text: s.text, index: i + 1, count: q.steps.length } : null;
 }

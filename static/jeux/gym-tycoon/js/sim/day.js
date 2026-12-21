@@ -3,7 +3,7 @@ import { CFG, at } from '../data/config.js';
 import { SCRIPTED, ARCHETYPES, ARCH_ORDER, FIRST_NAMES } from '../data/people.js';
 import { REVIEWS, NEED_LABEL, NEED_SHORT, fmt } from '../data/texts.js';
 import { nextFloat, nextInt, pick } from './rng.js';
-import { addEntry, emit, deliverOrders } from './state.js';
+import { addEntry, emit, deliverOrders, returnDemo } from './state.js';
 import { makePerson, spawnVisit, stepAll, thought } from './visits.js';
 import { processDue, hasAccess, refreshAggregates } from './contracts.js';
 import { nextId } from './ids.js';
@@ -114,7 +114,7 @@ export function closeDay(state) {
 export function nextDay(state, { purge = true } = {}) {
   if (!state.closedDays.includes(state.day)) return { ok: false, message: 'Clôture la caisse d’abord.' };
   const prev = state.day;
-  state.items = state.items.filter((i) => !i.demo); state.inventory = state.inventory.filter((i) => !i.demo);   // la démonstration fournisseur est reprise
+  returnDemo(state);   // la démonstration fournisseur est reprise (drapeau demo ou offre treadmill_demo)
   state.day += 1; state.visitors = {}; state.queue = []; state.reservations = []; state.phase = 'open';
   state.dayStats[state.day] = { visits: 0, entered: 0, before_badge: 0, sales: 0, trials: 0 };
   for (const it of state.items) { it.occ = null; it.until = 0; it.queue = []; it.slots = it.def === 'lockers' ? [] : it.slots; it.dirt = Math.min(1, it.dirt + 0.02); }

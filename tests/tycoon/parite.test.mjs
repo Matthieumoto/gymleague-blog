@@ -1,4 +1,5 @@
-// Parité des montants entre le jeu (js/data/catalog.js, js/data/config.js) et le serveur de l'app (includes/games.php).
+// Parité des montants entre le jeu (js/data/catalog.js, js/data/config.js) et le serveur de l'app (includes/games.php, et
+// includes/games_tycoon.php quand les règles Tycoon y sont rangées : games.php le charge).
 // Contrat : docs/jeux/etat-v2.md §4. Lancer avec GL_APP_DIR=<dossier du dépôt de l'app> :
 //   GL_APP_DIR=../gymleague-jeux node --test tests/tycoon/parite.test.mjs
 // Sans GL_APP_DIR, ou si includes/games.php manque, les tests de parité échouent : ils ne sont jamais ignorés.
@@ -10,6 +11,7 @@ import { join } from 'node:path';
 const donnees = (fichier) => import(new URL(`../../static/jeux/gym-tycoon/js/data/${fichier}`, import.meta.url).href);
 const CONTRAT = new URL('../../docs/jeux/etat-v2.md', import.meta.url);
 const GAMES_PHP = join('includes', 'games.php');
+const TYCOON_PHP = join('includes', 'games_tycoon.php');   // facultatif : les règles Tycoon sorties de games.php
 const FONCTION_REGISTRE = 'gl_games_check_ledger_entry';
 
 // ---------- Lecture du PHP par expressions régulières ----------
@@ -86,6 +88,15 @@ function constanteListes(analyse, nom) {
   return Object.fromEntries(paires);
 }
 
+/** `const NOM = 'texte';` → 'texte'. Toute autre forme (expression, concaténation, constante) échoue avec un message clair. */
+function constanteTexte(code, nom) {
+  const m = new RegExp(String.raw`\bconst\s+${nom}\s*=\s*([^;]*);`).exec(code);
+  if (!m) assert.fail(`games.php : constante ${nom} introuvable (attendu : const ${nom} = 'texte';).`);
+  const t = /^(['"])([A-Za-z0-9_]+)\1$/.exec(m[1].trim());
+  if (!t) assert.fail(`games.php : ${nom}, valeur non littérale « ${m[1].trim()} » (attendu : 'texte').`);
+  return t[2];
+}
+
 /** Valeur d'un littéral entier ou d'une constante scalaire `const NOM = entier;` du même fichier. */
 function resoudre(code, texte) {
   const brut = texte.replace(/\s/g, '');
@@ -145,6 +156,7 @@ function pasModulo(code, branche, type) {
 const offresServeur = (source) => constanteTableau(analyserPhp(source).code, 'GL_TYCOON_OFFERS');
 const reventeServeur = (source) => constanteTableau(analyserPhp(source).code, 'GL_TYCOON_RESALE');
 const livraisonsServeur = (source) => constanteListes(analyserPhp(source), 'GL_TYCOON_OFFER_DELIVERS');
+const demoServeur = (source) => constanteTexte(analyserPhp(source).code, 'GL_TYCOON_DEMO_OFFER');
 
 function registreServeur(source) {
   const analyse = analyserPhp(source);
@@ -166,7 +178,9 @@ function lireGamesPhp() {
   }
   const fichier = join(dossier, GAMES_PHP);
   if (!existsSync(fichier)) assert.fail(`Fichier introuvable : ${fichier} (GL_APP_DIR = ${dossier}). Vérifier le chemin du dépôt de l'app.`);
-  return readFileSync(fichier, 'utf8');
+  // Les constantes et la fonction du registre sont cherchées dans games.php puis dans games_tycoon.php s'il existe. Un fichier PHP
+  // valide ferme ses commentaires et ses chaînes : mis bout à bout, aucun ne déborde sur le suivant.
+  return [fichier, join(dossier, TYCOON_PHP)].filter(existsSync).map((f) => readFileSync(f, 'utf8')).join('\n');
 }
 
 // ---------- Comparaison ----------
@@ -210,8 +224,10 @@ const GL_TYCOON_RESALE = ['bench' => 6000];
 // const GL_TYCOON_OFFER_DELIVERS = ['leurre' => ['x']];
 const GL_TYCOON_OFFER_DELIVERS = [
     'bench_kit' => [], 'lot_hybrid' => ['kettlebell_rack', "carry_lane"], # deux références
-    'treadmill_demo' => [ /* ['faux'] */ ], 'bench_2' => ['bench',],
+    'treadmill_demo' => [ /* ['faux'] */ 'treadmill' ], 'bench_2' => ['bench',],
 ];
+// const GL_TYCOON_DEMO_OFFER = 'leurre';
+const GL_TYCOON_DEMO_OFFER = 'treadmill_demo'; # offre exclue des exemplaires possédés
 const FONDS = 60000;
 function gl_games_check_ledger_entry(array $e): void
 {
@@ -231,7 +247,13 @@ test('parité : l\'extraction lit les constantes et les montants, sans se laisse
   assert.deepEqual(offresServeur(PHP_FICTIF), { bench_kit: 18000, treadmill_demo: 0, gros: 60000 });
   assert.deepEqual(reventeServeur(PHP_FICTIF), { bench: 6000 });
   assert.deepEqual(registreServeur(PHP_FICTIF), { opening_float: 60000, subscription: 4200, fixed_costs: -1500, consumables_pas: 50 });
-  assert.deepEqual(livraisonsServeur(PHP_FICTIF), { bench_kit: [], lot_hybrid: ['kettlebell_rack', 'carry_lane'], treadmill_demo: [], bench_2: ['bench'] });
+  assert.deepEqual(livraisonsServeur(PHP_FICTIF), { bench_kit: [], lot_hybrid: ['kettlebell_rack', 'carry_lane'], treadmill_demo: ['treadmill'], bench_2: ['bench'] });
+  assert.equal(demoServeur(PHP_FICTIF), 'treadmill_demo');
+});
+
+test('parité : offre de démonstration absente ou non littérale, échec qui le dit', () => {
+  assert.throws(() => demoServeur(PHP_FICTIF.replace("const GL_TYCOON_DEMO_OFFER = 'treadmill_demo';", '')), /GL_TYCOON_DEMO_OFFER introuvable/);
+  assert.throws(() => demoServeur(PHP_FICTIF.replace("= 'treadmill_demo';", "= 'treadmill' . '_demo';")), /GL_TYCOON_DEMO_OFFER, valeur non littérale/);
 });
 
 test('parité : livraisons par offre, constante absente ou entrée non littérale, échec qui le dit', () => {
@@ -285,30 +307,36 @@ test(`parité : montants du registre, ${FONCTION_REGISTRE} (games.php) = CFG (co
   sansEcart(liste, 'Montants du registre différents entre le jeu et le serveur');
 });
 
-// Règle 12 : GL_TYCOON_OFFER_DELIVERS est le miroir de OFFERS[].delivers pour les exemplaires possédés (OWNED_DELIVERS) ; la démonstration
-// fournisseur n'en livre aucun (son tapis est repris à la clôture et ne se revend jamais). L'ordre des références ne compte pas.
+// Règle 12 : GL_TYCOON_OFFER_DELIVERS est la copie exacte de OFFERS[].delivers, démonstration comprise ; le serveur exclut la
+// démonstration des exemplaires possédés par GL_TYCOON_DEMO_OFFER. L'ordre des références ne compte pas.
+const OFFRE_DEMO_CONTRAT = 'treadmill_demo';   // contrat etat-v2 §4 (tableau du registre, règles 12 et 15)
 const listeTriee = (l) => (l === undefined ? undefined : [...l].sort().join(' + ') || '(aucune)');
 const tableTriee = (objet) => Object.fromEntries(Object.entries(objet).map(([k, l]) => [k, listeTriee(l)]));
 
-test('parité : livraisons possédées par offre, OWNED_DELIVERS (catalog.js) = GL_TYCOON_OFFER_DELIVERS (games.php)', async () => {
+test('parité : livraisons par offre, OFFERS[].delivers (catalog.js) = GL_TYCOON_OFFER_DELIVERS (games.php), démonstration comprise', async () => {
   const serveur = livraisonsServeur(lireGamesPhp());
-  const { OWNED_DELIVERS } = await donnees('catalog.js');
-  sansEcart(ecarts(tableTriee(OWNED_DELIVERS), tableTriee(serveur), {
-    nomClient: (id) => `catalog.js OWNED_DELIVERS.${id}`,
+  const { OFFERS } = await donnees('catalog.js');
+  sansEcart(ecarts(tableTriee(table(OFFERS, 'delivers')), tableTriee(serveur), {
+    nomClient: (id) => `catalog.js OFFERS.${id}.delivers`,
     nomServeur: (id) => `games.php GL_TYCOON_OFFER_DELIVERS['${id}']`,
   }), 'Livraisons par offre différentes entre le jeu et le serveur');
 });
 
+test(`parité : offre de démonstration, GL_TYCOON_DEMO_OFFER (games.php) = DEMO_OFFER (catalog.js) = '${OFFRE_DEMO_CONTRAT}' (contrat)`, async () => {
+  const serveur = demoServeur(lireGamesPhp());
+  const { DEMO_OFFER } = await donnees('catalog.js');
+  assert.equal(serveur, OFFRE_DEMO_CONTRAT, 'games.php GL_TYCOON_DEMO_OFFER');
+  assert.equal(DEMO_OFFER, OFFRE_DEMO_CONTRAT, 'catalog.js DEMO_OFFER');
+});
+
 // ---------- Contrat ↔ jeu (sans l'app) ----------
 
-test('parité : OWNED_DELIVERS = OFFERS[].delivers pour chaque offre, sauf la démonstration fournisseur qui ne livre aucun exemplaire possédé', async () => {
-  const { OFFERS, OWNED_DELIVERS } = await donnees('catalog.js');
-  const attendu = Object.fromEntries(Object.values(OFFERS).map((o) => [o.id, o.demo ? [] : o.delivers]));
-  sansEcart(ecarts(tableTriee(OWNED_DELIVERS), tableTriee(attendu), {
-    nomClient: (id) => `OWNED_DELIVERS.${id}`,
-    nomServeur: (id) => `OFFERS.${id}.delivers${OFFERS[id]?.demo ? ' (démonstration : aucune)' : ''}`,
-  }), 'OWNED_DELIVERS ne suit pas OFFERS[].delivers');
-  assert.ok(Object.values(OFFERS).some((o) => o.demo), 'le catalogue a bien une démonstration (cas exclu exercé)');
+test('parité : une seule source des livraisons (OFFERS[].delivers) ; la démonstration est la seule offre marquée demo', async () => {
+  const cat = await donnees('catalog.js');
+  assert.equal('OWNED_DELIVERS' in cat, false, 'catalog.js n’exporte plus de table dérivée : le serveur copie OFFERS[].delivers tel quel');
+  assert.deepEqual(Object.values(cat.OFFERS).filter((o) => o.demo).map((o) => o.id), [OFFRE_DEMO_CONTRAT]);
+  assert.deepEqual(cat.OFFERS[OFFRE_DEMO_CONTRAT].delivers, ['treadmill'], 'la démonstration livre un tapis (règle 12 : « un seul tapis de démonstration »)');
+  assert.equal(cat.OFFERS[OFFRE_DEMO_CONTRAT].priceCents, 0);
 });
 
 test('parité : valeurs de revente du contrat etat-v2.md §4 = DEFS[].resale (catalog.js)', async () => {
