@@ -1,9 +1,11 @@
 // Interface tête haute de la première personne : réticule, invite d'interaction, heure et caisse, message bref,
-// sous-titres des sons, voile « Clique pour reprendre » et menu pause. Construite avec h() : jamais innerHTML.
+// sous-titres des sons, voile « Clique pour reprendre » et menu pause, plus les emplacements de J1b (fp/hud-slots.js :
+// choix en cercle, indicateurs, « En attente », maintien, nettoyage, outil, pose, écran du PC). Construite avec h() : jamais innerHTML.
 // Le HUD n'a aucune règle : il affiche ce qu'on lui donne et remonte les gestes par des rappels.
 // Styles : js/fp/hud.css (à lier dans la page).
 import { h } from '../ui/dom.js';
 import { createPauseMenu } from './pause-menu.js';
+import { createHudSlots } from './hud-slots.js';
 
 export const FLASH_MS = 2600;
 export const CAPTION_MS = 3500;
@@ -17,7 +19,7 @@ function setText(el, text) {
   if (el.textContent !== v) el.textContent = v;
 }
 
-export function createHud({ root, settings, keyLabel = (c) => c, onResume = NOOP, onSettingChange = NOOP, onRebind, onResetKeys = NOOP, menuActions = [], timers = globalThis }) {
+export function createHud({ root, settings, keyLabel = (c) => c, onResume = NOOP, onSettingChange = NOOP, onRebind, onResetKeys = NOOP, onStand = NOOP, menuActions = [], timers = globalThis }) {
   let current = settings; let label = keyLabel; let view = { reticle: false, veil: null, pause: false };
   let prompt = null; let flashTimer = null; let returnFocus = null;
   const captions = new Map(); // texte → { el, timer }
@@ -37,8 +39,10 @@ export function createHud({ root, settings, keyLabel = (c) => c, onResume = NOOP
   const veilBtn = h('button', { type: 'button', class: 'fp-veil-btn', onclick: () => onResume() }, veilTitle, veilHint);
   const veil = h('div', { class: 'fp-veil' }, veilBtn);
   const menu = createPauseMenu({ settings: current, keyLabel: label, onResume, onSettingChange, onRebind, onResetKeys, actions: menuActions });
-  // Ordre d'empilement : messages et sous-titres au-dessus du voile (un téléphone peut sonner), sous le menu pause.
-  const container = h('div', { class: 'fp-hud' }, reticle, status, promptEl, veil, flashEl, captionList, menu.el);
+  const slots = createHudSlots({ reticle, interactLabel: () => label(current.keys.interact), planLabel: () => label(current.keys.plan), onStand });
+  // Ordre d'empilement : emplacements de J1b sous le voile ; messages et sous-titres au-dessus (un téléphone peut sonner),
+  // sous le menu pause.
+  const container = h('div', { class: 'fp-hud' }, reticle, status, promptEl, ...slots.nodes, veil, flashEl, captionList, menu.el);
   root.append(container);
 
   function paintReticle() {
@@ -59,7 +63,7 @@ export function createHud({ root, settings, keyLabel = (c) => c, onResume = NOOP
     setText(veilTitle, VEIL_TITLES[view.veil] ?? VEIL_TITLES.resume);
     setText(veilHint, `${[k.forward, k.left, k.back, k.right].map(label).join(' ')} pour marcher · souris pour regarder · ${label(k.interact)} pour interagir · ${label(k.pause)} pour la pause`);
   }
-  function paint() { paintReticle(); paintPrompt(); paintVeil(); menu.el.hidden = !view.pause; }
+  function paint() { paintReticle(); paintPrompt(); paintVeil(); slots.setPlay(view.reticle); menu.el.hidden = !view.pause; }
 
   // view : { reticle, veil: 'start' | 'resume' | null, pause } (describeMode de input.js).
   // Focus : sur Reprendre à l'ouverture du menu pause (l'élément d'avant est noté), sur le voile quand il paraît, sinon rendu
@@ -120,22 +124,25 @@ export function createHud({ root, settings, keyLabel = (c) => c, onResume = NOOP
     if (!current.captions) clearCaptions();
     menu.update(current, label);
     paint();
+    slots.refresh();
   }
 
   function setKeyLabel(fn) {
     label = fn;
     menu.update(current, label);
     paint();
+    slots.refresh();
   }
 
   function dispose() {
     timers.clearTimeout(flashTimer); flashTimer = null;
     clearCaptions();
+    slots.dispose();
     container.remove();
   }
 
   paint();
   flashEl.hidden = true;
   status.hidden = true;
-  return { el: container, show, setPrompt, setStatus, flash, caption, setSettings, setKeyLabel, dispose };
+  return { el: container, show, setPrompt, setStatus, flash, caption, setSettings, setKeyLabel, dispose, ...slots.api };
 }

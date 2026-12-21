@@ -1,13 +1,16 @@
 // Signaux sonores tirés de l'état de la simulation (fonctions pures) : clochette quand un client arrive au comptoir,
-// sonnerie tant qu'un appel sonne, tiroir-caisse à chaque encaissement (évènements existants). Aucune règle ici :
+// sonnerie tant qu'un appel sonne, main levée quand un client demande une décision, tiroir-caisse à chaque encaissement
+// (évènements existants). Aucune règle ici :
 // on compare deux relevés successifs et on lit les évènements déjà émis par la simulation.
 
 export const TILL_EVENTS = Object.freeze(['PaymentCaptured', 'SubscriptionRenewed']);
 
-// Relevé : visites au comptoir (triées) et appel qui sonne.
-export function cueSnapshot({ counterIds = [], ringingId = null } = {}) {
-  return Object.freeze({ counter: Object.freeze([...counterIds].sort()), ringing: ringingId ?? null });
+// Relevé : visites au comptoir (triées), appel qui sonne, visites qui attendent une décision du joueur (triées).
+export function cueSnapshot({ counterIds = [], ringingId = null, decisionIds = [] } = {}) {
+  return Object.freeze({ counter: Object.freeze([...counterIds].sort()), ringing: ringingId ?? null, decisions: Object.freeze([...decisionIds].sort()) });
 }
+
+const arrivals = (prev, next, field, cue) => (prev ? (next[field] ?? []).filter((id) => !(prev[field] ?? []).includes(id)).map((id) => ({ cue, id })) : []);
 
 function ringCues(prev, next) {
   if (prev?.ringing === next.ringing) return [];
@@ -17,12 +20,11 @@ function ringCues(prev, next) {
   return out;
 }
 
-// Signaux entre deux relevés : [{ cue: 'bell' | 'ring' | 'ringStop' | 'till', id }]. Premier relevé (prev null) :
-// pas de clochette pour les clients déjà là.
+// Signaux entre deux relevés : [{ cue: 'bell' | 'ring' | 'ringStop' | 'hand' | 'till', id }]. Premier relevé (prev null) :
+// ni clochette ni main levée pour les clients déjà là.
 export function cuesBetween(prev, next, events = []) {
-  const bells = prev ? next.counter.filter((id) => !prev.counter.includes(id)).map((id) => ({ cue: 'bell', id })) : [];
   const tills = (events ?? []).filter((e) => TILL_EVENTS.includes(e?.type)).map((e) => ({ cue: 'till', id: e.id }));
-  return Object.freeze([...bells, ...ringCues(prev, next), ...tills]);
+  return Object.freeze([...arrivals(prev, next, 'counter', 'bell'), ...ringCues(prev, next), ...arrivals(prev, next, 'decisions', 'hand'), ...tills]);
 }
 
 // Sonnerie du téléphone, par niveau : elle joue tant qu'un appel sonne, sauf quand le jeu est suspendu (menu pause, voile),
