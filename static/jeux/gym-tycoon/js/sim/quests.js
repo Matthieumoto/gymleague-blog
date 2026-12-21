@@ -59,7 +59,7 @@ export const QUESTS = Object.freeze([
   { id: 'Q01', title: 'Les clés', requires: [], steps: [
     { id: 'curtain', text: 'Lève le rideau de la façade à moitié.', cond: ['flag', 'curtain'] },
     { id: 'breaker', text: 'Rétablis le courant : le tableau électrique près de la porte brille.', cond: ['flag', 'power'], done: [['ring', 'marc_intro']] },
-    { id: 'call', text: 'Décroche le téléphone qui sonne sur le comptoir.', cond: ['callHandled', 'marc_intro'] },
+    { id: 'call', text: 'Décroche le téléphone qui sonne au bureau.', cond: ['callHandled', 'marc_intro'] },
   ] },
   { id: 'Q02', title: 'Le banc bleu', requires: ['Q01'], start: [['shop', 'bench_kit']], steps: [
     { id: 'chassis', text: 'Sors le châssis du banc de la réserve (porte grise) avec le chariot.', cond: ['flag', 'chassisOut'] },

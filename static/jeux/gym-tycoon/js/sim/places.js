@@ -1,0 +1,52 @@
+// Lieux de la première personne (module pur, aucun DOM) : ce qu'ouvre la touche E sur une cible à portée (comptoir, téléphone,
+// PC, décision, fiche) et la touche T du téléphone. On ne sert que depuis l'arrière du comptoir (passage ou portillon).
+// Chaque résultat suit la façade : { ok, message } avec open (et id) quand un écran s'ouvre, code quand c'est refusé.
+import { CFG } from '../data/config.js';
+import { SIGNAL_TEXT } from '../data/texts.js';
+import { PHONE, roomAt, behindCounterAt } from './geometry.js';
+
+const COUNTER_STATES = Object.freeze(['counter_wait', 'counter_return']);
+// Point du téléphone au sol (centre du combiné) : sonnerie positionnelle, indicateur et distance de la touche T.
+export const PHONE_POINT = Object.freeze({ x: (PHONE.x0 + PHONE.x1) / 2, z: (PHONE.z0 + PHONE.z1) / 2 });
+
+const finitePos = (p) => Boolean(p) && Number.isFinite(p.x) && Number.isFinite(p.z);
+const fail = (code, message) => ({ ok: false, code, message });
+const opened = (open, id) => (id === undefined ? { ok: true, message: '', open } : { ok: true, message: '', open, id });
+export const badPosition = () => fail('bad_position', 'Position du joueur inconnue.');
+
+// Décision posée au joueur : le client lève la main (D7).
+export const isDecision = (v) => Boolean(v) && v.state === 'wait_decision' && Boolean(v.askPlayer);
+// Client qui attend d'être servi au comptoir (dans la file, première venue ou retour pour s'inscrire).
+export const waitsAtCounter = (state, id) => state.queue.includes(id) && COUNTER_STATES.includes(state.visitors[id]?.state);
+// Client arrivé à sa place : un client qui revient s'inscrire et marche encore vers la file n'y est pas encore.
+export const arrivedAtCounter = (v) => Boolean(v) && (v.state === 'counter_wait' || (v.state === 'counter_return' && v.counterWait > 0));
+export const ringingCall = (state) => state.calls.find((c) => c.status === 'ringing') ?? null;
+
+function phoneResult(state) {
+  const call = ringingCall(state);
+  return call ? opened('call', call.id) : fail('silent', SIGNAL_TEXT.phoneSilent);
+}
+
+// Cible à portée (hors action du tutoriel) → ce que E ouvre. t : cible de sim/reach.js ; pos : position du joueur { x, z }.
+export function openTarget(state, t, pos) {
+  const atCounter = t.kind === 'counter' || (t.kind === 'person' && waitsAtCounter(state, t.id));
+  if (atCounter && !behindCounterAt(pos)) return fail('wrong_side', SIGNAL_TEXT.wrongSide);
+  if (t.kind === 'counter') return opened('counter');
+  if (atCounter) return opened('counter', t.id);
+  if (t.kind === 'phone') return phoneResult(state);
+  if (t.kind === 'pc') return opened('pc');
+  if (t.kind === 'person' && isDecision(state.visitors[t.id])) return opened('decision', t.id);
+  return opened(t.kind, t.id);
+}
+
+// Touche T : possible depuis le bureau ou à moins de CFG.phoneReach du téléphone.
+export function canPickUpPhone(pos) {
+  if (!finitePos(pos)) return false;
+  return roomAt(pos) === 'office' || Math.hypot(pos.x - PHONE_POINT.x, pos.z - PHONE_POINT.z) <= CFG.phoneReach;
+}
+// Décroche avec T : ouvre l'appel qui sonne si le joueur est assez près, sinon dit où il sonne.
+export function pickUpPhone(state, pos) {
+  if (!finitePos(pos)) return badPosition();
+  if (!ringingCall(state)) return fail('silent', SIGNAL_TEXT.phoneSilent);
+  return canPickUpPhone(pos) ? phoneResult(state) : fail('not_here', SIGNAL_TEXT.phoneElsewhere);
+}

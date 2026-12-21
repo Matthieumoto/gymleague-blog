@@ -31,6 +31,11 @@ export const ROOMS = Object.freeze([
   box('reserve', 0, RESERVE_X1, RESERVE_Z0, RESERVE_Z1, { name: 'la réserve', staffOnly: true }),
 ]);
 const roomById = (id) => ROOMS.find((r) => r.id === id);
+// Pièce du personnel qui contient le point (x, z) : 'passage' | 'office' | 'reserve', ou null (salle, portillon, dehors).
+export function roomAt(p) {
+  if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.z)) return null;
+  return ROOMS.find((r) => p.x >= r.x0 && p.x <= r.x1 && p.z >= r.z0 && p.z <= r.z1)?.id ?? null;
+}
 export const WALLS = Object.freeze([
   wall('office_front', 0, COUNTER_X0, OFFICE_Z0 - WALL_T, OFFICE_Z0),
   wall('office_right_a', OFFICE_X1, COUNTER_X0, OFFICE_Z0, OFFICE_DOOR.z0),
@@ -48,6 +53,14 @@ export const OPENINGS = Object.freeze([
   box('office_door', OFFICE_X1, COUNTER_X0, OFFICE_DOOR.z0, OFFICE_DOOR.z1, { name: 'la porte du bureau', room: 'office', width: OFFICE_DOOR.z1 - OFFICE_DOOR.z0, y1: DOOR_TOP }),
   box('reserve_door', RESERVE_X1, RESERVE_X1 + WALL_T, RESERVE_DOOR.z0, RESERVE_DOOR.z1, { name: 'la porte de la réserve', room: 'reserve', width: RESERVE_DOOR.z1 - RESERVE_DOOR.z0, y1: DOOR_TOP }),
 ]);
+const STAFF_GATE = OPENINGS.find((o) => o.id === 'staff_gate');
+// Côté personnel du comptoir (D4) : le passage, ou le portillon qui y mène (il est à la même profondeur que le comptoir).
+// On sert depuis là ; devant le comptoir ou devant le portillon, on est côté salle.
+export function behindCounterAt(p) {
+  if (roomAt(p) === 'passage') return true;
+  if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.z)) return false;
+  return p.x >= STAFF_GATE.x0 && p.x <= STAFF_GATE.x1 && p.z >= STAFF_GATE.z0 && p.z <= STAFF_GATE.z1;
+}
 // Meubles fixes : solides pour le joueur, ils cachent ce qui est derrière eux. Le PC est posé sur le bureau, face à la chaise.
 export const FURNITURE = Object.freeze([
   box('desk', 0.25, 1.55, 3.55, 4.15, { name: 'le bureau', room: 'office', y0: 0, y1: 0.75 }),
@@ -55,6 +68,8 @@ export const FURNITURE = Object.freeze([
   box('shelves', 0, 0.45, RESERVE_Z0 + 0.1, RESERVE_Z1 - 0.1, { name: 'les étagères', room: 'reserve', y0: 0, y1: 2.0 }),
 ]);
 export const PC = box('pc', 0.625, 1.175, 4.03, 4.08, { name: 'le PC du bureau', y0: 0.8, y1: 1.15 });
+// Téléphone fixe posé sur le bureau, à droite du PC : il sonne là (son positionnel) et se décroche là (E ou T).
+export const PHONE = box('phone', 1.22, 1.44, 3.72, 3.92, { name: 'le téléphone du bureau', room: 'office', y0: 0.75, y1: 0.84 });
 // Zones du personnel, murs compris : solides pour les clients, interdites à la pose, ouvertes au joueur.
 export const STAFF_ZONES = Object.freeze([
   box('staff_gate', COUNTER_X1, GATE_X1 + WALL_T, COUNTER_Z0, COUNTER_Z1, { name: 'le portillon du personnel', staffOnly: true }),
@@ -239,14 +254,15 @@ const PLAYER_STATIC = Object.freeze([...EXTERIOR, ...WALLS.filter((w) => w.y0 < 
 export const playerBlockers = (items) => [...PLAYER_STATIC, ...itemBoxes(items)];
 
 const pidx = (c, r) => r * COLS + c;
-export function playerGrid(items) {
-  const list = playerBlockers(items);
+// extra : boîtes au sol hors simulation qui bloquent aussi le joueur (banc de l'aperçu). La grille garde ses solides (chemins lissés).
+export function playerGrid(items, extra = []) {
+  const list = [...playerBlockers(items), ...extra];
   const blocked = new Uint8Array(COLS * ROWS);
   for (let r = 0; r < ROWS; r += 1) for (let c = 0; c < COLS; c += 1) {
     const p = centerOf(c, r);
     if (list.some((b) => circleHitsBox(p, PLAYER_R - 1e-9, b))) blocked[pidx(c, r)] = 1;
   }
-  return { blocked };
+  return { blocked, solids: list, cols: COLS, rows: ROWS, cell: G };
 }
 const playerCell = (p) => ({ c: Math.min(COLS - 1, Math.max(0, Math.floor(p.x / G))), r: Math.min(ROWS - 1, Math.max(0, Math.floor(p.z / G))) });
 // Cases atteintes depuis un point (8 voisins, sans couper les angles). Point de départ bloqué : rien n'est atteint.

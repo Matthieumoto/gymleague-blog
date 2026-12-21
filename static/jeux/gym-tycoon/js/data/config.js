@@ -19,6 +19,10 @@ export const CFG = Object.freeze({
   renewal: Object.freeze({ repeatedPenalty: 10, rivalPenalty: 8, rivalCheaper: 0.2, fixedBonus: 5, keepAt: 70, askAt: 50 }),
   reserveMinutes: 5,
   counterPatienceSec: 420,        // un client attend le joueur au comptoir au plus 7 min de jeu
+  decisionTimeoutSec: 120,        // une décision posée au joueur attend 120 s de jeu (20 s réelles à ×1), puis le profil décide
+  hesitationSec: 45,              // hésitation d'un client devant un poste pris quand aucune question n'est posée au joueur
+  unhappyWaitSec: 180,            // au-delà de 3 min de jeu dans une file de poste, le client apparaît « mécontent » dans les signaux
+  phoneReach: 2.5,                // m : la touche T décroche à moins de 2,5 m du téléphone (ou depuis le bureau)
   breakAtWear: 1,                 // usure (0 à 1, +2 % par heure d'usage) à laquelle une machine tombe en panne : environ 50 h d'usage
   breakdowns: false,              // pannes désactivées tant qu'aucune interface ne permet de réparer ; une partie peut les activer (state.flags.breakdowns)
   maxSignupsPerDay: 20,           // inscriptions (contrats signés) par jour au plus : contrat etat-v2 §4 règle 11, refusé au-delà par le serveur

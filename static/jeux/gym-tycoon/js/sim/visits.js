@@ -168,7 +168,7 @@ function planNext(state, v) {
     const freeNow = scored.find((c) => c.weight < 1 && c.wait <= allowed);
     const other = todo.slice(1).find(([o]) => !o.deferred && candidates(state, v, o).some((c) => c.path && !c.broken && estWait(state, c.it, p.id) <= allowed));
     if (!v.decision && v.state !== 'wait_decision' && (state.flags.guided || v.askPlayer)) {
-      v.state = 'wait_decision'; v.timer = 45; v.decisionInfo = { need: s.need, wait: Math.round(best.wait), canRotate: Boolean(other) && p.rotate, alt: freeNow ? freeNow.tag : null };
+      v.state = 'wait_decision'; v.timer = v.askPlayer ? CFG.decisionTimeoutSec : CFG.hesitationSec; v.decisionInfo = { need: s.need, wait: Math.round(best.wait), canRotate: Boolean(other) && p.rotate, alt: freeNow ? freeNow.tag : null };
       log(state, v, 'wait_decision', v.decisionInfo); return;
     }
     if (v.decision === 'wait' && best.wait <= (v.leaveBy - state.t - s.min * 60 - 120)) { /* attente chiffrée acceptée */ } else if (v.decision === 'defer') {
