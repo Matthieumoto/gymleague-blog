@@ -1,8 +1,10 @@
 // Robot de jeu : joue la première soirée (Q01 à Q08) dans un vrai navigateur, en mode local sans compte, puis vérifie la feuille
 // des renouvellements à demander du PC à la première échéance (J31).
-// Il clique ce qu'un joueur clique (pastilles, téléphone, comptoir, décisions) et passe par la façade
-// pour ce qui demande de viser dans la 3D (pose) ou une feuille du PC (achats, avis, comparaison).
-// Une capture par étape, les erreurs de la console, le temps réel passé et un rapport final.
+// Aucune feuille ne s'ouvre seule (J1b) : le robot suit les signaux (game.signals()) et rejoint chaque lieu par les crochets
+// locaux (window.__tycoon.fp) : téléportation près du lieu, puis visée et interaction réelles. Téléphone : E en le visant,
+// puis touche T ; comptoir : depuis le passage ; main levée : choix en cercle (souris, puis touches 1/2/3).
+// Il clique les pastilles en vue plan et passe par la façade pour la pose et les feuilles du PC (achats, avis, comparaison).
+// Une capture par étape, les captures des lieux en 1280 × 720, les erreurs de la console, le temps réel et un rapport final.
 //   node tests/tycoon/soiree-navigateur.mjs            (captures dans le dossier temporaire du système)
 //   GL_SHOTS_DIR=/chemin GL_PORT=8099 node tests/tycoon/soiree-navigateur.mjs
 import { spawn } from 'node:child_process';
@@ -26,7 +28,7 @@ const DEADLINE_MS = Number(process.env.GL_DEADLINE_MS ?? 240000);
 const server = spawn('php', ['-S', `127.0.0.1:${PORT}`, '-t', STATIC], { stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 700));
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(`exception : ${e.message}`));
 page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(`${m.type()} : ${m.text()}`); });
@@ -45,7 +47,8 @@ const state = () => page.evaluate(() => {
   const g = window.__tycoon.game; const s = g.state; const o = g.objective();
   return { day: s.day, t: s.t, phase: s.phase, cash: s.cashCents, quest: o?.quest ?? null, step: o?.step ?? null, text: o?.text ?? null,
     done: Object.keys(s.quests.done), sheet: !document.getElementById('sheet').hidden, hots: document.querySelectorAll('#hots .hot').length,
-    visitors: Object.keys(s.visitors).length, cashOk: g.cashCheck() };
+    visitors: Object.keys(s.visitors).length, cashOk: g.cashCheck(), view: window.__tycoon.fp.mode().view,
+    sig: g.signals().filter((x) => x.kind !== 'unhappy').map((x) => ({ kind: x.kind, id: x.id, x: x.x, z: x.z, name: x.name })) };
 });
 // Clique un bouton d'une feuille ouverte, en préférant une réponse précise si elle existe.
 const clickSheet = async (prefer = []) => {
@@ -103,6 +106,7 @@ async function checkRenewals() {
   if (!prep.ok || prep.day !== 31 || prep.pending.length < 2) { findings.add(`renouvellements : préparation incomplète ${JSON.stringify(prep).slice(0, 200)}`); return out; }
   // Une feuille restée ouverte (appel, décision) est d'abord fermée par sa réponse, comme le ferait le joueur.
   for (let k = 0; k < 5 && !(await page.locator('#sheet').isHidden()); k += 1) await clickSheet(['Raccrocher', 'Lui demander d’attendre', 'Continuer', 'Fermer', 'OK']);
+  await ensureView('plan');
   await page.locator('#pc').click();
   await page.locator('#sheet [role=tab]', { hasText: 'Aujourd’hui' }).click();
   const items = page.locator('#sheet ul[aria-label="Renouvellements à demander"] > li');
@@ -140,6 +144,12 @@ async function checkRenewals() {
 // bureau par sa porte et ouvrir le PC en le visant. Puis Tab : la vue plan reprend le parcours habituel du robot.
 const fp = (name, ...args) => page.evaluate(([n, a]) => window.__tycoon.fp[n](...a), [name, args]);
 const pause = (ms) => page.waitForTimeout(ms);
+// Attend qu'une condition (asynchrone) renvoie une valeur vraie, ou null au délai (le rendu logiciel peut être lent).
+async function until(check, maxMs, stepMs = 80) {
+  const start = Date.now();
+  for (;;) { const v = await check(); if (v) return v; if (Date.now() - start > maxMs) return null; await pause(stepMs); }
+}
+const ensureView = async (v) => { if ((await fp('mode')).view !== v) await fp('view', v); };
 // Se place en (x, z) et vise le point (tx, ty, tz) : cap et tangage calculés comme sim/reach.js (yaw 0 = vers +z).
 const lookFrom = (x, z, t) => { const eye = 1.65; const dx = t.x - x; const dz = t.z - z; return fp('teleport', x, z, Math.atan2(dx, dz), Math.atan2(t.y - eye, Math.hypot(dx, dz))); };
 // Marche touche tenue jusqu'à la condition ou au délai (le rendu logiciel peut être lent : on mesure, on n'attend pas un temps fixe).
@@ -162,6 +172,102 @@ async function pauseAndResume(miss) {
   await page.evaluate(() => { document.getElementById('stage').requestPointerLock = window.__lockKeep; });
   return { menu: menu.input, demandesDeCapture: asks, voile: veil.input, tempsArrete: veil.paused };
 }
+// --- Lieux de J1b : le robot rejoint chaque signal à pied (téléportation près du lieu), vise et interagit comme le joueur ---
+const lieux = { telephoneE: null, telephoneT: [], tLoin: null, comptoirMauvaisCote: null, comptoir: [], decisions: [], captures: {} };
+const flashText = () => until(async () => (await fp('mode')).flash, 1500);
+const shotOnce = async (key, label) => { if (!lieux.captures[key]) lieux.captures[key] = path.basename(await capture(label)); };
+
+// Téléphone : la première fois E en le visant depuis le bureau ; ensuite la touche T (une fois depuis la salle : message et
+// indicateur du bureau qui clignote, puis depuis le bureau : décroche).
+async function answerPhone() {
+  await ensureView('fp');
+  const P = await page.evaluate(() => { const p = window.__tycoon.game.plan().phone; return { x: (p.x0 + p.x1) / 2, y: p.y1, z: (p.z0 + p.z1) / 2 }; });
+  if (!lieux.telephoneE) {
+    await lookFrom(1.75, 3.15, P); await pause(200);
+    const aimed = await fp('aim');
+    const r = await fp('interact');
+    const ok = aimed?.id === 'phone' && aimed?.prompt === 'Décrocher le téléphone' && r?.result?.open === 'call';
+    lieux.telephoneE = { vise: aimed?.id ?? null, invite: aimed?.prompt ?? null, ouvre: r?.result?.open ?? null, ok };
+    if (!ok) findings.add(`téléphone (E) : ${JSON.stringify(lieux.telephoneE)}`);
+    if (await until(() => page.locator('#sheet [role=dialog]').isVisible(), 2000)) await shotOnce('telephone', 'lieu-telephone-decroche');
+    return;
+  }
+  if (!lieux.tLoin) {
+    await fp('teleport', 6.5, 5.5, Math.PI / 2, 0); await pause(250);
+    await fp('keyDown', 'KeyT'); await fp('keyUp', 'KeyT');
+    const msg = await flashText(); await pause(200);
+    const edge = await page.evaluate(() => [...document.querySelectorAll('.fp-edges [data-kind="call"]')].map((e) => ({ texte: e.textContent, urgent: e.dataset.urgent })));
+    const waiting = await page.evaluate(() => [...document.querySelectorAll('.fp-waiting-item')].map((e) => e.textContent));
+    const sheet = (await fp('mode')).sheet;
+    const ok = msg === 'Le téléphone sonne au bureau.' && edge.length === 1 && waiting.some((t) => /Appel de/.test(t)) && !sheet;
+    lieux.tLoin = { message: msg, indicateur: edge, enAttente: waiting, feuille: sheet, ok };
+    if (!ok) findings.add(`touche T loin du bureau : ${JSON.stringify(lieux.tLoin)}`);
+    await shotOnce('indicateur', 'lieu-indicateur-en-attente');
+  }
+  await fp('teleport', 1.2, 3.2, 0, 0); await pause(120);
+  await fp('keyDown', 'KeyT'); await fp('keyUp', 'KeyT');
+  const opened = await until(() => page.locator('#sheet [role=dialog]').isVisible(), 2000);
+  lieux.telephoneT.push(Boolean(opened));
+  if (!opened) findings.add(`touche T au bureau : pas d'écran d'appel ${JSON.stringify(await fp('mode'))}`);
+}
+
+// Comptoir : une fois depuis la salle (« Passe derrière le comptoir pour servir. »), puis depuis le passage : E ouvre l'écran.
+async function serveCounter(sig) {
+  await ensureView('fp');
+  const top = { x: 2.75, y: 1.05, z: 1.8 };
+  if (!lieux.comptoirMauvaisCote && lieux.comptoir.length) {
+    await lookFrom(2.0, 0.9, { x: 2.6, y: 1.05, z: 1.6 }); await pause(150);
+    const r = await fp('interact');
+    const msg = await flashText();
+    const ok = r?.result?.code === 'wrong_side' && msg === 'Passe derrière le comptoir pour servir.' && !(await fp('mode')).sheet;
+    lieux.comptoirMauvaisCote = { code: r?.result?.code ?? null, message: msg, ok };
+    if (!ok) findings.add(`comptoir côté salle : ${JSON.stringify(lieux.comptoirMauvaisCote)}`);
+  }
+  await lookFrom(2.75, 2.85, top); await pause(250);
+  const aimed = await fp('aim');
+  await shotOnce('comptoir', 'lieu-comptoir-passage');
+  const r = await fp('interact');
+  const opened = await until(() => page.locator('#sheet [role=dialog]').isVisible(), 2000);
+  lieux.comptoir.push({ client: sig.name, vise: aimed?.id ?? null, ouvre: r?.result?.open ?? null, ecran: Boolean(opened) });
+  if (!opened) findings.add(`comptoir depuis le passage : ${JSON.stringify(lieux.comptoir.at(-1))}`);
+}
+
+// Main levée : se placer face au client (place libre de la grille du joueur, client visé), E ouvre le choix en cercle sans
+// libérer la souris ; la première fois la souris choisit le secteur et le clic valide, ensuite les touches 1 et 2.
+async function answerDecision(sig) {
+  await ensureView('fp');
+  const spot = await page.evaluate((id) => {
+    const T = window.__tycoon; const g = T.game; const grid = g.playerGrid(); const an = T.renderer.anchorOf(id) ?? g.state.visitors[id];
+    if (!an) return null;
+    const free = (x, z) => { const i = Math.floor(x / grid.cell); const j = Math.floor(z / grid.cell); return i >= 0 && j >= 0 && i < grid.cols && j < grid.rows && !grid.blocked[j * grid.cols + i]; };
+    for (const d of [1.5, 1.2, 0.9]) for (let k = 0; k < 16; k += 1) {
+      const a = (k * Math.PI) / 8; const x = an.x + Math.sin(a) * d; const z = an.z + Math.cos(a) * d;
+      if (!free(x, z)) continue;
+      const dx = an.x - x; const dz = an.z - z;
+      T.fp.teleport(x, z, Math.atan2(dx, dz), Math.atan2(1.45 - 1.65, Math.hypot(dx, dz)));
+      if (T.fp.aim()?.id === id) return { x, z, d };
+    }
+    return null;
+  }, sig.id);
+  if (!spot) { findings.add(`main levée de ${sig.name} : aucune place pour la viser`); return; }
+  await pause(200);
+  const view = await facade((g, id) => g.decisionView(id), sig.id);
+  const r = await fp('interact');
+  const open = await until(async () => (await fp('mode')).radial, 1500);
+  const labels = await page.evaluate(() => [...document.querySelectorAll('.fp-radial [data-choice]')].map((e) => e.dataset.choice));
+  await shotOnce('cercle', 'lieu-main-levee-cercle');
+  const rotate = view?.choices?.some((c) => c.id === 'rotate');
+  const choix = rotate ? 'rotate' : 'wait';
+  const souris = lieux.decisions.length === 0;
+  if (souris) { await fp('look', rotate ? 0 : 40, rotate ? -40 : 0); await pause(60); await fp('click'); }
+  else { const key = rotate ? 'Digit1' : 'Digit2'; await fp('keyDown', key); await fp('keyUp', key); }
+  const after = await facade((g, id) => ({ state: g.state.visitors[id]?.state ?? 'parti', pending: Boolean(g.decisionView(id)) }), sig.id);
+  const closed = !(await fp('mode')).radial;
+  const ok = r?.result?.open === 'decision' && Boolean(open) && closed && !after.pending;
+  lieux.decisions.push({ client: sig.name, distance: spot.d, choix, par: souris ? 'souris' : 'touche', options: labels, ok });
+  if (!ok) findings.add(`choix en cercle pour ${sig.name} : ${JSON.stringify({ r: r?.result, open, closed, after })}`);
+}
+
 async function firstPersonPart() {
   const out = { ok: false, ecarts: [] };
   const miss = (x) => out.ecarts.push(x);
@@ -190,7 +296,8 @@ async function firstPersonPart() {
   out.marche = { depart: 9.5, arrivee: Number(p1.x.toFixed(3)), mur: wall };
   if (!(p1.x > 10)) miss(`marche : position inchangée (${p1.x})`);
   if (p1.x > wall + 1e-6 || p2.x > wall + 1e-6) miss(`mur traversé : x=${p1.x}`);
-  // 3. Entrer au bureau par sa porte (depuis le passage), puis viser l'écran du PC et l'ouvrir.
+  // 3. Entrer au bureau par sa porte (depuis le passage), puis viser l'écran du PC et s'asseoir (J1b : la caméra glisse vers
+  // l'écran, les onglets s'affichent dans le moniteur, le temps s'arrête). « Se lever » ramène la caméra, puis le voile.
   await fp('teleport', 3.2, 3.0, -Math.PI / 2, 0);
   const p3 = await walk('KeyW', (p) => p.x < H.office.x1 - 0.5, 9000);
   out.bureau = { x: Number(p3.x.toFixed(3)), z: Number(p3.z.toFixed(3)) };
@@ -200,13 +307,20 @@ async function firstPersonPart() {
   const aimPc = await fp('aim');
   if (aimPc?.id !== 'pc') miss(`visée du PC : ${JSON.stringify(aimPc)}`);
   const opened = await fp('interact');
-  const title = await page.locator('#sheet [role=dialog]').first().getAttribute('aria-label').catch(() => null);
-  out.pc = title;
-  if (opened?.result?.open !== 'pc' || !/PC du bureau/.test(title ?? '')) miss(`PC non ouvert : ${JSON.stringify(opened)} ${title}`);
-  await capture('fp-pc-ouvert');
-  if (title) await page.locator('#sheet button', { hasText: 'Fermer' }).first().click();
-  const afterClose = await fp('mode');
-  if (afterClose.input !== 'cursor' || afterClose.sheet) miss(`après fermeture du PC : ${JSON.stringify(afterClose)}`);
+  const seated = await until(async () => { const m = await fp('mode'); return m.seat === 'seated' && m.sheet === 'pc' ? m : null; }, 5000);
+  const monitor = page.locator('.fp-monitor');
+  const screen = { visible: await monitor.isVisible(), title: (await page.locator('.fp-monitor-title').textContent().catch(() => '')) ?? '',
+    tabs: await page.locator('.fp-monitor-screen [role=tablist] [role=tab]').count(), overlay: await page.locator('#sheet').isVisible() };
+  out.pc = { assis: Boolean(seated), ...screen, tempsArrete: seated?.paused ?? null };
+  if (opened?.result?.open !== 'pc' || !seated) miss(`PC : pas assis devant l'écran : ${JSON.stringify(opened?.result)} ${JSON.stringify(await fp('mode'))}`);
+  if (!screen.visible || screen.tabs < 3 || screen.overlay || !/PC du bureau/.test(screen.title)) miss(`écran du PC : ${JSON.stringify(screen)}`);
+  if (seated && seated.paused !== true) miss('le temps court devant l’écran du PC');
+  await capture('lieu-pc-assis');
+  await page.locator('.fp-monitor-stand').click();
+  const stood = await until(async () => { const m = await fp('mode'); return m.seat === 'standing' ? m : null; }, 5000);
+  if (!stood || stood.input !== 'cursor' || stood.sheet || await monitor.isVisible()) miss(`« Se lever » : ${JSON.stringify(stood)}`);
+  const back = (await fp('mode')).pos;
+  if (Math.hypot(back.x - 1.625, back.z - 3.125) > 1e-6) miss(`le joueur a bougé en s'asseyant : ${JSON.stringify(back)}`);
   // 4. Tab : vue plan, le parcours habituel continue.
   await fp('keyDown', 'Tab'); await fp('keyUp', 'Tab'); await pause(150);
   const plan = await fp('mode'); out.vue = plan.view;
@@ -214,6 +328,22 @@ async function firstPersonPart() {
   for (const x of out.ecarts) findings.add(`première personne : ${x}`);
   out.ok = out.ecarts.length === 0;
   return out;
+}
+
+// Bilan des lieux : Q08 finie, 4 ventes au comptoir, téléphone décroché par E puis par T, au moins une main levée tranchée par
+// le cercle (souris), le refus côté salle, et les cinq captures des lieux.
+function checkPlaces(end, sold) {
+  const ecarts = [];
+  if (!end.done.includes('Q08')) ecarts.push(`Q08 non terminée (${end.quest}/${end.step}, J${end.day})`);
+  if (sold !== 4) ecarts.push(`${sold} vente(s) au comptoir, 4 attendues`);
+  if (!lieux.telephoneE?.ok) ecarts.push('téléphone : E en le visant');
+  if (!lieux.tLoin?.ok || !lieux.telephoneT.length || !lieux.telephoneT.every(Boolean)) ecarts.push(`touche T : ${JSON.stringify({ loin: lieux.tLoin?.ok, bureau: lieux.telephoneT })}`);
+  if (!lieux.comptoirMauvaisCote?.ok) ecarts.push('comptoir côté salle');
+  if (!lieux.comptoir.length || !lieux.comptoir.every((c) => c.ecran)) ecarts.push('comptoir depuis le passage');
+  if (!lieux.decisions.length || !lieux.decisions.every((d) => d.ok)) ecarts.push(`choix en cercle : ${JSON.stringify(lieux.decisions)}`);
+  for (const k of ['telephone', 'indicateur', 'comptoir', 'cercle']) if (!lieux.captures[k]) ecarts.push(`capture manquante : ${k}`);
+  for (const x of ecarts) findings.add(`lieux : ${x}`);
+  return ecarts.length === 0;
 }
 
 try {
@@ -257,6 +387,15 @@ try {
       }
       continue;
     }
+    lastTitle = ''; sameSheet = 0;
+    // Un signal appelle le joueur (aucune feuille ne s'ouvre seule) : appel, puis main levée, puis comptoir.
+    const sig = s.sig.find((x) => x.kind === 'call') ?? s.sig.find((x) => x.kind === 'decision') ?? s.sig.find((x) => x.kind === 'counter');
+    if (sig) {
+      branch = `lieu:${sig.kind}`;
+      if (sig.kind === 'call') await answerPhone(); else if (sig.kind === 'decision') await answerDecision(sig); else await serveCounter(sig);
+      continue;
+    }
+    if (s.view !== 'plan') { await ensureView('plan'); continue; }
     if (s.hots > 0) {
       const first = page.locator('#hots .hot').first();
       const label = (await first.textContent()).trim();
@@ -266,11 +405,15 @@ try {
       }
       await page.waitForTimeout(80); continue;
     }
-    lastTitle = ''; sameSheet = 0;
     const r = await facade(nextFacadeAction);
     branch = r?.idle ? 'attente' : `facade:${r?.ok}:${(r?.message ?? '').slice(0, 30)}`;
     if (r?.idle) {
-      const moved = await facade((g) => { const t = g.state.t; g.setSpeed('fast'); for (let k = 0; k < 40; k += 1) g.advance(0.25); return g.state.t !== t; });
+      // Avance le temps jusqu'au prochain signal (un appel, une main levée ou un client au comptoir attend le joueur).
+      const moved = await facade((g) => {
+        const t = g.state.t; g.setSpeed('fast');
+        for (let k = 0; k < 40 && !g.signals().some((x) => x.kind !== 'unhappy'); k += 1) g.advance(0.25);
+        return g.state.t !== t || g.signals().some((x) => x.kind !== 'unhappy');
+      });
       stalls = moved ? 0 : stalls + 1;
       if (stalls >= 15) {
         const why = await facade((g) => ({ pauses: [...g.pauses], running: g.running, phase: g.state.phase, t: g.state.t, ringing: g.ringing()?.callId ?? null, decision: Boolean(g.waitingDecision()), counter: g.atCounter().length, sheetHidden: document.getElementById('sheet').hidden }));
@@ -283,9 +426,10 @@ try {
   const end = await state();
   await capture('fin');
   const renouvellements = await checkRenewals();
-  const report = { url: URL_GAME, secondes: Math.round((Date.now() - t0) / 1000), fin: end, ventes: sold, premierePersonne, renouvellements, constats: [...findings], erreurs: errors.slice(0, 30), captures: SHOTS, etapes: timeline };
+  const lieuxOk = checkPlaces(end, sold);
+  const report = { url: URL_GAME, secondes: Math.round((Date.now() - t0) / 1000), fin: end, ventes: sold, premierePersonne, lieux, lieuxOk, renouvellements, constats: [...findings], erreurs: errors.slice(0, 30), captures: SHOTS, etapes: timeline };
   console.log(JSON.stringify(report, null, 2));
-  process.exitCode = errors.some((e) => e.startsWith('exception')) || !end.cashOk || !renouvellements.ok || !premierePersonne.ok ? 1 : 0;
+  process.exitCode = errors.some((e) => e.startsWith('exception')) || !end.cashOk || !renouvellements.ok || !premierePersonne.ok || !lieuxOk ? 1 : 0;
 } finally {
   await browser.close();
   server.kill();

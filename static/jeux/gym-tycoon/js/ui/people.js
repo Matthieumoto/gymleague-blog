@@ -1,4 +1,5 @@
 // Personnages : silhouette articulée (tête, cheveux, buste, bras, jambes) et animations simples (marche, course, développé couché, vélo…).
+// Un client qui attend la décision du joueur lève la main, une icône « ! » flotte au-dessus de sa tête (cachée par les murs).
 // Tout vient de l'état du visiteur ; aucune règle ici. Repère local : l'avant de la personne regarde vers -z, comme les machines.
 import * as THREE from 'three';
 
@@ -48,6 +49,35 @@ export function createPerson(personId) {
   return root;
 }
 
+// Icône « ! » : sprite toujours tourné vers la caméra, dessiné une fois sur un canevas (aucune police : barre et point).
+const ALERT_Y = 2.12; const ALERT_SIZE = 0.34; const ALERT_PX = 128;
+let alertMap;
+function alertTexture() {
+  if (alertMap !== undefined) return alertMap;
+  const c = document.createElement('canvas'); c.width = ALERT_PX; c.height = ALERT_PX;
+  const g = c.getContext('2d');
+  if (!g) { alertMap = null; return alertMap; }
+  g.fillStyle = '#e8c170'; g.beginPath(); g.arc(64, 64, 58, 0, Math.PI * 2); g.fill();
+  g.lineWidth = 6; g.strokeStyle = '#16191c'; g.stroke();
+  g.fillStyle = '#16191c'; g.fillRect(55, 22, 18, 58); g.beginPath(); g.arc(64, 99, 10, 0, Math.PI * 2); g.fill();
+  alertMap = new THREE.CanvasTexture(c); alertMap.colorSpace = THREE.SRGBColorSpace;
+  return alertMap;
+}
+function alertSprite() {
+  const map = alertTexture();
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial(map ? { map, toneMapped: false } : { color: 0xe8c170, toneMapped: false }));
+  sprite.scale.set(ALERT_SIZE, ALERT_SIZE, 1); sprite.renderOrder = 2;
+  return sprite;
+}
+// Montre ou cache l'icône (créée au premier besoin), avec un léger flottement.
+function setAlert(m, on, T) {
+  const ud = m.userData;
+  if (on && !ud.alert) { ud.alert = alertSprite(); m.add(ud.alert); }
+  if (!ud.alert) return;
+  ud.alert.visible = on;
+  if (on) ud.alert.position.set(0, ALERT_Y + Math.sin(T * 3 + ud.seed) * 0.04, 0);
+}
+
 const turn = (cur, target, k) => { let d = ((target - cur + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return cur + d * Math.min(1, k); };
 const tmp = new THREE.Vector3();
 
@@ -69,6 +99,7 @@ function applyPose(r, pose, T, phase, seed) {
     case 'legcurl': { const o = (s(a * 2.2) * 0.5 + 0.5); r.legL.rotation.x = -1.4 + o * 0.9; r.legR.rotation.x = -1.4 + o * 0.9; r.armL.rotation.x = -0.5; r.armR.rotation.x = -0.5; break; }
     case 'curl': { const o = (s(a * 3.2) * 0.5 + 0.5); r.armL.rotation.x = -o * 1.9; r.armR.rotation.x = -(1 - o) * 1.9; break; }
     case 'swing': { const o = (s(a * 3) * 0.5 + 0.5); r.armL.rotation.x = -0.4 - o * 1.2; r.armR.rotation.x = -0.4 - o * 1.2; r.armL.rotation.z = 0.12; r.armR.rotation.z = -0.12; r.body.position.y = -o * 0.07; r.tilt.rotation.x = -0.25 + o * 0.35; break; }
+    case 'raise': { const w = s(a * 5); r.armR.rotation.x = -2.85 + w * 0.06; r.armR.rotation.z = -0.3 + w * 0.22; r.armL.rotation.x = 0.06; r.body.position.y = s(a * 1.4) * 0.006; break; }
     case 'wait': { r.armL.rotation.x = 0.06 + s(a * 1.4) * 0.03; r.armR.rotation.x = 0.06 - s(a * 1.4) * 0.03; r.body.position.y = s(a * 1.4) * 0.006; break; }
     default: break;
   }
@@ -81,6 +112,8 @@ export function updatePerson(m, v, dt, T, station) {
   if (ud.px === null) { ud.px = x; ud.pz = z; }
   const dx = x - ud.px; const dz = z - ud.pz; const dist = Math.hypot(dx, dz); ud.px = x; ud.pz = z;
   reset(r);
+  const asking = v.state === 'wait_decision' && Boolean(v.askPlayer);
+  setAlert(m, asking, T);
   const seat = v.state === 'use' && station ? SEATS[station.defId] : null;
   if (seat?.pos) {
     station.group.updateMatrixWorld(true);
@@ -96,5 +129,5 @@ export function updatePerson(m, v, dt, T, station) {
   }
   // Cap de la marche : celui de la simulation s'il est fourni (scène : rotation.y = −cap), sinon le sens du déplacement.
   const walkHeading = Number.isFinite(v.heading) ? -v.heading : Math.atan2(-dx, -dz);
-  if (dist > 0.002) { ud.phase += dist * 4.6; ud.heading = turn(ud.heading, walkHeading, 0.3); m.rotation.y = ud.heading; applyPose(r, 'walk', T, ud.phase, ud.seed); } else { m.rotation.y = ud.heading; applyPose(r, 'wait', T, 0, ud.seed); }
+  if (dist > 0.002) { ud.phase += dist * 4.6; ud.heading = turn(ud.heading, walkHeading, 0.3); m.rotation.y = ud.heading; applyPose(r, 'walk', T, ud.phase, ud.seed); } else { m.rotation.y = ud.heading; applyPose(r, asking ? 'raise' : 'wait', T, 0, ud.seed); }
 }

@@ -1,5 +1,6 @@
 // Feuilles (panneaux) de l'interface : PC du bureau, comptoir, appel, décision, comparaison de visites.
-// Extraites de app.js sans changement de comportement. Toutes les règles restent dans la façade Game.
+// Toutes les règles restent dans la façade Game. Une feuille s'affiche en superposition (#sheet) ou dans l'écran du PC assis
+// (open(kind, { into })). Le PC, le comptoir et l'appel mettent le temps en pause (dialogues, D2) ; la décision non (D3).
 import { h, clear } from './dom.js';
 import { DEFS } from '../data/catalog.js';
 import { CFG, eur } from '../data/config.js';
@@ -8,16 +9,42 @@ import { NEED_SHORT, NEED_LABEL } from '../data/texts.js';
 
 const btn = (label, onclick, cls = 'solid') => h('button', { type: 'button', class: cls, onclick }, label);
 // Feuilles qui se ferment d'elles-mêmes (bouton Fermer, Échap) ; les autres attendent une réponse.
-const CLOSABLE = new Set(['pc']);
+// Écrans que le joueur peut refermer sans répondre. Le comptoir s'ouvre d'un simple E (J1b) : le refermer laisse le client
+// au comptoir, son signal reste dans « En attente ».
+const CLOSABLE = new Set(['pc', 'counter']);
+// Feuilles qui laissent courir le temps : une décision attend à ×1, elle ne gèle plus la salle (D3).
+const NO_PAUSE = new Set(['decision']);
 
 // root : élément #sheet ; say(r) affiche r.message ; startPlacing(p) lance une pose ; rid() fabrique un identifiant
 // d'opération ; onChange() est appelé à chaque ouverture ou fermeture (la souris suit l'écran ouvert).
+// Essai gratuit prévu (rappel en attente, puis au programme du jour du retour) ou retour déjà venu (visite retryOf) :
+// « Comparer » reste proposé d'un bout à l'autre (Q08), même après que le rappel a été consommé au matin.
+const retryOf = (s, visitId) => (s.callbacks ?? []).some((c) => c.retryOf === visitId)
+  || (s.schedule ?? []).some((a) => a.callback?.retryOf === visitId)
+  || Object.values(s.visits ?? {}).some((v) => v.retryOf === visitId);
+
 export function createSheets({ game, root: sheet, say, startPlacing, rid, onChange = () => {} }) {
   const st = () => game.state;
-  let sheetKind = null;
-  function openSheet(kind) { sheetKind = kind; game.pause('sheet'); sheet.hidden = false; draw(); onChange(); }
-  function closeSheet() { sheetKind = null; sheet.hidden = true; clear(sheet); game.resume('sheet'); onChange(); }
-  const frame = (title, body, { close = true } = {}) => { clear(sheet).append(h('div', { class: 'card sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, h('div', { class: 'sheet-head' }, h('h2', {}, title), close ? btn('Fermer', closeSheet, 'quiet') : null), body)); };
+  let sheetKind = null; let mount = null; let visitId = null;
+  // into : élément où monter la feuille (écran du PC assis) ; visitId : client visé (décision). Une décision déjà tranchée
+  // ne s'ouvre pas.
+  function openSheet(kind, { into = null, visitId: vid = null } = {}) {
+    if (kind === 'decision' && !decisionVisit(vid)) return;
+    sheetKind = kind; mount = into; visitId = vid;
+    if (!NO_PAUSE.has(kind)) game.pause('sheet');
+    sheet.hidden = Boolean(mount); draw(); onChange();
+  }
+  function closeSheet() {
+    const was = mount;
+    sheetKind = null; mount = null; visitId = null; sheet.hidden = true; clear(sheet); if (was) clear(was);
+    game.resume('sheet'); onChange();
+  }
+  // Dans l'écran du moniteur, pas de boîte de dialogue ni de bouton Fermer : le moniteur est la boîte, « Se lever » le ferme.
+  const frame = (title, body, { close = true } = {}) => {
+    if (mount) { clear(mount).append(h('div', { class: 'sheet sheet-screen', 'aria-label': title }, h('div', { class: 'sheet-head' }, h('h2', {}, title)), body)); return; }
+    clear(sheet).append(h('div', { class: 'card sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, h('div', { class: 'sheet-head' }, h('h2', {}, title), close ? btn('Fermer', closeSheet, 'quiet') : null), body));
+  };
+  const decisionVisit = (vid) => (vid ? (game.decisionView(vid) ? game.state.visitors[vid] : null) : game.waitingDecision());
 
   const tab = { v: 'today' };
   function pcSheet() {
@@ -47,7 +74,7 @@ export function createSheets({ game, root: sheet, say, startPlacing, rid, onChan
         return h('li', { class: 'col' }, h('div', {}, h('strong', {}, `${p?.name ?? '—'}`), r.rating ? ` · ${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}` : '', h('span', { class: 'muted' }, ` · J${r.day}`)), h('p', {}, r.text),
           h('div', { class: 'right' }, !r.read && r.visitId ? btn('Ouvrir', () => { game.readReview(r.id); draw(); }, 'quiet sm') : null,
             r.visitId && r.read ? btn('Proposer un essai gratuit', () => { say(game.proposeTrial(r.id)); draw(); }, 'solid sm') : null,
-            r.visitId && (s.callbacks ?? []).some((c) => c.retryOf === r.visitId) ? btn('Comparer', () => { const c = game.compare(r.id); if (c.ok) { compareView(c.comparison); } else say(c); }, 'quiet sm') : null));
+            r.visitId && retryOf(s, r.visitId) ? btn('Comparer', () => { const c = game.compare(r.id); if (c.ok) { compareView(c.comparison); } else say(c); }, 'quiet sm') : null));
       })) : h('p', { class: 'muted' }, 'Pas encore d’avis : ils arrivent le lendemain d’une visite.'));
     } else if (tab.v === 'money') {
       const rep = s.report?.[s.closedDays[s.closedDays.length - 1]];
@@ -88,7 +115,7 @@ export function createSheets({ game, root: sheet, say, startPlacing, rid, onChan
       h('div', { class: 'grid2' }, h('label', { class: 'field' }, 'Promesse', promise), h('label', { class: 'field' }, 'Paiement', mode)),
       h('div', { class: 'grid2' }, h('label', { class: 'field' }, 'Billet reçu (espèces)', given), h('label', { class: 'field' }, `Monnaie à rendre`, change)),
       h('div', { class: 'actions' }, btn('Encaisser et donner le badge', () => { const pay = mode.value; const g = Number(given.value); act({ type: 'sell', payment: pay, promise: promise.value || undefined, givenCents: g, changeCents: Math.round(Number(change.value || 0) * 100) }); }),
-        i.trialPossible ? btn('Proposer un essai', () => act({ type: 'trial', promise: promise.value || undefined }), 'quiet') : null, btn('Congédier', () => act({ type: 'dismiss' }), 'quiet'))), { close: false });
+        i.trialPossible ? btn('Proposer un essai', () => act({ type: 'trial', promise: promise.value || undefined }), 'quiet') : null, btn('Congédier', () => act({ type: 'dismiss' }), 'quiet'))));
   }
   function callSheet() {
     const c = game.ringing(); if (!c) { closeSheet(); return; }
@@ -96,7 +123,7 @@ export function createSheets({ game, root: sheet, say, startPlacing, rid, onChan
     frame(`${v.from} · ${v.role}`, h('div', {}, v.lines.map((l) => h('p', { class: 'big' }, `« ${l} »`)), h('div', { class: 'actions col' }, v.answers.map((a) => btn(a.label, () => { const r = game.answerCall(c.id, a.id); say(r); if (r.reply?.length) { frame(v.from, h('div', {}, r.reply.map((l) => h('p', { class: 'big' }, `« ${l} »`)), btn('Raccrocher', closeSheet))); } else closeSheet(); }, 'quiet')))), { close: false });
   }
   function decisionSheet() {
-    const v = game.waitingDecision(); if (!v) { closeSheet(); return; }
+    const v = decisionVisit(visitId); if (!v) { closeSheet(); return; }
     const info = v.decisionInfo ?? {}; const p = game.state.people[v.personId];
     const go = (c) => { say(game.intervene(v.id, c)); closeSheet(); };
     frame(`${p.name} attend`, h('div', {}, h('p', { class: 'big' }, `${p.name} attend ${NEED_LABEL[info.need] ?? 'un poste'} depuis un moment. Que fais-tu ?`), h('div', { class: 'actions col' }, info.canRotate ? btn('Lui faire faire un autre exercice en attendant', () => go('rotate'), 'quiet') : null, btn('Lui demander d’attendre', () => go('wait'), 'quiet'), btn('Reporter cet exercice', () => go('defer'), 'quiet'))), { close: false });
@@ -108,6 +135,8 @@ export function createSheets({ game, root: sheet, say, startPlacing, rid, onChan
   return {
     open: openSheet, close: closeSheet, draw,
     get kind() { return sheetKind; },
+    get mounted() { return Boolean(mount); },
+    get visitId() { return visitId; },
     get closable() { return CLOSABLE.has(sheetKind); },
   };
 }

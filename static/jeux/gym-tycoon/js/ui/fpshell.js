@@ -11,8 +11,8 @@ function browserStorage() {
 }
 
 // onResume() : clic sur « Reprendre » ou sur le voile (geste de l'utilisateur : la capture de la souris y est permise).
-// menuActions : [{ id, label, onClick }] ajoutés en tête du menu pause.
-export function createFpShell({ root = document.body, onResume, menuActions = [], onSaveError = () => {} }) {
+// menuActions : [{ id, label, onClick }] ajoutés en tête du menu pause ; onStand() : bouton « Se lever » de l'écran du PC.
+export function createFpShell({ root = document.body, onResume, onStand = () => {}, menuActions = [], onSaveError = () => {} }) {
   const storage = browserStorage();
   let settings = loadSettings(storage);
   let learned = Object.freeze({}); let layoutMap = null;
@@ -28,7 +28,7 @@ export function createFpShell({ root = document.body, onResume, menuActions = []
     audio.setVolume(settings.volume); hud.setSettings(settings);
   }
   hud = createHud({
-    root, settings, keyLabel: labelOf, onResume, menuActions,
+    root, settings, keyLabel: labelOf, onResume, onStand, menuActions,
     onSettingChange: (name, value) => apply(updateSetting(settings, name, value)),
     onRebind: (action, code) => {
       const r = rebindKey(settings.keys, action, code);
@@ -42,6 +42,8 @@ export function createFpShell({ root = document.body, onResume, menuActions = []
   return {
     get settings() { return settings; },
     hud, audio,
+    // Libellé lisible d'une touche (code → « T », « Tab », touche réelle du clavier de l'utilisateur).
+    keyLabel: (code) => labelOf(code),
     // Touche vue : apprend son libellé réel (clavier AZERTY sans getLayoutMap, Firefox et Safari).
     onKeySeen(e) { const next = learnKeyLabel(learned, e); if (next !== learned) { learned = next; hud.setKeyLabel(labelOf); } },
   };
