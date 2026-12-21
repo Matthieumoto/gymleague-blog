@@ -298,6 +298,7 @@ test('accessibilité : le menu pause garde le focus (Tab et Maj+Tab bouclent) et
   t.hud.show(VIEW.play); t.hud.show(VIEW.pause);
   const menu = t.$('.fp-pause'); const resume = t.$('.fp-resume');
   assert.equal(t.env.doc.activeElement, resume);
+  t.$('#fp-tab-keys').click();   // J1c : réglages par rubrique, « Touches par défaut » est le dernier bouton de Touches
   const last = t.$('.fp-reset-keys');
   last.focus();
   const ev = last.fire('keydown', { key: 'Tab', code: 'Tab' });

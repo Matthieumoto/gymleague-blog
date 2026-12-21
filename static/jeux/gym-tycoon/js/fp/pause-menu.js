@@ -1,6 +1,11 @@
-// Menu pause de la première personne : réglages modifiables au clavier (curseurs, cases, listes, touches), bouton Reprendre.
-// Construit avec h() (jamais innerHTML). Ne décide rien : chaque changement remonte par un rappel.
+// Menu pause de la première personne. À gauche : reprendre, vue plan, mission en cours, quitter. À droite : les réglages par
+// rubrique (Affichage, Souris et gestes, Son, Touches), modifiables au clavier, champs natifs habillés en CSS.
+// Construit avec h() (jamais innerHTML). Ne décide rien : chaque changement remonte par un rappel. createSettingsForm sert
+// aussi à la fenêtre Réglages du PC : mêmes champs, mêmes identifiants (un seul des deux dans la page à la fois).
 import { h } from '../ui/dom.js';
+import { icon } from './icons.js';
+import { createLoadBar } from './loadbar.js';
+import { trapTab } from './focus.js';
 import { BOUNDS } from './settings.js';
 import { ACTIONS, ACTION_LABELS } from './keys.js';
 
@@ -9,82 +14,66 @@ const PERCENT = 100;
 const comma = (v, d) => v.toFixed(d).replace('.', ',');
 
 // Curseurs : l'échelle convertit le réglage (0 à 1 pour le volume) en valeur affichée par le curseur (0 à 100).
-const RANGES = Object.freeze([
-  { name: 'sensitivity', label: 'Sensibilité de la souris', scale: 1, format: (v) => comma(v, 1) },
-  { name: 'fov', label: 'Champ de vision', scale: 1, format: (v) => `${Math.round(v)}°` },
-  { name: 'volume', label: 'Volume', scale: PERCENT, format: (v) => `${Math.round(v * PERCENT)}\u202f%` },
+const range = (label, scale, format, note = '') => Object.freeze({ kind: 'range', label, scale, format, note });
+const check = (label, note = '') => Object.freeze({ kind: 'check', label, note });
+const select = (label, options, note = '') => Object.freeze({ kind: 'select', label, options, note });
+const FIELDS = Object.freeze({
+  guides: check('Flèches de guidage', 'Au sol, vers l’objectif, pendant les premières missions'),
+  reticle: select('Taille du réticule', [['small', 'Petit'], ['medium', 'Moyen'], ['large', 'Grand']]),
+  fov: range('Champ de vision', 1, (v) => `${Math.round(v)}°`),
+  headBob: check('Balancement de la tête'),
+  captions: check('Sous-titres des sons', 'Téléphone, clochette, caisse, pas'),
+  sensitivity: range('Sensibilité de la souris', 1, (v) => comma(v, 1)),
+  invertY: check('Inverser l’axe vertical'),
+  holdMode: select('E et clic', [['hold', 'Maintenir'], ['toggle', 'Basculer']], 'Basculer : un appui pour commencer, un autre pour arrêter'),
+  volume: range('Volume', PERCENT, (v) => `${Math.round(v * PERCENT)}\u202f%`),
+});
+export const SETTINGS_TABS = Object.freeze([
+  { id: 'display', label: 'Affichage', items: ['guides', 'reticle', 'fov', 'headBob', 'captions'] },
+  { id: 'mouse', label: 'Souris et gestes', items: ['sensitivity', 'invertY', 'holdMode'] },
+  { id: 'sound', label: 'Son', items: ['volume'] },
+  { id: 'keys', label: 'Touches', items: [] },
 ]);
-const CHECKS = Object.freeze([
-  { name: 'invertY', label: 'Inverser l’axe vertical' },
-  { name: 'headBob', label: 'Balancement de la tête' },
-  { name: 'captions', label: 'Sous-titres des sons' },
-]);
-const SELECTS = Object.freeze([
-  { name: 'reticle', label: 'Taille du réticule', options: [['small', 'Petit'], ['medium', 'Moyen'], ['large', 'Grand']] },
-  { name: 'holdMode', label: 'E et clic', options: [['hold', 'Maintenir'], ['toggle', 'Basculer (un appui pour commencer, un autre pour arrêter)']] },
-]);
-const GROUPS = Object.freeze([
-  { legend: 'Vue et souris', items: ['sensitivity', 'invertY', 'fov', 'headBob', 'reticle'] },
-  { legend: 'Gestes', items: ['holdMode'] },
-  { legend: 'Son', items: ['volume', 'captions'] },
-]);
-
-const FOCUSABLE_TAGS = new Set(['BUTTON', 'INPUT', 'SELECT', 'TEXTAREA']);
-const CAPTIONS_TIP = 'Astuce : active « Sous-titres des sons » pour voir chaque son à l’écran (téléphone, clochette, caisse, pas).';
+const CAPTIONS_TIP = 'Tu joues sans le son ? Active « Sous-titres des sons » dans Affichage : chaque bruit utile s’écrit à l’écran.';
 
 const idOf = (name) => `fp-set-${name}`;
-// Éléments où le focus peut aller, dans l'ordre du document (ni masqués, ni désactivés).
-function focusables(root) {
-  const out = [];
-  const walk = (node) => {
-    for (const c of node.children ?? []) {
-      if (c.nodeType !== 1 || c.hidden) continue;
-      if (FOCUSABLE_TAGS.has(c.tagName) && !c.disabled) out.push(c);
-      walk(c);
-    }
-  };
-  walk(root);
-  return out;
-}
-// Dialogue modal : Tab et Maj+Tab bouclent à l'intérieur du menu au lieu de partir vers la page cachée derrière.
-function trapTab(el, e) {
-  if (e.key !== 'Tab') return;
-  const list = focusables(el);
-  if (!list.length) return;
-  const active = el.ownerDocument?.activeElement; const first = list[0]; const last = list[list.length - 1];
-  const outside = !el.contains(active);
-  if (e.shiftKey && (active === first || outside)) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && (active === last || outside)) { e.preventDefault(); first.focus(); }
-}
 const scaled = (def, v) => String(Math.round(v * def.scale * PERCENT) / PERCENT);
 
-export function createPauseMenu({ settings, keyLabel = (c) => c, onResume = NOOP, onSettingChange = NOOP, onRebind = () => ({ ok: true, message: '' }), onResetKeys = NOOP, actions = [] }) {
+// Réglages par rubrique. Renvoie { el, update(réglages, libellé de touche), cancelCapture, select(id) }.
+export function createSettingsForm({ settings, keyLabel = (c) => c, onSettingChange = NOOP, onRebind = () => ({ ok: true, message: '' }), onResetKeys = NOOP }) {
   let current = settings; let label = keyLabel; let capturing = null;
   const fields = new Map();   // nom → { input, output?, def }
   const rebinds = new Map();  // action → bouton
   const msg = h('p', { class: 'fp-menu-msg', role: 'status' });
 
-  function rangeRow(def) {
-    const b = BOUNDS[def.name];
-    const input = h('input', { type: 'range', id: idOf(def.name), min: b.min * def.scale, max: b.max * def.scale, step: b.step * def.scale, 'aria-describedby': `fp-out-${def.name}` });
-    const output = h('output', { id: `fp-out-${def.name}`, for: idOf(def.name) });
-    input.addEventListener('input', () => { const v = Number(input.value) / def.scale; output.textContent = def.format(v); onSettingChange(def.name, v); });
-    fields.set(def.name, { input, output, def, kind: 'range' });
-    return h('div', { class: 'fp-row' }, h('label', { for: idOf(def.name) }, def.label), input, output);
-  }
-  function checkRow(def) {
-    const input = h('input', { type: 'checkbox', id: idOf(def.name) });
-    input.addEventListener('change', () => onSettingChange(def.name, input.checked));
-    fields.set(def.name, { input, def, kind: 'check' });
-    return h('div', { class: 'fp-row fp-check' }, input, h('label', { for: idOf(def.name) }, def.label));
-  }
-  function selectRow(def) {
-    const input = h('select', { id: idOf(def.name) }, def.options.map(([value, text]) => h('option', { value }, text)));
-    input.addEventListener('change', () => onSettingChange(def.name, input.value));
-    fields.set(def.name, { input, def, kind: 'select' });
-    return h('div', { class: 'fp-row' }, h('label', { for: idOf(def.name) }, def.label), input);
-  }
-  const ROWS = new Map([...RANGES.map((d) => [d.name, () => rangeRow(d)]), ...CHECKS.map((d) => [d.name, () => checkRow(d)]), ...SELECTS.map((d) => [d.name, () => selectRow(d)])]);
+  const row = (name, def, control) => h('div', { class: 'fp-row', dataset: { kind: def.kind } },
+    h('div', { class: 'fp-row-text' }, h('label', { for: idOf(name) }, def.label), def.note ? h('small', { id: `fp-note-${name}` }, def.note) : null), control);
+  const noteOf = (name, def) => (def.note ? `fp-note-${name}` : null);
+  const fill = (input, def) => { const b = BOUNDS[input.dataset.name]; input.style.setProperty?.('--v', `${((Number(input.value) / def.scale - b.min) / (b.max - b.min)) * PERCENT}%`); };
+  const BUILD = {
+    range(name, def) {
+      const b = BOUNDS[name];
+      const input = h('input', { type: 'range', class: 'slider', id: idOf(name), min: b.min * def.scale, max: b.max * def.scale, step: b.step * def.scale, 'aria-describedby': `fp-out-${name}`, dataset: { name } });
+      const output = h('output', { id: `fp-out-${name}`, for: idOf(name) });
+      input.addEventListener('input', () => { const v = Number(input.value) / def.scale; output.textContent = def.format(v); fill(input, def); onSettingChange(name, v); });
+      fields.set(name, { input, output, def });
+      return row(name, def, h('div', { class: 'fp-slide' }, input, output));
+    },
+    check(name, def) {
+      const input = h('input', { type: 'checkbox', class: 'switch', role: 'switch', id: idOf(name), 'aria-describedby': noteOf(name, def) });
+      input.addEventListener('change', () => onSettingChange(name, input.checked));
+      fields.set(name, { input, def });
+      return row(name, def, input);
+    },
+    select(name, def) {
+      const input = h('select', { class: 'fp-select', id: idOf(name), 'aria-describedby': noteOf(name, def) }, def.options.map(([value, text]) => h('option', { value }, text)));
+      input.addEventListener('change', () => onSettingChange(name, input.value));
+      fields.set(name, { input, def });
+      return row(name, def, input);
+    },
+  };
 
+  // --- touches réaffectables ---
   function paintRebind(action) {
     const btn = rebinds.get(action);
     const key = label(current.keys[action]);
@@ -107,34 +96,78 @@ export function createPauseMenu({ settings, keyLabel = (c) => c, onResume = NOOP
     btn.addEventListener('keydown', (e) => onRebindKey(action, e));
     btn.addEventListener('blur', () => { if (capturing === action) stopCapture(); });
     rebinds.set(action, btn);
-    return h('div', { class: 'fp-row fp-key-row' }, h('span', { class: 'fp-key-name' }, ACTION_LABELS[action]), btn);
+    return h('div', { class: 'fp-key-row' }, h('span', { class: 'fp-key-name' }, ACTION_LABELS[action]), btn);
   }
 
-  const resume = h('button', { type: 'button', class: 'fp-resume', onclick: () => onResume() }, 'Reprendre');
-  // Actions de la page (vue plan, quitter…) : { id, label, onClick }, chacune un bouton sous l'en-tête.
-  const extra = actions.length ? h('div', { class: 'fp-menu-actions' }, actions.map((a) => h('button', { type: 'button', class: 'fp-menu-action', 'data-action': a.id, onclick: () => a.onClick() }, a.label))) : null;
-  const form = h('form', { class: 'fp-settings', onsubmit: (e) => e.preventDefault() },
-    GROUPS.map((g) => h('fieldset', {}, h('legend', {}, g.legend), g.items.map((n) => ROWS.get(n)()))),
-    h('fieldset', { class: 'fp-keys' }, h('legend', {}, 'Touches'), ACTIONS.map(rebindRow),
-      h('button', { type: 'button', class: 'fp-reset-keys', onclick: () => { stopCapture(); onResetKeys(); msg.textContent = 'Touches par défaut rétablies.'; } }, 'Touches par défaut')),
-    msg);
   // Équivalent visuel des sons : proposé tant que les sous-titres sont coupés.
   const tip = h('p', { class: 'fp-menu-tip' }, CAPTIONS_TIP);
-  const el = h('div', { class: 'fp-pause', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'fp-pause-title' },
-    h('div', { class: 'fp-panel' }, h('div', { class: 'fp-pause-head' }, h('h2', { id: 'fp-pause-title' }, 'Pause'), resume), tip, extra, form));
-  el.addEventListener('keydown', (e) => trapTab(el, e));
+  const EXTRA = {
+    sound: () => [tip],
+    keys: () => [h('div', { class: 'fp-keys' }, ACTIONS.map(rebindRow)),
+      h('button', { type: 'button', class: 'fp-reset-keys', onclick: () => { stopCapture(); onResetKeys(); msg.textContent = 'Touches par défaut rétablies.'; } }, 'Touches par défaut')],
+  };
+
+  // --- rubriques : onglets, flèches gauche et droite ---
+  const tabs = new Map();
+  function selectTab(id, { focus = false } = {}) {
+    stopCapture();
+    tabs.forEach((t, k) => { const on = k === id; t.btn.setAttribute('aria-selected', String(on)); t.btn.setAttribute('tabindex', on ? '0' : '-1'); t.panel.hidden = !on; if (on && focus) t.btn.focus(); });
+  }
+  function onTabKey(e) {
+    const dir = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!dir) return;
+    e.preventDefault();
+    const ids = SETTINGS_TABS.map((t) => t.id); const at = ids.findIndex((id) => tabs.get(id).btn.getAttribute('aria-selected') === 'true');
+    selectTab(ids[(at + dir + ids.length) % ids.length], { focus: true });
+  }
+  for (const t of SETTINGS_TABS) {
+    const btn = h('button', { type: 'button', role: 'tab', id: `fp-tab-${t.id}`, 'aria-controls': `fp-panel-${t.id}`, dataset: { tab: t.id }, onclick: () => selectTab(t.id) }, t.label);
+    btn.addEventListener('keydown', onTabKey);
+    tabs.set(t.id, { btn, panel: h('div', { class: 'fp-tab-panel', role: 'tabpanel', id: `fp-panel-${t.id}`, 'aria-labelledby': `fp-tab-${t.id}`, dataset: { panel: t.id } }, t.items.map((n) => BUILD[FIELDS[n].kind](n, FIELDS[n])), EXTRA[t.id]?.() ?? []) });
+  }
+  const el = h('form', { class: 'fp-settings', onsubmit: (e) => e.preventDefault() },
+    h('div', { class: 'segs', role: 'tablist', 'aria-label': 'Réglages' }, [...tabs.values()].map((t) => t.btn)), h('div', { class: 'fp-panels' }, [...tabs.values()].map((t) => t.panel)), msg);
 
   function update(next = current, nextLabel = label) {
     current = next; label = nextLabel;
-    for (const [name, { input, output, def, kind }] of fields) {
+    for (const [name, { input, output, def }] of fields) {
       const v = current[name];
-      if (kind === 'check') input.checked = Boolean(v);
-      else if (kind === 'range') { input.value = scaled(def, v); output.textContent = def.format(v); } else input.value = String(v);
+      if (def.kind === 'check') input.checked = Boolean(v);
+      else if (def.kind === 'range') { input.value = scaled(def, v); output.textContent = def.format(v); fill(input, def); } else input.value = String(v);
     }
     ACTIONS.forEach(paintRebind);
     tip.hidden = Boolean(current.captions);
   }
-  update();
+  selectTab(SETTINGS_TABS[0].id); update();
+  return { el, update, cancelCapture: stopCapture, select: selectTab };
+}
 
-  return { el, update, focus: () => resume.focus(), cancelCapture: stopCapture };
+// actions : [{ id, label, onClick, key? (touche réaffectable rappelée), foot? (en bas, discret) }].
+export function createPauseMenu({ settings, keyLabel = (c) => c, onResume = NOOP, actions = [], ...rest }) {
+  const form = createSettingsForm({ settings, keyLabel, ...rest });
+  const resume = h('button', { type: 'button', class: 'fp-resume', onclick: () => onResume() }, 'Reprendre');
+  const keys = [];
+  const button = (a) => {
+    const kbd = a.key ? h('kbd', { class: 'key fine' }) : null;
+    if (kbd) keys.push({ kbd, key: a.key });
+    return h('button', { type: 'button', class: `fp-menu-action${a.foot ? ' fp-menu-foot' : ''}`, 'data-action': a.id, onclick: () => a.onClick() }, a.foot ? icon('exit') : null, h('span', {}, a.label), kbd);
+  };
+  const where = h('p', { class: 'fp-pause-where' });
+  const mission = h('p', { class: 'goal-mission' }); const step = h('p', { class: 'fp-pause-step' }); const bar = createLoadBar();
+  const goal = h('div', { class: 'fp-pause-goal' }, mission, step, bar.el);
+  goal.hidden = true;
+  const el = h('div', { class: 'fp-pause', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'fp-pause-title' },
+    h('div', { class: 'fp-panel' }, h('div', { class: 'fp-pause-side' }, h('h2', { id: 'fp-pause-title' }, 'Pause'), where, h('div', { class: 'fp-menu-actions' }, resume, actions.filter((a) => !a.foot).map(button)), goal, actions.filter((a) => a.foot).map(button)),
+      h('div', { class: 'fp-pause-main' }, form.el)));
+  el.addEventListener('keydown', (e) => trapTab(el, e));
+
+  function update(next, nextLabel) { form.update(next, nextLabel); if (next && nextLabel) for (const k of keys) k.kbd.textContent = nextLabel(next.keys[k.key]); }
+  update(settings, keyLabel);
+  // info : { where: « Les Forges, jour 1, 18 h 23 », mission, title, done, total } (total 0 : aucune mission).
+  function setInfo({ where: w = '', mission: m = '', title = '', done = 0, total = 0 } = {}) {
+    if (where.textContent !== w) where.textContent = w;
+    if (mission.textContent !== m) mission.textContent = m;
+    if (step.textContent !== title) step.textContent = title;
+    bar.set(done, total); goal.hidden = !total;
+  }
+  return { el, update, setInfo, focus: () => resume.focus(), cancelCapture: form.cancelCapture };
 }

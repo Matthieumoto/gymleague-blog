@@ -1,0 +1,42 @@
+/* Écrans qui arrêtent le jeu en première personne : voile « Clique pour jouer » et menu pause (fp/hud.js, fp/pause-menu.js). */
+.fp-veil, .fp-pause { position: absolute; inset: 0; pointer-events: auto; background: var(--voile); -webkit-backdrop-filter: saturate(150%) blur(18px); backdrop-filter: saturate(150%) blur(18px); }
+
+/* Voile : toute la surface est cliquable. */
+.fp-veil-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.75rem; width: 100%; height: 100%; margin: 0; padding: 1.5rem; border: 0; background: transparent; }
+.fp-veil-btn:focus-visible { outline: none; } .fp-veil-btn:focus-visible .fp-veil-title { outline: 3px solid var(--focus); outline-offset: 2px; }
+.fp-veil-club { font-size: 3rem; font-weight: 600; letter-spacing: -.035em; line-height: 1.1; text-align: center; } .fp-veil-club:empty { display: none; }
+.fp-veil-title { display: inline-flex; align-items: center; min-height: 3.5rem; padding: 0 2.25rem; border-radius: var(--r-pilule); background: var(--orange); color: var(--sur-orange); font-size: 1.25rem; font-weight: 600; transition: background var(--presse); }
+.fp-veil-btn:hover .fp-veil-title { background: var(--orange-vif); }
+.fp-veil-hint { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem 1.75rem; font-size: 1.0625rem; font-weight: 500; }
+.fp-veil-item { display: flex; align-items: center; gap: .625rem; } .fp-veil-keys { display: flex; gap: .1875rem; }
+
+/* Menu pause : à gauche où j'en suis, à droite les réglages. */
+.fp-pause { display: grid; place-items: center; padding: 1.25rem; overflow-y: auto; }
+.fp-panel { display: grid; grid-template-columns: 17.5rem minmax(0, 32.5rem); min-height: 29.75rem; max-width: 100%; border-radius: var(--r-panneau); overflow: hidden; background: var(--papier); box-shadow: var(--ombre-fenetre); animation: entrer var(--ouvre) var(--courbe); }
+.fp-pause-side { display: flex; flex-direction: column; padding: 1.75rem 1.5rem 1.25rem; background: var(--fond); border-right: 1px solid var(--filet-doux); }
+.fp-pause-side h2 { font-size: 2.25rem; font-weight: 600; line-height: 1.1; letter-spacing: -.03em; }
+.fp-hud .fp-pause-where { margin-top: .375rem; font-size: .9375rem; color: var(--encre-3); }
+.fp-menu-actions { display: grid; gap: .625rem; margin-top: 1.625rem; }
+.fp-resume, .fp-menu-action { display: flex; align-items: center; justify-content: space-between; min-height: 2.875rem; padding: 0 .5rem 0 1.25rem; border: 0; border-radius: var(--r-pilule); background: var(--papier); box-shadow: inset 0 0 0 1px var(--filet); font-size: 1.0625rem; font-weight: 500; text-align: left; transition: background var(--presse), transform var(--presse); }
+.fp-resume { background: var(--orange); color: var(--sur-orange); box-shadow: none; font-weight: 600; } .fp-resume:hover { background: var(--orange-vif); } .fp-menu-action:hover { background: var(--eteint); } :is(.fp-resume, .fp-menu-action):active { transform: scale(.97); }
+.fp-pause-goal { margin-top: 1.75rem; padding-top: 1.25rem; border-top: 1px solid var(--filet-doux); }
+.fp-hud .fp-pause-step { margin: .125rem 0 .5rem; font-size: 1.0625rem; font-weight: 600; line-height: 1.25; letter-spacing: -.015em; }
+.fp-menu-foot { justify-content: flex-start; gap: .5rem; margin-top: auto; min-height: 2.25rem; padding: 0 .75rem 0 .25rem; background: transparent; box-shadow: none; font-size: .9375rem; color: var(--encre-2); align-self: flex-start; }
+.fp-pause-main { padding: 1.5rem 2rem 1.25rem; min-width: 0; }
+
+/* Réglages (aussi dans la fenêtre Réglages du PC). */
+.fp-settings { display: flex; flex-direction: column; height: 100%; }
+.fp-settings .segs { align-self: flex-start; } .fp-panels { margin-top: .875rem; }
+.fp-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 1.5rem; min-height: 3.875rem; padding: .5rem 0; } .fp-row + .fp-row { border-top: 1px solid var(--filet-doux); }
+.fp-row label { font-size: 1.0625rem; font-weight: 500; letter-spacing: -.01em; } .fp-row small { display: block; font-size: .875rem; color: var(--encre-3); }
+.fp-slide { display: flex; align-items: center; gap: .875rem; } .fp-slide output { min-width: 2.875rem; text-align: right; font-weight: 600; }
+.fp-select { min-height: 2.375rem; padding: 0 2.25rem 0 1.125rem; border: 0; border-radius: var(--r-pilule); appearance: none; -webkit-appearance: none; font-weight: 500; cursor: pointer;
+  background: var(--fond) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d1d1f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E") right .75rem center / 1.125rem no-repeat; }
+.fp-hud .fp-menu-tip, .fp-menu-tip { margin-top: 1rem; padding: .875rem 1.125rem; border-radius: var(--r-ligne); background: var(--fond); font-size: .9375rem; color: var(--encre-2); }
+.fp-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2rem; } .fp-key-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 3rem; font-weight: 500; }
+.fp-key-row:nth-child(n + 3) { border-top: 1px solid var(--filet-doux); }
+.fp-rebind { min-width: 3.5rem; max-width: 10rem; min-height: 2.125rem; padding: .25rem .875rem; border: 0; border-radius: var(--r-touche); background: var(--papier); box-shadow: inset 0 0 0 1px var(--bord-champ); font-size: .9375rem; font-weight: 600; } .fp-rebind:hover { background: var(--fond); }
+.fp-rebind[aria-pressed="true"] { background: var(--orange); box-shadow: none; font-size: .8125rem; }
+.fp-reset-keys { min-height: 2.25rem; margin-top: .75rem; padding: 0 1rem; border: 0; border-radius: var(--r-pilule); background: var(--papier); box-shadow: inset 0 0 0 1px var(--filet); font-size: .9375rem; font-weight: 500; } .fp-reset-keys:hover { background: var(--fond); }
+.fp-menu-msg { min-height: 1.4em; margin: auto 0 0; padding-top: .5rem; font-size: .9375rem; color: var(--encre-2); }
+@media (max-width: 52rem) { .fp-panel { grid-template-columns: 1fr; } .fp-pause-side { border-right: 0; } .fp-keys { grid-template-columns: 1fr; } }

@@ -11,8 +11,9 @@ function browserStorage() {
 }
 
 // onResume() : clic sur « Reprendre » ou sur le voile (geste de l'utilisateur : la capture de la souris y est permise).
-// menuActions : [{ id, label, onClick }] ajoutés en tête du menu pause ; onStand() : bouton « Se lever » de l'écran du PC.
-export function createFpShell({ root = document.body, onResume, onStand = () => {}, menuActions = [], onSaveError = () => {} }) {
+// menuActions : [{ id, label, onClick, key?, foot? }] du menu pause ; onStand() : bouton « Se lever » de l'écran du PC ;
+// face, machine : images rendues (ui/thumbs.js) ; layers : vues ajoutées sous le voile ; still() : animations réduites.
+export function createFpShell({ root = document.body, onResume, onStand = () => {}, menuActions = [], onSaveError = () => {}, face, machine, layers = [], still }) {
   const storage = browserStorage();
   let settings = loadSettings(storage);
   let learned = Object.freeze({}); let layoutMap = null;
@@ -28,7 +29,7 @@ export function createFpShell({ root = document.body, onResume, onStand = () => 
     audio.setVolume(settings.volume); hud.setSettings(settings);
   }
   hud = createHud({
-    root, settings, keyLabel: labelOf, onResume, onStand, menuActions,
+    root, settings, keyLabel: labelOf, onResume, onStand, menuActions, face, machine, layers, still,
     onSettingChange: (name, value) => apply(updateSetting(settings, name, value)),
     onRebind: (action, code) => {
       const r = rebindKey(settings.keys, action, code);

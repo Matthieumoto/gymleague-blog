@@ -12,3 +12,11 @@ export function h(tag, attrs = {}, ...kids) {
   return el;
 }
 export const clear = (el) => { el.replaceChildren(); return el; };
+// Élément SVG : mêmes règles que h() (attributs posés un par un, aucun texte interprété comme du code).
+const SVG_NS = 'http://www.w3.org/2000/svg';
+export function svg(tag, attrs = {}, ...kids) {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs ?? {})) { if (v === null || v === undefined || v === false) continue; el.setAttribute(k, v === true ? '' : String(v)); }
+  for (const kid of kids.flat()) if (kid) el.append(kid);
+  return el;
+}

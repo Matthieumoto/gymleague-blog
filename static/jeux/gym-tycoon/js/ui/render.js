@@ -11,6 +11,7 @@ import { buildRoom } from './room.js';
 import { buildProps } from './props.js';
 import { P } from './materials.js';
 import { createDrapeBench } from './drapebench.js';
+import { createGuideView } from './guideview.js';
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const STORED_Y = 0.16;               // châssis rangé : posé sur le plateau du chariot
@@ -38,6 +39,7 @@ export function createRenderer(canvas, plan) {
   const world = new THREE.Group(); scene.add(world);
   const room = buildRoom(world, plan); const props = buildProps(world, plan);
   for (const [wallId, objs] of Object.entries(props.mounts)) room.addDeco(wallId, objs);
+  const guide = createGuideView(world);   // chevrons au sol et colonne de l'objectif (ui/guidectl.js)
   const fpCam = new THREE.PerspectiveCamera(75, 1, FP_NEAR, 140); fpCam.rotation.order = 'YXZ';
   let active = 'fp';
 
@@ -232,6 +234,7 @@ export function createRenderer(canvas, plan) {
     // opts.poses / opts.k : Game.visitorPoses() et Game.interpolation(), pour des clients qui glissent entre deux pas.
     sync(state, { poses = [], k = 0 } = {}) { syncItems(state); room.paintSign(state.paint.name || state.clubName, state.paint.color); motion = new Map(poses.map((p) => [p.id, p])); blend = k; current = state; },
     draw, resize, floorPoint, screenOf, setGhost, setGrid, rotate, zoom, pick, pickItem, footprint, setFp, setView, setPreview, previewHit,
+    guide,
     get preview() { return previewView; },
     get view() { return active; },
     // Position affichée d'un client (il peut être assis sur une machine) : sert aux pastilles de nom et à la visée.

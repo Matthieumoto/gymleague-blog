@@ -1,0 +1,70 @@
+// Jour, heure et caisse, en haut à droite : une pilule, un anneau de la soirée autour du jour, et le montant qui paraît
+// dessous quand la caisse bouge. Le chiffre défile à l'affichage seulement : le solde vient toujours de la simulation.
+import { h } from '../ui/dom.js';
+import { icon } from './icons.js';
+import { AMOUNT, signedEur, spokenAmount, mergeAmount, rollCents } from './amounts.js';
+
+const NB = '\u00a0';
+const setText = (el, v) => { const t = String(v ?? ''); if (el.textContent !== t) el.textContent = t; };
+export const eurText = (cents) => `${(cents / 100).toFixed(2).replace('.', ',')}${NB}€`;
+const clamp01 = (v) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0);
+
+// still() : animations réduites (le chiffre ne défile pas).
+export function createStatusView({ timers = globalThis, still = () => false } = {}) {
+  const dayText = h('span', { class: 'fp-day-text', 'aria-hidden': 'true' });
+  const paused = h('span', { class: 'fp-day-pause', 'aria-hidden': 'true' }, icon('pause'));
+  const daySr = h('span', { class: 'fp-sr' });
+  const day = h('span', { class: 'fp-day' }, h('span', { class: 'fp-day-core' }, dayText, paused), daySr);
+  const clock = h('span', { class: 'fp-clock' });
+  const cash = h('span', { class: 'fp-cash' });
+  const el = h('div', { class: 'fp-status' }, day, h('span', { class: 'fp-sr' }, 'Heure\u00a0:'), clock, h('i', { class: 'fp-status-rule', 'aria-hidden': 'true' }), h('span', { class: 'fp-sr' }, 'Caisse\u00a0:'), cash);
+  const amount = h('p', { class: 'fp-amount', 'aria-hidden': 'true' });
+  const live = h('p', { class: 'fp-sr', role: 'status', 'aria-live': 'polite' });
+  day.hidden = true; el.hidden = true; paused.hidden = true; amount.hidden = true;
+
+  let cents = null; let roll = null; let shown = null; let hideTimer = null;
+
+  function showAmount(delta, now) {
+    shown = mergeAmount(shown, delta, now);
+    if (shown.cents === 0) { amount.hidden = true; return; }
+    setText(amount, signedEur(shown.cents)); setText(live, spokenAmount(shown.cents));
+    amount.dataset.sign = shown.cents > 0 ? 'plus' : 'minus';
+    // Même nœud pour des montants regroupés ; un nouveau montant relance l'animation.
+    if (shown.at === now && !amount.hidden && shown.cents === delta) { amount.dataset.turn = amount.dataset.turn === 'a' ? 'b' : 'a'; } else amount.dataset.turn ??= 'a';
+    amount.hidden = false;
+    timers.clearTimeout(hideTimer);
+    hideTimer = timers.setTimeout(() => { amount.hidden = true; hideTimer = null; shown = null; }, AMOUNT.showMs);
+  }
+  function setCents(next, now) {
+    if (cents === null) { cents = next; setText(cash, eurText(next)); return; }      // première valeur : rien à fêter
+    if (next !== cents) {
+      showAmount(next - cents, now);
+      roll = still() ? null : { from: roll ? rollCents(roll.from, roll.to, (now - roll.at) / AMOUNT.rollMs) : cents, to: next, at: now };
+      cents = next;
+    }
+    const k = roll ? (now - roll.at) / AMOUNT.rollMs : 1;
+    setText(cash, eurText(roll ? rollCents(roll.from, roll.to, k) : cents));
+    if (k >= 1) roll = null;
+  }
+
+  return {
+    el, amount, live,
+    // { clock, cash (texte) ou cashCents avec now (ms), day (numéro), share (part de la soirée, 0 à 1), stopped }
+    set({ clock: c, cash: text, cashCents, now = 0, day: d, share, stopped } = {}) {
+      if (c !== undefined) setText(clock, c);
+      if (text !== undefined) setText(cash, text);
+      if (Number.isFinite(cashCents)) setCents(cashCents, now);
+      if (d !== undefined) {
+        day.hidden = false; setText(dayText, `J${d}`);
+        const off = Boolean(stopped); dayText.hidden = off; paused.hidden = !off;
+        setText(daySr, `${off ? 'Temps arrêté, jour' : 'Jour'} ${d}`);
+        const part = String(Math.round(clamp01(share) * 1000) / 1000);
+        if (day.dataset.share !== part) { day.dataset.share = part; day.style.setProperty?.('--share', part); }
+      }
+      el.hidden = !(clock.textContent || cash.textContent);
+    },
+    // Solde changé sans fête (chargement, avance de développement).
+    reset() { cents = null; roll = null; },
+    dispose() { timers.clearTimeout(hideTimer); hideTimer = null; },
+  };
+}
