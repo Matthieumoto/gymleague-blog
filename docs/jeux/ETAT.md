@@ -25,7 +25,7 @@ Dernière mise à jour : 21/12/2026. Branche `claude/project-thread-hjd822` dans
 | Bench, navigateur, A→B | `GL_APP_DIR=… node tests/e2e-compte/account-e2e.mjs` | 15 réussis |
 | Tycoon, navigateur, A→B, accès test | `GL_APP_DIR=… node tests/e2e-compte/tycoon-e2e.mjs` | 8 réussis |
 | Simulation Tycoon | `node --test tests/tycoon/*.test.mjs` | 26 réussis |
-| Bench, unitaires | `node --test tests/jeu` | 296 réussis |
+| Bench, unitaires | `node --test tests/jeu/*.test.mjs` | 296 réussis |
 | Blog | `php tests/run.php` | 348 OK, 17 en échec : tous liés à `Dom\HTMLDocument` (PHP 8.4 requis, 8.3 en local) |
 
 Préparer la base de test : MariaDB locale, base `GymLeague_test`, fichiers `config/db.php` et `config/oauth.php` factices (ignorés par git).
