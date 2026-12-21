@@ -58,25 +58,26 @@ if (!cm_session_ok($key)) {
     if ($method === 'POST') {
         $now = time();
         $blocked = false;
-        [, $result] = cm_update(CM_ADMIN_FILE, static function (array $store) use ($now, &$blocked): array {
-            $next = cm_prune($store, $now);
-            $blocked = count($next['logins']) >= CM_MAX_ATTEMPTS;
-            return [200, $next, null];
+        $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+        // Contrôle et enregistrement de la tentative dans la même section verrouillée, avant le test du mot de passe :
+        // des requêtes parallèles ne passent plus toutes sous le seuil. Le compteur est par source, jamais global.
+        [, $who] = cm_update(CM_ADMIN_FILE, static function (array $store) use ($now, $ip, &$blocked): array {
+            [$next, $blocked, $who] = cm_login_reserve($store, $ip, $now);
+            return [200, $next, $who];
         });
         $password = $_POST['password'] ?? '';
         if ($blocked) {
             $message = 'Trop d\'essais. Réessaie dans quelques minutes.';
         } elseif (is_string($password) && password_verify($password, (string) $secret['hash'])) {
+            // Succès : les essais de cette source sont effacés.
+            cm_update(CM_ADMIN_FILE, static function (array $store) use ($who, $now): array {
+                return [200, cm_login_clear($store, $who, $now), null];
+            });
             $expires = time() + CM_ADMIN_SESSION_S;
             cm_set_cookie(cm_token($key, $expires), $expires);
             header('Location: admin.php', true, 303);
             exit;
         } else {
-            cm_update(CM_ADMIN_FILE, static function (array $store) use ($now): array {
-                $next = cm_prune($store, $now);
-                $next['logins'][] = $now;
-                return [200, $next, null];
-            });
             sleep(1);
             $message = 'Mot de passe incorrect.';
         }

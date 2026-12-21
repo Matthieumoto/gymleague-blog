@@ -34,6 +34,7 @@ function http(string $url, ?string $json = null): array
         'header' => "User-Agent: gymleague-indexnow\r\n" . ($json === null ? '' : "Content-Type: application/json; charset=utf-8\r\n"),
         'content' => $json ?? '',
         'timeout' => 30,
+        'follow_location' => 0,
         'ignore_errors' => true,
     ]]);
     $body = @file_get_contents($url, false, $ctx);
@@ -79,7 +80,7 @@ foreach (INDEXNOW_SITES as $name => $base) {
         $exit = 1;
         continue;
     }
-    $current = indexnow_sitemap_entries($xml);
+    $current = indexnow_same_host_entries(indexnow_sitemap_entries($xml), $base);
     foreach ($current as $url => $signature) {
         if ($signature === '') {
             [, $page] = http($url);
