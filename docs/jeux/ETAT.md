@@ -11,6 +11,16 @@ Dernière mise à jour : 21/12/2026. Branche de travail `feat/tycoon-premiere-pe
 - Simulation : 5 bugs corrigés (identifiants, pannes, rangement d'une machine occupée, revente du banc, essai gratuit), pannes désactivées tant qu'il n'y a pas de réparation, renouvellements « à demander » au PC, écran de version de sauvegarde.
 - Outils : MariaDB locale, Playwright, robot qui joue Q01 à Q08 dans un navigateur, test de parité des prix et livraisons avec le serveur, garde-fou de respect des textes, fichiers `.glb` admis par la génération du blog.
 
+## Jalon J1a (marcher) : terminé le 21/12/2026
+- Vue première personne par défaut : caméra à 1,65 m, ZQSD par position physique (réaffectable), regard à la souris capturée, course, champ de vision 60 à 100°. La vue plan reste sur Tab (pose, pastilles, clic client).
+- Nouveau plan du local : aile du personnel à l'avant gauche (bureau de 2,1 m avec PC, passage derrière le comptoir, réserve fermée avec porte). Collisions du joueur (`sim/player.js`), visée à 2 m avec occlusion (`sim/reach.js`), `Game.interactAt` juge la portée.
+- E (ou clic) sur le PC, le comptoir, une machine, un client, un point d'action ; toute feuille libère la souris, « Clique pour reprendre » à la fermeture. Échap : menu pause qui arrête le temps, réglages enregistrés (bornés, liste blanche).
+- Salle fermée : plafond, façade vitrée pleine hauteur, luminaires, rideau vu de l'intérieur. Clients interpolés et orientés, vraie file au comptoir, marche réaliste des clients (0,23 m par seconde de jeu, soit 1,4 m/s réels à ×1).
+- Six sons synthétisés en WebAudio (pas sur caoutchouc et parquet, clic, clochette, sonnerie positionnelle, caisse), sous-titres optionnels.
+- Pose refusée si elle couvre le joueur, coupe un accès, la file du comptoir ou une zone du personnel ; objets d'un ancien plan rangés dans le stock au chargement (`sim/relayout.js`).
+- Relecture JavaScript et sécurité avec vérification contradictoire : 13 constats corrigés (dont « Reprendre » sans effet et temps qui tournait sous le voile).
+- Images par seconde en première personne : 60 avec le GPU (Apple M6, plafond de l'écran), 17 en rendu logiciel.
+
 ## Ce qui est en production
 | Élément | Où | État |
 |---|---|---|
@@ -38,11 +48,11 @@ Dernière mise à jour : 21/12/2026. Branche de travail `feat/tycoon-premiere-pe
 ## Tests (commandes)
 | Quoi | Commande | Résultat (21/12/2026) |
 |---|---|---|
-| Simulation Tycoon | `GL_APP_DIR=… node --test tests/tycoon/*.test.mjs` | 108 réussis |
+| Simulation et première personne Tycoon | `GL_APP_DIR=… node --test tests/tycoon/*.test.mjs` | 285 réussis |
 | Serveur des jeux | `GL_TEST_PORT=8791 php -d error_reporting='E_ALL & ~E_DEPRECATED' scripts/test_games.php --db=GymLeague_test` (dépôt gymleague) | 329 réussis |
 | Tycoon, navigateur, A→B, accès test | `GL_APP_DIR=… GL_DB_USER=$(whoami) node tests/e2e-compte/tycoon-e2e.mjs` | 8 réussis |
 | Bench, navigateur, A→B | `GL_APP_DIR=… GL_DB_USER=$(whoami) node tests/e2e-compte/account-e2e.mjs` | 15 réussis |
-| Robot de la première soirée | `node tests/tycoon/soiree-navigateur.mjs` (Playwright) | Q01 à Q08 validées, 4 ventes, caisse juste, renouvellements au PC vérifiés (73 s) |
+| Robot de la première soirée | `node tests/tycoon/soiree-navigateur.mjs` (Playwright) | Q01 à Q08 validées, 4 ventes, caisse juste, renouvellements au PC, partie première personne (visée, mur, PC, pause) vérifiés |
 | Bench, unitaires | `node --test tests/jeu/*.test.mjs` | 296 réussis |
 | Blog | `php tests/run.php` puis `php build.php --check` | 365 sur 367 (2 échecs connus, déjà corrigés sur `main`) ; génération OK |
 
@@ -52,7 +62,8 @@ Préparer la base de test : MariaDB locale (Homebrew, socket `/tmp/mysql.sock`, 
 - La partie vit sur le serveur ; le navigateur n'a jamais de sauvegarde de référence. Un seul onglet écrit (bail), toute écriture est rejouable sans double effet.
 - Gym Tycoon est fermé par défaut côté serveur (`403 tycoon_closed`). Accès test : `config/tycoon.php` hors dépôt, `return ['open' => false, 'testers' => [id, …]];`.
 - Le registre de caisse de Tycoon est validé par le serveur selon `docs/jeux/etat-v2.md` (§4, règles 0 à 17). Les prix et livraisons sont dupliqués entre `catalog.js` et `includes/games_tycoon.php` : le test de parité les compare.
-- Les oracles de caisse de la première soirée (386 €, 344 €, 218 €, 235 €) ne changent pas sans l'accord de Matt.
+- Les oracles de caisse de la première soirée (386 €, 344 €, 218 €, 235 €) ne changent pas sans l'accord de Matt. Ils tiennent avec la marche réaliste des clients comme avec l'ancienne.
+- Position et regard du joueur ne sont jamais sauvegardés. Une commande par geste terminé.
 - Instantanés Bench « déclarés » : le serveur ne peut pas les vérifier, il les borne seulement. Les droits (achats) ne s'importent jamais.
 - Q09 à Q40 et les trois issues sont écrites en données (`js/data/campaign.js`), statut « écrit » : aucune n'est branchée ni testée.
 
@@ -65,12 +76,15 @@ Préparer la base de test : MariaDB locale (Homebrew, socket `/tmp/mysql.sock`, 
 Limite : avec cette salle et ces patiences, les gens repartent avant d'être 60 ensemble (13 présents au pic). La mesure rend compte du calcul, pas d'une salle pleine à craquer. Le rendu 3D n'est pas mesuré ici.
 
 ## Limites connues
-- Vue de dessus encore en place : la première personne commence en J1a.
+- Rendu encore simple (boîtes, textures dessinées en canvas) : le réalisme vient en J2 (modèles Blender, éclairage précalculé). Addons Three.js reportés à J2.
+- Feuilles du comptoir et du PC encore ouvertes par la simulation (J1b les rend accessibles à pied) ; capture de la souris prouvée seulement sur faux DOM (Chromium sans écran la refuse).
+- Sons synthétisés non écoutés par Matt ; sous-titres coupés par défaut.
+- Au-delà de 6 clients, la file du comptoir longe la façade devant la porte.
 - Limite de débit : refus comptés par session (N sessions = N × 150 refus par minute) ; borne par compte en base à prévoir avant l'ouverture publique.
 - Archives de Bench Clicker non bornées (en production) : purge en attente de la décision de Matt.
 - Offres à usage unique (lots, tutoriel) contrôlées côté client seulement ; consommables omis indétectables par le serveur.
 - Clôture mensuelle du registre à faire avant l'ouverture (l'état dépasserait 1 Mo vers J470).
-- Aucun test HTTPS inter-origines réel avant déploiement (CORS testé par en-têtes). Images par seconde non mesurées.
+- Aucun test HTTPS inter-origines réel avant déploiement (CORS testé par en-têtes). Images par seconde mesurées sur Mac seulement (pas d'ordinateur modeste ni de téléphone).
 
 ## Prochaine action
-J1a « Marcher » : nouveau plan du local (bureau praticable), déplacement ZQSD et visée à la souris, capture du pointeur, interaction en visant, sons de base, réglages d'accessibilité. Suivi détaillé : `tasks/gym-tycoon-premiere-personne.md`.
+J1b « Jouer la soirée » : PC, comptoir et téléphone rejoints à pied, décisions sans figer la salle, indicateurs pour les clients hors champ, e2e Playwright en première personne, aperçu « retirer un drap, essuyer le banc ». Suivi détaillé : `tasks/gym-tycoon-premiere-personne.md`.
