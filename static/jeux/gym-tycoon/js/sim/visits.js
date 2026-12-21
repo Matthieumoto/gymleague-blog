@@ -4,7 +4,7 @@ import { CFG } from '../data/config.js';
 import { DEFS } from '../data/catalog.js';
 import { THOUGHTS, NEED_LABEL, fmt } from '../data/texts.js';
 import { nextFloat, pick } from './rng.js';
-import { buildGrid, findPath, accessPoint, footprint, layoutVersion, pathLength, OUTSIDE_SPAWN, COUNTER_QUEUE, WAIT_SPOTS, DOOR } from './geometry.js';
+import { buildGrid, findPath, accessPoint, layoutVersion, pathLength, queueSpot, OUTSIDE_SPAWN, COUNTER_QUEUE, DOOR } from './geometry.js';
 import { emit, breakdownsEnabled } from './state.js';
 import { hasAccess } from './contracts.js';
 import { nextId } from './ids.js';
@@ -66,9 +66,11 @@ function setPath(state, v, target) {
   v.path = p; v.pathI = 0;
   return p !== null;
 }
-function walk(v, dt) {
+// Vitesse de marche des clients (m par seconde de jeu) : l'ancienne par défaut, la marche réaliste si l'option est active.
+export const walkSpeed = (state) => ((state.flags?.fpWalk ?? CFG.fpWalk) ? CFG.walkSpeedFp : CFG.walkSpeed);
+function walk(state, v, dt) {
   if (!v.path || v.pathI >= v.path.length) return true;
-  let budget = CFG.walkSpeed * dt;
+  let budget = walkSpeed(state) * dt;
   while (budget > 0 && v.pathI < v.path.length) {
     const q = v.path[v.pathI]; const d = dist(v, q);
     if (d <= budget) { v.x = q.x; v.z = q.z; budget -= d; v.pathI += 1; } else { v.x += ((q.x - v.x) / d) * budget; v.z += ((q.z - v.z) / d) * budget; budget = 0; }
@@ -76,7 +78,29 @@ function walk(v, dt) {
   return v.pathI >= v.path.length;
 }
 
-const queueSlot = (state, v) => { const i = Math.max(0, state.queue.indexOf(v.id)); return { x: COUNTER_QUEUE.x, z: COUNTER_QUEUE.z - 0.1 - i * 0.0 + 0 }; };
+// --- Mouvement pour le rendu : position du pas précédent et cap (hors sauvegarde : propriétés non énumérables) ---------
+const MOTION_KEYS = Object.freeze(['px', 'pz', 'heading']);
+function trackMotion(v) {
+  if (!Object.hasOwn(v, 'px')) for (const k of MOTION_KEYS) Object.defineProperty(v, k, { value: 0, writable: true, configurable: true, enumerable: false });
+  v.px = v.x; v.pz = v.z;
+}
+function updateHeading(v) {
+  const dx = v.x - v.px; const dz = v.z - v.pz;
+  if (Math.hypot(dx, dz) > 1e-9) v.heading = Math.atan2(dx, dz);
+}
+// Ce que le rendu interpole : position précédente → position actuelle, et cap (radians, 0 = vers +z, sens de la marche).
+// Un visiteur rechargé d'une sauvegarde n'a pas encore bougé : aucun mouvement inventé.
+export const motionOf = (v) => ({ x: v.x, z: v.z, px: v.px ?? v.x, pz: v.pz ?? v.z, heading: v.heading ?? 0 });
+
+// --- File au comptoir : chacun sa place derrière le précédent, dans l'ordre de state.queue ---------------------------
+const SPOT_EPS = 0.05;
+// Garde le chemin du visiteur vers sa place ; renvoie false si la place est inaccessible (et le comptoir aussi).
+function keepSpot(state, v, spot) {
+  const dest = v.path?.length ? v.path[v.path.length - 1] : v;
+  if (dist(dest, spot) <= SPOT_EPS) return true;
+  return setPath(state, v, spot) || setPath(state, v, COUNTER_QUEUE);
+}
+const queuedSpot = (state, v) => queueSpot(Math.max(0, state.queue.indexOf(v.id)));
 
 // --- Stations ------------------------------------------------------------------
 function remaining(state, it) { return it.occ ? Math.max(0, it.until - state.t) : 0; }
@@ -102,7 +126,7 @@ function candidates(state, v, step) {
       if (it.def === 'lockers' || it.def === 'wc') continue;
       const def = DEFS[it.def]; const ap = accessPoint(def, it.x, it.z, it.rot);
       const path = findPath(grid, { x: v.x, z: v.z }, ap);
-      out.push({ it, tag, weight, ap, path, travel: path ? pathLength(v, path) / CFG.walkSpeed : Infinity, broken: it.status === 'broken' });
+      out.push({ it, tag, weight, ap, path, travel: path ? pathLength(v, path) / walkSpeed(state) : Infinity, broken: it.status === 'broken' });
     }
   }
   return out;
@@ -182,16 +206,17 @@ function startUse(state, v) {
 // --- Pas de simulation -------------------------------------------------------------
 export function stepVisitor(state, v, dt) {
   const p = state.people[v.personId];
+  trackMotion(v);
   switch (v.state) {
     case 'approach': {
-      if (!v.path) {
-        const target = v.member ? { x: DOOR.x0 + 1, z: 2.4 } : COUNTER_QUEUE;
-        if (!setPath(state, v, target)) { v.state = 'leaving'; log(state, v, 'blocked_entry'); break; }
-      }
-      if (walk(v, dt)) { if (v.member) { log(state, v, 'badge'); emit(state, 'BadgeScanned', { visit: v.id }); v.state = 'to_locker'; v.path = null; } else { state.queue.push(v.id); v.state = 'counter_wait'; v.path = null; log(state, v, 'counter'); } }
+      // Un prospect vise la prochaine place libre de la file (le comptoir si personne n'attend) ; un abonné, le portique.
+      const reached = v.member ? (v.path || setPath(state, v, { x: DOOR.x0 + 1, z: 2.4 })) : keepSpot(state, v, queueSpot(state.queue.length));
+      if (!reached) { v.state = 'leaving'; log(state, v, 'blocked_entry'); break; }
+      if (walk(state, v, dt)) { if (v.member) { log(state, v, 'badge'); emit(state, 'BadgeScanned', { visit: v.id }); v.state = 'to_locker'; v.path = null; } else { state.queue.push(v.id); v.state = 'counter_wait'; v.path = null; log(state, v, 'counter'); } }
       break;
     }
     case 'counter_wait': {
+      if (keepSpot(state, v, queuedSpot(state, v))) walk(state, v, dt);
       v.counterWait += dt;
       if (v.counterWait > CFG.counterPatienceSec) {
         state.queue = state.queue.filter((x) => x !== v.id); v.state = 'leaving'; v.path = null; v.service = 0; v.left = 'before_badge';
@@ -207,7 +232,7 @@ export function stepVisitor(state, v, dt) {
         const ap = accessPoint(DEFS.lockers, lk.x, lk.z, lk.rot);
         if (!setPath(state, v, ap)) { v.state = 'choose'; break; }
       }
-      if (walk(v, dt)) { v.state = 'dressing'; v.timer = 8; v.path = null; v.cleanSamples.push(1 - zoneDirt(state, 'lockers')); log(state, v, 'locker'); }
+      if (walk(state, v, dt)) { v.state = 'dressing'; v.timer = 8; v.path = null; v.cleanSamples.push(1 - zoneDirt(state, 'lockers')); log(state, v, 'locker'); }
       break;
     }
     case 'dressing': v.timer -= dt; if (v.timer <= 0) { passByWc(state, v); v.state = 'choose'; } break;
@@ -218,7 +243,7 @@ export function stepVisitor(state, v, dt) {
       break;
     }
     case 'to_station': {
-      if (walk(v, dt)) {
+      if (walk(state, v, dt)) {
         const it = state.items.find((i) => i.id === v.stationId);
         if (!it) { v.state = 'choose'; break; }
         if ((!it.occ || it.occ === v.id) && it.status !== 'broken' && (it.queue ?? [])[0] === v.id && !reservedAgainst(state, it, p.id)) { startUse(state, v); } else { v.state = 'queued'; v.queuedAt = state.t; log(state, v, 'queue', { station: it.id }); }
@@ -258,23 +283,26 @@ export function stepVisitor(state, v, dt) {
       if (v.timer <= 0) {
         const lk = state.items.find((i) => i.id === v.lockerId); if (lk) lk.slots = lk.slots.filter((x) => x !== v.id);
         closeVisit(state, v);
-        if (v.willingToSign && !v.contractSigned) { v.state = 'counter_return'; v.counterWait = 0; state.queue.push(v.id); setPath(state, v, COUNTER_QUEUE); log(state, v, 'to_counter'); } else { v.state = 'leaving'; v.path = null; }
+        if (v.willingToSign && !v.contractSigned) { v.state = 'counter_return'; v.counterWait = 0; state.queue.push(v.id); setPath(state, v, queuedSpot(state, v)); log(state, v, 'to_counter'); } else { v.state = 'leaving'; v.path = null; }
       }
       break;
     }
     case 'counter_return': {
-      if (v.path && !walk(v, dt)) break;
+      // La patience court dès l'arrivée au comptoir, y compris quand le client avance d'une place.
+      keepSpot(state, v, queuedSpot(state, v));
+      if (!walk(state, v, dt) && v.counterWait === 0) break;
       v.counterWait += dt;
       if (v.counterWait > CFG.counterPatienceSec) { state.queue = state.queue.filter((x) => x !== v.id); v.state = 'leaving'; v.path = null; log(state, v, 'lost_sale'); emit(state, 'SaleLost', { visit: v.id, person: p.id }); }
       break;
     }
     case 'leaving': {
       if (!v.path) { if (!setPath(state, v, { x: OUTSIDE_SPAWN.x, z: OUTSIDE_SPAWN.z + 0.5 })) { v.state = 'gone'; break; } }
-      if (walk(v, dt)) { v.state = 'gone'; }
+      if (walk(state, v, dt)) { v.state = 'gone'; }
       break;
     }
     default:
   }
+  updateHeading(v);
   if (v.state === 'gone') { if (!v.closed) closeVisit(state, v); delete state.visitors[v.id]; }
 }
 

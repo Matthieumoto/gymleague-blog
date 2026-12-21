@@ -1,0 +1,73 @@
+// Joueur en première personne : un cercle au sol qui glisse le long des solides. Module pur (aucun DOM, aucun Three.js,
+// aucun temps réel) : l'appelant fournit le déplacement voulu pour l'image, la fonction renvoie la position atteinte.
+// La position du joueur reste hors sauvegarde (décision 1).
+import { CFG } from '../data/config.js';
+import { playerBlockers, layoutKey } from './geometry.js';
+
+export const PLAYER = CFG.player;
+export const SUBSTEP = PLAYER.radius / 2;        // aucun sous-pas plus long que la moitié du rayon : pas de traversée possible
+const RESOLVE_PASSES = 4;                         // passes de dégagement par sous-pas (coins rentrants)
+const PEN_TOLERANCE = 1e-9;
+const SOLIDS_CACHE_MAX = 8;
+
+// Solides du joueur pour une disposition, en cache par clé de disposition (même disposition : même tableau).
+const solidsCache = new Map();
+export function playerSolids(items) {
+  const key = layoutKey(items);
+  if (!solidsCache.has(key)) {
+    if (solidsCache.size >= SOLIDS_CACHE_MAX) solidsCache.clear();
+    solidsCache.set(key, Object.freeze(playerBlockers(items)));
+  }
+  return solidsCache.get(key);
+}
+
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+// Pénétration du cercle dans une boîte (0 si aucune), et position dégagée de cette boîte.
+function pushOut(p, b, r) {
+  const qx = clamp(p.x, b.x0, b.x1); const qz = clamp(p.z, b.z0, b.z1);
+  const dx = p.x - qx; const dz = p.z - qz; const d = Math.hypot(dx, dz);
+  if (d >= r) return null;
+  if (d > 0) return { x: qx + (dx / d) * r, z: qz + (dz / d) * r, pen: r - d };
+  // Centre dans la boîte : sortie par la face la plus proche.
+  const exits = [[p.x - b.x0, -1, 0], [b.x1 - p.x, 1, 0], [p.z - b.z0, 0, -1], [b.z1 - p.z, 0, 1]];
+  const [depth, ex, ez] = exits.reduce((best, e) => (e[0] < best[0] ? e : best));
+  return { x: p.x + ex * (depth + r), z: p.z + ez * (depth + r), pen: depth + r };
+}
+function maxPenetration(p, solids, r) {
+  let worst = 0;
+  for (const b of solids) { const o = pushOut(p, b, r); if (o && o.pen > worst) worst = o.pen; }
+  return worst;
+}
+function resolve(p, solids, r) {
+  let cur = p; let hit = false;
+  for (let pass = 0; pass < RESOLVE_PASSES; pass += 1) {
+    let moved = false;
+    for (const b of solids) {
+      const o = pushOut(cur, b, r);
+      if (o && o.pen > PEN_TOLERANCE) { cur = { x: o.x, z: o.z }; moved = true; hit = true; }
+    }
+    if (!moved) break;
+  }
+  return { p: cur, hit };
+}
+
+// Un pas : position + déplacement voulu → position atteinte { x, z, blocked }. Sous-pas, glissement le long des solides,
+// jamais de traversée : un sous-pas qui laisserait le joueur plus enfoncé qu'avant est annulé.
+export function stepPlayer(pos, delta, solids, { radius = PLAYER.radius } = {}) {
+  const start = { x: pos.x, z: pos.z };
+  const dx = delta?.x; const dz = delta?.z;
+  if (!Number.isFinite(dx) || !Number.isFinite(dz)) return { ...start, blocked: false };
+  const len = Math.hypot(dx, dz);
+  if (len === 0) return { ...start, blocked: false };
+  const n = Math.ceil(len / Math.min(SUBSTEP, radius / 2));
+  const sx = dx / n; const sz = dz / n;
+  let p = start; let blocked = false; let pen = maxPenetration(p, solids, radius);
+  for (let i = 0; i < n; i += 1) {
+    const { p: next, hit } = resolve({ x: p.x + sx, z: p.z + sz }, solids, radius);
+    const nextPen = maxPenetration(next, solids, radius);
+    blocked ||= hit;
+    if (nextPen > pen + PEN_TOLERANCE) { blocked = true; continue; }
+    p = next; pen = nextPen;
+  }
+  return { x: p.x, z: p.z, blocked };
+}

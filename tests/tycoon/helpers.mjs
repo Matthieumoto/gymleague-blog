@@ -3,10 +3,12 @@ export const S = (p) => import(new URL(`../../static/jeux/gym-tycoon/js/${p}`, i
 
 // Première soirée : achats guidés, pose, ouverture, puis une politique de caisse donnée.
 // onSync(state, moment) : appelé après chaque seconde de jeu ('pas') et chaque décision au comptoir ('comptoir') : synchronisations possibles.
-export async function firstEvening({ sellTo = ['nora', 'malik', 'lucie', 'sami'], placement, onSync = null } = {}) {
+// flags : drapeaux de la partie posés avant l'ouverture (par exemple { fpWalk: true }), aucun par défaut.
+export async function firstEvening({ sellTo = ['nora', 'malik', 'lucie', 'sami'], placement, onSync = null, flags = {} } = {}) {
   const st = await S('sim/state.js'); const day = await S('sim/day.js'); const ctr = await S('sim/counter.js'); const vis = await S('sim/visits.js');
   vis.resetPathCache?.();
   const state = st.createState({ seed: 1812 });
+  Object.assign(state.flags, flags);
   state.quests.flags.tutorialShop = 'all';
   const buy = (id) => { const r = st.buyOffer(state, id); if (!r.ok) throw new Error(`achat ${id} : ${r.message}`); };
   buy('bench_kit'); buy('lot_force'); buy('lockers_mod'); buy('wc_kit');

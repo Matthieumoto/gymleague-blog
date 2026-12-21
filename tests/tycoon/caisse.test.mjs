@@ -59,3 +59,18 @@ test('une partie identique avec la même graine donne exactement le même résul
   assert.equal(JSON.stringify(a.state.ledger), JSON.stringify(b.state.ledger));
   assert.equal(JSON.stringify(Object.values(a.state.visits).map((v) => v.score)), JSON.stringify(Object.values(b.state.visits).map((v) => v.score)));
 });
+
+// Décision 4 du plan (marche des clients à 0,23 m par seconde de jeu) : option fpWalk, désactivée par défaut (CFG.fpWalk).
+// Les oracles de la première soirée doivent tenir aussi avec elle, pour que Matt puisse l'activer sans toucher à la caisse.
+test('T1 avec la marche réaliste des clients (fpWalk) : mêmes soldes 386 €, 344 €, 218 €, caisse = registre', async () => {
+  const cas = [[['nora', 'malik', 'lucie', 'sami'], 38600, 4], [['nora', 'malik', 'lucie'], 34400, 3], [[], 21800, 0]];
+  for (const [sellTo, attendu, ventes] of cas) {
+    const { state, day, st } = await firstEvening({ sellTo, flags: { fpWalk: true } });
+    assert.equal(state.flags.fpWalk, true);
+    const r = day.closeDay(state);
+    assert.equal(r.ok, true);
+    assert.equal(state.cashCents, attendu, `ventes à ${sellTo.join(',') || 'personne'}`);
+    assert.equal(state.ledger.filter((e) => e.type === 'subscription').length, ventes, 'nombre de ventes');
+    assert.equal(st.cashFromLedger(state), state.cashCents);
+  }
+});

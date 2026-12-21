@@ -3,26 +3,47 @@ import { CFG, at } from './data/config.js';
 import { DEFS } from './data/catalog.js';
 import { createState, loadState, buyOffer, placeItem, pickUpItem, sellItem, repairItem, repairWithoutBreakdowns, normalizeDemo, drainEvents, emit, cashFromLedger } from './sim/state.js';
 import { migrate } from './sim/migrate.js';
+import { storeMisplaced, NO_RELAYOUT } from './sim/relayout.js';
 import { beginDay, tick, closeDay, nextDay, proposeTrial, compareVisits } from './sim/day.js';
 import { serve, intervene, counterInfo } from './sim/counter.js';
-import { visitorsAtCounter, resetPathCache } from './sim/visits.js';
+import { visitorsAtCounter, resetPathCache, motionOf } from './sim/visits.js';
 import { initQuests, updateQuests, answerCall, ignoreCall, callView, objectiveOf } from './sim/quests.js';
 import { interact, paintClub, scriptedEvents, availableInteractions } from './sim/interactions.js';
 import { refreshAggregates, resolveRenewal, normalizeContracts, answerByDay } from './sim/contracts.js';
+import { ROOM, DOOR, WALLS, ROOMS, OPENINGS, FURNITURE, COUNTER, PC, FIXED, STAFF_ZONES, PLAYER_SPAWN, validatePlacement } from './sim/geometry.js';
+import { PLAYER, playerSolids, stepPlayer } from './sim/player.js';
+import { aimAt, findTarget, actionTarget, targetDistance, REACH, REACH_MARGIN } from './sim/reach.js';
 
 const LEAK_STEPS = Object.freeze(['leak_close', 'leak_clean', 'leak_open']);   // politique de test : la fuite du premier soir est réglée
 
 const SPEEDS = { normal: CFG.speeds.normal, fast: CFG.speeds.fast, calm: CFG.speeds.calm };
+// Plan du local pour le rendu en première personne : les exports de sim/geometry.js eux-mêmes, jamais une copie.
+const PLAN = Object.freeze({ room: ROOM, door: DOOR, walls: WALLS, rooms: ROOMS, openings: OPENINGS, furniture: FURNITURE, counter: COUNTER, pc: PC, fixed: FIXED, staffZones: STAFF_ZONES, spawn: PLAYER_SPAWN, player: PLAYER });
+const finitePos = (p) => Boolean(p) && Number.isFinite(p.x) && Number.isFinite(p.z);
+// Point du trajet [pas précédent → position actuelle] le plus proche du joueur : le rendu interpole sur ce segment.
+function nearestOnStep(m, from) {
+  const sx = m.x - m.px; const sz = m.z - m.pz; const l2 = sx * sx + sz * sz;
+  const k = l2 > 0 ? Math.min(1, Math.max(0, ((from.x - m.px) * sx + (from.z - m.pz) * sz) / l2)) : 1;
+  return { x: m.px + sx * k, z: m.pz + sz * k };
+}
 
 export class Game {
   constructor(state, { dev = false } = {}) {
     this.state = state; this.dev = dev; this.speed = 'normal'; this.pauses = new Set(); this.acc = 0; this.listeners = new Set(); this.dirty = false;
+    this.relayout = NO_RELAYOUT;   // objets rangés au chargement (plan du local changé) : voir restore()
     this.state.flags ??= {}; normalizeContracts(this.state); normalizeDemo(this.state); repairWithoutBreakdowns(this.state); initQuests(this.state); refreshAggregates(this.state);
     if (this.state.quests.flags.clockRunning && !this.state.schedule) beginDay(this.state);
   }
   static fresh({ seed = 1812, clubName = 'Les Forges', dev = false } = {}) { return new Game(createState({ seed, clubName }), { dev }); }
   // Toute sauvegarde passe par migrate() (v1 → v2, version inconnue ou trop récente : erreur explicite) avant d'être chargée.
-  static restore(json, opts) { resetPathCache(); return new Game(loadState(migrate(json)), opts); }
+  // Puis les objets qu'un ancien plan du local acceptait et que le plan actuel refuse sont rangés dans le stock (relayout).
+  static restore(json, opts) {
+    resetPathCache();
+    const g = new Game(loadState(migrate(json)), opts);
+    g.relayout = storeMisplaced(g.state);
+    if (g.relayout.moved.length) g.dirty = true;
+    return g;
+  }
   // La file d'évènements à afficher est transitoire : jamais écrite dans la sauvegarde.
   serialize() { const { pendingEvents: _transitoire, ...saved } = this.state; return JSON.stringify(saved); }
 
@@ -58,14 +79,18 @@ export class Game {
   interactions() { return availableInteractions(this.state); }
   paint(color, name) { return this.run(() => paintClub(this.state, { color, name })); }
   buy(offerId, requestId) { return this.run(() => buyOffer(this.state, offerId, { requestId })); }
+  // arg.player { x, z } (facultatif) : position du joueur, sur laquelle rien ne se pose.
   place(arg) {
     return this.run(() => {
       const st = this.state;
       const it = arg.itemId ? st.items.find((i) => i.id === arg.itemId) : null;
       if (it && it.def === 'bench' && it.id === 'i1' && !st.quests.flags.chassisOut) return { ok: false, message: 'Sors d’abord le châssis de la réserve avec le chariot.' };
+      const defId = it?.def ?? st.inventory.find((i) => i.uid === arg.uid)?.def;
+      if (arg.player && defId) { const c = this.canPlace(defId, arg.x, arg.z, arg.rot, { ignoreId: it?.id ?? null, player: arg.player }); if (!c.ok) return c; }
       return placeItem(st, arg);
     });
   }
+  canPlace(defId, x, z, rot, { ignoreId = null, player = null } = {}) { return validatePlacement(this.state, defId, x, z, rot, ignoreId, { player }); }
   pickUp(itemId) { return this.run(() => pickUpItem(this.state, itemId)); }
   sell(itemId) { return this.run(() => sellItem(this.state, itemId)); }
   repair(itemId) { return this.run(() => repairItem(this.state, itemId)); }
@@ -107,6 +132,43 @@ export class Game {
       else { st.quests.flags.recoveryFailed = true; cmp.diagnosis = back.steps.find((s) => s.cause)?.cause ?? 'NONE'; }
       return { ok: true, comparison: cmp };
     });
+  }
+  // --- Première personne : lectures pour le rendu (rien de tout cela n'entre dans la sauvegarde) ---
+  plan() { return PLAN; }
+  spawn() { return PLAYER_SPAWN; }
+  playerSolids() { return playerSolids(this.state.items); }
+  stepPlayer(pos, delta) { return stepPlayer(pos, delta, this.playerSolids()); }
+  aim(eye, dir, { persons = [] } = {}) { return aimAt(this.state, eye, dir, { persons }); }
+  // Visiteurs à dessiner : position du pas précédent (px, pz), position actuelle, cap. Interpoler avec interpolation().
+  visitorPoses() {
+    return Object.values(this.state.visitors).filter((v) => v.state !== 'gone')
+      .map((v) => ({ id: v.id, personId: v.personId, name: this.state.people[v.personId]?.name ?? '', state: v.state, ...motionOf(v) }));
+  }
+  interpolation() { return Math.min(Math.max(this.acc, 0), 1 - Number.EPSILON); }
+  simPersons(from) {
+    return this.visitorPoses().map((v) => ({ id: v.id, label: v.name || undefined, ...nearestOnStep(v, from) }));
+  }
+  // Clients à leur position affichée quand le rendu la donne (assis sur une machine, interpolés : la visée les voit là),
+  // sinon à celle de la simulation. Seuls les visiteurs présents comptent : une position donnée pour un inconnu est ignorée.
+  personsSeen(from, shown) {
+    const sim = this.simPersons(from);
+    if (!Array.isArray(shown)) return sim;
+    const byId = new Map(shown.filter(finitePos).map((p) => [p.id, p]));
+    return sim.map((p) => (byId.has(p.id) ? { ...p, x: byId.get(p.id).x, z: byId.get(p.id).z } : p));
+  }
+  // Touche E sur la cible visée : vérifie la portée, puis délègue (une commande par geste terminé).
+  // Action du tutoriel → interact() ; PC ou comptoir → { open: 'pc' | 'counter' } ; machine ou client → { open: 'item' | 'person', id }.
+  // opts.persons : [{ id, x, z }] positions affichées des clients (celles que la visée a utilisées). Une action déjà faite
+  // reste mesurée à son point : rejouée à portée elle est sans effet, de loin elle est refusée.
+  interactAt(targetId, playerPos, { persons = null } = {}) {
+    if (!finitePos(playerPos)) return { ok: false, code: 'bad_position', message: 'Position du joueur inconnue.' };
+    const t = findTarget(this.state, targetId, { persons: this.personsSeen(playerPos, persons) }) ?? actionTarget(this.state, targetId);
+    if (!t) return { ok: false, code: 'unknown', message: 'Rien à faire ici.' };
+    const eye = { x: playerPos.x, y: playerPos.y ?? PLAYER.eyeHeight, z: playerPos.z };
+    if (targetDistance(t, eye) > REACH + REACH_MARGIN) return { ok: false, code: 'too_far', message: 'C’est trop loin : approche-toi.' };
+    if (t.kind === 'action') return this.interact(targetId);
+    if (t.kind === 'pc' || t.kind === 'counter') return { ok: true, message: '', open: t.kind };
+    return { ok: true, message: '', open: t.kind, id: t.id };
   }
   events() { return drainEvents(this.state); }
   cashCheck() { return cashFromLedger(this.state) === this.state.cashCents; }

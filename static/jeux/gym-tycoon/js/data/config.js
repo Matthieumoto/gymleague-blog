@@ -10,6 +10,9 @@ export const CFG = Object.freeze({
   graceDays: 2,
   open: Object.freeze({ preopenStart: 63000, preopenEnd: 68400, dayStart: 61200, dayEnd: 72000 }), // 17h30–19h ; jours ordinaires 17h–20h
   walkSpeed: 1.4,                 // m/s (temps de jeu)
+  walkSpeedFp: 0.23,              // m par seconde de jeu : 1,4 m/s réels à la vitesse ×1 (6 s de jeu par seconde réelle)
+  fpWalk: false,                  // marche réaliste des clients : désactivée par défaut tant que ses effets sur l'équilibrage ne sont pas tranchés (state.flags.fpWalk l'active)
+  player: Object.freeze({ radius: 0.3, eyeHeight: 1.65, height: 1.8, walkSpeed: 1.5, runSpeed: 2.6 }), // joueur en première personne, m et m/s réels
   speeds: Object.freeze({ normal: 6, fast: 12, calm: 30 }),
   stepSec: 1,
   satisfaction: Object.freeze({ weightProgram: 45, weightWait: 20, weightClean: 15, weightService: 10, weightPrice: 10, promiseKept: 5, promiseBroken: -15, impossibleCap: 45, signThreshold: 60, memoryStart: 70, memoryKeep: 0.65 }),
