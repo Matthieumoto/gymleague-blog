@@ -17,7 +17,7 @@ Ce que fait la migration v1 → v2 :
 1. `quests.step[id]` passe d'un indice numérique à l'**identifiant d'étape** (`'curtain'`, `'kit'`…), pris dans `QUESTS`. Un indice au-delà de la dernière étape donne `null` (quête terminée, elle est déjà dans `done`).
 2. Ajoute les blocs facultatifs avec leur valeur par défaut (§3) s'ils manquent.
 3. Supprime `pendingEvents`.
-4. Écritures de revente existantes : ajoute `def` si la note permet de la retrouver, sinon les laisse telles quelles (le serveur les accepte en v1 seulement, voir §4).
+4. Ne modifie **jamais** les écritures existantes du registre (ajout seul) : une revente v1 sans `def` reste telle quelle ; le serveur la tolère parce qu'elle fait partie du registre déjà enregistré (§4).
 5. Crée `seq` (§5) puis applique la purge une fois.
 6. Pose `v: 2`.
 
@@ -58,17 +58,22 @@ Entrée : `{ id, type, ref, period, day, t, cents, note, offer?, def? }`. Montan
 
 Valeurs de revente (`DEFS[def].resale`, miroir serveur `GL_TYCOON_RESALE`) : `bench` 6000, `dumbbell_rack` 3500, `kettlebell_rack` 3000, `carry_lane` 2500, `bike_upright` 3500, `treadmill` 9000, `lockers` 3000, `wc` 2500, `pec_fly` 14000, `lat_pulldown` 18000, `leg_curl` 12000. Le test de parité compare ces valeurs aux deux endroits.
 
-Règles d'écriture (serveur, `gl_games_assert_tycoon_delta($old, $new, $elapsedMs)`) :
-1. **Ajout seul** : le registre reçu commence par le registre déjà enregistré, entrée par entrée (`id`, `type`, `cents`, `day` identiques).
+Règles d'écriture (serveur, `gl_games_assert_tycoon_delta($old, $new, $elapsedMs, $sinceStartMs)`) :
+0. **Seules les nouvelles écritures** (au-delà du registre déjà enregistré) passent par toutes les règles du tableau ci-dessus. Les écritures déjà enregistrées ont été validées à leur arrivée (une revente v1 sans `def` y est donc tolérée). Les comptes (une par période, frais fixes par jour clôturé, exemplaires possédés) se calculent sur le registre entier.
+1. **Ajout seul** : le registre reçu commence par le registre déjà enregistré, entrée par entrée, **tous les champs identiques** (`id`, `type`, `ref`, `period`, `day`, `t`, `cents`, `note`, `offer`, `def`).
 2. **Jours bornés par le temps réel, en cumul** : `new.day ≤ 1 + floor((maintenant − début de partie) / 120000)`, le début de partie étant `created_ms` de la ligne, remis à l'heure courante quand le joueur recommence. Une journée ouverte dure au moins 360 s réelles même en « Calme » (3 h de jeu à ×30) ; 120 s laissent une marge. (Une borne par synchronisation ne suffit pas : avec 150 requêtes par minute, elle laissait avancer de 150 jours par minute.)
 3. **Débit des nouvelles écritures** : au plus `80 × (jours avancés + 1)` nouvelles écritures par synchronisation.
 4. La journée ne recule jamais (règle existante). `closedDays` contient **chaque jour de 1 à day − 1** (on ne passe au jour suivant qu'après la clôture), éventuellement `day`, rien d'autre, sans doublon. Les frais fixes de ces jours sont donc tous exigés.
 5. Retour de v2 à v1 refusé : **422** `downgrade`.
 6. Passage de v1 à v2 : l'ancien état est archivé dans `game_save_history` avec la raison `before_migrate`, puis `schema_version` vaut 2.
-7. Une **nouvelle** partie est toujours créée en v2 ; la v1 n'est acceptée que pour une partie déjà enregistrée en v1. Le client v2 et le serveur v2 se déploient ensemble.
-8. Statuts de contrat connus : `active`, `ask` (renouvellement à demander, ni débit ni accès), `ended`.
+7. **Écritures v2 uniquement.** Une écriture en v1 est refusée (**422** `migrate_required`) : le client v2 migre toujours au chargement. Une ligne encore en v1 passe en v2 à sa première écriture (archive `before_migrate`). Le client v2 et le serveur v2 se déploient ensemble.
+9. **Création** : une nouvelle partie est forcément une partie neuve : jour 1, registre réduit à `opening_float`, `contracts` vide, `items` réduit au banc de départ rangé (`i1`, `bench`, `stored: true`), `inventory` et `orders` vides.
+10. **Contrats** : chaque entrée de `contracts` a la forme `{ id, personId, formula: 'libre', priceCents: 4200, startDay, paidPeriods, status, cancelAt, payment }`, clé = `id`, `1 ≤ startDay ≤ day`, `paidPeriods` liste croissante d'entiers, `status` ∈ `active`, `ask`, `cancelling`, `ended`, `payment` ∈ `card`, `cash`. Une nouvelle écriture `subscription` de période `p` exige un contrat existant dont `paidPeriods[p]` existe, vaut `startDay + 30 × p` et ne dépasse pas le jour de l'écriture ; la période 0 est écrite le jour même de `startDay`.
+11. **Inscriptions par jour** : au plus **20** écritures `subscription` de période 0 par jour, et au plus 20 contrats de même `startDay` (la simulation fait arriver au plus 9 nouveaux visiteurs par jour, plus les retours d'essai ; mesuré : 6 au plus sur 365 jours).
+12. **Équipement possédé** : pour chaque `def`, les exemplaires présents dans `items`, `inventory` et `orders` (hors tapis de démonstration) ne dépassent pas les livraisons des achats du registre (`GL_TYCOON_OFFER_DELIVERS`, miroir de `OFFERS[].delivers`, vérifié par le test de parité) plus le banc de départ, moins les reventes. Un seul tapis de démonstration au plus, et seulement si l'achat `treadmill_demo` existe. Forme d'un objet : `id` texte, `def` connu, `x` dans [0, 12], `z` dans [0, 10], `rot` entier de 0 à 3, `stored` booléen, `status` ∈ `ok`, `broken`.
+8. Statuts de contrat connus : `active`, `ask` (renouvellement à demander, ni débit ni accès, réponse du joueur au PC), `cancelling` (résiliation demandée, fin à l'échéance), `ended`.
 
-Limite connue : l'omission des consommables (au plus 0,50 € par visite) n'est pas détectable par le serveur.
+Limites connues : l'omission des consommables (au plus 0,50 € par visite) n'est pas détectable par le serveur. Sans simulation côté serveur, un client modifié peut encore inventer des inscriptions dans les bornes ci-dessus (20 par jour, jours bornés par le temps réel) : le gain reste du même ordre qu'une partie très réussie et n'ouvre aucun classement.
 
 ## 5. Purge et identifiants
 
