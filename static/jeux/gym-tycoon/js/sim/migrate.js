@@ -47,11 +47,19 @@ function v1ToV2(s) {
   return out;
 }
 
-// json : chaîne JSON ou objet. Version absente, non entière, nulle ou plus récente que le jeu : erreur explicite.
-export function migrate(json) {
+function readSave(json) {
   const src = typeof json === 'string' ? JSON.parse(json) : json;
   if (!src || typeof src !== 'object' || Array.isArray(src)) throw new SaveVersionError('Sauvegarde illisible : un objet JSON est attendu.', undefined);
   checkVersion(src.v);
+  return src;
+}
+
+// Vérifie seulement que ce client sait charger la sauvegarde, sans rien copier ni migrer : renvoie sa version, sinon SaveVersionError.
+export const readSaveVersion = (json) => readSave(json).v;
+
+// json : chaîne JSON ou objet. Version absente, non entière, nulle ou plus récente que le jeu : erreur explicite.
+export function migrate(json) {
+  const src = readSave(json);
   const copy = JSON.parse(JSON.stringify(src));
   return copy.v === SAVE_VERSION ? copy : v1ToV2(copy);
 }

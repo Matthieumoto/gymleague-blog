@@ -124,7 +124,7 @@ Garde-fous (chacun est une erreur bloquante qui nomme le fichier ; rien n'est é
 |---|---|
 | Liens symboliques | refusés, fichiers et dossiers, à toute profondeur (racine `static/` comprise) |
 | Entrées cachées | tout nom qui commence par `.` est refusé (`.DS_Store`, `.git`, `.env`) : les supprimer avant de construire |
-| Extensions | liste blanche en minuscules, `ALLOWED_STATIC_EXTENSIONS` (`src/static_files.php`) : `html`, `css`, `js`, `mjs`, `json`, `svg`, `png`, `webp`, `jpg`, `mp3`, `ogg`, `wav`, `txt`, `woff2`. Tout autre fichier, sans extension ou en majuscules compris, est refusé |
+| Extensions | liste blanche en minuscules, `ALLOWED_STATIC_EXTENSIONS` (`src/static_files.php`) : `html`, `css`, `js`, `mjs`, `json`, `svg`, `png`, `webp`, `jpg`, `mp3`, `ogg`, `wav`, `txt`, `woff2`, `glb`. Tout autre fichier, sans extension ou en majuscules compris, est refusé |
 | Tailles | 5 Mo par fichier (`MAX_STATIC_FILE_BYTES`) et 30 Mo au total (`MAX_STATIC_TOTAL_BYTES`) |
 | Chemins | mêmes contrôles que la sortie (`assert_safe_relative_path`) : relatif, sans `..`, sans segment vide, sans caractère de contrôle |
 | Collisions | un chemin de `static/` ne peut pas avoir comme premier segment un nom produit par le générateur : accueil (`index.html`), rubriques, pages, `assets/`, `sitemap.xml`, `robots.txt`, `llms.txt`, `manifest.json`, `404` |

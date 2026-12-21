@@ -111,12 +111,14 @@ test('§1 : migrate est idempotent et laisse une sauvegarde v2 identique', async
 });
 
 test('§1 : version absente, non entière, nulle ou plus récente → erreur explicite', async () => {
-  const { migrate } = await S('sim/migrate.js'); const st = await S('sim/state.js');
+  const { migrate, readSaveVersion } = await S('sim/migrate.js'); const st = await S('sim/state.js');
   const s = copie(st.createState());
   for (const v of [undefined, null, '2', 1.5, 0, 3, 99]) {
     const cas = { ...s, v }; if (v === undefined) delete cas.v;
     assert.throws(() => migrate(cas), (e) => e.code === 'save_version' && e.message.length > 20, `v = ${v}`);
+    assert.throws(() => readSaveVersion(JSON.stringify(cas)), (e) => e.code === 'save_version' && e.version === cas.v, `readSaveVersion, v = ${v}`);
   }
+  assert.equal(readSaveVersion(JSON.stringify(s)), 2); assert.equal(readSaveVersion({ ...s, v: 1 }), 1);
   assert.throws(() => migrate('pas du json'), SyntaxError);
   assert.throws(() => migrate({ ...s, v: 3 }), /plus récente/);
 });
@@ -141,6 +143,62 @@ test('§1 : Game.restore passe par migrate : une sauvegarde v1 se recharge et la
   jouerJournee(g, { jusqua: () => g.state.quests.active[0] !== 'Q04' });
   assert.equal(g.state.quests.step.Q05, 'serve');
   assert.throws(() => Game.restore(JSON.stringify({ ...v1, v: 3 })), /plus récente/);
+});
+
+// Compte (ui/account.js) : fausse API qui note chaque appel. start prend le bail de la partie (écriture), sync, import et reset écrivent.
+function fausseApi({ lu, demarre = lu }) {
+  const appels = [];
+  const repond = (nom, res) => async () => { appels.push(nom); return res; };
+  const refus = { status: 500, data: null };
+  const api = {
+    session: repond('session', { authenticated: true, accountRef: 'compte-test' }),
+    load: repond('load', { status: 200, data: { ok: true, exists: true, revision: 7, state: lu } }),
+    start: repond('start', { status: 200, data: { ok: true, revision: 7, playSession: 'bail-test', state: demarre } }),
+    sync: repond('sync', refus), import: repond('import', refus), reset: repond('reset', refus),
+  };
+  return { api, appels };
+}
+const sauvegardeEnV = async (v) => { const { Game } = await S('game.js'); return JSON.stringify({ ...JSON.parse(Game.fresh().serialize()), v }); };
+
+test('§1 compte : sauvegarde plus récente que le client → écran « recharge la page », vu avant start (aucun bail pris, aucune écriture)', async () => {
+  const { enter } = await S('ui/account.js');
+  for (const v of [3, 99]) {
+    const { api, appels } = fausseApi({ lu: await sauvegardeEnV(v) });
+    const entree = await enter(api);
+    assert.equal(entree.screen, 'version', `v = ${v}`);
+    assert.equal(entree.game, undefined, 'aucune partie ouverte : rien ne sera synchronisé');
+    assert.equal(entree.version, v);
+    assert.ok(entree.title.length > 5);
+    assert.match(entree.text, /plus récente/); assert.match(entree.text, /recharge la page/i); assert.match(entree.text, /pas été modifiée/);
+    assert.deepEqual(appels, ['session', 'load'], 'ni start (bail pris à l’appareil à jour), ni sync, ni import, ni reset');
+  }
+  const sansVersion = await enter(fausseApi({ lu: await sauvegardeEnV(undefined) }).api);
+  assert.equal(sansVersion.screen, 'version');
+  assert.match(sansVersion.text, /recharge la page/i);
+  assert.doesNotMatch(sansVersion.text, /plus récente/, 'version absente : on ne prétend pas qu’elle est plus récente');
+});
+
+test('§1 compte : sauvegarde devenue plus récente entre load et start → même écran, aucune partie, rien après start', async () => {
+  const { enter } = await S('ui/account.js');
+  const { api, appels } = fausseApi({ lu: await sauvegardeEnV(2), demarre: await sauvegardeEnV(3) });
+  const entree = await enter(api);
+  assert.equal(entree.screen, 'version');
+  assert.equal(entree.game, undefined); assert.equal(entree.playSession, undefined);
+  assert.deepEqual(appels, ['session', 'load', 'start']);
+});
+
+test('§1 compte : sauvegarde v2 ou v1 → la partie s’ouvre ; une sauvegarde illisible n’est pas déguisée en écran de version', async () => {
+  const { enter } = await S('ui/account.js'); const { Game } = await S('game.js');
+  const v1 = JSON.stringify(await rabaisserEnV1(Game.fresh().state));
+  for (const lu of [await sauvegardeEnV(2), v1]) {
+    const { api, appels } = fausseApi({ lu });
+    const entree = await enter(api);
+    assert.equal(entree.screen, undefined);
+    assert.equal(entree.game.state.v, 2);
+    assert.deepEqual([entree.playSession, entree.revision, entree.accountRef], ['bail-test', 7, 'compte-test']);
+    assert.deepEqual(appels, ['session', 'load', 'start']);
+  }
+  await assert.rejects(enter(fausseApi({ lu: 'pas du json' }).api), SyntaxError);
 });
 
 test('quêtes : quests.step contient l’identifiant de l’étape en cours, null quand la quête est finie', async () => {
@@ -212,17 +270,69 @@ test('§5 : un avis cité par un rappel ou par Q08 en cours reste, même hors de
   assert.ok(s.visits.v1 && s.visits.v2 && s.visits.v3, 'première visite et retour restent comparables');
 });
 
-// Cible du contrat (§5) : < 300 Ko. Inatteignable avec ses propres règles de conservation : registre jamais purgé, 200 pensées,
-// 60 avis, contrats gardés, 400 évènements. En ne gardant que les 89 abonnés en cours (et aucune autre personne), l'état pèse
-// encore 336 620 octets à J91. Mesure actuelle : 450 740 octets. Borne de non-régression, loin du refus serveur (1 Mo).
-const TAILLE_MAX_J91 = 500000;
-test('§5 : devSkipTo(91) — état borné (< 500 000 octets, cible contrat 300 Ko inatteignable), caisse = registre, identifiants uniques, aucune référence pendante', async () => {
+// §4 règle 4 : closedDays contient chaque jour de 1 à day − 1, éventuellement day, rien d'autre, sans doublon ; exactement une écriture
+// fixed_costs (fixed_costs:club:d<jour>, −1500) par jour clôturé, aucune pour un jour non clôturé. Renvoie la liste des écarts.
+function ecartsClotures(s) {
+  const clos = s.closedDays; const ecarts = [];
+  if (new Set(clos).size !== clos.length) ecarts.push('closedDays : doublon');
+  for (let j = 1; j < s.day; j += 1) if (!clos.includes(j)) ecarts.push(`jour ${j} non clôturé`);
+  for (const j of clos) if (!Number.isInteger(j) || j < 1 || j > s.day) ecarts.push(`closedDays : ${j} hors de 1..${s.day}`);
+  const frais = s.ledger.filter((e) => e.type === 'fixed_costs');
+  for (const j of new Set(clos)) {
+    const n = frais.filter((e) => e.id === `fixed_costs:club:d${j}` && e.day === j && e.cents === -1500).length;
+    if (n !== 1) ecarts.push(`jour ${j} : ${n} écriture(s) fixed_costs`);
+  }
+  for (const e of frais) if (!clos.includes(e.day)) ecarts.push(`${e.id} : jour non clôturé`);
+  return ecarts;
+}
+
+test('§4 règle 4 : après devSkipTo(n), chaque jour de 1 à day − 1 est clôturé et a ses frais fixes, rien de plus', async () => {
+  const g = await clubDeTest();
+  for (const n of [1, 2, 7, 31]) {
+    assert.equal(g.devSkipTo(n).ok, true);
+    assert.equal(g.state.day, n);
+    assert.deepEqual(ecartsClotures(g.state), [], `devSkipTo(${n})`);
+    assert.deepEqual([...g.state.closedDays].sort((a, b) => a - b), Array.from({ length: n - 1 }, (_, i) => i + 1), `devSkipTo(${n}) : closedDays`);
+  }
+  // Le contrôle n'est pas vide : chaque entorse au contrat est vue.
+  const s = copie(g.state);
+  const entorses = {
+    'jour manquant': (x) => { x.closedDays = x.closedDays.filter((j) => j !== 5); },
+    doublon: (x) => { x.closedDays.push(3); },
+    'jour futur': (x) => { x.closedDays.push(x.day + 1); },
+    'frais absents': (x) => { x.ledger = x.ledger.filter((e) => e.id !== 'fixed_costs:club:d4'); },
+    'frais d’un jour non clôturé': (x) => { x.ledger.push({ id: `fixed_costs:club:d${x.day}`, type: 'fixed_costs', day: x.day, cents: -1500 }); },
+  };
+  for (const [nom, abime] of Object.entries(entorses)) { const x = copie(s); abime(x); assert.notDeepEqual(ecartsClotures(x), [], nom); }
+});
+
+// Cibles du contrat (§5), en octets UTF-8 comme le serveur : devSkipTo(91) < 500 000 et devSkipTo(365) < 900 000.
+// Mesures (graine 5) : 452 951 octets à J91, 821 734 à J365. Le registre et les contrats terminés ne sont jamais purgés ; vers J470
+// l'état dépasserait le refus serveur (1 Mo) : clôture mensuelle du registre à prévoir (contrat, §5).
+const TAILLE_MAX = { 91: 500000, 365: 900000 };
+const octets = (texte) => Buffer.byteLength(texte, 'utf8');
+
+test('§5 : devSkipTo(365) — état borné (< 900 000 octets), caisse = registre, clôtures et frais fixes de chaque jour', async () => {
+  const g = await clubDeTest();
+  assert.equal(g.devSkipTo(365).ok, true);
+  assert.equal(g.state.day, 365);
+  const json = g.serialize();
+  assert.ok(octets(json) < TAILLE_MAX[365], `${octets(json)} octets`);
+  assert.ok(g.cashCheck(), 'la caisse égale la somme du registre');
+  assert.equal(new Set(g.state.ledger.map((e) => e.id)).size, g.state.ledger.length);
+  assert.deepEqual(ecartsClotures(JSON.parse(json)), []);
+  const statuts = new Set(Object.values(g.state.contracts).map((c) => c.status));
+  assert.deepEqual([...statuts].filter((x) => !['active', 'ask', 'ended'].includes(x)), [], '§4 règle 8 : statuts de contrat connus');
+});
+
+test('§5 : devSkipTo(91) — état borné (< 500 000 octets), caisse = registre, identifiants uniques, aucune référence pendante', async () => {
   const g = await clubDeTest();
   assert.equal(g.devSkipTo(91).ok, true);
   assert.equal(g.state.day, 91);
   const json = g.serialize();
-  assert.ok(json.length < TAILLE_MAX_J91, `${json.length} octets`);
+  assert.ok(octets(json) < TAILLE_MAX[91], `${octets(json)} octets`);
   assert.ok(g.cashCheck(), 'la caisse égale la somme du registre');
+  assert.deepEqual(ecartsClotures(JSON.parse(json)), []);
   assert.equal(new Set(g.state.ledger.map((e) => e.id)).size, g.state.ledger.length);
   const s = JSON.parse(json);
   for (const [nom, liste] of [['visites', Object.values(s.visits)], ['personnes', Object.values(s.people)], ['avis', s.reviews]]) {
