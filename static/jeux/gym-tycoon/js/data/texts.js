@@ -1,9 +1,9 @@
 // Dictionnaire de variantes conditionnelles : aucun appel IA payant par PNJ. {equip} {min} {need} {name} sont remplacés.
 export const NEED_LABEL = Object.freeze({
   bench: 'le banc', run: 'un tapis de course', bike: 'un vélo', dumbbells: 'des haltères', carry: 'le couloir de portage',
-  kettlebells: 'des kettlebells', rower: 'un rameur', wc: 'les WC', locker: 'un casier', lat: 'une poulie',
+  kettlebells: 'des kettlebells', rower: 'un rameur', wc: 'les WC', locker: 'un casier', lat: 'une poulie', chest: 'une machine pectoraux', legs: 'une machine jambes',
 });
-export const NEED_SHORT = Object.freeze({ bench: 'banc', run: 'tapis', bike: 'vélo', dumbbells: 'haltères', carry: 'portage', kettlebells: 'kettlebells', rower: 'rameur', wc: 'WC', locker: 'casier', lat: 'poulie' });
+export const NEED_SHORT = Object.freeze({ bench: 'banc', run: 'tapis', bike: 'vélo', dumbbells: 'haltères', carry: 'portage', kettlebells: 'kettlebells', rower: 'rameur', wc: 'WC', locker: 'casier', lat: 'poulie', chest: 'pectoraux', legs: 'jambes' });
 
 export const THOUGHTS = Object.freeze({
   MISSING: ['Je ne vois aucun poste pour {equip}.', 'Pas de {equip} ici. Je suis venu(e) pour ça.', 'On m’avait parlé de {equip}. Je ne le trouve nulle part.'],
