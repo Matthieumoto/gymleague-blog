@@ -159,7 +159,19 @@ function run(entry) {
   $('place-rot').onclick = () => { if (placing) placing.rot = (placing.rot + 1) % 4; };
   $('place-cancel').onclick = stopPlacing;
   const canvas = $('stage');
-  canvas.addEventListener('pointermove', (e) => { if (!placing) return; const p = renderer.floorPoint(e.clientX, e.clientY); if (p) { placing.x = p.x; placing.z = p.z; } });
+  const tip = $('tip');
+  canvas.addEventListener('pointermove', (e) => {
+    if (!placing) {
+      const hit = renderer.pickItem(e.clientX, e.clientY); const it = hit && st().items.find((i) => i.id === hit.id);
+      if (!it || it.stored) { tip.hidden = true; return; }
+      const state = it.status === 'broken' || it.closed ? ['broken', 'Hors service'] : it.occ ? ['busy', 'Occupé'] : ['free', 'Libre'];
+      clear(tip).append(h('strong', {}, DEFS[it.def].name), h('small', {}, h('span', { class: `dot ${state[0]}` }), state[1]));
+      const r = canvas.getBoundingClientRect(); tip.style.transform = `translate(${Math.min(e.clientX - r.left + 16, r.width - 250)}px, ${Math.max(8, e.clientY - r.top - 12)}px)`; tip.hidden = false;
+      return;
+    }
+    tip.hidden = true; const p = renderer.floorPoint(e.clientX, e.clientY); if (p) { placing.x = p.x; placing.z = p.z; }
+  });
+  canvas.addEventListener('pointerleave', () => { tip.hidden = true; });
   canvas.addEventListener('click', (e) => {
     if (!placing) return; const p = renderer.floorPoint(e.clientX, e.clientY); if (p) { placing.x = p.x; placing.z = p.z; }
     const r = game.place({ uid: placing.uid, itemId: placing.itemId, x: placing.x, z: placing.z, rot: placing.rot }); say(r);

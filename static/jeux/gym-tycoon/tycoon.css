@@ -45,3 +45,7 @@ button { cursor: pointer; }
 .field { display: grid; gap: 6px; font-size: 14px; color: var(--muted); margin-bottom: 14px; } .field input, .field select { min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--text); }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; } @media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } .card { padding: 28px 22px 22px; } .bar { padding: 10px 14px; } }
 .cmp { width: 100%; border-collapse: collapse; margin-bottom: 16px; } .cmp th, .cmp td { text-align: left; padding: 10px 8px; border-top: 1px solid var(--line); }
+
+.tip { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 5; padding: 8px 14px; border-radius: 14px; background: rgb(29 29 31 / .92); color: #fff; font-size: 13px; line-height: 1.35; box-shadow: 0 8px 24px rgb(0 0 0 / .18); max-width: 240px; }
+.tip small { display: block; color: #c7c7cc; }
+.tip .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: #30c46b; } .tip .dot.busy { background: #ffa31a; } .tip .dot.broken { background: #e5484d; }
