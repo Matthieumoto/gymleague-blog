@@ -313,7 +313,7 @@
     ],
     "format": "checklist",
     "outil": null,
-    "sources": ["pmc.ncbi.nlm.nih.gov", "doi.org"],
+    "sources": ["pmc.ncbi.nlm.nih.gov", "doi.org", "anses.fr"],
     "date": "2026-12-21"
   }
 ]
