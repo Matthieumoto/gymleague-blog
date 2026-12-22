@@ -1,6 +1,7 @@
 // État du club, caisse en centimes et registre, achats, pose. Tout est JSON : la sauvegarde sérialise cet objet tel quel.
 import { CFG, at } from '../data/config.js';
 import { DEFS, OFFERS, DEMO_OFFER, isDemo } from '../data/catalog.js';
+import { NEED_STAND_IN } from '../data/people.js';
 import { validatePlacement } from './geometry.js';
 import { ID_PREFIX } from './ids.js';
 
@@ -188,6 +189,12 @@ export function normalizeDemo(state) {
   for (const k of DEMO_LISTS) for (const o of state[k] ?? []) if (isDemo(o) && o.demo !== true) o.demo = true;
   const boughtToday = (state.ledger ?? []).some((e) => e.type === 'purchase' && e.offer === DEMO_OFFER && e.day === state.day);
   return boughtToday ? 0 : returnDemo(state);
+}
+
+// Anciennes parties : un besoin retiré des profils (le rameur, absent du catalogue) devient son remplaçant (data/people.js). Sans
+// cela, ces clients chercheraient à chaque visite un poste que personne ne peut acheter.
+export function replaceOldNeeds(state) {
+  for (const p of Object.values(state.people ?? {})) if (p.steps?.some((s) => NEED_STAND_IN[s.need])) p.steps = p.steps.map((s) => (NEED_STAND_IN[s.need] ? { ...NEED_STAND_IN[s.need] } : s));
 }
 
 // Pannes : une partie les active par state.flags.breakdowns, sinon la valeur par défaut CFG.breakdowns (désactivées tant

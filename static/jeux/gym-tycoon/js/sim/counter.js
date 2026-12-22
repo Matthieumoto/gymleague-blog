@@ -1,6 +1,7 @@
 // Interactions au comptoir : vente, essai, promesse, intervention. Aucun gain sans action du joueur ; tout est rejouable sans double effet.
 import { CFG, at } from '../data/config.js';
 import { NEED_LABEL } from '../data/texts.js';
+import { reasonOf, askLine, counterLine } from './reasons.js';
 import { DEFS } from '../data/catalog.js';
 import { emit } from './state.js';
 import { signContract, canSign } from './contracts.js';
@@ -23,14 +24,33 @@ export function coverage(state, person) {
   return { value: w ? sum / w : 0, lines };
 }
 
+// Offre possible au comptoir : 'direct' (premier soir : vendre ou faire essayer), 'try_first' (dès le jour 2, une première rencontre
+// ne signe jamais : elle essaie d'abord), 'sign' (de retour après une bonne séance).
+export function offerAt(state, v) {
+  if (v.state === 'counter_return') return 'sign';
+  return state.day > 1 ? 'try_first' : 'direct';
+}
+// Ce que dit le client : il demande à essayer, ou il dit pourquoi il signe. Rien de neuf le premier soir.
+function lineOf(v, p, offer, reason) {
+  if (offer === 'try_first') return askLine(v, p);
+  return offer === 'sign' ? reason?.text ?? null : null;
+}
+
+// Lecture pour le panneau du comptoir. offer : voir offerAt ; line : ce que dit le client ; reason : pourquoi il signe
+// (sim/reasons.js) ; missing : [{ need, label, required }] ce qui manque pour sa séance, à lui dire honnêtement.
 export function counterInfo(state, visitId) {
   const v = state.visits[visitId]; const p = state.people[v.personId];
   const cov = coverage(state, p); const returning = v.state === 'counter_return';
+  const offer = offerAt(state, v); const reason = returning ? reasonOf(state, visitId) : null;
   return { visit: v, person: p, coverage: cov, free: state.queue.length, returning, formula: CFG.formulas.libre, nextDueDay: state.day + CFG.periodDays,
-    trialPossible: !returning, wouldSign: willSign(state, v, p, cov) };   // un client qui revient a déjà essayé : serve() refuserait l'essai
+    trialPossible: !returning, wouldSign: willSign(state, v, p, cov),   // un client qui revient a déjà essayé : serve() refuserait l'essai
+    offer, reason, line: lineOf(v, p, offer, reason), missing: missingLines(cov) };
 }
+const missingLines = (cov) => cov.lines.filter((l) => l.how === 'missing').map(({ need, label, required }) => ({ need, label, required }));
+
 function willSign(state, v, p, cov) {
-  if (v.state === 'counter_return') return true;      // il a essayé et veut s'inscrire
+  if (offerAt(state, v) === 'sign') return true;      // il a essayé et veut s'inscrire
+  if (offerAt(state, v) === 'try_first') return false;
   if (state.flags.guided && state.day === 1) return p.budgetCents >= CFG.formulas.libre.priceCents; // mode guidé : première offre de base acceptée si l'installation obligatoire est prête
   return cov.value >= 0.6 && p.budgetCents >= CFG.formulas.libre.priceCents;
 }
@@ -61,13 +81,21 @@ function applyPromise(state, v, p, kind) {
   return { ok: true, promiseId: id };
 }
 
+// Le laisser partir. Dès le jour 2, il remercie quand la salle n'a pas le poste pour lequel il vient : le lui dire est un choix honnête.
+// Un poste facultatif absent n'en est pas un : neuf fois sur dix, il aurait signé après sa séance.
+function dismiss(state, v, p) {
+  const offer = offerAt(state, v); const honest = missingLines(coverage(state, p)).some((m) => m.required);
+  release(state, v, 'leaving'); v.left = offer === 'sign' ? 'no_sale' : 'before_badge'; emit(state, 'VisitorDismissed', { visit: v.id });
+  return offer === 'try_first' ? { ok: true, message: `${p.name} : « ${counterLine(honest ? 'HONEST' : 'BYE', v)} »` } : { ok: true };
+}
+
 // action : { type:'sell'|'trial'|'dismiss', payment:'card'|'cash', givenCents, changeCents, promise }
 export function serve(state, visitId, action) {
   const v = state.visits[visitId];
   if (!v || !['counter_wait', 'counter_return'].includes(v.state)) return { ok: false, message: 'Personne à servir.' };
   const p = state.people[v.personId]; const returning = v.state === 'counter_return';
   const price = CFG.formulas.libre.priceCents;
-  if (action.type === 'dismiss') { release(state, v, 'leaving'); v.left = returning ? 'no_sale' : 'before_badge'; emit(state, 'VisitorDismissed', { visit: v.id }); return { ok: true }; }
+  if (action.type === 'dismiss') return dismiss(state, v, p);
   if (action.type === 'trial') {
     if (returning) return { ok: false, message: 'Il a déjà essayé.' };
     const pr = applyPromise(state, v, p, action.promise); if (!pr.ok) return pr;
@@ -75,6 +103,7 @@ export function serve(state, visitId, action) {
     return { ok: true, trial: true };
   }
   if (action.type === 'sell') {
+    if (offerAt(state, v) === 'try_first') return { ok: false, refused: true, code: 'try_first', message: `${p.name} : « ${counterLine('TRY_FIRST', v)} »` };
     const allowed = canSign(state, action.payment ?? 'card'); if (!allowed.ok) return allowed;
     const cov = coverage(state, p);
     if (!willSign(state, v, p, cov)) {

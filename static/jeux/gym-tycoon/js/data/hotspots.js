@@ -14,6 +14,12 @@ export const HOTSPOTS = Object.freeze({
   ticket: Object.freeze({ x: WALL_FACE, y: 1.6, z: 1.15, r: 0.15, stand: Object.freeze({ x: 0.625, z: 0.625 }) }),  // mur gauche du bureau, à côté de la table
 });
 
+// Gestes qui se font au point d'un autre : le rideau se baisse à la commande qui l'a levé. Gardés hors de HOTSPOTS, qui liste les
+// points réels du local (un trumeau de façade, un point d'appui chacun).
+const SAME_POINT = Object.freeze({ curtain_down: 'curtain' });
+// Point fixe d'une action, ou null (action posée sur la cabine WC, identifiant inconnu).
+export const hotspotOf = (id) => { const k = Object.hasOwn(SAME_POINT, id) ? SAME_POINT[id] : id; return Object.hasOwn(HOTSPOTS, k) ? HOTSPOTS[k] : null; };
+
 // Points posés sur la cabine WC, dans son repère : side vers sa droite, fwd vers sa face avant (rot 0 : +z), y vertical.
 // La cabine fait 1,6 m de côté : fwd 0,85 place le point 5 cm devant sa face.
 export const WC_HOTSPOTS = Object.freeze({
@@ -35,4 +41,4 @@ export const DEFAULT_ITEM_HEIGHT = 1.2;
 export const PERSON = Object.freeze({ radius: 0.25, height: 1.8 });
 
 // Vue de dessus : [x, z] des points fixes (les points de la cabine WC suivent la cabine posée).
-export const HOTSPOTS_2D = Object.freeze(Object.fromEntries(Object.entries(HOTSPOTS).map(([id, p]) => [id, Object.freeze([p.x, p.z])])));
+export const HOTSPOTS_2D = Object.freeze(Object.fromEntries([...Object.keys(HOTSPOTS), ...Object.keys(SAME_POINT)].map((id) => { const p = hotspotOf(id); return [id, Object.freeze([p.x, p.z])]; })));

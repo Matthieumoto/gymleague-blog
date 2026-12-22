@@ -25,7 +25,10 @@ export const CONDITIONS = Object.freeze({
   callHandled: (s, a) => s.calls.some((c) => c.callId === a && c.status !== 'ringing'),
   personDecided: (s, a) => decided(s, a),
   allDecided: (s) => ['nora', 'malik', 'lucie', 'sami'].every((p) => decided(s, p)),
-  clockAtLeast: (s, a) => s.day > 1 || s.t >= a,
+  // Rideau baissé, par le joueur ou à l'heure de fermeture une fois la salle vide.
+  eveningOver: (s) => s.day > 1 || s.phase === 'closed',
+  // Sans cabine WC installée, la fuite du premier soir n'a pas eu lieu : dès le lendemain, elle ne retient plus la mission.
+  leakSettled: (s) => F(s, 'leakFixed') || (s.day > 1 && !F(s, 'leakStarted')),
   closedDay: (s, a) => s.closedDays.includes(a),
   dayAtLeast: (s, a) => s.day >= a,
   reviewRead: (s) => F(s, 'reviewRead'),
@@ -33,6 +36,15 @@ export const CONDITIONS = Object.freeze({
   trialProposed: (s) => (s.callbacks ?? []).some((c) => c.retryOf) || F(s, 'retryDone'),
   recovered: (s) => F(s, 'firstRecovery'),
 });
+
+// Q08, où en est l'essai offert : 'planned' (prévu, ou la personne est en salle), 'back' (retour à comparer), 'failed' (comparé, pas
+// mieux : à proposer de nouveau), 'none'. Lu dans les visites et les rappels : aucun champ de plus.
+export function retryStage(s) {
+  const planned = (s.callbacks ?? []).some((c) => c.retryOf) || (s.schedule ?? []).some((a) => a.callback?.retryOf) || Object.values(s.visitors).some((v) => v.retryOf && !v.closed);
+  if (planned) return 'planned';
+  if (!Object.values(s.visits).some((v) => v.retryOf && v.closed)) return 'none';
+  return F(s, 'recoveryFailed') ? 'failed' : 'back';
+}
 
 // --- Actions nommées (état → effet) ---------------------------------------------
 export function ring(state, callId) {
@@ -81,10 +93,10 @@ export const QUESTS = Object.freeze([
   ] },
   { id: 'Q05', title: 'Le premier embouteillage', requires: ['Q04'], steps: [
     { id: 'serve', text: 'Reçois Malik, Lucie et Sami. Décide pour chacun : vendre, essai ou refus.', cond: ['allDecided'] },
-    { id: 'leak', text: 'Fuite devant les WC (18 h 26) : ferme la cabine, nettoie, rouvre-la.', cond: ['flag', 'leakFixed'] },
+    { id: 'leak', text: 'Fuite devant les WC : ferme la cabine, nettoie, rouvre-la.', cond: ['leakSettled'] },
   ] },
   { id: 'Q06', title: 'La caisse', requires: ['Q05'], steps: [
-    { id: 'close', text: 'À 19 h les entrées se ferment. Laisse sortir les derniers clients.', cond: ['clockAtLeast', at(19)] },
+    { id: 'close', text: 'Laisse sortir les derniers clients, puis baisse le rideau.', cond: ['eveningOver'] },
     { id: 'pc', text: 'Ouvre le PC du bureau et clôture la caisse.', cond: ['closedDay', 1], done: [['ringClose']] },
     { id: 'ticket', text: 'Accroche le vieux ticket « 18 h 12 · repartis avant badge » au mur.', cond: ['flag', 'ticketHung'] },
   ] },

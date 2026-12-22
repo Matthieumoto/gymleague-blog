@@ -1,11 +1,13 @@
 // Façade du jeu : une seule porte d'entrée pour l'interface (3D, panneaux, tests). Rien ici ne touche au DOM ni à Three.js.
 import { CFG, at } from './data/config.js';
 import { DEFS } from './data/catalog.js';
-import { createState, loadState, buyOffer, placeItem, pickUpItem, sellItem, repairItem, repairWithoutBreakdowns, normalizeDemo, drainEvents, emit, cashFromLedger } from './sim/state.js';
+import { createState, loadState, buyOffer, placeItem, pickUpItem, sellItem, repairItem, repairWithoutBreakdowns, normalizeDemo, replaceOldNeeds, drainEvents, emit, cashFromLedger } from './sim/state.js';
 import { migrate } from './sim/migrate.js';
 import { storeMisplaced, NO_RELAYOUT } from './sim/relayout.js';
 import { beginDay, tick, closeDay, nextDay, proposeTrial, compareVisits } from './sim/day.js';
-import { serve, intervene, counterInfo } from './sim/counter.js';
+import { serve, intervene, counterInfo, offerAt } from './sim/counter.js';
+import { curtainBlock, curtainView, lowerCurtain } from './sim/evening.js';
+import { reasonOf } from './sim/reasons.js';
 import { visitorsAtCounter, resetPathCache, motionOf } from './sim/visits.js';
 import { initQuests, updateQuests, answerCall, ignoreCall, callView, objectiveOf } from './sim/quests.js';
 import { interact, paintClub, scriptedEvents, availableInteractions } from './sim/interactions.js';
@@ -37,7 +39,7 @@ export class Game {
     this.state = state; this.dev = dev; this.speed = 'normal'; this.pauses = new Set(); this.acc = 0; this.listeners = new Set(); this.dirty = false;
     this.preview = createPreview(preview, { dev }); this.solidsCache = { base: null, all: null }; this.gridCache = { solids: null, grid: null };
     this.relayout = NO_RELAYOUT;   // objets rangés au chargement (plan du local changé) : voir restore()
-    this.state.flags ??= {}; normalizeContracts(this.state); normalizeDemo(this.state); repairWithoutBreakdowns(this.state); initQuests(this.state); refreshAggregates(this.state);
+    this.state.flags ??= {}; normalizeContracts(this.state); normalizeDemo(this.state); replaceOldNeeds(this.state); repairWithoutBreakdowns(this.state); initQuests(this.state); refreshAggregates(this.state);
     if (this.state.quests.flags.clockRunning && !this.state.schedule) beginDay(this.state);
   }
   static fresh({ seed = 1812, clubName = 'Les Forges', dev = false, preview = null } = {}) { return new Game(createState({ seed, clubName }), { dev, preview }); }
@@ -124,8 +126,14 @@ export class Game {
   // Choix en cercle d'une décision (D7) : { id, name, need, label, secondsLeft (de jeu), realSecondsLeft (à ×1), waitMinutes,
   // choices: [{ id, label, hint }] } ou null.
   decisionView(visitId) { return decisionView(this.state, visitId); }
-  // Ce qui attend le joueur (D8), lecture pure : appel, décisions, comptoir, mécontents. Voir sim/signals.js.
+  // Ce qui attend le joueur (D8), lecture pure : appel, décisions, comptoir, mécontents, rideau à baisser. Voir sim/signals.js.
   signals() { return signalsOf(this.state); }
+  // Rideau, lecture pure : { ready, down, code, message, present, expected, target }. ready : interact('curtain_down') sera accepté ;
+  // sinon message dit pourquoi (code : 'present' | 'expected' | 'leak' | 'early' | 'waiting' | 'closed'). down : rideau baissé.
+  curtain() { return curtainView(this.state); }
+  // Pourquoi ce client signe (kind 'sign') ou s'en va sans signer ('leave') après son essai : { kind, cause, need, minutes, also, text }
+  // ou null. Même réponse à chaque lecture. Voir sim/reasons.js.
+  visitReason(visitId) { return reasonOf(this.state, visitId); }
   // Flux des pensées des clients après le curseur `after` (champ seq de la dernière pensée lue ; 0 au départ).
   thoughtsSince(after = 0) { return thoughtsSince(this.state, after); }
   answerCall(id, answer) { return this.run(() => answerCall(this.state, id, answer)); }
@@ -140,12 +148,13 @@ export class Game {
   }
   readReview(id) { return this.run(() => { const r = this.state.reviews.find((x) => x.id === id); if (!r) return { ok: false }; r.read = true; this.state.quests.flags.reviewRead = true; return { ok: true, review: r }; }); }
   proposeTrial(reviewId) { return this.run(() => proposeTrial(this.state, reviewId)); }
-  // Q08 : compare la première visite et le retour à partir du journal. N'ouvre la récompense que si l'amélioration est mesurée.
+  // Q08 : compare la première visite et le dernier retour à partir du journal (un essai raté à la pointe se propose à nouveau).
+  // N'ouvre la récompense que si l'amélioration est mesurée.
   compare(reviewId) {
     return this.run(() => {
       const st = this.state; const r = st.reviews.find((x) => x.id === reviewId);
       const first = r?.visitId && st.visits[r.visitId];
-      const back = first && Object.values(st.visits).find((v) => v.retryOf === first.id && v.closed);
+      const back = first && Object.values(st.visits).findLast((v) => v.retryOf === first.id && v.closed);
       if (!first || !back) return { ok: false, message: 'Le retour n’a pas encore eu lieu.' };
       const cmp = compareVisits(st, first.id, back.id);
       cmp.intent = st.people[first.personId].lastIntent ?? null;
@@ -226,8 +235,14 @@ export class Game {
   }
 }
 
-// Politique de test : répare au matin ce qui est en panne, accueille tout le monde, vend à qui accepte, règle la fuite des WC,
-// clôture, passe au jour suivant. Même graine, même résultat.
+// Comptoir de la politique de test : qui doit essayer essaie, les autres signent (ou essaient, le premier soir, si la vente est refusée).
+function devServe(state) {
+  for (const v of visitorsAtCounter(state)) {
+    if (offerAt(state, v) === 'try_first' || !serve(state, v.id, { type: 'sell', payment: 'card' }).ok) serve(state, v.id, { type: 'trial' });
+  }
+}
+// Politique de test : répare au matin ce qui est en panne, accueille tout le monde, vend à qui accepte, règle la fuite des WC, baisse
+// le rideau dès que la salle est vide, clôture, passe au jour suivant. Même graine, même résultat.
 // onSync(state, moment) : appelé là où une synchronisation peut partir ('pas' après chaque seconde de jeu et ses décisions,
 // 'cloture' après la clôture, 'jour' après le passage au jour suivant). Réservé aux tests des règles serveur 13 à 15.
 export function devFastForward(state, targetDay, { purge = true, onSync = null } = {}) {
@@ -241,8 +256,9 @@ export function devFastForward(state, targetDay, { purge = true, onSync = null }
     while (state.phase !== 'closed' && g2++ < 40000) {
       tick(state, 1); scriptedEvents(state);
       if (state.quests.flags.leakStarted && !state.quests.flags.leakFixed) for (const id of LEAK_STEPS) interact(state, id);
-      for (const v of visitorsAtCounter(state)) serve(state, v.id, v.state === 'counter_return' ? { type: 'sell', payment: 'card' } : { type: 'sell', payment: 'card' }).ok || serve(state, v.id, { type: 'trial' });
+      devServe(state);
       const w = Object.values(state.visitors).find((x) => x.state === 'wait_decision'); if (w) intervene(state, w.id, w.decisionInfo?.canRotate ? 'rotate' : 'wait');
+      if (!curtainBlock(state)) lowerCurtain(state);
       sync('pas');
     }
     closeDay(state); sync('cloture');

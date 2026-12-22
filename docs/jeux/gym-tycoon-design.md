@@ -47,7 +47,7 @@ Une tâche manuelle, un résultat visible, un petit gain. Exemples :
 
 ### Moyenne (une journée de jeu, 15 à 20 minutes réelles)
 1. **Matin, 8 à 10 minutes de préparation** : lire les avis de la veille, passer une commande, poser, nettoyer, peindre, une série d'entraînement.
-2. **Soir, ouverture (la pointe de 17 h à 20 h)** : accueillir au comptoir, réagir aux pensées, intervenir (rotation, attente, report), gérer un incident (WC, panne, groupe).
+2. **Soir, ouverture de 17 h 30 à 19 h 30, pointe à 18 h 12** (le premier soir : 18 h à 19 h ; quand la salle est vide et que plus personne n'est attendu, le joueur baisse le rideau) : accueillir au comptoir, réagir aux pensées, intervenir (rotation, attente, report), gérer un incident (WC, panne, groupe).
 3. **Clôture** : bilan, caisse, nouveau besoin repéré. Ce besoin devient la préparation du lendemain.
 
 Équilibre actuel du prototype : 100 % gestion. Cible : 50 % tâches manuelles le matin, 50 % gestion le soir, la gestion se réduisant à mesure que le personnel arrive.
