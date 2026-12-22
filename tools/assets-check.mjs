@@ -11,15 +11,18 @@ const TEXTURES = path.join(JEU, 'assets/textures');
 
 const MAX_OCTETS = 300 * 1024;
 const MAX_TRIANGLES = 15000;
+const MOBILIER = Object.freeze({ octets: 150 * 1024, triangles: 8000 });   // plafond propre au mobilier et au décor
 const TOLERANCE = 0.05;          // cotes du catalogue, en mètres
 const TOLERANCE_SOL = 0.004;     // le modèle touche le sol
 const GRILLE_UV = 1024;          // finesse du contrôle de chevauchement d'UV1
 const MAX_CHEVAUCHEMENT = 0.002; // part des points couverts par deux triangles (arêtes partagées)
 const ECHELLE_UV0 = [0.7, 1.4];  // rapport médian entre UV0 × carreau et dimension réelle (nombre entier de tours autour des cylindres)
 // Mètres couverts par un carreau (copie de MATIERES dans tools/blender/commun.py).
-const CARREAU = { 'acier-brosse': 0.2, 'chrome-molete': 0.024, 'metal-peint': 0.08, fonte: 0.15, 'metal-use': 0.6, 'cuir-noir': 0.3, 'cuir-use': 0.5, 'mousse-grip': 0.25, caoutchouc: 1 };
+const CARREAU = { 'acier-brosse': 0.2, 'chrome-molete': 0.024, 'metal-peint': 0.08, fonte: 0.15, 'metal-use': 0.6, 'cuir-noir': 0.3, 'cuir-use': 0.5, 'mousse-grip': 0.25, caoutchouc: 1, 'tapis-entree': 0.5,
+  'bois-comptoir': 1.83, 'mur-peint': 1.4, beton: 3, drap: 0.7 };
 
 const suite = (prefixe, n) => Array.from({ length: n }, (_, i) => `${prefixe}_${String(i + 1).padStart(2, '0')}`);
+// max : plafonds propres au modèle. mural : le dos est en z = 0 contre le mur, le modèle ne touche pas le sol.
 // pieces : nœuds obligatoires. cotes(DEFS) : dimensions attendues [largeur x, profondeur z, hauteur y ou null] de certaines parties.
 export const ATTENDUS = Object.freeze({
   bench: {
@@ -29,6 +32,41 @@ export const ATTENDUS = Object.freeze({
   dumbbell: { pieces: ['poignee', 'tete_g', 'tete_d'], cotes: () => [{ nom: 'haltère', w: 0.274, d: 0.11, h: 0.11 }] },
   dumbbell_rack: { pieces: ['cadre', ...suite('slot', 10)], cotes: (D) => [{ nom: 'râtelier', w: D.dumbbell_rack.w, d: D.dumbbell_rack.d }] },
   kettlebell: { pieces: ['kettlebell'], cotes: () => [{ nom: 'kettlebell', w: 0.2, h: 0.28 }] },
+  treadmill: { pieces: ['bande', 'rouleau', 'ecran', 'bouton_arret', 'place_client', 'main_g', 'main_d'], cotes: (D) => [{ nom: 'tapis', w: D.treadmill.w, d: D.treadmill.d }] },
+  bike_upright: { pieces: ['pedalier', 'pedale_g', 'pedale_d', 'pied_g', 'pied_d', 'volant', 'ecran', 'place_client', 'main_g', 'main_d'], cotes: (D) => [{ nom: 'vélo', w: D.bike_upright.w, d: D.bike_upright.d }] },
+  pec_fly: { pieces: ['bras_g', 'bras_d', 'pile_mobile', 'pile_fixe', 'cable', 'place_client', 'main_g', 'main_d'], cotes: (D) => [{ nom: 'pec deck, bras au repos', w: D.pec_fly.w, d: D.pec_fly.d }] },
+  lat_pulldown: {
+    pieces: ['chassis', 'flanc_g', 'flanc_d', 'assise', 'appuie_cuisses', 'bras_g', 'bras_d', 'disques_g', 'disques_d', 'place_client', 'main_g', 'main_d', 'pied_g', 'pied_d'],
+    cotes: (D) => [{ nom: 'tirage, bras au repos', w: D.lat_pulldown.w, d: D.lat_pulldown.d }],
+  },
+  leg_curl: {
+    pieces: ['chassis', 'assise', 'dossier', 'maintien', 'bras', 'rouleau', 'disques', 'place_client', 'genoux', 'cheville_g', 'cheville_d', 'main_g', 'main_d'],
+    cotes: (D) => [{ nom: 'leg curl, bras au repos', w: D.leg_curl.w, d: D.leg_curl.d }],
+  },
+  kettlebell_rack: { pieces: ['cadre', 'cote_g', 'cote_d', 'plateaux', ...suite('slot', 9)], cotes: (D) => [{ nom: 'étagère', w: D.kettlebell_rack.w, d: D.kettlebell_rack.d }] },
+  carry_lane: { pieces: ['piste', 'marquage'], cotes: (D) => [{ nom: 'couloir', w: D.carry_lane.w, d: D.carry_lane.d, h: 0.009 }] },
+  plate: { pieces: ['disque', 'bague', 'marquage'], cotes: () => [{ nom: 'disque de 20 kg', w: 0.04, h: 0.45, d: 0.45 }] },
+  barbell: { pieces: ['barre', 'fourreau_g', 'fourreau_d', 'manchon_g', 'manchon_d'], cotes: () => [{ nom: 'barre olympique', w: 2.2, h: 0.071, d: 0.071 }] },
+  // Mobilier et décor (tools/blender/mobilier_*.py)
+  lockers: { max: MOBILIER, pieces: ['corps', ...suite('porte', 4), ...suite('numero', 4)], cotes: (D) => [{ nom: 'casiers', w: D.lockers.w, d: D.lockers.d, h: 1.9 }] },
+  wc: { max: MOBILIER, pieces: ['cabine', 'porte', 'voyant_porte', 'abattant', 'levier_robinet', 'miroir'], cotes: (D) => [{ nom: 'cabine', w: D.wc.w, d: D.wc.d, h: 2.07 }] },
+  water_fountain: { max: MOBILIER, pieces: ['corps', 'bouton'], cotes: () => [{ nom: 'fontaine', w: 0.362, d: 0.37, h: 1.23 }] },
+  counter: { max: MOBILIER, pieces: ['corps'], cotes: () => [{ nom: 'comptoir', w: 2, d: 0.6, h: 1.05 }] },
+  till: { max: MOBILIER, pieces: ['corps', 'tiroir', 'ecran', 'ecran_client'], cotes: () => [{ nom: 'caisse', w: 0.38, d: 0.39, h: 0.38 }] },
+  terminal: { max: MOBILIER, pieces: ['corps', 'ecran'], cotes: () => [{ nom: 'terminal', w: 0.082, h: 0.1 }] },
+  bell: { max: MOBILIER, pieces: ['socle', 'bouton'], cotes: () => [{ nom: 'clochette', w: 0.085, d: 0.085, h: 0.064 }] },
+  kiosk: { max: MOBILIER, pieces: ['corps', 'ecran', 'voyant'], cotes: () => [{ nom: 'borne', w: 0.34, d: 0.3, h: 1.24 }] },
+  desk: { max: MOBILIER, pieces: ['plateau', 'pietement', 'caisson', 'tiroir_1', 'tiroir_2', 'tiroir_3'], cotes: () => [{ nom: 'bureau', w: 1.3, d: 0.6, h: 0.75 }] },
+  office_chair: { max: MOBILIER, pieces: ['pied', 'assise', 'roulette_1', 'roulette_5'], cotes: () => [{ nom: 'fauteuil', w: 0.6, h: 0.98 }] },
+  computer: { max: MOBILIER, pieces: ['moniteur', 'ecran', 'clavier', 'touches', 'souris'], cotes: () => [{ nom: 'ordinateur', w: 0.55, d: 0.49 }, { nom: 'écran', seul: 'moniteur', w: 0.55, h: 0.39 }] },
+  phone: { max: MOBILIER, pieces: ['base', 'combine', 'cordon', 'ecran'], cotes: () => [{ nom: 'téléphone sans cordon', sans: ['cordon'], w: 0.176, d: 0.207 }] },
+  shelf: { max: MOBILIER, pieces: ['etagere'], cotes: () => [{ nom: 'étagère', w: 1.3, d: 0.45, h: 2 }] },
+  carton: { max: MOBILIER, pieces: ['caisse', 'rabat_avant', 'rabat_arriere', 'rabat_g', 'rabat_d', 'scotch'], cotes: () => [{ nom: 'carton', w: 0.4, d: 0.3, h: 0.3 }] },
+  breaker: { max: MOBILIER, mural: true, pieces: ['coffret', 'porte', 'manette'], cotes: () => [{ nom: 'tableau électrique', w: 0.4, h: 0.59 }] },
+  valve: { max: MOBILIER, pieces: ['tuyauterie', 'volant'], cotes: () => [{ nom: 'vanne et tuyau', h: 1.3 }] },
+  extinguisher: { max: MOBILIER, pieces: ['extincteur', 'goupille', 'support'], cotes: () => [{ nom: 'extincteur', h: 0.55 }] },
+  plant: { max: MOBILIER, pieces: ['plante'], cotes: () => [{ nom: 'plante', h: 1.35 }] },
+  clock: { max: MOBILIER, mural: true, pieces: ['cadran', 'aiguille_heures', 'aiguille_minutes', 'aiguille_secondes'], cotes: () => [{ nom: 'horloge', w: 0.35, h: 0.35 }] },
 });
 
 // --- Lecture du .glb ---------------------------------------------------------------------------------------------
@@ -132,7 +170,7 @@ function geometrie(glb, defauts) {
 
 function cotes(glb, liste, attendu, DEFS, defauts) {
   const tout = boite(glb, liste); const mesures = [];
-  if (Math.abs(tout.min[1]) > TOLERANCE_SOL) defauts.push(`le modèle ne touche pas le sol (y min ${tout.min[1].toFixed(3)} m)`);
+  if (attendu.mural) { if (Math.abs(tout.max[2]) > TOLERANCE_SOL) defauts.push(`le dos ne touche pas le mur (z max ${tout.max[2].toFixed(3)} m)`); } else if (Math.abs(tout.min[1]) > TOLERANCE_SOL) defauts.push(`le modèle ne touche pas le sol (y min ${tout.min[1].toFixed(3)} m)`);
   for (const c of attendu.cotes(DEFS)) {
     const partie = liste.filter((n) => (c.seul ? n.lignee.includes(c.seul) : !(c.sans ?? []).some((s) => n.lignee.includes(s)))); const b = boite(glb, partie);
     mesures.push(`${c.nom} ${b.taille.map((x) => x.toFixed(2)).join(' × ')}`);
@@ -149,8 +187,9 @@ export function controle(nom, DEFS, dossier = MODELES) {
   const defauts = []; const glb = lisGlb(path.join(dossier, `${nom}.glb`)); const { doc } = glb; const liste = noeuds(doc); const attendu = ATTENDUS[nom];
   const triangles = liste.reduce((s, n) => s + (n.mesh === undefined ? 0 : doc.meshes[n.mesh].primitives.reduce((a, p) => a + doc.accessors[p.indices].count / 3, 0)), 0);
   const sommets = doc.meshes.reduce((s, m) => s + m.primitives.reduce((a, p) => a + doc.accessors[p.attributes.POSITION].count, 0), 0);
-  if (glb.octets > MAX_OCTETS) defauts.push(`${(glb.octets / 1024).toFixed(0)} Ko, plus que ${MAX_OCTETS / 1024} Ko`);
-  if (triangles > MAX_TRIANGLES) defauts.push(`${triangles} triangles, plus que ${MAX_TRIANGLES}`);
+  const { octets: maxOctets = MAX_OCTETS, triangles: maxTriangles = MAX_TRIANGLES } = attendu?.max ?? {};
+  if (glb.octets > maxOctets) defauts.push(`${(glb.octets / 1024).toFixed(0)} Ko, plus que ${maxOctets / 1024} Ko`);
+  if (triangles > maxTriangles) defauts.push(`${triangles} triangles, plus que ${maxTriangles}`);
   if ((doc.images ?? []).length || (doc.textures ?? []).length) defauts.push('image embarquée');
   const connues = new Set(fs.readdirSync(TEXTURES)); const matieres = (doc.materials ?? []).map((m) => m.name);
   for (const m of matieres) if (!connues.has(m.split('.')[0])) defauts.push(`matière inconnue : ${m}`);

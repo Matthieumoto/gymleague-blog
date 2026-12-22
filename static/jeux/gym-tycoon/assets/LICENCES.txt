@@ -67,9 +67,29 @@ env/interieur.webp       Small Empty Room 3, Sergej Majboroda, Poly Haven, CC0 1
                          https://polyhaven.com/a/small_empty_room_3
                          (HDRI réduit à 1024 x 512, désaturé et codé sur 8 bits)
 
-env/rue.webp             Urban Street 04, Andreas Mischok, Poly Haven, CC0 1.0
-                         https://polyhaven.com/a/urban_street_04
-                         (photo recadrée en 2048 x 1024, plaques d'immatriculation floutées)
+Rue vue par la vitrine
+----------------------
+Géométrie (façades, sol, mobilier, voitures, arbres, passants), menuiseries et ferronneries, lumière précalculée : faites par
+Gym League avec Blender (tools/blender/rue.py). Aucune marque, aucun texte, aucune plaque. Voitures génériques.
+rue/rue.glb              géométrie, faite par Gym League
+rue/lumiere.webp         lumière précalculée, faite par Gym League
+rue/matieres.webp        couches réduites et reteintées, CC0 1.0 :
+                         White Stucco, Amal Kumar            https://polyhaven.com/a/white_stucco
+                         Plastered Wall 03, Rob Tuytel       https://polyhaven.com/a/plastered_wall_03
+                         Sandstone Blocks 08, Rob Tuytel     https://polyhaven.com/a/sandstone_blocks_08
+                         Red Brick, Rob Tuytel               https://polyhaven.com/a/red_brick
+                         Roof Slates 03, Rob Tuytel          https://polyhaven.com/a/roof_slates_03
+                         Clay Roof Tiles 03, Amal Kumar      https://polyhaven.com/a/clay_roof_tiles_03
+                         Asphalt Pit Lane, Dimitrios Savva   https://polyhaven.com/a/asphalt_pit_lane
+                         Granite Tile 04, Amal Kumar         https://polyhaven.com/a/granite_tile_04
+                         Square Cobblestone, Sơn Nguyễn      https://polyhaven.com/a/square_cobblestone
+                         Bark Platanus, Dimitrios Savva      https://polyhaven.com/a/bark_platanus
+rue/decoupes.webp        feuilles : LeafSet004, ambientCG, CC0 1.0
+                         https://ambientcg.com/a/LeafSet004
+rue/ciels.webp           Evening Road 01 (Pure Sky), Jarod Guest et Sergej Majboroda, Poly Haven, CC0 1.0
+                         https://polyhaven.com/a/evening_road_01_puresky
+                         Qwantani Dusk 2 (Pure Sky), Greg Zaal et Jarod Guest, Poly Haven, CC0 1.0
+                         https://polyhaven.com/a/qwantani_dusk_2_puresky
 
 Modèles 3D
 ----------
@@ -79,6 +99,44 @@ models/bench.glb           banc à barre
 models/dumbbell.glb        haltère tout en acier
 models/dumbbell_rack.glb   râtelier à haltères
 models/kettlebell.glb      kettlebell en fonte
+models/treadmill.glb       tapis de course
+models/bike_upright.glb    vélo droit
+models/pec_fly.glb         pec deck à charge guidée
+models/lat_pulldown.glb    tirage vertical à disques, bras indépendants
+models/leg_curl.glb        leg curl assis à disques
+models/kettlebell_rack.glb étagère à kettlebells
+models/carry_lane.glb      couloir de portage
+models/plate.glb           disque de fonte
+models/barbell.glb         barre olympique
+models/lockers.glb         module de quatre casiers
+models/wc.glb              cabine de toilette et lavabo
+models/water_fountain.glb  fontaine à eau
+models/counter.glb         comptoir d'accueil
+models/till.glb            caisse enregistreuse
+models/terminal.glb        terminal de paiement
+models/bell.glb            clochette de comptoir
+models/kiosk.glb           borne de badge
+models/desk.glb            bureau
+models/office_chair.glb    fauteuil de bureau
+models/computer.glb        ordinateur : écran, clavier, souris
+models/phone.glb           téléphone fixe
+models/shelf.glb           étagère métallique
+models/carton.glb          carton
+models/breaker.glb         tableau électrique
+models/valve.glb           vanne d'eau
+models/extinguisher.glb    extincteur
+models/plant.glb           plante en pot
+models/clock.glb           horloge murale
+
+Personnages
+-----------
+people/                  Corps, visages, textures et une partie des animations : Microsoft Rocketbox Avatar Library, licence MIT,
+                         Copyright (c) 2020 Microsoft. Texte complet : people/LICENCE-ROCKETBOX.txt
+                         https://github.com/microsoft/Microsoft-Rocketbox
+                         Adaptés par Gym League : pièces combinées, silhouettes modelées, versions légères, textures réduites et
+                         converties en WebP, teints et tissus retouchés, dessins et textes effacés. Les mouvements d'exercice
+                         (banc, vélo, pec deck, tirage, leg curl, curl, swing, portage, badge, comptoir) sont faits par Gym League.
+                         Avatars et fichiers utilisés : tools/blender/gens_sources.txt
 
 Code
 ----
