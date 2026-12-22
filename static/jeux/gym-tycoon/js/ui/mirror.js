@@ -17,7 +17,7 @@ const FRAME_DEPTH = 0.016;
 const OVERLAP = 0.0015;              // m : le profilé recouvre le bord de la glace, sans jour entre les deux
 const CLIP_BIAS = 0.003;
 const STILL = Object.freeze({ size: 256, ahead: 0.7, near: 0.05, far: 60 });   // image fixe : pixels par face, recul devant la glace (m)
-const VIEWER_LAYER = 1;              // couche vue seulement par la caméra du reflet : le joueur s'y voit, sans gêner sa propre vue
+export const VIEWER_LAYER = 1;       // couche vue seulement par la caméra du reflet : le joueur s'y voit, sans gêner sa propre vue
 
 // Glace argentée : 92 % de réflexion, dominante vert-gris très légère, voile de poussière et traces de chiffon, liseré poli au bord.
 const SHADER = {

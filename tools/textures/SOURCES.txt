@@ -2,7 +2,7 @@ Fabrication des textures de Gym Tycoon
 ======================================
 
 Ces scripts refont, octet pour octet, les fichiers de static/jeux/gym-tycoon/assets/textures/ et assets/env/.
-Vérifié le 21 décembre 2026 : 54 images de matières et les 2 images d'environnement sont identiques.
+Vérifié le 21 décembre 2026 : 54 images de matières et l'image d'environnement sont identiques.
 Les archives d'origine ne sont pas dans le dépôt. Licence : CC0 1.0 pour tout, lue sur la page de chaque élément.
 
 Outils : /usr/bin/python3 avec numpy et Pillow, ImageMagick (magick), cwebp. Python se lance avec -I : une archive ne peut
@@ -21,7 +21,6 @@ alors glisser aucun module à la place des vrais.
      Page de chaque élément : https://polyhaven.com/a/<nom>
    Poly Haven, environnements :
      small_empty_room_3/env.hdr                 HDR en 1k
-     rue-urban_street_04/tonemapped.jpg         https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/urban_street_04.jpg
 
 2. Préparer. <png> et <temp> sont des dossiers de travail, <assets> est static/jeux/gym-tycoon/assets.
 
@@ -30,10 +29,32 @@ alors glisser aucun module à la place des vrais.
    tools/textures/encode.sh <png> <assets>/textures surface…
    /usr/bin/python3 -I tools/textures/batiment.py <téléchargements> <assets>/textures <temp> [surface…]
    /usr/bin/python3 -I tools/textures/env.py      <téléchargements>/small_empty_room_3/env.hdr <assets>/env/interieur.webp <temp>/env.ppm
-   /usr/bin/python3 -I tools/textures/rue.py      <téléchargements>/rue-urban_street_04/tonemapped.jpg <assets>/env/rue.webp 80
 
 Surfaces sans photo : chrome-molete est un motif calculé par metaux.py. metal-peint, fonte et caoutchouc mêlent un relevé et un
 grain ou des joints calculés. L'usure des arêtes n'est pas dans les images : js/ui/pbr-wear.js la calcule à l'affichage.
 
 Changer l'échelle d'une surface : son carreau est écrit dans js/ui/pbr-data.js (SURFACES), tools/blender/commun.py (MATIERES) et
 tools/assets-check.mjs (CARREAU). Réexporter ensuite les modèles qui la portent.
+
+
+Rue vue par la vitrine (assets/rue/)
+------------------------------------
+Quatre fichiers d'images et rue.glb. L'ordre compte. <travail> est un dossier vide, <blender> l'exécutable de Blender 5.3 suivi de
+--background --factory-startup --python.
+
+   Poly Haven, JPG en 1k, renommés Diffuse.jpg, nor_gl.jpg et AO.jpg, dans <téléchargements>/rue-<nom>/ :
+     asphalt_pit_lane, granite_tile_04, square_cobblestone, sandstone_blocks_08, roof_slates_03, clay_roof_tiles_03, bark_platanus
+   Poly Haven, JPG en 1k, renommés diff.jpg, nor_gl.jpg et ao.jpg, dans <anciens téléchargements>/<nom>/ :
+     white_stucco, plastered_wall_03, red_brick
+   Poly Haven, ciels HDR en 2k, renommés hdri.hdr : rue-evening_road_01_puresky/, rue-qwantani_dusk_2_puresky/
+   ambientCG : rue-LeafSet004/contenu/ (images Color et Opacity de l'archive LeafSet004_1K-JPG.zip ; le .blend n'est jamais ouvert)
+
+   1. <blender> tools/blender/rue_planches.py -- <Color.jpg> <Opacity.jpg> <travail>      menuiseries.png et decoupes.png
+   2. /usr/bin/python3 -I tools/textures/rue_matieres.py <téléchargements> <anciens téléchargements> <travail>/menuiseries.png <assets>/rue <travail>
+   3. <blender> tools/blender/rue.py -- <travail>/decoupes.png <travail> 384              rue.bin et lumiere.pgm (deux minutes environ)
+   4. /usr/bin/python3 -I tools/textures/rue_images.py <travail>/lumiere.pgm <travail>/decoupes.png <hdri de 17 h> <hdri du soir> <assets>/rue <travail>
+   5. node tools/rue-glb.mjs <assets>/rue/rue.bin <assets>/rue/rue.glb, puis sortir rue.bin de <assets>/rue : l'extension .bin n'est pas
+      admise dans static/ (src/static_files.php), le .glb l'est et contient les mêmes octets.
+
+Changer une façade, une voiture, un arbre : tools/blender/rue_decor.py, rue_voiture.py, rue_mobilier.py, puis étapes 3, 4 et 5.
+Changer les couleurs d'une heure : js/ui/street-time.js seulement, sans rien recuire.

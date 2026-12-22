@@ -2,6 +2,7 @@
 // coupure, miroir coupé, sens des surfaces tournées, décor de la rue.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import './three-node.mjs';
 import { S } from './helpers.mjs';
 
@@ -90,8 +91,16 @@ test('usure : le programme est complété aux bons endroits, valeurs lisibles pa
   }
 });
 
-test('rue : le décor n’entre pas dans la salle et le sol reste plat jusqu’aux façades', async () => {
-  const { createStreet } = await S('ui/street.js'); const errors = []; const s = createStreet({ initTexture() {} }, { url: 'x:absent', onError: (e) => errors.push(e) }); const p = s.mesh.geometry.attributes.position; let low = 9;
-  for (let i = 0; i < p.count; i += 1) { const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)]; low = Math.min(low, y); assert.ok(!(z < -4.4 && z > -14.4 && Math.abs(x) < 6 && y > 0.1 && y < 3.5), `sommet dans la salle : ${x}, ${y}, ${z}`); }
-  assert.ok(low > -1e-6 && low < 0.02, `sol à ${low}`); s.dispose();
+test('rue : fichiers absents, un seul message et le ciel reste ; relue du disque, elle n’entre pas dans la salle', async () => {
+  const { createStreet } = await S('ui/street.js'); const { loadShapes } = await S('ui/street-load.js'); const errors = []; const vrai = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => ({ ok: false, status: 404 }); const s = createStreet({ initTexture() {}, capabilities: { getMaxAnisotropy: () => 8 } }, { url: 'x:absent/', hour: 18.5, onError: (e) => errors.push(e) }); await s.ready;
+    assert.equal(errors.length, 1); assert.match(errors[0], /Rue illisible/); assert.equal(s.mesh.children.filter((o) => o.isMesh).length, 1, 'le ciel'); assert.equal(s.hour, 18.5); s.setHour(30); assert.equal(s.hour, 20); s.update(0.02); s.setQuality('bas'); s.dispose();
+    const fichier = readFileSync(new URL('../../static/jeux/gym-tycoon/assets/rue/rue.glb', import.meta.url)); globalThis.fetch = async () => ({ ok: true, status: 200, arrayBuffer: async () => fichier.buffer.slice(fichier.byteOffset, fichier.byteOffset + fichier.length) });
+    const { head, geometries: g } = await loadShapes(''); const b = g.fixe.boundingBox; assert.ok(b.min.z >= -12 && b.max.y < 30, JSON.stringify(b)); assert.equal(head.maillages.fixe.sommets, g.fixe.attributes.position.count);
+    // Devant la vitrine (6 m de part et d'autre), rien ne dépasse dans la salle, à part le seuil au ras du sol (au-dessus du plafond, une branche peut passer).
+    for (const m of [g.fixe, g.decoupes]) { const p = m.attributes.position; for (let k = 0; k < p.count; k += 1) if (Math.abs(p.getX(k)) < 6 && p.getZ(k) < -0.01 && p.getY(k) < 3.6) assert.ok(p.getZ(k) > -0.31 && p.getY(k) < 0, `${p.getX(k)} ${p.getY(k)} ${p.getZ(k)}`); }
+    // Le sol regarde le ciel : aucune face de trottoir ou de chaussée retournée.
+    const n = g.fixe.attributes.normal; const p = g.fixe.attributes.position; const uv1 = g.fixe.attributes.uv1; for (let k = 0; k < p.count; k += 1) if (uv1.getX(k) >= 0 && p.getY(k) < 0.02 && Math.abs(n.getY(k)) > 0.9) assert.ok(n.getY(k) > 0, `face retournée en ${p.getX(k)} ${p.getZ(k)}`);
+  } finally { globalThis.fetch = vrai; }
 });

@@ -24,10 +24,11 @@ const sumMaterial = () => new THREE.ShaderMaterial({ uniforms: { map: { value: n
   fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main() { gl_FragColor = vec4( 0.0, 0.0, 0.0, texture2D( map, vUv ).a ); }' });
 
 // object : modèle posé sur le sol, hors de la scène. Renvoie { create(), dispose() } ; create() donne un plan à ajouter à l'objet.
-export function makeContact(renderer, object, { strength = 1 } = {}) {
-  const box = new THREE.Box3().setFromObject(object); const w = box.max.x - box.min.x + MARGIN * 2; const d = box.max.z - box.min.z + MARGIN * 2;
-  const cx = (box.min.x + box.max.x) / 2; const cz = (box.min.z + box.max.z) / 2;
-  const make = () => new THREE.WebGLRenderTarget(SIZE, SIZE, { generateMipmaps: false }); const [shot, half, out] = [make(), make(), make()];
+// area : { box: Box3, size: pixels par mètre } pour une salle entière, toutes ses machines dans une seule image et un seul appel.
+export function makeContact(renderer, object, { strength = 1, area = null } = {}) {
+  const box = area?.box ?? new THREE.Box3().setFromObject(object); const margin = area ? 0 : MARGIN; const w = box.max.x - box.min.x + margin * 2; const d = box.max.z - box.min.z + margin * 2;
+  const cx = (box.min.x + box.max.x) / 2; const cz = (box.min.z + box.max.z) / 2; const [pw, pd] = area ? [w, d].map((v) => Math.min(renderer.capabilities.maxTextureSize, Math.round(v * area.size))) : [SIZE, SIZE];
+  const make = () => new THREE.WebGLRenderTarget(pw, pd, { generateMipmaps: false }); const [shot, half, out] = [make(), make(), make()];
   const scene = new THREE.Scene(); const parent = object.parent; scene.add(object);
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); const quadScene = new THREE.Scene().add(quad); const quadCam = new THREE.Camera(); const blur = blurMaterial(); const sum = sumMaterial();
   const before = { target: renderer.getRenderTarget(), alpha: renderer.getClearAlpha(), color: renderer.getClearColor(new THREE.Color()), auto: renderer.shadowMap.autoUpdate, tone: renderer.toneMapping };
@@ -51,6 +52,7 @@ export function makeContact(renderer, object, { strength = 1 } = {}) {
   const uv = geometry.attributes.uv; for (let i = 0; i < uv.count; i += 1) uv.setY(i, 1 - uv.getY(i));
   const material = new THREE.MeshBasicMaterial({ name: 'ombre-contact', map: out.texture, transparent: true, depthWrite: false });
   return {
+    memory: pw * pd * 4,
     create() { const o = new THREE.Mesh(geometry, material); o.name = 'ombre-contact'; o.renderOrder = 1; return o; },
     dispose() { geometry.dispose(); material.dispose(); out.dispose(); },
   };

@@ -6,9 +6,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ASSETS_BASE } from './pbr.js';
 import { createEngraving } from './engraving.js';
 import { MODELS, SLOT, dumbbellSize, isModel, kettlebellScale, modelUrl } from './assets-data.js';
+import { stackPlates } from './assets-machines.js';
 
 const KEPT = ['position', 'normal', 'uv'];   // uv1 (saleté) n'est pas encore utilisé : on n'envoie pas ses octets à la carte
 const STOCK = 'halteres';                   // nom du groupe posé par stockRack()
+const BELLS = 'kettlebells';                // et par stockKettlebells()
 const meshesOf = (root) => { const list = []; root.traverse((o) => { if (o.isMesh) list.push(o); }); return list; };
 
 // Attributs compressés (entiers normalisés) → nombres à virgule, pour pouvoir déplacer et fusionner sans perte.
@@ -49,9 +51,17 @@ function mergeUnder(host, own) {
   }
 }
 
+// Une pièce animée qui est elle-même un maillage partirait dans la fusion avec son pivot : un nœud vide prend sa place et la porte.
+function keepPivot(node) {
+  if (!node.isMesh) return node;
+  const pivot = new THREE.Group(); pivot.name = node.name; pivot.userData = node.userData; pivot.position.copy(node.position); pivot.quaternion.copy(node.quaternion); pivot.scale.copy(node.scale);
+  node.parent.add(pivot); pivot.add(...node.children, node); node.name = `${pivot.name}:maille`; node.position.set(0, 0, 0); node.quaternion.identity(); node.scale.set(1, 1, 1); node.updateMatrix(); pivot.updateMatrixWorld(true);
+  return pivot;
+}
+
 // Une pièce par matière dans la partie fixe, puis dans chaque partie animée.
 function mergeByMaterial(root, moving) {
-  root.updateMatrixWorld(true); const movers = moving.map((n) => root.getObjectByName(n)).filter(Boolean);
+  root.updateMatrixWorld(true); const movers = moving.map((n) => root.getObjectByName(n)).filter(Boolean).map(keepPivot);
   const hostOf = (o) => { let p = o; while (p && !movers.includes(p)) p = p.parent; return p ?? root; };
   const all = meshesOf(root); for (const host of [root, ...movers]) mergeUnder(host, all.filter((m) => hostOf(m) === host));
 }
@@ -123,8 +133,45 @@ export function createAssets(pbr, { base = ASSETS_BASE, onError = () => {} } = {
     return stock;
   }
 
+  // Même pièce posée plusieurs fois : un InstancedMesh par maillage du modèle. poses : matrices dans le repère du porteur.
+  function repeat(meshes, poses) {
+    return meshes.map(({ mesh, local }) => {
+      const im = new THREE.InstancedMesh(mesh.geometry, mesh.material, poses.length); im.castShadow = true; im.receiveShadow = true; const m = new THREE.Matrix4();
+      poses.forEach((pose, i) => im.setMatrixAt(i, m.multiplyMatrices(pose, local))); im.computeBoundingSphere(); return im;
+    });
+  }
+
+  // Garnit une étagère à kettlebells. keep(fiche, nom) choisit les emplacements garnis ; un second appel remplace le premier.
+  function stockKettlebells(rack, keep = () => true) {
+    const model = ready.get('kettlebell'); if (!model || !rack) return null;
+    for (const old of rack.children.filter((o) => o.name === BELLS)) { rack.remove(old); old.children.forEach((o) => o.dispose()); }
+    rack.updateMatrixWorld(true); const toRack = rack.matrixWorld.clone().invert(); const poses = []; const size = new THREE.Matrix4();
+    rack.traverse((o) => { if (SLOT.test(o.name) && keep(o.userData, o.name)) { const k = kettlebellScale(o.userData.kg); poses.push(toRack.clone().multiply(o.matrixWorld).multiply(size.makeScale(k, k, k))); } });
+    const stock = new THREE.Group(); stock.name = BELLS; if (poses.length) stock.add(...repeat(meshesOf(model).map((mesh) => ({ mesh, local: mesh.matrixWorld })), poses)); rack.add(stock);
+    return stock;
+  }
+
+  // Disques : list = [{ kg, matrix }], matrix = pose du centre du disque, axe selon x. Un InstancedMesh par pièce, quel que soit leur nombre.
+  function createPlates(list) {
+    const model = ready.get('plate'); if (!model) return null; const disc = model.getObjectByName('disque'); const back = disc.matrixWorld.clone().invert(); const group = new THREE.Group(); group.name = 'disques';
+    for (const mesh of meshesOf(model)) {
+      const some = mesh.name === 'marquage' ? list.filter((p) => p.kg === 20) : list; if (!some.length) continue;      // le chiffre peint est un 20
+      const poses = some.map((p) => p.matrix.clone().scale(new THREE.Vector3(...stackPlates([p.kg])[0].scale))); group.add(...repeat([{ mesh, local: back.clone().multiply(mesh.matrixWorld) }], poses));
+    }
+    return group;
+  }
+
+  // Barre chargée, posée au sol sur ses disques : kgs = disques d'un côté, du plus près de la bague vers le bout.
+  function createBarbell(kgs = []) {
+    const g = create('barbell'); if (!g) return null; const plates = stackPlates(kgs); const bar = plates.length ? Math.max(...plates.map((p) => p.d)) / 2 : null; g.updateMatrixWorld(true); const [right, left] = ['manchon_d', 'manchon_g'].map((n) => g.getObjectByName(n)); const list = [];
+    for (const side of [right, left]) for (const p of plates) list.push({ kg: p.kg, matrix: side.matrixWorld.clone().multiply(new THREE.Matrix4().makeTranslation(p.x, 0, 0)) });
+    const discs = list.length ? createPlates(list) : null; if (discs) g.add(discs); if (bar === null) return g;
+    const low = right.getWorldPosition(new THREE.Vector3()).y; const holder = new THREE.Group(); holder.name = 'barre-chargee'; g.position.y = bar - low; holder.add(g);
+    return holder;
+  }
+
   return {
-    load, create, createDumbbell, createKettlebell, stockRack, clearStock,
+    load, create, createDumbbell, createKettlebell, stockRack, clearStock, stockKettlebells, createPlates, createBarbell,
     ownMaterials: (object) => ownMaterials(pbr, object),
     preload: (names = Object.keys(MODELS)) => Promise.all(names.map(load)).then(() => undefined),
     dispose() { for (const t of ready.values()) for (const mesh of meshesOf(t)) mesh.geometry.dispose(); engraving?.dispose(); engraving = null; ready.clear(); loading.clear(); },

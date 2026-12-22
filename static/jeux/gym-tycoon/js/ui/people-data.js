@@ -1,0 +1,22 @@
+// Personnages et animations : tables et calculs purs (aucun Three.js). Fichiers : assets/people/.
+export const FAR = 6;                // m : au-delà, version légère
+
+// Largeur maximale des images selon la qualité (0 : taille du fichier). La couleur tient la tête et le corps côte à côte.
+export const MAP_WIDTH = Object.freeze({ haut: Object.freeze({ color: 0, normal: 0, orm: 0, hair: 0 }), moyen: Object.freeze({ color: 0, normal: 1024, orm: 0, hair: 512 }), bas: Object.freeze({ color: 1024, normal: 512, orm: 512, hair: 256 }) });
+
+const who = (sexe, age, tenue) => Object.freeze({ sexe, age, tenue });
+export const PEOPLE = Object.freeze({
+  'femme-debardeur': who('f', 'jeune', 'débardeur et pantalon de sport'), 'femme-capuche': who('f', 'jeune', 'sweat à capuche et bermuda'), 'femme-tshirt': who('f', 'jeune', 'tee-shirt et pantalon près du corps'),
+  'femme-afro': who('f', 'adulte', 'tunique et pantalon de sport'), 'femme-mure': who('f', 'mûr', 'tee-shirt et pantalon de sport'),
+  'homme-debardeur': who('h', 'jeune', 'débardeur et short'), 'homme-survetement': who('h', 'jeune', 'veste de survêtement'), 'homme-capuche': who('h', 'jeune', 'sweat, capuche relevée'),
+  'homme-veste': who('h', 'adulte', 'veste à capuche'), 'homme-mur': who('h', 'mûr', 'haut à manches longues et pantalon de sport'), heros: who('h', 'jeune', 'grand sweat'),
+});
+export const HERO = 'heros';
+export const CLIENTS = Object.freeze(Object.keys(PEOPLE).filter((id) => id !== HERO));
+
+// Chaque mouvement existe pour les deux squelettes : « marche.h », « marche.f ».
+export const moveName = (name, sexe) => `${name}.${sexe}`;
+// Mouvements debout, sans contact avec une machine : les bras d'une silhouette large peuvent s'écarter.
+export const FREE = Object.freeze(['marche', 'attente', 'attente2', 'salut', 'curl', 'portage']);
+// Mouvements calés sur un meuble ou une machine : la personne y reprend sa taille de référence, pour que mains et pieds tombent juste.
+export const FITTED = Object.freeze(['badge', 'comptoir', 'velo', 'developpe', 'pecs', 'tirage', 'legcurl']);

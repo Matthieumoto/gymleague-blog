@@ -18,11 +18,20 @@ body { font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", s
 .compare { top: 16px; left: 50%; transform: translateX(-50%); font-weight: 600; }
 .compare button { min-width: 96px; min-height: 42px; }
 .compare button[aria-pressed="true"] { background: #ff6a13 !important; color: #1d1d1f !important; }
-.vues { left: 16px; bottom: 16px; }
-.reglages { right: 16px; bottom: 16px; } .reglages span { padding: 0 6px 0 10px; color: #6e6e73; font-size: 13px; }
+.vues { left: 16px; bottom: 16px; max-width: min(660px, calc(100vw - 32px)); }
+.vues button { font-size: 14px; padding: 6px 11px; }
+kbd { margin-right: 7px; color: #8a8a90; font: inherit; font-size: 12.5px; }
+button[aria-pressed="true"] kbd { color: #c7c7cc; }
+.reglages { right: 16px; bottom: 16px; width: 316px; padding: 8px; border-radius: 14px; background: rgb(255 255 255 / .88); box-shadow: 0 2px 12px rgb(0 0 0 / .16); }
+.reglages .ligne { position: static; display: flex; flex-wrap: nowrap; align-items: center; gap: 2px; padding: 1px 0; border-radius: 0; background: none; box-shadow: none; }
+.reglages .ligne > span { flex: 0 0 62px; padding-left: 8px; color: #6e6e73; font-size: 13px; }
+.reglages button { flex: 1; min-height: 32px; padding: 4px 8px; font-size: 14px; }
+.reglages input { flex: 1; min-width: 0; height: 32px; margin: 0; accent-color: #ff6a13; }
+.heure { flex: 0 0 66px; padding-right: 6px; text-align: right; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.machine { left: 50%; top: 82px; transform: translateX(-50%); padding: 8px 16px; border-radius: 12px; background: rgb(29 29 31 / .82); color: #fff; font-weight: 600; }
 .mesures { top: 16px; right: 16px; padding: 6px 12px; border-radius: 10px; background: rgb(29 29 31 / .78); color: #fff; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .aide { left: 16px; top: 16px; max-width: 300px; padding: 8px 12px; border-radius: 10px; background: rgb(29 29 31 / .78); color: #fff; font-size: 12.5px; }
-.message { left: 50%; top: 76px; transform: translateX(-50%); max-width: 70ch; padding: 8px 14px; border-radius: 10px; background: #fff4f2; color: #8a1f17; }
-.visite .aide, .visite .vues, .visite .reglages { opacity: 0; pointer-events: none; }
+.message { left: 50%; top: 134px; transform: translateX(-50%); max-width: 70ch; padding: 8px 14px; border-radius: 10px; background: #fff4f2; color: #8a1f17; }
+.visite .aide, .visite .vues, .visite .reglages, .visite .machine { opacity: 0; pointer-events: none; }
 .visite::after { content: ""; position: fixed; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / .5); }
-@media (max-width: 1100px) { .aide { display: none; } .reglages { bottom: 76px; } }
+@media (max-width: 1100px) { .aide { display: none; } .reglages { bottom: 124px; } .mesures { top: 72px; right: auto; left: 50%; transform: translateX(-50%); white-space: nowrap; } .machine { top: 112px; } }

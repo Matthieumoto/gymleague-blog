@@ -1,51 +1,107 @@
-// Rue vue par la vitrine : une vraie photo à 360 degrés (assets/env/rue.webp, CC0), projetée sur un sol plat et des
-// façades verticales : la perspective reste juste quand on marche dans la salle.
-// Un seul appel de dessin, aucune lumière à calculer. Cadre de la photo : voir tools/textures/rue.py.
+// Rue vue par la vitrine : une petite rue de ville française en vraie 3D (assets/rue/, faite par tools/blender/rue.py), éclairée par une
+// lumière précalculée que l'heure pèse, de 17 h à 20 h. La parallaxe est donc juste où que le joueur se tienne.
+// Repère : origine au pied de la vitrine, au niveau du sol de la salle ; +z vers la rue, +y vers le haut. Aucune lampe de la scène
+// n'éclaire la rue, aucune ombre n'est calculée. 8 appels de dessin au plus. La vitre elle-même : street-glass.js.
 import * as THREE from 'three';
-import { ASSETS_BASE } from './pbr.js';
+import { ASSETS_BASE, qualityOf } from './pbr.js';
+import { GLSL } from './street-shader.js';
+import { HOURS, streetLight } from './street-time.js';
+import { LEVELS, loadPictures, loadShapes, makeTextures, streetBytes } from './street-load.js';
+import { createCar, createWalkers } from './street-life.js';
+import { createRoomView } from './street-glass.js';
 
-export const STREET_URL = `${ASSETS_BASE}env/rue.webp`;
-const PHOTO = Object.freeze({ width: 190, up: 60, down: 35 });   // degrés couverts par l'image
-const COLUMNS = 96; const ROWS = 48; const FOLD = 16;             // FOLD : degrés de chaussée repris en va-et-vient sous le cadre
-const AXIS = 34.7; const AXIS_WIDE = 13; const FAR = 24;           // la rue s'enfonce dans cette direction (degrés), jusqu'à FAR mètres
-const BEHIND = 60;                   // m : derrière l'objectif, les deux côtés filent tout droit, sans jamais entrer dans la salle
-const FALLBACK = 0xaebfd0;           // image absente : ciel uni
-const rad = THREE.MathUtils.degToRad;
+export { HOURS, roomDaylight } from './street-time.js';
+export const STREET_URL = `${ASSETS_BASE}rue/`;
+const ROAD = -0.115;                 // m : hauteur de la voie sous les roues
+const PAVEMENT = -0.02;
+const GUARD = 0.55;                  // part des noirs rendue à la nuit sous la tonalité Neutral (voir street-shader.js)
+const LIFE = Object.freeze({ bas: 3, moyen: 6, haut: 7 });      // passants
+const vec = (v = [0, 0, 0]) => ({ value: new THREE.Vector3(...v) }); const num = (v = 0) => ({ value: v }); const set = (u, v) => u.value.set(v[0], v[1], v[2]);
 
-// Décor vu de l'intérieur, centré sur l'objectif : azimut 0 vers la rue (+z de la scène), positif à droite. height : hauteur de
-// l'objectif au-dessus de la chaussée ; near : distance des façades. Le sol est plat jusqu'aux façades, qui montent à la verticale :
-// voitures et balustrades restent debout. Au-delà du cadre, l'image est reprise en miroir ; sous l'objectif, seule la bande de
-// chaussée est reprise, sinon les façades s'y verraient à l'envers.
-const photoRow = (el) => { const under = -PHOTO.down - el; if (under <= 0) return el; const t = under % (2 * FOLD); return -PHOTO.down + (t < FOLD ? t : 2 * FOLD - t); };
-function backdrop(height, near) {
-  const position = []; const uv = []; const index = []; const top = PHOTO.up;
-  for (let j = 0; j <= ROWS; j += 1) for (let i = 0; i <= COLUMNS; i += 1) {
-    const k = j / ROWS; const el = -89.9 + 179.8 * (k < 0.5 ? 0.5 - 0.5 * (1 - 2 * k) ** 1.5 : 0.5 + 0.5 * (2 * k - 1) ** 1.5); const az = -180 + (360 * i) / COLUMNS;   // rangées serrées près de l'horizon
-    const front = near + (FAR - near) * Math.exp(-(((az - AXIS) / AXIS_WIDE) ** 2)); const wall = Math.abs(az) > 90 ? Math.min(BEHIND, near / Math.abs(Math.sin(rad(az)))) : front; const lid = el > top ? (90 - el) / (90 - top) : 1;
-    const reach = el < 0 ? Math.min(wall, height / Math.tan(rad(-el))) : wall * lid;
-    position.push(-Math.sin(rad(az)) * reach, height + Math.tan(rad(Math.min(el, top))) * (el < 0 ? reach : Math.min(wall, FAR)), Math.cos(rad(az)) * reach);
-    uv.push(0.5 + az / PHOTO.width, (photoRow(el) + PHOTO.down) / (PHOTO.up + PHOTO.down));
+// Dôme du ciel, vu de l'intérieur, du zénith à un peu sous l'horizon.
+function skyDome() { const g = new THREE.SphereGeometry(1, 32, 12, 0, Math.PI * 2, 0, Math.PI * 0.56); g.scale(-1, 1, 1); return g; }
+
+// Renvoie { mesh, ready, memory, setHour, setDay, setQuality, update, dispose, … }. Poser mesh au pied de la vitrine, au milieu.
+// day : clarté générale (1 = juste) ; hour : heure décimale ; url : dossier des fichiers.
+export function createStreet(renderer, { url = STREET_URL, hour = HOURS.min, day = 1, quality = 'moyen', onError = () => {} } = {}) {
+  const group = new THREE.Group(); group.name = 'rue'; let q = qualityOf(quality).id; let light = streetLight(hour); let pictures = null; let textures = null; let dead = false; let time = 0; let still = false;
+  const blank = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); blank.needsUpdate = true;
+  const shared = {
+    uSky: vec(), uSun: vec(), uLamps: vec(), uShops: vec(), uZenith: vec(), uHorizon: vec(), uHaze: vec(), uGain: vec([day, day, day]), uDensity: num(), uLit: num(), uGlow: num(), uEye: vec(), uTime: num(), uUv: num(1), uFull: { value: new THREE.Vector4(1, 1, 1, 1) },
+    uLayers: { value: null }, uLight: { value: blank }, uCut: { value: blank }, uSkies: { value: blank }, uDusk: num(), uSkyGain: vec([1, 1, 1]), uFar: num(1.6), uBeam: num(),
+    uRoom: { value: null }, uRoomMin: vec([-3, 0, -5]), uRoomMax: vec([3, 3, 0]), uRoomEye: vec([0, 1.5, -2.5]), uMirror: num(), uReflect: num(1), uGuard: num(1), uFilm: num(0),
+  };
+  const room = createRoomView(renderer, shared, [group]); room.setQuality(q);
+  const make = (name, vertexShader, fragmentShader, own = {}, options = {}) => new THREE.ShaderMaterial({ name, vertexShader, fragmentShader, uniforms: { ...shared, uTurn: { value: new THREE.Matrix3() }, uPlace: { value: new THREE.Matrix4() }, uPaint: vec([1, 1, 1]), uWheel: num(), ...own }, fog: false, lights: false, ...options });
+  const solid = make('rue', GLSL.VERTEX, GLSL.FRAGMENT);
+  // Feuillage et ferronneries : l'opacité sert seulement à choisir les échantillons couverts. Elle n'est pas écrite dans l'image, sinon
+  // le fond blanc de la page éclaircirait le bord de chaque feuille.
+  const leaves = make('rue-decoupes', GLSL.VERTEX, GLSL.FRAGMENT, {}, { defines: { CUT: '' }, side: THREE.DoubleSide, alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+  const painted = make('rue-voiture', GLSL.VERTEX, GLSL.FRAGMENT, {}, { defines: { PAINTED: '' } }); const walker = make('rue-passants', GLSL.VERTEX, GLSL.FRAGMENT, {}, { defines: { WALKER: '' } });
+  const heaven = make('rue-ciel', GLSL.SKY_VERTEX, GLSL.SKY_FRAGMENT, {}, { depthWrite: false });
+  const glow = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
+  const halo = make('rue-halos', GLSL.HALO_VERTEX, GLSL.HALO_FRAGMENT, { uScale: num(700) }, { ...glow, blendDst: THREE.OneFactor }); const trail = make('rue-voiture-sol', GLSL.TRAIL_VERTEX, GLSL.TRAIL_FRAGMENT, {}, glow);
+  const materials = [solid, leaves, painted, walker, heaven, halo, trail]; const inverse = new THREE.Matrix4(); const eye = new THREE.Vector3();
+
+  // Avant chaque dessin (vue du joueur ou reflet d'un miroir) : place de l'œil dans la rue, et place de l'objet s'il bouge.
+  function track(o) {
+    o.onBeforeRender = (r, scene, camera) => {
+      const u = o.material.uniforms; inverse.copy(group.matrixWorld).invert(); shared.uEye.value.copy(eye.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(inverse)); u.uPlace.value.multiplyMatrices(inverse, o.matrixWorld); u.uTurn.value.setFromMatrix4(u.uPlace.value);
+      if (o.material === halo) u.uScale.value = (r.getRenderTarget()?.height ?? r.domElement.height) * camera.projectionMatrix.elements[5] * 0.5;
+      shared.uGuard.value = r.toneMapping === THREE.NeutralToneMapping ? GUARD : 0; o.material.uniformsNeedUpdate = true;
+    };
+    o.castShadow = false; o.receiveShadow = false; return o;
   }
-  const line = COLUMNS + 1; for (let j = 0; j < ROWS; j += 1) for (let i = 0; i < COLUMNS; i += 1) { const a = j * line + i; index.push(a, a + 1, a + line, a + 1, a + line + 1, a + line); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(index);
-  return g;
-}
+  const dome = track(new THREE.Mesh(skyDome(), heaven)); dome.frustumCulled = false; dome.renderOrder = 1; group.add(dome);
+  const car = createCar(); const vehicle = new THREE.Group(); vehicle.visible = false; group.add(vehicle); let walkers = null; let crowd = null;
 
-// Renvoie { mesh, ready, memory, setDay, dispose }. Poser mesh au niveau de la chaussée, devant la vitrine. day : clarté de la rue (1 = photo).
-export function createStreet(renderer, { url = STREET_URL, height = 1.6, near = 8, day = 1, onError = () => {} } = {}) {
-  const material = new THREE.MeshBasicMaterial({ name: 'rue', color: FALLBACK, side: THREE.DoubleSide, fog: false }); const tint = new THREE.Color(); let photo = false; let light = [day, 0xffffff];
-  const mesh = new THREE.Mesh(backdrop(height, near), material); mesh.name = 'rue'; mesh.renderOrder = -1;
-  const paint = () => { material.color.set(photo ? 0xffffff : FALLBACK).multiply(tint.set(light[1])).multiplyScalar(light[0]); }; paint();
-  const ready = new THREE.TextureLoader().loadAsync(url).then((t) => {
-    t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.MirroredRepeatWrapping; t.wrapT = THREE.MirroredRepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;
-    renderer.initTexture(t); material.map = t; photo = true; paint(); material.needsUpdate = true;
-  }).catch((error) => { onError(`Photo de la rue illisible : ${url}`, error); });
+  function paint() {
+    const l = light; for (const [u, v] of [['uSky', l.sky], ['uSun', l.sun], ['uLamps', l.lamps], ['uShops', l.shops], ['uZenith', l.zenith], ['uHorizon', l.horizon], ['uHaze', l.haze], ['uSkyGain', l.skyGain]]) set(shared[u], v);
+    shared.uDensity.value = l.density; shared.uLit.value = l.lit; shared.uGlow.value = l.glow; shared.uDusk.value = l.dusk; shared.uReflect.value = l.mirror; if (shared.uMirror.value > 0) shared.uMirror.value = l.mirror; shared.uBeam.value = Math.min(1, l.glow * 1.2); halo.visible = l.glow > 0.01; for (const o of group.children) if (o.material === halo) o.visible = halo.visible && q !== 'bas';
+  }
+  function dress() {
+    const old = textures; textures = makeTextures(renderer, pictures, q); shared.uLayers.value = textures.layers; shared.uLight.value = textures.light; shared.uCut.value = textures.cut; shared.uSkies.value = textures.skies;
+    if (old) for (const t of Object.values(old)) t.dispose();
+  }
+  // Passants : une silhouette articulée par le programme de rendu, un seul appel de dessin.
+  function people(geometry) {
+    if (crowd) { group.remove(crowd); crowd.dispose(); } walkers = createWalkers(LIFE[q]); const n = walkers.people.length; crowd = track(new THREE.InstancedMesh(geometry, walker, n)); crowd.name = 'passants'; crowd.frustumCulled = false;
+    const fill = (name, size, value) => geometry.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(walkers.people.flatMap(value)), size)); fill('pace', 4, (p) => [p.pace, p.phase, p.bag, p.tone]); fill('top', 3, (p) => p.top); fill('low', 3, (p) => p.low); group.add(crowd); stroll();
+  }
+  const pose = new THREE.Object3D();
+  function stroll() { if (!crowd) return; walkers.people.forEach((p, i) => { const a = walkers.place(p, time); pose.position.set(a.x, PAVEMENT, a.z); pose.rotation.y = a.turn; pose.scale.setScalar(a.size); pose.updateMatrix(); crowd.setMatrixAt(i, pose.matrix); }); crowd.instanceMatrix.needsUpdate = true; }
+  function drive(p) { vehicle.visible = Boolean(p); if (!p) return; vehicle.position.set(p.x, ROAD, p.z); vehicle.rotation.y = p.turn; set(painted.uniforms.uPaint, p.paint); painted.uniforms.uWheel.value = p.wheel; }
+
+  function assemble({ head, geometries }) {
+    shared.uFull.value.set(...head.plein); shared.uUv.value = 1 / head.uvParCarreau; const add = (name, material, parent = group) => { const o = track(new THREE.Mesh(geometries[name], material)); o.name = `rue-${name}`; parent.add(o); return o; };
+    add('fixe', solid); add('decoupes', leaves); const body = add('voiture', painted, vehicle); body.frustumCulled = true;
+    const floor = new THREE.PlaneGeometry(22, 9); floor.rotateX(-Math.PI / 2); floor.translate(-4, 0.02, 0); const ground = track(new THREE.Mesh(floor, trail)); ground.renderOrder = 2; vehicle.add(ground);
+    const points = new THREE.BufferGeometry(); points.setAttribute('position', new THREE.Float32BufferAttribute(head.lampes.flat(), 3)); const lights = track(new THREE.Points(points, halo)); lights.renderOrder = 2; group.add(lights); people(geometries.passant);
+  }
+  paint();
+  const ready = Promise.all([loadShapes(url), loadPictures(url)]).then(([shapes, images]) => { if (dead) return; pictures = images; dress(); assemble(shapes); paint(); }).catch((error) => { onError(`Rue illisible : ${url}`, error); });
+
   return {
-    mesh, ready,
-    // Octets en mémoire vidéo (calcul) : une seule image, sans réductions.
-    get memory() { const i = material.map?.image; return i ? i.width * i.height * 4 : 0; },
-    // Soir : setDay(0.25, 0x8fa4d0). Jour : setDay(1).
-    setDay(k, color = 0xffffff) { light = [k, color]; paint(); },
-    dispose() { material.map?.dispose(); material.dispose(); mesh.geometry.dispose(); },
+    mesh: group, ready,
+    // Octets en mémoire vidéo des textures (calcul).
+    get memory() { return (textures ? streetBytes(q) : 0) + room.memory; },
+    get hour() { return light.hour; }, get light() { return light; },
+    // Heure décimale, de 17 à 20 ; à appeler aussi souvent que l'horloge du jeu avance.
+    setHour(h) { const next = streetLight(h); if (next.hour === light.hour) return; light = next; paint(); },
+    // Reflet de la salle dans la vitre : { scene, box (murs, Box3 du monde), eye (Vector3 du monde) }. À redemander quand la salle change.
+    setRoom({ scene, box, eye }) { group.updateWorldMatrix(true, false); room.setRoom({ scene, box, eye, origin: new THREE.Vector3().setFromMatrixPosition(group.matrixWorld) }); },
+    renewReflection() { room.renew(); },
+    // Bandes de vigilance dépolies sur la vitre, de 0 (aucune) à 1.
+    setFilm(k) { shared.uFilm.value = k; },
+    // Clarté générale et teinte : setDay(1) = juste ; setDay(0.5) assombrit toute la rue.
+    setDay(k, color = 0xffffff) { const c = new THREE.Color(color); set(shared.uGain, [c.r * k, c.g * k, c.b * k]); },
+    setQuality(id) { const next = qualityOf(id).id; if (next === q || !LEVELS[next]) return; q = next; room.setQuality(q); if (!pictures) return; dress(); if (crowd) people(crowd.geometry); paint(); },
+    // Avance la rue de dt secondes : feuillage, passants, voiture.
+    update(dt) { room.update(); if (still) return; time += dt; shared.uTime.value = time; stroll(); drive(car.update(dt)); },
+    // Fige ou relance la vie de la rue (écran de pause, réglage « animations réduites »).
+    setStill(on) { still = Boolean(on); },
+    // Fait passer la voiture tout de suite, à `meters` mètres du départ (captures, tests).
+    sendCar(meters = 0) { car.start(meters); drive(car.update(0)); },
+    dispose() { dead = true; room.dispose(); crowd?.dispose(); group.traverse((o) => { o.geometry?.dispose(); }); for (const m of materials) m.dispose(); if (textures) for (const t of Object.values(textures)) t.dispose(); blank.dispose(); },
   };
 }
