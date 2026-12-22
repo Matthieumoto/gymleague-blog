@@ -1,6 +1,7 @@
 // État du club, caisse en centimes et registre, achats, pose. Tout est JSON : la sauvegarde sérialise cet objet tel quel.
 import { CFG, at } from '../data/config.js';
 import { DEFS, OFFERS, DEMO_OFFER, isDemo } from '../data/catalog.js';
+import { ZONE_IDS } from '../data/renov.js';
 import { NEED_STAND_IN } from '../data/people.js';
 import { validatePlacement } from './geometry.js';
 import { ID_PREFIX } from './ids.js';
@@ -9,9 +10,11 @@ import { ID_PREFIX } from './ids.js';
 export const SAVE_VERSION = 2;
 export const PENDING_MAX = 200;           // file transitoire des évènements à afficher : bornée, jamais sauvegardée
 export const freshSeq = () => Object.fromEntries(Object.keys(ID_PREFIX).map((k) => [k, 1]));
-// Blocs facultatifs de la v2, inertes tant que leur jalon n'est pas codé (§3 du contrat).
+// Blocs facultatifs de la v2 (§3 du contrat) : leur valeur dans une partie d'avant. renov null : salle déjà propre.
 export const OPTIONAL_BLOCKS = Object.freeze({ renov: null, parcels: [], body: null, hero: null });
 export const optionalBlocks = () => JSON.parse(JSON.stringify(OPTIONAL_BLOCKS));
+// Salle abandonnée d'une partie neuve : toutes les zones à 0 % (data/renov.js, règles dans sim/cleaning.js).
+export const freshRenov = () => ({ v: 1, zones: Object.fromEntries(ZONE_IDS.map((id) => [id, 0])) });
 
 export function createState({ seed = 1812, clubName = 'Les Forges' } = {}) {
   const s = {
@@ -25,7 +28,7 @@ export function createState({ seed = 1812, clubName = 'Les Forges' } = {}) {
     quests: { done: {}, active: [], flags: {} }, flags: { guided: true }, scenario: {},
     eventsLog: [], eventSeq: 1, paint: { color: '#ff6a13', name: '' },
     nextDueDay: null, activeMembers: 0, objective: 'Récupérer le banc dans la réserve.', ledgerSeq: 1,
-    seq: freshSeq(), ...optionalBlocks(),
+    seq: freshSeq(), ...optionalBlocks(), renov: freshRenov(),
   };
   addEntry(s, { type: 'opening_float', cents: CFG.startCash, ref: 'fund' });
   return s;

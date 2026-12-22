@@ -5,7 +5,6 @@ import { reasonOf, askLine, counterLine } from './reasons.js';
 import { DEFS } from '../data/catalog.js';
 import { emit } from './state.js';
 import { signContract, canSign } from './contracts.js';
-import { visitorsAtCounter } from './visits.js';
 import { nextId } from './ids.js';
 
 const stationCount = (state, tag) => state.items.filter((i) => !i.stored && DEFS[i.def]?.provides?.[tag]).length;
@@ -135,4 +134,3 @@ export function intervene(state, visitId, choice) {
   emit(state, 'InterventionChosen', { visit: v.id, choice });
   return { ok: true };
 }
-export const waitingAtCounter = (state) => visitorsAtCounter(state);

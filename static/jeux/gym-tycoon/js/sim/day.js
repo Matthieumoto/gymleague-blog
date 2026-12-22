@@ -115,7 +115,6 @@ export function tick(state, dt = 1) {
 }
 
 export function advanceSeconds(state, seconds) { for (let i = 0; i < seconds; i += 1) tick(state, 1); }
-export function runUntil(state, predicate, maxSeconds = 20000) { let n = 0; while (!predicate(state) && n < maxSeconds) { tick(state, 1); n += 1; } return n; }
 
 // Clôture : une seule fois par journée, frais fixes et consommables, rapport séparé caisse / achats / encaissements.
 export function closeDay(state) {

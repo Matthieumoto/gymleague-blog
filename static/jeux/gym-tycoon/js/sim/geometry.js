@@ -169,7 +169,7 @@ const PLAYER_STATIC = Object.freeze([...EXTERIOR, ...WALLS.filter((w) => w.y0 < 
 export const playerBlockers = (items) => [...PLAYER_STATIC, ...itemBoxes(items)];
 
 const pidx = (c, r) => r * COLS + c;
-// extra : boîtes au sol hors simulation qui bloquent aussi le joueur (banc de l'aperçu). La grille garde ses solides (chemins lissés).
+// extra : boîtes au sol hors simulation qui bloquent aussi le joueur. La grille garde ses solides (chemins lissés).
 export function playerGrid(items, extra = []) {
   const list = [...playerBlockers(items), ...extra];
   const blocked = new Uint8Array(COLS * ROWS);

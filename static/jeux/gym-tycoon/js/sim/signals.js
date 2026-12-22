@@ -3,9 +3,10 @@
 // simulation (x, z) pour les indicateurs en bord d'écran. Aussi : la vue d'une décision (choix en cercle) et le flux des pensées.
 import { CFG } from '../data/config.js';
 import { CALLS } from '../data/calls.js';
-import { NEED_LABEL, SIGNAL_TEXT, DECISION_CHOICES, fmt } from '../data/texts.js';
+import { NEED_LABEL, SIGNAL_TEXT, DECISION_CHOICES, DECISION_BLOCKED, fmt } from '../data/texts.js';
 import { PHONE_POINT, isDecision, arrivedAtCounter } from './places.js';
 import { curtainView } from './evening.js';
+import { waitOutlook } from './stations.js';
 
 const CHOICE_ORDER = Object.freeze(['rotate', 'wait', 'defer']);
 const minutes = (sec) => Math.round(Math.max(0, sec) / 6) / 10;          // en minutes, au dixième
@@ -39,8 +40,8 @@ function counterSignals(state) {
 }
 function unhappySignals(state) {
   return visitorsOf(state).filter((v) => v.state === 'queued' && (v.steps?.[v.stepIdx]?.waitSec ?? 0) > CFG.unhappyWaitSec).map((v) => {
-    const step = v.steps[v.stepIdx];
-    return { kind: 'unhappy', id: v.id, personId: v.personId, name: nameOf(state, v.personId), need: step.need, label: needLabel(step.need), minutes: minutes(step.waitSec), x: v.x, z: v.z };
+    const step = v.steps[v.stepIdx]; const need = step.chosen ?? step.need;      // le poste devant lequel il fait la file, parfois un remplacement
+    return { kind: 'unhappy', id: v.id, personId: v.personId, name: nameOf(state, v.personId), need, label: needLabel(need), minutes: minutes(step.waitSec), x: v.x, z: v.z };
   }).sort((a, b) => b.minutes - a.minutes || byId(a, b));
 }
 
@@ -57,15 +58,29 @@ export function signalsOf(state) {
   return Object.freeze([...callSignals(state), ...decisionSignals(state), ...counterSignals(state), ...unhappySignals(state), ...curtainSignals(state)].map(Object.freeze));
 }
 
-// Choix en cercle d'une décision posée au joueur, ou null dès que le client n'attend plus (le cercle se ferme alors).
+// Ce que donnerait chaque réponse, relu quand le temps ou la partie avance (la vue est lue à chaque image, les chemins coûtent).
+const outlooks = new WeakMap();
+function outlookOf(state, v) {
+  const at = `${state.t}:${state.eventSeq}`; const known = outlooks.get(v);
+  if (known?.at === at) return known.value;
+  const value = waitOutlook(state, v); outlooks.set(v, { at, value });
+  return value;
+}
+
+// Choix en cercle d'une décision posée au joueur, ou null dès que le client n'attend plus (le cercle se ferme alors). choices : ce que
+// la personne fera vraiment si on le lui demande maintenant ; blocked : choix impossibles, à montrer grisés, hint dit pourquoi.
+// need : ce qu'elle venait faire ; label : le poste attendu, parfois un remplacement.
 export function decisionView(state, visitId) {
   const v = state.visitors[visitId];
   if (!isDecision(v)) return null;
-  const need = v.decisionInfo?.need ?? null; const equip = needLabel(need);
-  const choices = CHOICE_ORDER.filter((c) => c !== 'rotate' || v.decisionInfo?.canRotate)
-    .map((c) => Object.freeze({ id: c, label: DECISION_CHOICES[c].label, hint: fmt(DECISION_CHOICES[c].hint, { equip }) }));
+  const now = outlookOf(state, v); const need = v.decisionInfo?.need ?? null; const equip = needLabel(now?.tag ?? need);
+  const canRotate = Boolean(v.decisionInfo?.canRotate) && (now?.canRotate ?? true); const canWait = now?.canWait ?? true;
+  const choice = (id, hint) => Object.freeze({ id, label: DECISION_CHOICES[id].label, hint });
+  const choices = CHOICE_ORDER.filter((id) => (id === 'rotate' ? canRotate : id !== 'wait' || canWait))
+    .map((id) => choice(id, fmt(DECISION_CHOICES[id].hint, { equip: id === 'defer' ? needLabel(need) : equip })));
+  const blocked = canWait ? [] : [choice('wait', fmt(DECISION_BLOCKED.wait, { min: Math.max(1, Math.round(now.wait / 60)) }))];
   return Object.freeze({ id: v.id, personId: v.personId, name: nameOf(state, v.personId), need, label: equip, secondsLeft: secondsLeft(v),
-    realSecondsLeft: realSecondsLeft(v), waitMinutes: minutes(v.decisionInfo?.wait ?? 0), choices: Object.freeze(choices) });
+    realSecondsLeft: realSecondsLeft(v), waitMinutes: minutes(v.decisionInfo?.wait ?? 0), choices: Object.freeze(choices), blocked: Object.freeze(blocked) });
 }
 
 // Numéro d'une pensée (« th42 » → 42) : les numéros croissent avec l'émission, ils servent de curseur.

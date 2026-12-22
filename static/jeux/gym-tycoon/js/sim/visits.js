@@ -3,7 +3,8 @@
 import { CFG } from '../data/config.js';
 import { DEFS } from '../data/catalog.js';
 import { nextFloat } from './rng.js';
-import { buildGrid, findPath, accessPoint, layoutVersion, pathLength, queueSpot, OUTSIDE_SPAWN, COUNTER_QUEUE, COUNTER_STAND, KIOSK, BADGE_SPOT, DOOR } from './geometry.js';
+import { findPath, accessPoint, queueSpot, OUTSIDE_SPAWN, COUNTER_QUEUE, COUNTER_STAND, KIOSK, BADGE_SPOT, DOOR } from './geometry.js';
+import { gridFor, resetPathCache, walkSpeed, reservedAgainst, candidates, usableOf, rankStations, patienceLeft, fitsBeforeLeaving, meanwhile } from './stations.js';
 import { emit, breakdownsEnabled } from './state.js';
 import { hasAccess } from './contracts.js';
 import { nextId } from './ids.js';
@@ -11,17 +12,8 @@ import { visitScore, priceFit, nextMemory, repeatedMotive } from './satisfaction
 import { comeBackTomorrow } from './evening.js';
 import { reasonOf, comeBackLine } from './reasons.js';
 import { say, thought } from './thoughts.js';
-export { thought };
+export { thought, resetPathCache, walkSpeed };
 
-const gridCache = new Map();
-function gridFor(state) {
-  const v = layoutVersion(state.items) + state.items.filter((i) => !i.stored).length * 1000003;
-  if (!gridCache.has(v)) { if (gridCache.size > 6) gridCache.clear(); gridCache.set(v, buildGrid(state.items)); }
-  return gridCache.get(v);
-}
-export const resetPathCache = () => gridCache.clear();
-
-const stationItems = (state, tag) => state.items.filter((i) => !i.stored && DEFS[i.def]?.provides?.[tag]);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 function log(state, v, ev, data = {}) { v.timeline.push({ t: Math.round(state.t), ev, ...data }); }
@@ -55,8 +47,6 @@ function setPath(state, v, target) {
   v.path = p; v.pathI = 0;
   return p !== null;
 }
-// Vitesse de marche des clients (m par seconde de jeu) : l'ancienne par défaut, la marche réaliste si l'option est active.
-export const walkSpeed = (state) => ((state.flags?.fpWalk ?? CFG.fpWalk) ? CFG.walkSpeedFp : CFG.walkSpeed);
 function walk(state, v, dt) {
   if (!v.path || v.pathI >= v.path.length) return true;
   let budget = walkSpeed(state) * dt;
@@ -117,34 +107,6 @@ function keepSpot(state, v, spot) {
 const queuedSpot = (state, v) => queueSpot(Math.max(0, state.queue.indexOf(v.id)));
 
 // --- Stations ------------------------------------------------------------------
-function remaining(state, it) { return it.occ ? Math.max(0, it.until - state.t) : 0; }
-function reservedAgainst(state, it, personId) {
-  return state.reservations.find((r) => r.itemId === it.id && r.personId !== personId && r.until > state.t && r.from <= state.t + 60);
-}
-function estWait(state, it, personId) {
-  const q = (it.queue ?? []).filter((id) => state.visitors[id]?.personId !== personId);
-  let w = remaining(state, it);
-  for (const id of q) { const o = state.visitors[id]; const s = o?.steps[o.stepIdx]; w += (s?.min ?? 10) * 60; }
-  const r = reservedAgainst(state, it, personId);
-  if (r) w = Math.max(w, r.until - state.t);
-  return w;
-}
-
-function candidates(state, v, step) {
-  const p = state.people[v.personId];
-  const tags = [[step.need, 1]];
-  for (const [tag, w] of Object.entries(step.alts ?? {})) if (p.acceptAlt || step.alts) tags.push([tag, w]);
-  const out = []; const grid = gridFor(state);
-  for (const [tag, weight] of tags) {
-    for (const it of stationItems(state, tag)) {
-      if (it.def === 'lockers' || it.def === 'wc') continue;
-      const def = DEFS[it.def]; const ap = accessPoint(def, it.x, it.z, it.rot);
-      const path = findPath(grid, { x: v.x, z: v.z }, ap);
-      out.push({ it, tag, weight, ap, path, travel: path ? pathLength(v, path) / walkSpeed(state) : Infinity, broken: it.status === 'broken' });
-    }
-  }
-  return out;
-}
 function diagnose(state, cands, step) {
   if (cands.length === 0) return 'MISSING';
   if (cands.every((c) => !c.path)) return 'BLOCKED';
@@ -170,7 +132,7 @@ function planNext(state, v) {
   const s = v.steps[v.stepIdx];
   log(state, v, 'request', { need: s.need }); emit(state, 'StationRequested', { visit: v.id, need: s.need });
   const cands = candidates(state, v, s);
-  const usable = cands.filter((c) => c.path && !c.broken);
+  const usable = usableOf(cands);
   if (usable.length === 0) {
     const cause = diagnose(state, cands, s);
     emit(state, 'StationUnavailable', { visit: v.id, need: s.need, cause });
@@ -179,24 +141,23 @@ function planNext(state, v) {
     finishStep(state, v, 'missed', cause);
     return planNext(state, v);
   }
-  const patienceSec = p.patienceMin * 60;
-  const allowed = Math.max(0, patienceSec - v.waitSec);
-  const scored = usable.map((c) => ({ ...c, wait: estWait(state, c.it, p.id) })).sort((a, b) => (a.wait + a.travel + (1 - a.weight) * 240) - (b.wait + b.travel + (1 - b.weight) * 240));
+  const allowed = patienceLeft(state, v);
+  const scored = rankStations(state, usable, p.id);
   let best = scored[0];
   if (best.wait > allowed) {
     const freeNow = scored.find((c) => c.weight < 1 && c.wait <= allowed);
-    const other = todo.slice(1).find(([o]) => !o.deferred && candidates(state, v, o).some((c) => c.path && !c.broken && estWait(state, c.it, p.id) <= allowed));
+    const other = meanwhile(state, v, todo.slice(1).map(([o]) => o), allowed);
     if (!v.decision && v.state !== 'wait_decision' && (state.flags.guided || v.askPlayer)) {
       v.state = 'wait_decision'; v.timer = v.askPlayer ? CFG.decisionTimeoutSec : CFG.hesitationSec; v.decisionInfo = { need: s.need, wait: Math.round(best.wait), canRotate: Boolean(other) && p.rotate, alt: freeNow ? freeNow.tag : null };
       log(state, v, 'wait_decision', v.decisionInfo); return;
     }
-    if (v.decision === 'wait' && best.wait <= (v.leaveBy - state.t - s.min * 60 - 120)) { /* attente chiffrée acceptée */ } else if (v.decision === 'defer') {
+    if (v.decision === 'wait' && fitsBeforeLeaving(state, v, s, best.wait)) { /* attente chiffrée acceptée */ } else if (v.decision === 'defer') {
       v.deferTo = state.day + 1; comeBackTomorrow(state, v, s.need); finishStep(state, v, 'missed', 'FULL'); log(state, v, 'deferred');
       v.steps.forEach((x) => { if (x.status === 'todo') { x.status = 'missed'; x.cause = 'FULL'; } });
       say(state, v, comeBackLine(v, s.need));
       return planNext(state, v);
     } else if (other && p.rotate && !s.deferred) {
-      s.deferred = true; const [os, oi] = other; v.steps.splice(oi, 1); v.steps.splice(v.stepIdx, 0, os); log(state, v, 'rotate', { first: os.need }); return planNext(state, v);
+      s.deferred = true; v.steps.splice(v.steps.indexOf(other), 1); v.steps.splice(v.stepIdx, 0, other); log(state, v, 'rotate', { first: other.need }); return planNext(state, v);
     } else if (freeNow) { best = freeNow; } else {
       const cause = givenUp(state, v, s, best.it); s.chosen = best.tag;      // ce qu'il a trouvé pris : le poste demandé, ou un remplacement
       emit(state, 'QueueAbandoned', { visit: v.id, need: s.need, cause });
@@ -205,13 +166,14 @@ function planNext(state, v) {
       finishStep(state, v, 'missed', cause); return planNext(state, v);
     }
   }
-  v.decision = null;
+  v.decision = v.decision === 'wait' && best.wait > allowed ? 'wait' : null;      // attente acceptée : elle vaut jusqu'au poste (« queued »)
   s.chosen = best.tag; v.stationId = best.it.id; s.alt = best.tag !== s.need ? best.tag : null;
   (best.it.queue ??= []).push(v.id);
   v.target = best.ap; v.path = best.path; v.pathI = 0; v.state = 'to_station';
 }
 
 function startUse(state, v) {
+  v.decision = null;
   const it = state.items.find((i) => i.id === v.stationId); const s = v.steps[v.stepIdx];
   const left = v.leaveBy - state.t - 150;
   const dur = Math.min(s.min * 60, Math.max(0, left));

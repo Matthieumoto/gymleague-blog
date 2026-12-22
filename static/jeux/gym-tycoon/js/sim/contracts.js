@@ -132,5 +132,3 @@ export function refreshAggregates(state) {
   const dues = active.map(dueDay).sort((a, b) => a - b);
   state.nextDueDay = dues.length ? dues[0] : null;
 }
-export const monthlyRecurring = (state) => Object.values(state.contracts).filter((c) => c.status === 'active').reduce((a, c) => a + c.priceCents, 0);
-export const atRiskAmount = (state) => Object.values(state.contracts).filter((c) => c.status === 'active' && state.people[c.personId].memory < 70).reduce((a, c) => a + c.priceCents, 0);

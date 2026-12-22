@@ -3,7 +3,7 @@
 // Chaque résultat suit la façade : { ok, message } avec open (et id) quand un écran s'ouvre, code quand c'est refusé.
 import { CFG } from '../data/config.js';
 import { SIGNAL_TEXT } from '../data/texts.js';
-import { PHONE, roomAt, behindCounterAt } from './geometry.js';
+import { PHONE, queueSpot, roomAt, behindCounterAt } from './geometry.js';
 
 const COUNTER_STATES = Object.freeze(['counter_wait', 'counter_return']);
 // Point du téléphone au sol (centre du combiné) : sonnerie positionnelle, indicateur et distance de la touche T.
@@ -20,6 +20,17 @@ export const isDecision = (v) => Boolean(v) && v.state === 'wait_decision' && Bo
 export const waitsAtCounter = (state, id) => state.queue.includes(id) && COUNTER_STATES.includes(state.visitors[id]?.state);
 // Client arrivé à sa place : un client qui revient s'inscrire et marche encore vers la file n'y est pas encore.
 export const arrivedAtCounter = (v) => Boolean(v) && (v.state === 'counter_wait' || (v.state === 'counter_return' && v.counterWait > 0));
+// Premier arrivé de la file : c'est lui qu'on sert. Quelqu'un qui revient de sa séance et traverse encore la salle ne fait attendre personne.
+export const firstArrived = (state) => state.queue.map((id) => state.visitors[id]).find(arrivedAtCounter) ?? null;
+// Le même, une fois à sa place : la personne que le joueur a en face de lui. Tant qu'elle avance dans la file, null. Arrêtée ailleurs (place
+// inaccessible, partie rechargée), elle compte aussi : elle ne viendra pas plus près.
+const AT_PLACE = 0.3;                // m
+const standing = (v) => v.px === undefined || (v.px === v.x && v.pz === v.z);
+export function deskClient(state) {
+  const v = firstArrived(state); if (!v) return null;
+  const spot = queueSpot(state.queue.indexOf(v.id));
+  return standing(v) || Math.hypot(v.x - spot.x, v.z - spot.z) <= AT_PLACE ? v : null;
+}
 export const ringingCall = (state) => state.calls.find((c) => c.status === 'ringing') ?? null;
 
 function phoneResult(state) {

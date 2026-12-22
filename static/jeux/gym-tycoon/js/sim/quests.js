@@ -6,6 +6,7 @@ import { DEFS } from '../data/catalog.js';
 import { emit, addEntry } from './state.js';
 import { beginDay } from './day.js';
 import { nextId } from './ids.js';
+import { zonesLeft } from './cleaning.js';
 
 const F = (s, k) => Boolean(s.quests.flags[k]);
 const placed = (s, def) => s.items.some((i) => i.def === def && !i.stored && (def !== 'bench' || i.serviceable));
@@ -35,6 +36,8 @@ export const CONDITIONS = Object.freeze({
   boughtAfterDay1: (s) => s.ledger.some((e) => e.type === 'purchase' && e.day >= 2) || F(s, 'skipPurchase'),
   trialProposed: (s) => (s.callbacks ?? []).some((c) => c.retryOf) || F(s, 'retryDone'),
   recovered: (s) => F(s, 'firstRecovery'),
+  // Salle abandonnée : plus une zone de ce genre à nettoyer (toutes sans argument). Vrai d'office dans une partie d'avant (renov null).
+  zonesClean: (s, a) => zonesLeft(s, a ?? null).length === 0,
 });
 
 // Q08, où en est l'essai offert : 'planned' (prévu, ou la personne est en salle), 'back' (retour à comparer), 'failed' (comparé, pas
@@ -72,6 +75,8 @@ export const QUESTS = Object.freeze([
     { id: 'curtain', text: 'Lève le rideau de la façade à moitié.', cond: ['flag', 'curtain'] },
     { id: 'breaker', text: 'Rétablis le courant : l’interrupteur général est au mur de ton bureau, derrière le comptoir.', cond: ['flag', 'power'], done: [['ring', 'marc_intro']] },
     { id: 'call', text: 'Décroche le téléphone qui sonne au bureau.', cond: ['callHandled', 'marc_intro'] },
+    { id: 'sheets', text: 'Retire les draps : le comptoir, le miroir et la borne.', cond: ['zonesClean', 'sheet'] },
+    { id: 'room', text: 'Rends la salle propre : le sol, la vitrine et les toiles d’araignée.', cond: ['zonesClean'] },
   ] },
   { id: 'Q02', title: 'Le banc bleu', requires: ['Q01'], start: [['shop', 'bench_kit']], steps: [
     { id: 'chassis', text: 'Sors le châssis du banc de la réserve avec le chariot : la porte grise, à côté du bureau.', cond: ['flag', 'chassisOut'] },
@@ -103,7 +108,7 @@ export const QUESTS = Object.freeze([
   { id: 'Q07', title: '« J’ai payé pour courir »', requires: ['Q06'], start: [['openCatalog']], steps: [
     { id: 'next', text: 'Passe au jour 2 depuis le PC.', cond: ['dayAtLeast', 2], done: [['ring', 'marc_axial']] },
     { id: 'review', text: 'Ouvre le premier avis dans le PC : il met en évidence le besoin absent.', cond: ['flag', 'reviewRead'] },
-    { id: 'buy', text: 'Équipe-toi pour la demande réelle (catalogue du PC), ou décide de décaler les groupes.', cond: ['boughtAfterDay1'] },
+    { id: 'buy', text: 'Équipe-toi pour la demande réelle (catalogue du PC).', cond: ['boughtAfterDay1'] },
   ] },
   { id: 'Q08', title: 'La deuxième visite', requires: ['Q07'], steps: [
     { id: 'propose', text: 'Dans Avis, propose un nouvel essai gratuit à la personne concernée.', cond: ['trialProposed'] },

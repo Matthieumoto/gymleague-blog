@@ -19,8 +19,10 @@ const WORDS = Object.freeze({
 });
 const UNKNOWN = form('cet équipement', 'cet équipement', 'cet équipement', ONE.m, 'de sport');
 export const needWords = (need) => (Object.hasOwn(WORDS, need ?? '') ? WORDS[need] : UNKNOWN);
-// Attente en minutes entières ; moins d'une minute (départ avant même d'attendre) : pas de chiffre.
-export const waitText = (n) => (n >= 1 ? `${n} minute${n > 1 ? 's' : ''} d’attente, c’est trop.` : 'Trop long pour moi.');
+// Attente en minutes entières. Sous trois minutes, pas de chiffre : « 1 minute d'attente, c'est trop » paraît absurde (le client est
+// parti avant d'attendre, le chiffre ne compte que le temps de la réponse).
+const WAIT_SAID_MIN = 3;
+export const waitText = (n) => (n >= WAIT_SAID_MIN ? `${n} minutes d’attente, c’est trop.` : 'Trop long pour moi.');
 export const fmt = (tpl, vars) => tpl.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
 // Phrase d'un client : formes de l'équipement (need), attente (min, en minutes), durée prévue (dur).
 export const phrase = (tpl, vars = {}) => fmt(tpl, { ...needWords(vars.need), wait: waitText(vars.min), ...vars });
@@ -138,8 +140,5 @@ export const DECISION_CHOICES = Object.freeze({
   wait: Object.freeze({ label: 'Attendre', hint: 'Garder sa place pour {equip}' }),
   defer: Object.freeze({ label: 'Reporter', hint: 'Revenir demain pour {equip}' }),
 });
-// Aperçu « drap et chiffon » (mode local) : libellés du banc selon l'étape et messages.
-export const PREVIEW_TEXT = Object.freeze({
-  covered: 'Banc sous un drap', dirty: 'Banc poussiéreux', clean: 'Banc propre',
-  stillCovered: 'Retire d’abord le drap : maintiens E.', alreadyRemoved: 'Le drap est déjà retiré.',
-});
+// Choix qui ne peut pas marcher : montré grisé avec sa vraie raison. {min} : attente annoncée, en minutes.
+export const DECISION_BLOCKED = Object.freeze({ wait: '{min}\u00a0min d’attente : il ne lui reste pas assez de temps' });

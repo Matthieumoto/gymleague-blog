@@ -37,5 +37,3 @@ export const OFFERS = Object.freeze({
 // la clôture suivante et ne se revend pas. Un objet est une démonstration s'il est marqué demo OU s'il vient de cette offre.
 export const DEMO_OFFER = 'treadmill_demo';
 export const isDemo = (o) => o?.demo === true || o?.offer === DEMO_OFFER;
-export const FIRST_ORDERS = Object.freeze(['treadmill_refurb', 'bench_2', 'dumbbell_set', 'carry_kit']);
-export const offerPrice = (id) => OFFERS[id]?.priceCents ?? null;

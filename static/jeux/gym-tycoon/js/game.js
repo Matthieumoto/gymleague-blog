@@ -10,21 +10,25 @@ import { curtainBlock, curtainView, lowerCurtain } from './sim/evening.js';
 import { reasonOf } from './sim/reasons.js';
 import { visitorsAtCounter, resetPathCache, motionOf } from './sim/visits.js';
 import { initQuests, updateQuests, answerCall, ignoreCall, callView, objectiveOf } from './sim/quests.js';
-import { interact, paintClub, scriptedEvents, availableInteractions } from './sim/interactions.js';
+import { interact, canInteract, paintClub, scriptedEvents, availableInteractions } from './sim/interactions.js';
 import { refreshAggregates, resolveRenewal, normalizeContracts, answerByDay } from './sim/contracts.js';
 import { ROOM, DOOR, WALLS, ROOMS, OPENINGS, FURNITURE, COUNTER, PC, PHONE, FIXED, STAFF_ZONES, PLAYER_SPAWN, PLAYER_ACCESS, validatePlacement, roomAt, behindCounterAt, playerGrid } from './sim/geometry.js';
-import { openTarget, canPickUpPhone, pickUpPhone, badPosition } from './sim/places.js';
+import { openTarget, canPickUpPhone, pickUpPhone, badPosition, deskClient } from './sim/places.js';
 import { signalsOf, decisionView, thoughtsSince } from './sim/signals.js';
-import { createPreview } from './sim/preview.js';
+import { cleanEverything, cleanZone, roomIsClean, wipePiece, wipeView, zonePercent, zonesLeft } from './sim/cleaning.js';
+import { ZONES } from './data/renov.js';
+import { openPreview } from './sim/preview.js';
 import { findPlayerPath } from './sim/playerpath.js';
 import { PLAYER, playerSolids, stepPlayer } from './sim/player.js';
 import { aimAt, findTarget, actionTarget, targetDistance, REACH, REACH_MARGIN } from './sim/reach.js';
 
+const DEV_ONLY = Object.freeze({ ok: false, message: 'Réservé au développement.' });
 const LEAK_STEPS = Object.freeze(['leak_close', 'leak_clean', 'leak_open']);   // politique de test : la fuite du premier soir est réglée
 
 const SPEEDS = { normal: CFG.speeds.normal, fast: CFG.speeds.fast, calm: CFG.speeds.calm };
 // Plan du local pour le rendu en première personne : les exports de sim/geometry.js eux-mêmes, jamais une copie.
 const PLAN = Object.freeze({ room: ROOM, door: DOOR, walls: WALLS, rooms: ROOMS, openings: OPENINGS, furniture: FURNITURE, counter: COUNTER, pc: PC, phone: PHONE, fixed: FIXED, staffZones: STAFF_ZONES, spawn: PLAYER_SPAWN, access: PLAYER_ACCESS, player: PLAYER });
+const sendWhenDone = (r) => (r.done ? 'cmd' : 'soft');      // ménage : seule une fin mérite un envoi immédiat
 const finitePos = (p) => Boolean(p) && Number.isFinite(p.x) && Number.isFinite(p.z);
 // Point du trajet [pas précédent → position actuelle] le plus proche du joueur : le rendu interpole sur ce segment.
 function nearestOnStep(m, from) {
@@ -34,15 +38,16 @@ function nearestOnStep(m, from) {
 }
 
 export class Game {
-  // opts.preview : 'drap' ouvre l'aperçu « drap et chiffon » (mode développement seulement, jamais sauvegardé) : this.preview.
-  constructor(state, { dev = false, preview = null } = {}) {
+  constructor(state, { dev = false } = {}) {
     this.state = state; this.dev = dev; this.speed = 'normal'; this.pauses = new Set(); this.acc = 0; this.listeners = new Set(); this.dirty = false;
-    this.preview = createPreview(preview, { dev }); this.solidsCache = { base: null, all: null }; this.gridCache = { solids: null, grid: null };
+    this.gridCache = { solids: null, grid: null };
+    this.wipes = new Map();        // essuyages commencés, par machine (sim/cleaning.js) : en mémoire seulement, jamais sauvegardés
     this.relayout = NO_RELAYOUT;   // objets rangés au chargement (plan du local changé) : voir restore()
     this.state.flags ??= {}; normalizeContracts(this.state); normalizeDemo(this.state); replaceOldNeeds(this.state); repairWithoutBreakdowns(this.state); initQuests(this.state); refreshAggregates(this.state);
     if (this.state.quests.flags.clockRunning && !this.state.schedule) beginDay(this.state);
   }
-  static fresh({ seed = 1812, clubName = 'Les Forges', dev = false, preview = null } = {}) { return new Game(createState({ seed, clubName }), { dev, preview }); }
+  // preview : aperçu du mode développement (sim/preview.js), une partie neuve déjà menée jusqu'à un moment à montrer.
+  static fresh({ seed = 1812, clubName = 'Les Forges', dev = false, preview = null } = {}) { const g = new Game(createState({ seed, clubName }), { dev }); return dev ? openPreview(g, preview) : g; }
   // Toute sauvegarde passe par migrate() (v1 → v2, version inconnue ou trop récente : erreur explicite) avant d'être chargée.
   // Puis les objets qu'un ancien plan du local acceptait et que le plan actuel refuse sont rangés dans le stock (relayout).
   static restore(json, opts) {
@@ -90,9 +95,32 @@ export class Game {
   calmAllowed() { const vs = Object.values(this.state.visitors); return vs.length === 0 && (this.state.schedule?.[0]?.t ?? 1e9) - this.state.t > 120; }
 
   // --- Commandes (toutes renvoient { ok, message }) ---
-  run(fn) { const r = fn(); updateQuests(this.state); this.notify('cmd'); return r; }
+  // kind : 'cmd' part tout de suite au serveur, 'soft' attend l'envoi groupé ; ou une fonction du résultat.
+  run(fn, kind = 'cmd') { const r = fn(); updateQuests(this.state); this.notify(typeof kind === 'function' ? kind(r) : kind); return r; }
   interact(id) { return this.run(() => interact(this.state, id)); }
   interactions() { return availableInteractions(this.state); }
+  // Lecture : l'action existe et serait acceptée maintenant (gestes tenus de la cabine WC).
+  canInteract(id) { return canInteract(this.state, id); }
+  // --- Nettoyage (J3a, règles dans sim/cleaning.js) : une commande par geste terminé, jamais par image ---
+  // Salle abandonnée, lecture : { active, clean, left, zones: [{ id, kind, tool, name, percent }] }. active faux : partie d'avant, salle déjà propre.
+  renov() {
+    const st = this.state; const zones = ZONES.map((z) => Object.freeze({ id: z.id, kind: z.kind, tool: z.tool, name: z.name, percent: zonePercent(st, z.id) }));
+    return Object.freeze({ active: Boolean(st.renov), clean: roomIsClean(st), left: zonesLeft(st).length, zones: Object.freeze(zones) });
+  }
+  // Geste terminé sur une zone : { ok, percent, done, left } ou refus { code: 'unknown' | 'none' | 'clean', message }.
+  cleanZone(id, percent) { return this.run(() => cleanZone(this.state, id, percent), sendWhenDone); }
+  // Machine à essuyer, lecture : { ok, code, message, dirt, shown, tool, pieces, next }. going : geste déjà commencé.
+  wipe(itemId, { going = false } = {}) { return wipeView(this.state, itemId, this.wipes.get(itemId) ?? null, { going }); }
+  // Pièce finie : { ok, dirt, done, left } ou refus { code: 'busy' | 'closed' | 'first_water' | 'clean' | 'unknown', message }.
+  wipePiece(itemId, pieceId) {
+    return this.run(() => {
+      const { result, session } = wipePiece(this.state, itemId, pieceId, this.wipes.get(itemId) ?? null);
+      if (session) this.wipes.set(itemId, session); else this.wipes.delete(itemId);
+      return result;
+    }, sendWhenDone);
+  }
+  photoReady() { return Boolean(this.state.renov) && roomIsClean(this.state); }
+  devCleanAll() { return this.dev ? this.run(() => { cleanEverything(this.state); return { ok: true, message: '' }; }) : DEV_ONLY; }
   paint(color, name) { return this.run(() => paintClub(this.state, { color, name })); }
   buy(offerId, requestId) { return this.run(() => buyOffer(this.state, offerId, { requestId })); }
   // arg.player { x, z } (facultatif) : position du joueur, sur laquelle rien ne se pose.
@@ -121,10 +149,12 @@ export class Game {
   serve(visitId, action) { return this.run(() => serve(this.state, visitId, action)); }
   counterInfo(visitId) { return counterInfo(this.state, visitId); }
   atCounter() { return visitorsAtCounter(this.state); }
+  // Client en face du joueur : le premier arrivé de la file, une fois à sa place ; null tant qu'il avance encore.
+  atDesk() { return deskClient(this.state); }
   intervene(visitId, choice) { return this.run(() => intervene(this.state, visitId, choice)); }
   waitingDecision() { return Object.values(this.state.visitors).find((v) => v.state === 'wait_decision' && v.askPlayer) ?? null; }
   // Choix en cercle d'une décision (D7) : { id, name, need, label, secondsLeft (de jeu), realSecondsLeft (à ×1), waitMinutes,
-  // choices: [{ id, label, hint }] } ou null.
+  // choices: [{ id, label, hint }] (tous honorés), blocked: [{ id, label, hint }] (impossibles, hint dit pourquoi) } ou null.
   decisionView(visitId) { return decisionView(this.state, visitId); }
   // Ce qui attend le joueur (D8), lecture pure : appel, décisions, comptoir, mécontents, rideau à baisser. Voir sim/signals.js.
   signals() { return signalsOf(this.state); }
@@ -166,24 +196,17 @@ export class Game {
   // --- Première personne : lectures pour le rendu (rien de tout cela n'entre dans la sauvegarde) ---
   plan() { return PLAN; }
   spawn() { return PLAYER_SPAWN; }
-  // Solides du joueur : ceux de la disposition (même tableau tant qu'elle ne change pas), plus le banc de l'aperçu s'il est ouvert.
-  playerSolids() {
-    const base = playerSolids(this.state.items);
-    if (!this.preview) return base;
-    if (this.solidsCache.base !== base) this.solidsCache = { base, all: Object.freeze([...base, this.preview.bench.box]) };
-    return this.solidsCache.all;
-  }
+  // Solides du joueur : ceux de la disposition (même tableau tant qu'elle ne change pas).
+  playerSolids() { return playerSolids(this.state.items); }
   stepPlayer(pos, delta) { return stepPlayer(pos, delta, this.playerSolids()); }
-  // Grille du joueur (cases de 25 cm) de la disposition en place, aperçu compris, et plus court chemin lissé (robots, crochets).
+  // Grille du joueur (cases de 25 cm) de la disposition en place, et plus court chemin lissé (flèches, robots, crochets).
   playerGrid() {
     const solids = this.playerSolids();
-    if (this.gridCache.solids !== solids) this.gridCache = { solids, grid: playerGrid(this.state.items, this.preview ? [this.preview.bench.box] : []) };
+    if (this.gridCache.solids !== solids) this.gridCache = { solids, grid: playerGrid(this.state.items) };
     return this.gridCache.grid;
   }
   playerPath(from, to) { return findPlayerPath(this.playerGrid(), from, to); }
-  // Cibles hors simulation (banc de l'aperçu) ajoutées à la visée.
-  extraTargets() { return this.preview ? [this.preview.target()] : []; }
-  aim(eye, dir, { persons = [] } = {}) { return aimAt(this.state, eye, dir, { persons, extra: this.extraTargets() }); }
+  aim(eye, dir, { persons = [] } = {}) { return aimAt(this.state, eye, dir, { persons }); }
   // Visiteurs à dessiner : position du pas précédent (px, pz), position actuelle, cap. Interpoler avec interpolation().
   visitorPoses() {
     return Object.values(this.state.visitors).filter((v) => v.state !== 'gone')
@@ -207,15 +230,20 @@ export class Game {
   // { ok: false, code: 'silent' } ; client qui lève la main → { open: 'decision', id } ; machine ou client → { open: 'item' | 'person', id }.
   // opts.persons : [{ id, x, z }] positions affichées des clients (celles que la visée a utilisées). Une action déjà faite
   // reste mesurée à son point : rejouée à portée elle est sans effet, de loin elle est refusée.
+  // Zone à nettoyer → { open: 'renov', id } ; machine sale → { open: 'wipe', id }, ou { ok: false, code, message } si elle est prise.
   interactAt(targetId, playerPos, { persons = null } = {}) {
     if (!finitePos(playerPos)) return badPosition();
-    const t = findTarget(this.state, targetId, { persons: this.personsSeen(playerPos, persons), extra: this.extraTargets() }) ?? actionTarget(this.state, targetId);
+    const t = findTarget(this.state, targetId, { persons: this.personsSeen(playerPos, persons) }) ?? actionTarget(this.state, targetId);
     if (!t) return { ok: false, code: 'unknown', message: 'Rien à faire ici.' };
     const eye = { x: playerPos.x, y: playerPos.y ?? PLAYER.eyeHeight, z: playerPos.z };
-    if (targetDistance(t, eye) > REACH + REACH_MARGIN) return { ok: false, code: 'too_far', message: 'C’est trop loin : approche-toi.' };
+    if (targetDistance(t, eye) > (t.reach ?? REACH) + REACH_MARGIN) return { ok: false, code: 'too_far', message: 'C’est trop loin : approche-toi.' };
     if (t.kind === 'action') return this.interact(targetId);
-    if (t.kind === 'preview') return this.preview.openResult();
-    return openTarget(this.state, t, playerPos);
+    return (t.kind === 'item' ? this.wipeAt(targetId) : null) ?? openTarget(this.state, t, playerPos);
+  }
+  // Machine visée : le chiffon, le refus qui dit d'attendre, ou null (propre, ou rien à y essuyer : sa fiche s'ouvre comme avant).
+  wipeAt(itemId) {
+    const w = this.wipe(itemId); if (w.ok) return { ok: true, message: '', open: 'wipe', id: itemId };
+    return ['clean', 'unknown'].includes(w.code) ? null : { ok: false, code: w.code, message: w.message };
   }
   // Pièce du personnel où se tient le joueur : 'passage' | 'office' | 'reserve' | null.
   roomAt(pos) { return roomAt(pos); }
@@ -230,7 +258,7 @@ export class Game {
 
   // Avance de test déterministe : réservée au développement (jamais proposée sans le drapeau dev). onSync : voir devFastForward.
   devSkipTo(day, { onSync = null } = {}) {
-    if (!this.dev) return { ok: false, message: 'Réservé au développement.' };
+    if (!this.dev) return DEV_ONLY;
     return this.run(() => devFastForward(this.state, day, { onSync }));
   }
 }
@@ -241,14 +269,15 @@ function devServe(state) {
     if (offerAt(state, v) === 'try_first' || !serve(state, v.id, { type: 'sell', payment: 'card' }).ok) serve(state, v.id, { type: 'trial' });
   }
 }
-// Politique de test : répare au matin ce qui est en panne, accueille tout le monde, vend à qui accepte, règle la fuite des WC, baisse
-// le rideau dès que la salle est vide, clôture, passe au jour suivant. Même graine, même résultat.
+// Politique de test : nettoie la salle d'office (sans rien annoncer ; aucune machine essuyée), répare au matin ce qui est en panne,
+// accueille tout le monde, vend à qui accepte, règle la fuite des WC, baisse le rideau dès que la salle est vide, clôture, passe au jour
+// suivant. Même graine, même résultat.
 // onSync(state, moment) : appelé là où une synchronisation peut partir ('pas' après chaque seconde de jeu et ses décisions,
 // 'cloture' après la clôture, 'jour' après le passage au jour suivant). Réservé aux tests des règles serveur 13 à 15.
 export function devFastForward(state, targetDay, { purge = true, onSync = null } = {}) {
   const sync = (moment) => onSync?.(state, moment);
   let guard = 0;
-  state.quests.flags.clockRunning = true;
+  cleanEverything(state); state.quests.flags.clockRunning = true;
   if (!state.schedule && state.day === 1) beginDay(state);
   while (state.day < targetDay && guard++ < 400) {
     let g2 = 0;

@@ -1,6 +1,7 @@
 // Affichage du tutoriel, en données : pour chaque étape de Q01 à Q08, un titre court, une phrase de détail et sa cible.
 // sim/quests.js garde ses textes et ses conditions : rien ici ne juge une étape. {lieu} vient de la pièce de la cible.
-// Cible : { actions } (points d'action de data/hotspots.js, dans l'ordre des gestes), { place } (pc, phone, counter), avec
+// Cible : { actions } (points d'action de data/hotspots.js, dans l'ordre des gestes), { zones } (zone à nettoyer la plus proche, data/renov.js :
+// un genre, ou 'any'), { place } (pc, phone, counter), avec
 // when facultatif ('waiting' : un client attend au comptoir, 'returned' : la personne est revenue, 'empty' : le rideau peut se
 // baisser, game.curtain().ready), ou null (aucun lieu). unless : autres versions de l'étape, chacune avec sa condition (fp/stepnow.js) ;
 // la première vraie remplace titre, détail et cible.
@@ -14,6 +15,8 @@ export const STEPS = Object.freeze({
     curtain: step('Lève le rideau', 'À moitié, pour l’instant.', { actions: ['curtain'] }),
     breaker: step('Rétablis le courant', 'Au tableau électrique, {lieu}.', { actions: ['breaker'] }),
     call: step('Décroche le téléphone', 'Il sonne au bureau.', { place: 'phone' }),
+    sheets: step('Retire les draps', 'Le comptoir, le miroir et la borne.', { zones: 'sheet' }),
+    room: step('Rends la salle propre', 'Le sol, la vitrine et les toiles d’araignée.', { zones: 'any' }),
   }),
   Q02: Object.freeze({
     chassis: step('Sors le châssis du banc', 'Avec le chariot, {lieu}.', { actions: ['trolley'] }),
@@ -54,6 +57,8 @@ export const STEPS = Object.freeze({
 });
 // Machine en main, quand l'étape demande une pose.
 export const PLACING = 'Vise le sol de la salle, puis clique.';
+// Ménage entamé : le détail de l'étape dit ce qui reste. Draps par leur nom, le reste compté par genre (un, plusieurs).
+export const LEFT = Object.freeze({ lead: 'Reste : ', floor: ['sol', 'sols'], glass: ['vitre', 'vitres'], web: ['toile d’araignée', 'toiles d’araignée'] });
 export const FREE_DAY = step('Journée libre', 'Accueille, équipe, fidélise.');
 // Fin de soirée, chaque soir, avec ou sans mission (fp/closing.js) : le rideau, la caisse, le jour suivant.
 export const CLOSING_TITLE = 'Fin de soirée';
@@ -73,4 +78,5 @@ export const BEACONS = Object.freeze({
   leak_close: beacon('Cabine WC', 'drop'), leak_clean: beacon('Flaque', 'spray'), leak_open: beacon('Cabine WC', 'drop'),
   pc: beacon('PC du bureau', 'computer'), phone: beacon('Téléphone', 'phone'), counter: beacon('Comptoir', 'bell'),
   zone: beacon('Salle d’entraînement', 'box'),
+  sheet: beacon('Drap', 'cloth'), web: beacon('Toile d’araignée', 'spray'), glass: beacon('Vitre', 'cloth'), floor: beacon('Sol', 'spray'),      // par genre de zone
 });

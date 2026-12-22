@@ -21,14 +21,19 @@ const SAME_POINT = Object.freeze({ curtain_down: 'curtain' });
 export const hotspotOf = (id) => { const k = Object.hasOwn(SAME_POINT, id) ? SAME_POINT[id] : id; return Object.hasOwn(HOTSPOTS, k) ? HOTSPOTS[k] : null; };
 
 // Points posés sur la cabine WC, dans son repère : side vers sa droite, fwd vers sa face avant (rot 0 : +z), y vertical.
-// La cabine fait 1,6 m de côté : fwd 0,85 place le point 5 cm devant sa face.
+// La cabine fait 1,6 m de côté : fwd 0,85 place le point 5 cm devant sa face. stand : distance de l'appui, sur le même axe.
+// Le lavabo est sur la vasque du modèle (assets/models/wc.glb), au fond de la partie ouverte ; tests/tycoon/visee-cabine le vérifie.
 export const WC_HOTSPOTS = Object.freeze({
-  clean_wc: Object.freeze({ side: -0.4, fwd: 0.85, y: 0.9, r: 0.2 }),
-  clean_sink: Object.freeze({ side: 0.45, fwd: 0.85, y: 1.1, r: 0.2 }),
-  leak_close: Object.freeze({ side: 0, fwd: 0.85, y: 1.2, r: 0.25 }),
-  leak_clean: Object.freeze({ side: 0, fwd: 1.25, y: 0.05, r: 0.35 }),
-  leak_open: Object.freeze({ side: 0, fwd: 0.85, y: 1.2, r: 0.25 }),
+  clean_wc: Object.freeze({ side: -0.4, fwd: 0.85, y: 0.9, r: 0.2, stand: 1.5 }),
+  clean_sink: Object.freeze({ side: 0.46, fwd: -0.55, y: 0.85, r: 0.3, stand: 1.25 }),
+  leak_close: Object.freeze({ side: 0, fwd: 0.85, y: 1.2, r: 0.25, stand: 1.5 }),
+  leak_clean: Object.freeze({ side: 0, fwd: 1.25, y: 0.05, r: 0.35, stand: 1.9 }),
+  leak_open: Object.freeze({ side: 0, fwd: 0.85, y: 1.2, r: 0.25, stand: 1.5 }),
 });
+// Ce qui cache un point de la cabine, dans le même repère : le compartiment fermé par la porte, et le mur du fond.
+export const WC_SCREENS = Object.freeze([
+  Object.freeze({ side0: -0.8, side1: 0.06, fwd0: -0.8, fwd1: 0.8, y0: 0, y1: 2.05 }), Object.freeze({ side0: -0.8, side1: 0.8, fwd0: -0.8, fwd1: -0.77, y0: 0, y1: 2.05 }),
+]);
 
 // Hauteur visée des machines posées (m) : la cible est leur emprise au sol sur cette hauteur.
 export const ITEM_HEIGHT = Object.freeze({
