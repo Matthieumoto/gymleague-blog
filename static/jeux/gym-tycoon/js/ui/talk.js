@@ -6,7 +6,7 @@ import { icon } from '../fp/icons.js';
 import { plainFace } from '../fp/face.js';
 import { trapTab } from '../fp/focus.js';
 import { CFG, eur } from '../data/config.js';
-import { NEED_SHORT, NEED_LABEL, needWords } from '../data/texts.js';
+import { NEED_SHORT, needWords } from '../data/texts.js';
 
 const NB = '\u00a0';
 const BILLS = Object.freeze([5000, 6000, 10000]);
@@ -21,12 +21,13 @@ const COVER = Object.freeze({ exact: ['check', (l) => `disponible${plural(l.need
 const REPLACED = Object.freeze(['rotate', replaced, 'other']);
 const NEW_DRAFT = Object.freeze({ promise: '', payment: 'card', given: String(BILLS[0]), change: '' });
 const WAVE_BARS = 7;
+const DECIDE = Object.freeze({ rotate: 'Lui faire faire un autre exercice en attendant', wait: 'Lui demander d’attendre', defer: 'Reporter cet exercice' });
 const upper = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 // « 8 », « 8,00 » ou « 8.5 » → centimes ; texte illisible : 0 (la simulation refuse et le dit).
 export const centsOf = (text) => { const v = Number(String(text ?? '').trim().replace(',', '.')); return Number.isFinite(v) ? Math.round(v * 100) : 0; };
 
-// root : #sheet ; tell(résultat, action, { written }) ; face(personne, nom) ; close(), redraw() : sheets.js.
-export function createTalk({ game, root, tell, close, redraw, face = plainFace }) {
+// root : #sheet ; tell(résultat, action, { written }) ; face(personne, nom) ; close(), redraw(), next() (client servi, au suivant) : sheets.js.
+export function createTalk({ game, root, tell, close, redraw, next = redraw, face = plainFace }) {
   let draft = { visit: null, ...NEW_DRAFT }; let refusal = '';
 
   function panel({ title, person, name, note, badge, wide = false, closable = false, wave = false, focus = null }, ...body) {
@@ -59,8 +60,9 @@ export function createTalk({ game, root, tell, close, redraw, face = plainFace }
     const r = game.serve(visitId, action); const stays = game.atCounter().some((v) => v.id === visitId);
     refusal = !r.ok && stays ? r.message ?? '' : '';
     tell(r, r.ok && r.message ? 'reply' : 'serve', { written: Boolean(refusal) });      // le client répond : ça se lit
-    if (!stays) draft = { visit: null, ...NEW_DRAFT };
-    if (game.atCounter().length) redraw(); else close();
+    if (stays) { redraw(); return; }
+    draft = { visit: null, ...NEW_DRAFT };
+    if (game.atCounter().length) next(); else close();
   }
   const payRow = (cash) => choice('payment', 'Paiement', PAYMENTS, (m) => { cash.hidden = m !== 'cash'; });
   const promiseRow = () => choice('promise', 'Promesse', PROMISES);
@@ -91,7 +93,7 @@ export function createTalk({ game, root, tell, close, redraw, face = plainFace }
   }
   const noteOf = (info) => (info.returning ? 'revient de son essai' : (info.person.visits?.length ?? 0) > 1 ? 'de retour' : 'première visite');
   function counter() {
-    const v = game.atCounter()[0]; if (!v) { close(); return; }
+    const v = game.atDesk() ?? game.atCounter()[0]; if (!v) { close(); return; }
     if (draft.visit !== v.id) { draft = { visit: v.id, ...NEW_DRAFT }; refusal = ''; }
     const info = game.counterInfo(v.id); const p = info.person; const price = eur(CFG.formulas.libre.priceCents).replace(' ', NB);
     panel({ title: `Comptoir · ${p.name}`, person: v.personId, name: p.name, note: noteOf(info), badge: 'bell', wide: true, closable: true }, ...(info.offer === 'try_first' ? tryFirst(v, info) : selling(v, info, price)));
@@ -116,11 +118,13 @@ export function createTalk({ game, root, tell, close, redraw, face = plainFace }
 
   // --- décision, en vue plan ---
   function decision(v) {
-    const info = v.decisionInfo ?? {}; const p = game.state.people[v.personId];
-    const go = (c) => { tell(game.intervene(v.id, c), 'intervene'); close(); };
-    const button = (id, mark, text) => h('button', { type: 'button', class: 'talk-answer', onclick: () => go(id) }, icon(mark), h('span', {}, text));
-    panel({ title: `${p.name} attend`, person: v.personId, name: p.name, note: 'lève la main', badge: 'hand' }, said(`${p.name} attend ${NEED_LABEL[info.need] ?? 'un poste'} depuis un moment. Que fais-tu ?`),
-      h('div', { class: 'actions col' }, info.canRotate ? button('rotate', 'rotate', 'Lui faire faire un autre exercice en attendant') : null, button('wait', 'wait', 'Lui demander d’attendre'), button('defer', 'defer', 'Reporter cet exercice')));
+    const view = game.decisionView(v.id); if (!view) { close(); return; }
+    // Le temps court derrière le panneau : un choix devenu impossible depuis l'ouverture se grise au lieu de partir.
+    const go = (id) => { if (!game.decisionView(v.id)?.choices.some((c) => c.id === id)) { redraw(); return; } tell(game.intervene(v.id, id), 'intervene'); close(); };
+    const rows = Object.keys(DECIDE).map((id) => { const why = view.blocked.find((c) => c.id === id)?.hint; const text = h('span', {}, why ? `${DECIDE[id]}. ${why}.` : DECIDE[id]);
+      return why || view.choices.some((c) => c.id === id) ? h('button', { type: 'button', class: 'talk-answer', disabled: Boolean(why), onclick: () => go(id) }, icon(id), text) : null; });
+    panel({ title: `${view.name} attend`, person: v.personId, name: view.name, note: 'lève la main', badge: 'hand' }, said(`${view.name} attend ${view.label || 'un poste'} depuis un moment. Que fais-tu ?`),
+      h('div', { class: 'actions col' }, rows));
   }
   return { counter, call, decision };
 }

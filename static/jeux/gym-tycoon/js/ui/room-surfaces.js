@@ -22,19 +22,22 @@ const scuffs = (p) => 1 - SCUFF.dark * Math.exp(-p.y / SCUFF.reach) * (0.65 + 0.
 
 // Matière d'un pan : celle de la bibliothèque, avec le mélange des deux lumières. Il multiplie la lumière reçue, pas la couleur : une
 // couleur au-dessus de 1 fait diviser par zéro le calcul des reflets de Three.js, et un pixel noir apparaît çà et là au plafond.
-function dressed(pbr, name, use, power) {
-  const m = pbr.get(name, { ...use, shade: true }); if (m.userData.salle) return m;
-  m.userData.salle = true; m.customProgramCacheKey = () => 'gl-salle';
+// dust : poussière de la salle abandonnée (dirt-floor.js), ajoutée à la matière des sols, et sa crasse (dust.walls, dirt-walls.js) à celle des
+// murs et du plafond ; null : salle toujours propre.
+function dressed(pbr, name, use, power, dust) {
+  const m = pbr.get(name, { ...use, shade: true }); if (m.userData.salle) return m; const dusty = Boolean(dust?.floors.includes(name));
+  m.userData.salle = true; m.customProgramCacheKey = () => (dusty ? 'gl-salle-sol' : 'gl-salle');
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uCourant = power;
     shader.vertexShader = shader.vertexShader.replace('void main() {', 'attribute float lueur; attribute float jour; uniform float uCourant; varying float vRebond;\nvoid main() {\n  vRebond = mix( jour, lueur, uCourant );');
     shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'varying float vRebond;\nvoid main() {').replace('#include <aomap_fragment>', '#include <aomap_fragment>\n  reflectedLight.directDiffuse *= vRebond; reflectedLight.indirectDiffuse *= vRebond;');
+    if (dusty) dust.dress(shader); else dust?.walls?.dress(shader);
   };
   return m;
 }
 
-// plan : plan du local ; power : { value } partagé, 0 = courant coupé, 1 = néons allumés.
-export function createSurfaces(pbr, plan, power) {
+// plan : plan du local ; power : { value } partagé, 0 = courant coupé, 1 = néons allumés ; dust : poussière au sol (dirt-floor.js).
+export function createSurfaces(pbr, plan, power, dust = null) {
   const panes = glassPanes(plan);
   function light(geometry, n, glow) {
     const at = geometry.attributes.position; const count = at.count; const color = new Float32Array(count * 3); const lueur = new Float32Array(count); const jour = new Float32Array(count); const upright = Math.abs(n.y) < 0.5; const down = n.y < -0.5 ? DIM.down : 1; const least = n.y > 0.5 ? DIM.ground : DIM.floor;
@@ -50,14 +53,14 @@ export function createSurfaces(pbr, plan, power) {
   // Un pan : { name, origin (Vector3), u, v, w, h, start, cell, turn }, sa matière (use) et sa lumière rebondie glow({ x, y, z }).
   function panel(spec, { use = {}, glow = () => 1 } = {}) {
     const n = new THREE.Vector3().crossVectors(spec.u, spec.v).normalize();
-    return { geometry: light(panelGeometry({ ...spec, dark: [] }), n, glow), material: dressed(pbr, spec.name, use, power) };
+    return { geometry: light(panelGeometry({ ...spec, dark: [] }), n, glow), material: dressed(pbr, spec.name, use, power, dust) };
   }
   // Face verticale de room-plan.js. band : bande horizontale { y0, y1 } au lieu de la face entière ; lift : m devant la face.
   function wall(face, name, { use, glow, start = [0, 0], cell = 0.3, band = null, lift = 0 } = {}) {
     const y0 = band ? band.y0 : face.y0; const h = band ? band.y1 - band.y0 : face.h; const n = new THREE.Vector3(face.n.x, 0, -face.n.z);
     return panel({ name, origin: P(face.origin.x, face.origin.z, y0).addScaledVector(n, lift), u: new THREE.Vector3().crossVectors(UP, n), v: UP, w: face.w, h, start: [start[0], start[1] + y0], cell }, { use, glow });
   }
-  return { panel, wall, panelMaterial: (name, use) => dressed(pbr, name, use, power) };
+  return { panel, wall, panelMaterial: (name, use) => dressed(pbr, name, use, power, dust) };
 }
 
 // Pans de même matière réunis : un seul appel de dessin par matière. Renvoie les maillages ajoutés à g.

@@ -4,7 +4,7 @@
 // Une fois par image, après tous les updatePerson : settle(dt). Ajouter shade.mesh à la scène.
 // Au départ d'un client : disposePerson(objet), qui rend sa mémoire. Un objet seulement retiré de la scène est libéré par settle, après 2 s.
 // visiteur : { x, z } en mètres du jeu, heading (cap, facultatif), state ('use' avec un poste), pose ('badge', 'comptoir', 'salut',
-// facultative), again (change quand un geste doit recommencer), from et rate (départ en s et vitesse du geste), skipped (le temps du jeu a sauté). poste : { group, defId, rig } ; rig (rigs.js) fait bouger la machine.
+// facultative), again (change quand un geste doit recommencer), from et rate (départ en s et vitesse du geste), skipped (le temps du jeu a sauté), gaze (point à regarder), holding (mains fermées sur un outil). poste : { group, defId, rig } ; rig (rigs.js) fait bouger la machine.
 import * as THREE from 'three';
 import { DEFS } from '../data/catalog.js';
 import { createPeople } from './people-model.js';
@@ -89,7 +89,7 @@ export function createPeople3d({ assets = null, batch = null, renderer = null, q
     const free = { fixed: false, x: v.x, y: 0, z: -v.z, open: !move && !['badge', 'comptoir'].includes(v.pose), yaw: Number.isFinite(v.heading) ? -v.heading : null, floor: 0 };
     // Haltères et kettlebells : face au râtelier. Le cap de la simulation est celui du dernier pas de marche, il n'en dit rien.
     if (move) { station.group.getWorldPosition(spot); return { ...free, move, yaw: Math.atan2(-(spot.x - v.x), -(spot.z + v.z)) }; }
-    return { ...free, move: POSES.includes(v.pose) ? v.pose : s.look.idle };
+    return { ...free, holding: Boolean(v.holding), move: POSES.includes(v.pose) ? v.pose : s.look.idle };
   }
 
   // Le joueur dans le miroir : exactement sous la caméra, tourné comme elle ; il peut marcher de côté ou à reculons.
@@ -110,13 +110,14 @@ export function createPeople3d({ assets = null, batch = null, renderer = null, q
 
   // Mouvement joué : la marche tant que le corps avance ou pivote, sinon ce que demande le travail.
   function moveOf(s, job, { walking, turning, steps }) {
-    if (job.fixed) return job.move; if (job.loaded) return walking || turning ? 'portage' : STAND;
+    if (job.fixed) return job.move; if (job.loaded || job.holding) return walking || turning ? 'portage' : STAND;
     if (job.move === 'badge' && !walking) return 'badge';      // il tend la carte en finissant de se tourner
     return walking || turning ? (Math.abs(steps) > RUN ? 'course' : 'marche') : job.move;
   }
 
-  function regard(s, m, dt, fixed) {
-    const flat = Math.hypot(m.position.x - eye.x, m.position.z - eye.z); const far = m.position.distanceTo(eye); const seen = !fixed && far < LOOK.near + LOOK.eyes && flat > 0.4 && flat < LOOK.near; const { person } = s; person.lookAt(seen ? face.copy(eye) : null);
+  // v.gaze : point imposé (le héros face au miroir) ; les autres suivent le joueur quand il est proche.
+  function regard(s, m, v, dt, fixed) {
+    const flat = Math.hypot(m.position.x - eye.x, m.position.z - eye.z); const far = m.position.distanceTo(eye); const seen = !fixed && far < LOOK.near + LOOK.eyes && flat > 0.4 && flat < LOOK.near; const { person } = s; person.lookAt(v.gaze ?? (seen ? face.copy(eye) : null));
     if (s.look.id !== HERO) { person.veil(fixed ? 0 : 1 - smooth((flat - VEIL.full) / (VEIL.start - VEIL.full))); const calm = PEOPLE[s.look.id].sourire; const want = seen ? Math.min(GREET.max, calm + (['comptoir', 'salut'].includes(s.job.move) ? GREET.desk : GREET.glance)) : calm; if (Math.abs(want - s.smile) > 0.01) { s.smile += (want - s.smile) * Math.min(1, dt * GREET.speed); person.shape('sourire', s.smile); } }
     return far;
   }
@@ -133,9 +134,9 @@ export function createPeople3d({ assets = null, batch = null, renderer = null, q
 
     const move = job.fixed ? job.move : moveOf(s, job, s.body); const onFoot = ['marche', 'portage'].includes(move) || (move === 'course' && !job.fixed); const pace = onFoot ? person.moves.pace(move, person.sex, s.body.steps, hero ? 1 : s.look.taille) : POSES.includes(move) || move === STAND ? v.rate ?? 1 : s.look.tempo;
     const fresh = person.move !== move; const clip = person.moves.info(move, person.sex); person.play(move, { fade: jumped ? 0 : job.fixed ? SIT_FADE : FADE, speed: pace, at: fresh && clip?.boucle ? s.look.phase * clip.duree : v.pose === move ? v.from ?? 0 : 0 });
-    if (!fresh && v.again !== s.again && !clip?.boucle) person.action.reset().play(); s.again = v.again; s.job = job; s.props.use(move === 'marche' && ['curl', 'swing'].includes(job.move) ? null : job.loaded ? 'portage' : move);
+    if (!fresh && v.again !== s.again && !clip?.boucle) person.action.reset().play(); s.again = v.again; s.job = job; s.props.use(job.holding || (move === 'marche' && ['curl', 'swing'].includes(job.move)) ? null : job.loaded ? 'portage' : move);
 
-    const far = regard(s, m, dt, job.fixed); if (s.glasses) s.glasses.object.visible = far <= FAR; s.debt += dt; s.hip = null; const place = () => { if (job.fixed && !first) s.hip = (k < 1 ? rideHips(m, person, trip.from, job, k) : null) ?? { x: person.bones.Pelvis.matrixWorld.elements[12], z: person.bones.Pelvis.matrixWorld.elements[14] }; }; if (far > SKIP && (frame + s.turnDt) % 2) { place(); return; }
+    const far = regard(s, m, v, dt, job.fixed); if (s.glasses) s.glasses.object.visible = far <= FAR; s.debt += dt; s.hip = null; const place = () => { if (job.fixed && !first) s.hip = (k < 1 ? rideHips(m, person, trip.from, job, k) : null) ?? { x: person.bones.Pelvis.matrixWorld.elements[12], z: person.bones.Pelvis.matrixWorld.elements[14] }; }; if (far > SKIP && (frame + s.turnDt) % 2) { place(); return; }
     person.update(s.debt, far); if (far <= FAR) stand(s); place(); if (used) { if (used.rig) used.rig.follow(person, s.debt, k); else syncMachine(person.move, used.group, person.part); } s.debt = 0;
   }
 

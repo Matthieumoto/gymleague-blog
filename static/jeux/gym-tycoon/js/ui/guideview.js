@@ -40,7 +40,7 @@ export function createGuideView(world, { layer = 0 } = {}) {
     mesh.material.transparent = true; mesh.renderOrder = l.order; mesh.frustumCulled = false; mesh.count = 0; mesh.userData.y = l.y; group.add(mesh);
     return mesh;
   });
-  const tint = layers[2];
+  const tint = layers[2]; tint.setColorAt(0, new THREE.Color(ORANGE));      // couleur par exemplaire dès la création : même programme ensuite, rien à compiler en jeu
   const ring = new THREE.Group(); group.add(ring);
   const disc = (geo, color, opacity, y, order) => { const m = new THREE.Mesh(geo.rotateX(-Math.PI / 2), flat(color, opacity)); m.material.transparent = true; m.position.y = y; m.renderOrder = order; ring.add(m); };
   disc(new THREE.CircleGeometry(RING.inner, 48), ORANGE, 0.22, 0.015, 5); disc(new THREE.RingGeometry(RING.outer, RING.edge, 48), 0xffffff, 0.9, 0.016, 5); disc(new THREE.RingGeometry(RING.inner, RING.outer, 48), ORANGE, 1, 0.018, 6);

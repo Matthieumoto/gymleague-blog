@@ -48,6 +48,8 @@ export function createFpShell({ root = document.body, onResume, menuActions = []
   return {
     get settings() { return applied(); },
     hud, audio,
+    // Retient, dans ce navigateur, qu'une chose a été vue une fois (réglage booléen hors du menu).
+    remember(name) { apply(updateSetting(settings, name, true)); },
     // Les mêmes réglages ailleurs que dans le menu pause (fenêtre Réglages du PC) ; prefix : identifiants distincts dans la page.
     settingsForm(prefix = 'pc') { const f = createSettingsForm({ settings: applied(), keyLabel: labelOf, prefix, ...handlers }); forms = [...forms, f]; return f; },
     // Libellé lisible d'une touche (code → « T », « Tab », touche réelle du clavier de l'utilisateur).

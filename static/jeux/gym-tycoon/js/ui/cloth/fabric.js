@@ -8,6 +8,7 @@ const COTTON = Object.freeze([240, 235, 224]);
 const DUST = Object.freeze([0.7, 0.67, 0.615]);      // teinte multipliée là où la poussière s'est posée
 const SHADE = 0.5;                  // part de lumière perdue au fond d'un pli
 const TINT = 0xf8f5ee;              // même coton à l'endroit et à l'envers
+const WHITE = 0xeef0f5;             // draps de la salle : blanchis, à peine écrus
 const NUDGE = -1500;               // le tissu gagne quelques millimètres vers l'œil : une arête vive de l'objet ne le perce pas
 const FOLDS = Object.freeze([0.25, 0.5, 0.75]);
 
@@ -45,29 +46,38 @@ function paint(width, depth) {
 }
 
 // Le fond des plis reçoit moins de lumière (attribut cavity de la surface, de signe inverse vu de l'envers). dust : part de la
-// poussière posée (couleur par point, endroit seulement) encore là, de 1 à 0.
-function shadeFolds(material, dust) {
-  material.userData.dust = dust;
+// poussière posée (couleur par point, endroit seulement) encore là, de 1 à 0. fade : part du drap encore visible, de 1 à 0 (animations réduites) ;
+// il s'efface par points, dans le même programme : une matière rendue transparente se recompilerait en pleine partie.
+const GRAIN = 'fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) )';
+function shadeFolds(material, dust, fade) {
+  material.userData.dust = dust; material.userData.fade = fade;
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.drapDust = dust;
+    shader.uniforms.drapDust = dust; shader.uniforms.drapReste = fade;
     shader.vertexShader = `attribute float cavity;\nvarying float vCavity;\n${shader.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCavity = cavity;');
-    shader.fragmentShader = `varying float vCavity;\nuniform float drapDust;\n${shader.fragmentShader}`.replace('#include <color_fragment>', `diffuseColor.rgb *= mix(vec3(1.0), vColor.rgb, gl_FrontFacing ? drapDust : 0.0);
+    shader.fragmentShader = `varying float vCavity;\nuniform float drapDust;\nuniform float drapReste;\n${shader.fragmentShader}`.replace('#include <color_fragment>', `if (drapReste < 1.0 && ${GRAIN} >= drapReste) discard;
+diffuseColor.rgb *= mix(vec3(1.0), vColor.rgb, gl_FrontFacing ? drapDust : 0.0);
 diffuseColor.rgb *= 1.0 - ${SHADE.toFixed(2)} * smoothstep(0.0, 1.0, gl_FrontFacing ? vCavity : -vCavity);`);
   };
   material.customProgramCacheKey = () => 'drap';
   return material;
 }
 
-// Une seule matière pour les deux faces (un seul programme à compiler). setDust(k) : poussière restante sur l'endroit.
-export function createFabric(width, depth) {
-  const { map, bump } = paint(width, depth); const dust = { value: 1 };
-  const material = shadeFolds(new THREE.MeshStandardMaterial({ map, color: TINT, bumpMap: bump, bumpScale: 0.9, roughness: 0.97, metalness: 0, vertexColors: true, side: THREE.DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: NUDGE }), dust);
+// Images d'étoffe partagées par plusieurs draps : répétées en miroir, leurs bords cousus passent pour des lés assemblés.
+export function createClothImages(width, depth) {
+  const images = paint(width, depth); for (const t of Object.values(images)) { t.wrapS = THREE.MirroredRepeatWrapping; t.wrapT = THREE.MirroredRepeatWrapping; }
+  return { ...images, dispose() { images.map.dispose(); images.bump.dispose(); } };
+}
+
+// Une seule matière pour les deux faces (un seul programme à compiler). setDust(k) : poussière restante sur l'endroit. images : étoffe
+// partagée (createClothImages), que ce drap ne rend pas à la carte graphique.
+export function createFabric(width, depth, images = null) {
+  const { map, bump } = images ?? paint(width, depth); const dust = { value: 1 }; const fade = { value: 1 };
+  const material = shadeFolds(new THREE.MeshStandardMaterial({ map, color: images ? WHITE : TINT, bumpMap: bump, bumpScale: images ? 0.55 : 0.9, roughness: 0.97, metalness: 0, vertexColors: true, side: THREE.DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: NUDGE }), dust, fade);
   return {
     material,
     setDust(k) { dust.value = k; },
-    // Une matière opaque est compilée avec un alpha fixé à 1 : elle se recompile quand le fondu commence et quand il finit.
-    setOpacity(a) { const faded = a < 1; if (material.transparent !== faded) { material.transparent = faded; material.needsUpdate = true; } material.opacity = a; },
-    dispose() { for (const r of [material, map, bump]) r.dispose(); },
+    setOpacity(a) { fade.value = a; },
+    dispose() { material.dispose(); if (!images) { map.dispose(); bump.dispose(); } },
   };
 }
 

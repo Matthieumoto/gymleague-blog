@@ -7,10 +7,9 @@ import { footprint } from '../sim/geometry.js';
 import { storedSpot } from '../fp/layout.js';
 import { cameraEuler } from '../fp/controls.js';
 import { buildMachine } from './machines.js';
-import { buildRoom } from './room.js';
+import { buildRoom, mirrorGlass } from './room.js';
 import { buildProps } from './props.js';
 import { P } from './materials.js';
-import { createDrapeBench } from './drapebench.js';
 import { createGuideView } from './guideview.js';
 import { CHASSIS, STORED_Y, STORED_SCALE } from './storedsheet.js';
 import { createStage } from './stage.js';
@@ -24,6 +23,9 @@ import { bodyOfClient } from './people-look.js';
 import { startFiles } from './assets-start.js';
 import { createPlayerReflection } from './mirror-player.js';
 import { createStill } from './motion.js';
+import { createFloorDust } from './dirt-floor.js';
+import { createDirtView } from './dirtview.js';
+import { createTool } from './tool.js';
 
 const DOOR_SENSOR = 2.2;             // m : la porte automatique s'ouvre quand quelqu'un s'en approche
 const FP_NEAR = 0.05;
@@ -31,21 +33,20 @@ const SIGNS_LAYER = 2;               // repères du jeu (chevrons, colonne) : vu
 const STUDIO_GAIN = 0.35;            // environnement de repli : plus lumineux que la photo
 const MAX_LATE = 0.25;               // s : une image plus longue compte pour cela, comme dans Game.advance
 const WAIT = Object.freeze({ photo: 3, again: 10, hero: 2, present: 6, stroll: 30 });      // s : patience pour la lumière de secours, la photo relue, le héros, les clients présents ; passants appelés au plus tard
-const PREVIEW_REACH = 2.2;           // m : le chiffon frotte le dessus du banc à portée de main
 
 // options : { quality, onError } (stage.js).
 export function createRenderer(canvas, plan, { quality, onError } = {}) {
   const ROOM = plan.room; const DOOR = plan.door;
   const stage = createStage(canvas, { quality, onError }); const { renderer, scene, world } = stage;
   const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 120);
-  const room = buildRoom(world, plan, { renderer, scene, pbr: stage.pbr, batch: stage.batch, quality: stage.level, reflections: !stage.soft, onError, still: createStill() });
-  const player = createPlayerReflection(renderer, { people3d: stage.people3d }); world.add(player.group);     // le héros, visible dans le miroir seulement
+  const still = createStill(); const dust = createFloorDust(plan, { still }); const room = buildRoom(world, plan, { renderer, scene, pbr: stage.pbr, batch: stage.batch, quality: stage.level, reflections: !stage.soft, onError, still, dust });
+  const player = createPlayerReflection(renderer, { people3d: stage.people3d, glass: mirrorGlass(plan), pbr: stage.pbr }); world.add(player.group);     // le héros, visible dans le miroir seulement
   const guide = createGuideView(world, { layer: SIGNS_LAYER });   // chevrons au sol et colonne de l'objectif (ui/guidectl.js)
   const fpCam = new THREE.PerspectiveCamera(75, 1, FP_NEAR, 140); fpCam.rotation.order = 'YXZ'; for (const c of [fpCam, cam]) c.layers.enable(SIGNS_LAYER);
   let active = 'fp';
 
   // Posés par load(), une fois leurs fichiers reçus : mobilier, machines, clients, fantôme de pose, ombres de contact.
-  let props = null; let items = null; let crowd = null; let ghost = null; let floor = null; let motion = new Map(); let blend = 0; let asked = null; let realBench = false;
+  let props = null; let items = null; let dirt = null; let tool = null; let crowd = null; let ghost = null; let floor = null; let motion = new Map(); let blend = 0; let asked = null; let realBench = false;
   // Châssis rangé au chariot de la réserve : le banc seulement, les autres objets rangés ne se voient pas.
   const storedAt = (it) => { if (it.def !== 'bench') return null; const at = storedSpot(); return realBench ? { x: at.x, z: at.z + CHASSIS.z, y: STORED_Y, rot: 0, scale: CHASSIS.scale } : { x: at.x, z: at.z, y: STORED_Y, rot: 0, scale: STORED_SCALE }; };
   // Copie d'une machine pour le fantôme : avec ses charges, ou en formes simples si son fichier n'est pas là.
@@ -53,7 +54,8 @@ export function createRenderer(canvas, plan, { quality, onError } = {}) {
   function fit() { realBench = stage.assets.has('bench'); props = buildProps(world, plan, { stage, floor, realBench }); for (const [wallId, objs] of Object.entries(props.mounts)) room.addDeco(wallId, objs); }
   function furnish() {
     floor = createFloorShade(renderer); world.add(floor.mesh); fit();
-    items = createItems(world, { stage, floor, plan, storedAt, onChange: () => room.renewReflection() }); items.setFixed(props.floor()); crowd = createCrowd(world, plan, { stage, items, layer: SIGNS_LAYER, onEnter: (...o) => welcome(...o) }); ghost = createGhost(world, { room: ROOM, layer: SIGNS_LAYER, hasModel: stage.assets.has, modelOf });
+    dirt = createDirtView(world, plan, { stage, camera: fpCam, dust, coverMirror: room.coverMirror, still, onChange: () => room.renewReflection() }); tool = createTool(world, { stage, layer: SIGNS_LAYER, still });
+    items = createItems(world, { stage, floor, plan, storedAt, dirtOf: dirt.itemDirt, onChange: () => room.renewReflection() }); items.setFixed(props.floor()); crowd = createCrowd(world, plan, { stage, items, layer: SIGNS_LAYER, onEnter: (...o) => welcome(...o) }); ghost = createGhost(world, { room: ROOM, layer: SIGNS_LAYER, hasModel: stage.assets.has, modelOf });
     const engraved = stage.assets.sample(); engraved.visible = false; world.add(engraved);      // chiffres des haltères : leur matière est prête avant le premier râtelier
     setView(active);
   }
@@ -77,12 +79,12 @@ export function createRenderer(canvas, plan, { quality, onError } = {}) {
   function rotate(step) { view.yawT += step * Math.PI / 4; }
   function zoom(f) { view.zoomT = Math.min(1.25, Math.max(0.45, view.zoomT * f)); }
   // Première personne : œil du joueur (position hors sauvegarde, fournie par l'interface).
-  const eyeAt = { x: plan.spawn.x, z: plan.spawn.z, yaw: plan.spawn.yaw ?? 0 };
+  const eyeAt = { x: plan.spawn.x, y: plan.player.eyeHeight, z: plan.spawn.z, yaw: plan.spawn.yaw ?? 0 };
   function setFp({ x, z, y, yaw, pitch, fov }) {
-    Object.assign(eyeAt, { x, z, yaw }); fpCam.position.copy(P(x, z, y)); const e = cameraEuler(yaw, pitch); fpCam.rotation.set(e.x, e.y, e.z, e.order);
+    Object.assign(eyeAt, { x, y, z, yaw }); fpCam.position.copy(P(x, z, y)); const e = cameraEuler(yaw, pitch); fpCam.rotation.set(e.x, e.y, e.z, e.order);
     if (fpCam.fov !== fov) { fpCam.fov = fov; fpCam.updateProjectionMatrix(); }
   }
-  function setView(v) { active = v; for (const o of [room, props, items]) o?.setView(v); player.person.visible = v !== 'plan'; }
+  function setView(v) { active = v; for (const o of [room, props, items, dirt, tool]) o?.setView(v); player.person.visible = v !== 'plan'; }
   const camera = () => (active === 'plan' ? cam : fpCam);
 
   const ray = new THREE.Raycaster(); const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); const hit = new THREE.Vector3();
@@ -111,22 +113,6 @@ export function createRenderer(canvas, plan, { quality, onError } = {}) {
     const image = stage.resize(w, h); room.resize(image.width, image.height); cam.aspect = w / h; fpCam.aspect = w / h; fpCam.updateProjectionMatrix(); view.aspect = cam.aspect; placeCamera();
   }
 
-  // Aperçu « drap et chiffon » (D10, mode local) : banc sous un drap, hors simulation ; rien n'est sauvegardé.
-  let previewView = null; let previewSrc = null;
-  function setPreview(preview) {
-    previewView?.dispose(); previewSrc = preview ?? null;
-    previewView = previewSrc ? createDrapeBench(world, previewSrc.bench, { room: ROOM, camera: fpCam }) : null;
-    return previewView;
-  }
-  const screenCenter = new THREE.Vector2(0, 0);
-  // Point du dessus du banc sous le réticule (première personne), à portée de main : { u, v } ou null.
-  function previewHit() {
-    if (!previewView || active !== 'fp') return null;
-    fpCam.updateMatrixWorld(); ray.setFromCamera(screenCenter, fpCam);
-    const h = ray.intersectObject(previewView.hitMesh, false)[0];
-    return h && h.uv && h.distance <= PREVIEW_REACH ? { u: h.uv.x, v: h.uv.y } : null;
-  }
-
   // Porte automatique : quelqu'un s'approche (positions affichées) → elle s'ouvre.
   const doorCx = (DOOR.x0 + DOOR.x1) / 2;
   let last = performance.now(); let current = null; let ready = false; let opened = 0; let settled = false; let strolling = false; let watchCard = () => {}; let welcome = () => {};
@@ -135,18 +121,18 @@ export function createRenderer(canvas, plan, { quality, onError } = {}) {
     const now = performance.now(); const late = (now - last) / 1000; const dt = Math.min(0.1, late); last = now;
     view.yaw += (view.yawT - view.yaw) * (1 - Math.exp(-dt * 8)); view.zoom += (view.zoomT - view.zoom) * (1 - Math.exp(-dt * 8)); placeCamera();
     room.planWalls(view.yaw, dt); stroll(now);
-    previewView?.update(dt, previewSrc); advance(dt, Math.min(MAX_LATE, late));
+    advance(dt, Math.min(MAX_LATE, late));
     stage.render(camera());
   }
   // Une image sans la dessiner : machines, gens, salle, mobilier, puis places de tous les objets, puis rue et ombres.
   // walked : même durée que celle donnée à la simulation, pour que les corps ne prennent pas de retard sur un ordinateur lent.
   function advance(dt, walked = dt) {
     if (current) {
-      items.sync(current, dt); crowd.update(current, walked, { poses: motion, k: blend, asked });
+      dirt.sync(current, dt, { hour: room.hour ?? undefined }); tool.update(dt, { camera: fpCam }); items.sync(current, dt); crowd.update(current, walked, { poses: motion, k: blend, asked });
       renderer.setClearColor(room.update(current, dt, { doorOpen: crowd.near(doorCx, 0, DOOR_SENSOR) })); stage.screens.setPower(room.power);
       props.update(current, dt, fpCam, { hour: room.hour, hello: crowd.badged });
     }
-    if (active !== 'plan') player.update(eyeAt, dt);
+    if (active !== 'plan') player.update(eyeAt, dt, tool?.pose ?? null);
     stage.settle(walked, camera().position); room.live(dt);
   }
   // Vrais passants : appelés au premier regard vers la rue, ou après un moment, une fois les clients présents arrivés. En qualité basse, jamais ;
@@ -167,8 +153,8 @@ export function createRenderer(canvas, plan, { quality, onError } = {}) {
   // Fichiers reçus : tout est posé, puis les programmes de rendu sont préparés, y compris ceux d'un client et du fantôme. Rien n'est à
   // compiler ensuite. Le héros, chargé pour le miroir, sert de modèle : aucun corps de plus avant l'ouverture. Aucune attente n'est sans fin.
   async function prepare(state) {
-    if (!stage.photo) { await atMost(stage.standIn(), WAIT.photo); room.lights.setAmbient(stage.photo ? 1 : STUDIO_GAIN); } furnish(); api.sync(state); room.watch(emptyRoom); advance(0);
-    await stage.people3d.warm({ scene, camera: fpCam, client: { model: HERO }, compile: stage.compile, patience: WAIT.hero }); await stage.compile(fpCam); advance(0); stage.render(fpCam);
+    if (!stage.photo) { await atMost(stage.standIn(), WAIT.photo); room.lights.setAmbient(stage.photo ? 1 : STUDIO_GAIN); } furnish(); await dirt.prepare(state); await tool.prepare(); api.sync(state); room.watch(emptyRoom); advance(0);
+    await stage.people3d.warm({ scene, camera: fpCam, client: { model: HERO }, compile: stage.compile, patience: WAIT.hero }); await stage.compile(fpCam); advance(0); stage.render(fpCam); dirt.rehearse(stage.render); tool.stow();
   }
   let present = Promise.resolve();
   // Attend les fichiers de la partie, pose ses machines, prépare les programmes de rendu. progress(0 à 1).
@@ -184,7 +170,7 @@ export function createRenderer(canvas, plan, { quality, onError } = {}) {
     if (id === stage.quality) return; const done = stage.setQuality(id); room.setQuality(stage.level); resize(); await done; room.renewReflection();
   }
   const api = {
-    load, setQuality, stage, room,
+    load, setQuality, stage, room, dust, get dirt() { return dirt; }, get tool() { return tool; },
     get quality() { return stage.quality; },
     // Promesse : les clients présents à l'ouverture sont là, le reste peut se charger. onCard(f) : f('lost') carte graphique reprise, f('back') rendue.
     get present() { return present; }, onCard(f) { watchCard = f; },
@@ -195,14 +181,13 @@ export function createRenderer(canvas, plan, { quality, onError } = {}) {
     sync(state, { poses = [], k = 0, answering = null } = {}) { asked = answering; room.paintSign(state.paint.name || state.clubName, state.paint.color); motion = new Map(poses.map((p) => [p.id, p])); blend = k; current = state; },
     // Fantôme de pose : setGhost(null) l'enlève. opts.hatched : pose refusée (hachures sur l'emprise).
     setGhost: (...o) => ghost?.set(...o), setGrid: (on, step) => ghost?.setGrid(on, step),
-    draw, resize, floorPoint, screenOf, rotate, zoom, pick, pickItem, footprint, setFp, setView, setPreview, previewHit,
+    draw, resize, floorPoint, screenOf, rotate, zoom, pick, pickItem, footprint, setFp, setView,
     guide,
-    get preview() { return previewView; },
     get view() { return active; },
     // Position affichée d'un client (il peut être assis sur une machine) : sert aux pastilles de nom et à la visée.
     anchorOf: (vid) => crowd?.anchorOf(vid) ?? null,
     get building() { return items?.building ?? 0; }, get items() { return items; }, get crowd() { return crowd; }, get props() { return props; },
-    dispose() { for (const o of [crowd, items, props, ghost, floor, room, player]) o?.dispose(); return stage.dispose(); },
+    dispose() { for (const o of [dirt, tool, dust, crowd, items, props, ghost, floor, room, player]) o?.dispose(); return stage.dispose(); },
   };
   return api;
 }

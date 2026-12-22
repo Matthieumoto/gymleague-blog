@@ -10,12 +10,12 @@ import { footstepSound, SOUNDS } from '../fp/audio.js';
 import { parquetZones, phoneSpot, bellSpot, tillSpot, kioskSpot } from '../fp/layout.js';
 import { viewDir } from '../sim/reach.js';
 import { BADGE } from '../fp/stance.js';
-import { previewPrompt } from './previewctl.js';
 import { CURTAIN, curtainPrompt } from '../fp/closing.js';
 
 const FOOT_Y = 0.05;                 // les pas partent du sol
 const HAND_Y = 1.9;                  // la main levée sonne au-dessus de la tête
 const SHUTTER_Y = 2.2;               // le rideau roule en haut de la porte
+const SOFT_STEP = 0.45;              // les pas sous le bruit du balai ou du chiffon
 const GLIDE_RATE = 3;                // 1/s : le regard rejoint la porte en une seconde environ
 const idsOf = (signals, kind) => signals.filter((x) => x.kind === kind).map((x) => x.id);
 
@@ -25,7 +25,7 @@ export function createFpView({ game, renderer, hud, audio, getSettings, start = 
   const speeds = Object.freeze({ walkSpeed: PLAYER.walkSpeed, runSpeed: PLAYER.runSpeed });
   const zones = parquetZones(plan); const phone = phoneSpot(plan); const bell = bellSpot(plan); const till = tillSpot(plan); const kiosk = kioskSpot(plan);
   let body = bodyAt(start);
-  let target = null; let cues = null; let ring = null; let shot = null; let promptCtx = {}; let glide = null;
+  let target = null; let first = () => null; let cues = null; let ring = null; let shot = null; let promptCtx = {}; let glide = null;
   let beep = null;                   // s avant le bip de la borne : il sonne quand la carte touche le lecteur, pas quand le client s'arrête
 
   const eye = () => ({ x: body.x, y: PLAYER.eyeHeight + body.bob, z: body.z });
@@ -37,10 +37,10 @@ export function createFpView({ game, renderer, hud, audio, getSettings, start = 
   const contextOf = (signals) => ({ counterBusy: game.atCounter().length > 0, behindCounter: game.behindCounter(body),
     ringing: Boolean(game.ringing()), decisionIds: idsOf(signals, 'decision'), counterIds: idsOf(signals, 'counter') });
 
-  // Invite de la cible : le banc d'aperçu (D10) dépend de son étape (maintenir E, essuyer), le reste de fp/prompts.js.
+  // Invite de la cible : celle du ménage d'abord (first, donnée à frame ; elle parle parfois sans cible), sinon fp/prompts.js.
   const statusOf = (t) => (t.kind === 'item' ? itemStatus(game.state.items.find((i) => i.id === t.id)) : null);
-  const placePrompt = (t) => (t.kind === 'preview' ? previewPrompt(game.preview?.stage) : promptFor(t, { ...promptCtx, status: statusOf(t) }));
-  const promptOf = (t) => (t.id === CURTAIN ? curtainPrompt(game.curtain()) : placePrompt(t));      // rideau : à maintenir, ou la raison d'attendre
+  const promptOf = (t) => (t.id === CURTAIN ? curtainPrompt(game.curtain()) : promptFor(t, { ...promptCtx, status: statusOf(t) }));      // rideau : à maintenir, ou la raison d'attendre
+  const inviteOf = (t) => first(t) ?? (t ? promptOf(t) : null);
 
   // quiet : jeu suspendu (menu pause, voile) ; la sonnerie se tait puis reprend si l'appel sonne encore.
   // Clochette : un client ARRIVE à sa place au comptoir (signaux de la simulation) ; main levée : une nouvelle décision.
@@ -64,14 +64,15 @@ export function createFpView({ game, renderer, hud, audio, getSettings, start = 
   // quiet : jeu suspendu (menu pause, voile), la sonnerie se tait ; camera : pose imposée (assis au PC), sinon l'œil du corps ;
   // signals : game.signals() de l'image (lu ici sinon) ; aim : false pendant une pose en main (ni visée ni invite) ;
   // gesture : un geste maintenu est en cours (drap, chiffon), l'invite a fait son travail et s'efface ;
-  // isGoal(cible, clients au comptoir) : la cible visée est celle de l'étape en cours (touche orange).
-  function frame(dt, { actions, playing, visible, quiet = false, camera = null, signals = null, aim: aiming = true, isGoal = null, gesture = false }) {
-    const s = getSettings(); const list = signals ?? game.signals();
+  // isGoal(cible, clients au comptoir) : la cible visée est celle de l'étape en cours (touche orange) ;
+  // invite(cible ou null) : invite du ménage, ou null pour laisser l'invite ordinaire.
+  function frame(dt, { actions, playing, visible, quiet = false, camera = null, signals = null, aim: aiming = true, isGoal = null, gesture = false, invite: before = () => null }) {
+    const s = getSettings(); const list = signals ?? game.signals(); first = before;
     if (glide && (!playing || camera || Object.values(actions).some(Boolean))) glide = null;      // le joueur bouge : il reprend la main
     if (glide) { const next = glideLook(body, glide, dt, GLIDE_RATE); if (next) body = withLook(body, next); else glide = null; }
     const r = stepBody(body, { actions, dt, enabled: playing && !camera, headBob: s.headBob, speeds }, step);
     body = r.body;
-    if (r.steps > 0) audio.play(footstepSound(surfaceAt(body, zones)), { at: { x: body.x, y: FOOT_Y, z: body.z } });
+    if (r.steps > 0) audio.play(footstepSound(surfaceAt(body, zones)), { at: { x: body.x, y: FOOT_Y, z: body.z }, gain: gesture ? SOFT_STEP : 1 });
     const e = eye();
     shot = camera ? { x: camera.x, y: camera.y, z: camera.z, yaw: camera.yaw, pitch: camera.pitch, fov: s.fov }
       : { ...e, yaw: body.yaw, pitch: body.pitch, fov: s.fov };
@@ -81,7 +82,7 @@ export function createFpView({ game, renderer, hud, audio, getSettings, start = 
     if (beep !== null && (beep -= dt) <= 0) { beep = null; audio.play(SOUNDS.BADGE, { at: kiosk }); }
     promptCtx = contextOf(list);
     target = visible && !camera && aiming ? aim() : null;
-    const invite = playing && target && !gesture ? promptOf(target) : null;
+    const invite = playing && !gesture && aiming ? inviteOf(target) : null;
     hud.setPrompt(invite && !invite.info && isGoal?.(target, promptCtx.counterIds) ? { ...invite, goal: true } : invite);
   }
 
@@ -104,7 +105,9 @@ export function createFpView({ game, renderer, hud, audio, getSettings, start = 
     get eye() { return eye(); },
     get body() { return body; },
     get target() { return target; },
-    get prompt() { return target ? promptOf(target) : null; },
+    get prompt() { return inviteOf(target); },
+    // Œil et regard de cette image, repère du plan : gestes du ménage.
+    sight: () => ({ eye: eye(), dir: viewDir(body.yaw, body.pitch) }),
     dispose() { ring?.stop(); },
   };
 }

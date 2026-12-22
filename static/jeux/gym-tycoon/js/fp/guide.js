@@ -2,10 +2,11 @@
 // Aucune coordonnée ici : les lieux viennent du plan du local (Game.plan()) et des points d'action (data/hotspots.js), le
 // chemin de Game.playerPath (sim/playerpath.js). Le plan peut changer : les flèches suivent.
 import { hotspotOf } from '../data/hotspots.js';
+import { ZONE_BY_ID } from '../data/renov.js';
 import { BEACONS } from '../data/steps.js';
+import { zonePercent, zonesLeft } from '../sim/cleaning.js';
 import { INTERACTIONS } from '../sim/interactions.js';
-import { actionTarget } from '../sim/reach.js';
-import { rotVec } from '../sim/geometry.js';
+import { actionTarget, wcStand } from '../sim/reach.js';
 import { CURTAIN, closingView } from './closing.js';
 import { WHEN, stepNow } from './stepnow.js';
 
@@ -14,9 +15,9 @@ export const GUIDE = Object.freeze({
   passed: 0.35,                                        // m : un chevron plus près que cela devant le joueur s'efface
   offTrack: 0.6, everyMs: 250,                         // recalcul : écart au tracé (m), au plus 4 fois par seconde
   near: 1.2,                                           // m : plus rien à montrer si la cible est là
+  keep: 2,                                             // m : zone à nettoyer déjà montrée, gardée tant qu'aucune autre n'est plus proche de cela
   waveMs: 1500, rampMs: 180,                           // vague de teintes, apparition et disparition d'un chevron
 });
-const WC_STAND = 0.65;                                 // m devant un point posé sur la cabine WC
 const ZONE_CELL = 0.5;
 const CORNER = Object.freeze({ cuts: [0.6, 0.45, 0.3, 0.15], arc: [0, 0.25, 0.5, 0.75, 1] });      // m coupés de part et d'autre d'un coin ; points de l'arc
 export const CHEVRON_CLEAR = 0.23;                      // m : demi-largeur d'un chevron, il ne mord ni mur ni meuble
@@ -31,9 +32,7 @@ const make = (id, kind, point, stand) => Object.freeze({ id, kind, ...BEACONS[id
 function actionPlace(state, id) {
   const t = actionTarget(state, id); const fixed = hotspotOf(id);
   if (!t) return null;
-  if (fixed) return make(id, 'action', { ...t.point }, fixed.stand);
-  const [fx, fz] = rotVec(state.items.find((i) => i.def === 'wc' && !i.stored)?.rot ?? 0);
-  return make(id, 'action', { ...t.point }, { x: t.point.x + fx * WC_STAND, z: t.point.z + fz * WC_STAND });
+  return make(id, 'action', { ...t.point }, fixed ? fixed.stand : wcStand(state, id));
 }
 const access = (plan, id) => plan.access.find((a) => a.id === id);
 const PLACES = Object.freeze({
@@ -41,6 +40,31 @@ const PLACES = Object.freeze({
   phone: (plan) => make('phone', 'phone', { ...mid(plan.phone), y: plan.phone.y1 }, access(plan, 'pc')),      // même bureau
   counter: (plan) => make('counter', 'counter', { ...mid(plan.counter), y: plan.counter.y1 }, access(plan, 'counter')),
 });
+
+// Zone de la salle abandonnée (data/renov.js) : là où la balise se pose. area : le sol à balayer, on y est arrivé dès qu'on marche dessus.
+const ZONE_POINT = Object.freeze({
+  sheet: (z) => ({ ...mid(z.box), y: z.box.y1 }), web: (z) => ({ ...z.point }), floor: (z) => ({ ...mid(z.rect), y: 0 }),
+  glass: ({ rect: r }) => ({ x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2, z: 0 }),
+});
+const zonePlace = (z) => Object.freeze({ id: z.id, kind: 'renov', ...BEACONS[z.kind], point: Object.freeze(ZONE_POINT[z.kind](z)), stand: z.stand, area: z.kind === 'floor' ? z.rect : null });
+// D'abord ce qui est en cours : la zone sous l'outil (working), puis le sol entamé où le joueur est debout. Sinon la plus proche de lui, à vol
+// d'oiseau. keep : cible déjà montrée, gardée tant que l'écart est petit (les flèches ne sautent pas d'une zone à l'autre à chaque pas).
+function nearestZone(state, plan, kind, { pos, keep, working }) {
+  const from = pos ?? plan.spawn; const far = (z) => Math.hypot(z.stand.x - from.x, z.stand.z - from.z);
+  const left = zonesLeft(state, kind === 'any' ? null : kind); if (!left.length) return null;
+  const started = (z) => z.kind === 'floor' && zonePercent(state, z.id) > 0 && inside(from, z.rect);
+  const now = left.find((z) => z.id === working) ?? left.find(started); if (now) return zonePlace(now);
+  const best = left.reduce((a, b) => (far(b) < far(a) ? b : a)); const kept = left.find((z) => z.id === keep?.id);
+  return zonePlace(kept && far(kept) <= far(best) + GUIDE.keep ? kept : best);
+}
+export const zoneReached = (target, pos) => Boolean(target?.area) && inside(pos, target.area);
+// La cible visée vaut-elle celle de l'étape ? Ménage : n'importe quel drap à l'étape des draps, n'importe quelle zone ensuite. Comptoir :
+// un client qui y attend aussi (counterIds). aimed : { id, kind } ou null.
+export function isGoalAim(target, aimed, counterIds = []) {
+  if (!target || !aimed) return false;
+  if (aimed.id === target.id || (target.id === 'counter' && counterIds.includes(aimed.id))) return true;
+  return target.kind === 'renov' && aimed.kind === 'renov' && (ZONE_BY_ID[target.id].kind !== 'sheet' || ZONE_BY_ID[aimed.id]?.kind === 'sheet');
+}
 
 // Zone d'entraînement : tout ce qui n'est ni pièce du personnel ni comptoir. inTraining : le joueur y est ; trainingCenter : moyenne
 // de ses cases.
@@ -56,21 +80,23 @@ export function trainingCenter(plan) {
   return n ? { x: sx / n, z: sz / n } : mid({ x0: 0, x1: plan.room.w, z0: 0, z1: plan.room.d });
 }
 
-// Cible de l'étape en cours : { id, kind: 'action' | 'pc' | 'phone' | 'counter' | 'zone', label, icon, point { x, y, z }, stand
-// { x, z } }, ou null (étape sans lieu, journée libre). placing : une machine est en main, la cible devient la zone de pose.
-export function stepTarget(state, { plan, placing = false } = {}) {
+// Cible de l'étape en cours : { id, kind: 'action' | 'pc' | 'phone' | 'counter' | 'zone' | 'renov', label, icon, point { x, y, z }, stand
+// { x, z } }, ou null (étape sans lieu, journée libre). placing : une machine est en main, la cible devient la zone de pose. pos : le joueur
+// (sinon le point d'apparition), keep : cible montrée jusqu'ici, et working : zone sous l'outil, pour choisir la zone à nettoyer.
+export function stepTarget(state, { plan, placing = false, pos = null, keep = null, working = null } = {}) {
   const now = stepNow(state); const spec = now?.spec?.target;
   if (!now || !plan) return null;
   if (placing) { const c = trainingCenter(plan); return make('zone', 'zone', { ...c, y: 0 }, c); }
   if (!spec) return null;
   if (spec.when && !WHEN[spec.when](state)) return null;
+  if (spec.zones) return nearestZone(state, plan, spec.zones, { pos, keep, working });
   if (spec.actions) { const id = spec.actions.find((a) => INTERACTIONS[a].when(state)); return id ? actionPlace(state, id) : null; }
   return PLACES[spec.place](plan);
 }
 // Où mener le joueur maintenant, avec ou sans mission : { target, closing }. Salle vide, le rideau passe devant l'étape en cours, puis la
 // caisse et le jour suivant (fp/closing.js closingView). closing : ce que la carte d'objectif en dit.
-export function guideNow(state, { plan, placing = false } = {}) {
-  const mission = stepTarget(state, { plan, placing });
+export function guideNow(state, { plan, placing = false, pos = null, keep = null, working = null } = {}) {
+  const mission = stepTarget(state, { plan, placing, pos, keep, working });
   const closing = placing ? null : closingView(state, { key: stepNow(state)?.key, target: mission });
   if (closing?.id === 'curtain') return { target: actionPlace(state, CURTAIN), closing };
   return { target: closing?.app ? PLACES.pc(plan) : mission, closing };
@@ -142,10 +168,16 @@ export function waveTint(k, ms, { still = false } = {}) {
   return TINTS[(k + step + 1) % n];
 }
 // Que montrer ? busy : un écran, le PC, un appel, le comptoir ou le cercle est ouvert. distance : à pied jusqu'à la cible (m).
-// arrived : machine en main et joueur dans la salle (il pose où il veut).
+// arrived : machine en main et joueur dans la salle (il pose où il veut), ou debout sur le sol à balayer.
+// cleaning : cible du ménage. Arrivé, elle est encore à trouver (la poussière est à ses pieds, la toile au-dessus de sa tête) : la balise reste, sans
+// flèches, tant qu'il ne vise rien à nettoyer (useful) ; inHand : il la vise ou la nettoie, plus rien ne gêne.
 const SHOWN = Object.freeze({ arrows: true, beacon: true });
 const HIDDEN = Object.freeze({ arrows: false, beacon: false });
-export function guideShown({ enabled, view, busy, distance, arrived = false }) {
-  if (!enabled || view !== 'fp' || busy || arrived || !Number.isFinite(distance)) return HIDDEN;
-  return distance >= GUIDE.near ? SHOWN : HIDDEN;
+const FOUND = Object.freeze({ arrows: false, beacon: true });
+export function guideShown({ enabled, view, busy, distance, arrived = false, cleaning = false, inHand = false, useful = false }) {
+  if (!enabled || view !== 'fp' || busy || !Number.isFinite(distance)) return HIDDEN;
+  const there = arrived || distance < GUIDE.near;
+  if (!cleaning) return there ? HIDDEN : SHOWN;
+  if (inHand || (there && useful)) return HIDDEN;
+  return there ? FOUND : SHOWN;
 }

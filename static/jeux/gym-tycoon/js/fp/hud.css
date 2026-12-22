@@ -13,10 +13,13 @@
 
 /* Sous le voile et le menu pause, le HUD de jeu s'efface : l'écran reste calme. */
 body.veiled :is(.goal-card, .fp-status, .fp-amount, .fp-beacon, .fp-effects, .fp-done, .names) { visibility: hidden; }
+/* Le miroir se découvre : l'affichage s'efface deux secondes et demie, il ne reste que la salle et le héros. */
+:is(.goal-card, .fp-status, .fp-waiting, .fp-tool) { transition: opacity var(--vite), transform var(--vite); }
+body.hushed :is(.goal-card, .fp-status, .fp-waiting, .fp-tool) { opacity: 0; transition: opacity var(--fete); }
 
 /* Carte d'objectif, en haut à gauche (élément #objective de la page, vue fp/objective-card.js). */
 .goal-card { position: absolute; left: var(--marge); top: var(--marge); z-index: 1; width: 23rem; max-width: calc(100vw - 2 * var(--marge)); padding: 1rem 1.25rem; border-radius: var(--r-carte);
-  background: var(--plaque); box-shadow: var(--ombre-hud); transition: opacity var(--vite), transform var(--vite); }
+  background: var(--plaque); box-shadow: var(--ombre-hud); }
 .goal-card :is(p, h2) { margin: 0; }
 .goal-card[data-out="true"] { opacity: 0; transform: translateX(-1rem); }
 .goal-mission { font-size: .9375rem; font-weight: 600; color: var(--orange-texte); }
@@ -59,7 +62,7 @@ body.veiled :is(.goal-card, .fp-status, .fp-amount, .fp-beacon, .fp-effects, .fp
 .fp-reticle[data-size="small"] { --size: .3125rem; } .fp-reticle[data-size="large"] { --size: .625rem; }
 .fp-reticle::after { content: ""; position: absolute; inset: -.5625rem; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgb(29 29 31 / .45), inset 0 0 0 1px rgb(29 29 31 / .45); opacity: 0; transform: scale(.7); transition: opacity var(--presse), transform var(--presse); }
 .fp-reticle[data-target="on"]::after { opacity: 1; transform: none; }
-.fp-reticle[data-tool="cloth"] { --size: 1.25rem; background: transparent; border: 2px solid #fff; box-shadow: 0 0 0 1.5px rgb(29 29 31 / .65), inset 0 0 0 1.5px rgb(29 29 31 / .45); }
+.fp-reticle[data-tool="cloth"], .fp-reticle[data-tool="broom"] { --size: 1.25rem; background: transparent; border: 2px solid #fff; box-shadow: 0 0 0 1.5px rgb(29 29 31 / .65), inset 0 0 0 1.5px rgb(29 29 31 / .45); }
 
 /* Invite, sous le réticule ; la pose prend la même place. */
 .fp-prompt, .fp-place-note { position: absolute; left: 50%; top: calc(50% + 2.125rem); display: flex; align-items: center; gap: .625rem; height: 3rem; padding: 0 1.25rem 0 .5625rem; border-radius: var(--r-pilule); transform: translateX(-50%); font-size: 1.125rem; font-weight: 500; letter-spacing: -.01em; white-space: nowrap; }
@@ -98,6 +101,7 @@ body.veiled :is(.goal-card, .fp-status, .fp-amount, .fp-beacon, .fp-effects, .fp
 .fp-waiting-who { position: relative; flex: none; }
 .fp-waiting-topic { position: absolute; right: -.375rem; bottom: -.1875rem; display: grid; place-items: center; width: 1.1875rem; height: 1.1875rem; border-radius: 50%; background: var(--encre); color: #fff; box-shadow: 0 0 0 2px #fff; } .fp-waiting-topic .ic { width: .8125rem; height: .8125rem; }
 .fp-waiting-item[data-kind="decision"] .fp-waiting-topic { background: var(--orange); color: var(--sur-orange); } .fp-waiting-item[data-kind="unhappy"] .fp-waiting-topic { background: var(--rouge); }
+.fp-waiting-thing { display: grid; place-items: center; flex: none; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--filet-doux); color: var(--encre); } .fp-waiting-thing .ic { width: 1.25rem; height: 1.25rem; }
 .fp-waiting-what { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.25; color: var(--encre-2); } .fp-waiting-what strong { color: var(--encre); }
 .fp-waiting-time { flex: none; font-weight: 500; color: var(--encre-2); }
 .fp-waiting-item[data-kind="decision"] .fp-waiting-time { font-size: 1.0625rem; font-weight: 600; color: var(--encre); }
@@ -125,6 +129,9 @@ body.veiled :is(.goal-card, .fp-status, .fp-amount, .fp-beacon, .fp-effects, .fp
 .fp-radial-wheel { position: absolute; left: -13.5rem; top: -13.5rem; width: 27rem; height: 27rem; overflow: visible; filter: drop-shadow(0 .25rem 1.25rem rgb(0 0 0 / .18)); }
 .fp-radial-part { fill: #fff; stroke: #fff; stroke-width: 18; stroke-linejoin: round; transition: fill var(--presse), stroke var(--presse), transform var(--presse) var(--courbe); }
 .fp-radial-part[data-active="true"] { fill: var(--orange); stroke: var(--orange); }
+/* Choix impossible : grisé, visible ; en le visant, l'aide dit pourquoi. */
+.fp-radial-part[data-blocked="true"] { fill: var(--eteint); stroke: var(--eteint); } .fp-radial-part[data-blocked="true"][data-active="true"] { fill: var(--rail); stroke: var(--rail); }
+.fp-radial-sector[data-blocked="true"] { color: var(--encre-2); } .fp-radial-sector[data-blocked="true"] :is(.ic, .key) { opacity: .45; }
 .fp-radial-rail, .fp-radial-left { fill: none; stroke-width: 6; } .fp-radial-rail { stroke: rgb(255 255 255 / .7); } .fp-radial-left { stroke: var(--orange); stroke-linecap: round; }
 .fp-radial-list { position: absolute; left: 0; top: 0; }
 .fp-radial-sector { position: absolute; left: 0; top: 0; display: grid; justify-items: center; gap: .25rem; width: 8rem; text-align: center; transition: transform var(--presse) var(--courbe); }
@@ -135,12 +142,14 @@ body.veiled :is(.goal-card, .fp-status, .fp-amount, .fp-beacon, .fp-effects, .fp
 .fp-radial-title { font-weight: 600; } .fp-radial-time { min-width: 2.5rem; font-weight: 500; color: var(--encre-2); } .fp-radial-top[data-urgent="true"] .fp-radial-time { color: var(--orange-texte); font-weight: 600; }
 .fp-radial-foot { position: absolute; left: 0; top: 14.5rem; display: flex; align-items: center; gap: .75rem; height: 3rem; padding: 0 1.25rem; border-radius: var(--r-pilule); transform: translateX(-50%); font-size: 1rem; font-weight: 500; white-space: nowrap; }
 
-/* Maintien d'une touche : anneau autour du réticule. Nettoyage : jauge sous l'invite. Outil en main : en bas à droite. */
+/* Maintien d'une touche : anneau autour du réticule. Nettoyage : jauge au-dessus du réticule, hors de la main. Outil en main : en bas à droite. */
 .fp-hold { --fp-progress: 0; position: absolute; left: 50%; top: 50%; width: 2.875rem; height: 2.875rem; margin: -1.4375rem 0 0 -1.4375rem; border-radius: 50%;
   background: conic-gradient(var(--orange) calc(var(--fp-progress) * 1turn), rgb(255 255 255 / .7) 0); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - .3125rem), #000 calc(100% - .25rem)); mask: radial-gradient(farthest-side, transparent calc(100% - .3125rem), #000 calc(100% - .25rem)); }
-.fp-clean { position: absolute; left: 50%; top: calc(50% + 5.75rem); display: grid; grid-template-columns: 1fr auto; gap: .5rem; width: 15rem; padding: .75rem 1.125rem .875rem; border-radius: var(--r-carte); transform: translateX(-50%); font-size: 1rem; font-weight: 600; }
-.fp-clean-label { display: flex; justify-content: space-between; grid-column: 1 / 3; grid-row: 1; } .fp-clean-tick { display: grid; place-items: center; grid-column: 2; grid-row: 1; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--orange); animation: poser var(--fete) var(--courbe); } .fp-clean-tick .ic { width: 1rem; height: 1rem; }
+.fp-clean { position: absolute; left: 50%; bottom: calc(50% + 3.25rem); display: grid; grid-template-columns: 1fr auto; gap: .375rem; min-width: 10rem; padding: .4375rem .875rem .5625rem; border-radius: var(--r-carte); transform: translateX(-50%); font-size: .875rem; font-weight: 600; white-space: nowrap; }
+.fp-hud:has(> .fp-done:not([hidden])) .fp-clean { bottom: calc(50% + 2.25rem); }      /* mission finie en plein geste : la jauge ne touche pas la fête */
+.fp-clean-label { display: flex; justify-content: space-between; gap: .875rem; grid-column: 1 / 3; grid-row: 1; } .fp-clean[data-done="true"] .fp-clean-label { padding-right: 1.75rem; } .fp-clean-tick { display: grid; place-items: center; grid-column: 2; grid-row: 1; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: var(--orange); animation: poser var(--fete) var(--courbe); } .fp-clean-tick .ic { width: .875rem; height: .875rem; }
 .fp-clean-track { grid-column: 1 / 3; height: .375rem; border-radius: var(--r-pilule); background: var(--rail); overflow: hidden; } .fp-clean-bar { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--orange); }
+.fp-tool-icon { display: grid; place-items: center; }
 .fp-tool { position: absolute; right: var(--marge); bottom: var(--marge); display: flex; align-items: center; gap: .5rem; height: 2.75rem; padding: 0 1.125rem 0 .875rem; border-radius: var(--r-pilule); font-size: 1rem; font-weight: 500; }
 
 /* Balise de l'objectif : étiquette au-dessus de la colonne de lumière. Effets brefs sur un objet, à la place d'une phrase. */
@@ -160,3 +169,17 @@ body.veiled :is(.goal-card, .fp-status, .fp-amount, .fp-beacon, .fp-effects, .fp
 
 @media (max-width: 60rem) { .fp-place-bar .fp-rule, .fp-place-bar .fp-gesture { display: none; } }
 @media (prefers-reduced-motion: reduce) { .fp-effect[data-kind="halo"] .fp-effect-shape { opacity: 1; transform: none; } .goal-card, .fp-radial-part, .fp-radial-sector { transition: none; } }
+
+/* Photo avant / après : l'image à gauche, le texte et les boutons à droite. */
+.photo-card { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: var(--marge); background: rgb(29 29 31 / .55); }
+.photo-panel { display: grid; grid-template-columns: auto minmax(15rem, 19rem); max-height: 100%; border-radius: var(--r-panneau); background: var(--papier); box-shadow: var(--ombre-fenetre); overflow: hidden; animation: photo-vient var(--ouvre) var(--courbe); }
+.photo-card[data-still="true"] .photo-panel { animation: none; }
+.photo-frame { position: relative; height: min(40rem, calc(100vh - 2 * var(--marge))); aspect-ratio: 4 / 5; background: var(--fond); }
+.photo-img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.photo-wait { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 1.5rem; color: var(--encre-2); text-align: center; }
+.photo-side { display: flex; flex-direction: column; gap: .75rem; padding: 2rem 1.75rem; }
+.photo-side h2 { margin: 0; font-size: 1.75rem; line-height: 1.15; } .photo-side p { margin: 0; color: var(--encre-2); }
+.photo-actions { display: grid; gap: .625rem; margin-top: auto; } .photo-side .photo-status { min-height: 1.4em; font-size: .9375rem; }
+@keyframes photo-vient { from { opacity: 0; transform: translateY(.75rem) scale(.985); } }
+@media (prefers-reduced-motion: reduce) { .photo-panel { animation: none; } }
+@media (max-width: 46rem) { .photo-panel { grid-template-columns: 1fr; overflow: auto; } .photo-frame { height: auto; width: min(22rem, 86vw); } .photo-side { padding: 1.25rem; } }

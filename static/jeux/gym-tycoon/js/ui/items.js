@@ -10,6 +10,7 @@ import { sidesOf } from '../fp/boarding.js';
 import { modelsFor } from './assets-start.js';
 import { buildMachine, startBuild } from './machines.js';
 import { CUT } from './batch-cut.js';
+import { shownDirt } from './dirt-items.js';
 import { createRig } from './rigs.js';
 import { createItemSigns } from './item-signs.js';
 import { P } from './materials.js';
@@ -34,8 +35,8 @@ function createPrint(batch, root, height) {
 }
 
 // tools : { stage, floor } (stage.js, floor-shade.js) ; stored : place d'un objet rangé { x, z, y, scale }, ou null s'il ne se voit pas ;
-// onChange() : une machine est arrivée, partie ou a bougé ; plan : murs et meubles à contourner pour s'installer sur une machine.
-export function createItems(world, { stage, floor, storedAt = () => null, onChange = () => {}, plan = null }) {
+// onChange() : une machine est arrivée, partie ou a bougé ; dirtOf(objet) : saleté à montrer, de 0 à 1 (dirtview.js) ; plan : murs et meubles à contourner pour s'installer sur une machine.
+export function createItems(world, { stage, floor, storedAt = () => null, onChange = () => {}, plan = null, dirtOf = shownDirt }) {
   const { assets, batch, screens, pbr } = stage; const group = new THREE.Group(); group.name = 'machines'; world.add(group); const signs = createItemSigns(world);
   const all = new Map(); const wanted = new Set(); const failed = new Map(); let clock = 0; const prints = new Set(); let primed = false; let signature = ''; const extra = [];
 
@@ -115,7 +116,7 @@ export function createItems(world, { stage, floor, storedAt = () => null, onChan
         if (!Object.hasOwn(DEFS, it.def)) continue; live.add(it.id); want(it.def); let e = all.get(it.id);
         if (e && !e.real && assets.has(it.def)) { e = upgrade(e, it); all.set(it.id, e); }
         if (!e) { e = build(it); all.set(it.id, e); } e.it = it;
-        if (put(e, it)) moved = true; doors(e, it, state.visitors, dt); sig += `${it.id}${e.sig}${stateOf(it)}${it.leak ? 'f' : ''}${it.dirt > 0.5 ? 's' : ''}|`;
+        if (put(e, it)) moved = true; if (e.real) batch.soil(e.root, it.stored ? 0 : dirtOf(it)); doors(e, it, state.visitors, dt); sig += `${it.id}${e.sig}${stateOf(it)}${it.leak ? 'f' : ''}${it.dirt > 0.5 ? 's' : ''}|`;
       }
       for (const [id, e] of all) if (!live.has(id)) { drop(e); all.delete(id); moved = true; }
       for (const p of prints) { p.update(dt, 0); if (p.done) prints.delete(p); }
@@ -126,6 +127,8 @@ export function createItems(world, { stage, floor, storedAt = () => null, onChan
     lend(id, taken) { const e = all.get(id); if (e?.real) assets.lend(e.root, taken); },
     // Meubles fixes qui ont, eux aussi, une ombre de contact : [{ name, matrix }].
     setFixed(list) { extra.splice(0, extra.length, ...list); signature = ''; },
+    // Salle vide, le temps d'une photo : machines et ombres de contact cachées. Renvoie de quoi les remettre.
+    hideAll() { const back = [...all.values()].filter((e) => e.root.visible).map((e) => e.root); for (const o of back) o.visible = false; floor.set(extra); return () => { for (const o of back) o.visible = true; signature = ''; }; },
     setView: (v) => signs.setView(v), want,
     // Machine sous un rayon { o, d } en repère du jeu, en vue plan : son identifiant, ou null.
     pick(o, d) { return nearestHit([...all.values()].filter((e) => !e.it.stored).map(({ it, def }) => ({ id: it.id, hit: rayBox(o, d, { ...footprint(def, it.x, it.z, it.rot), y0: 0, y1: ITEM_HEIGHT[it.def] ?? DEFAULT_ITEM_HEIGHT }) }))); },

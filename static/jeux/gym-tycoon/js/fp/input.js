@@ -198,6 +198,8 @@ export function bindInput({ target, doc = globalThis.document, win = globalThis.
     get held() { return held; },
     get actions() { return heldActions(held, keys()); },
     get turn() { return heldTurn(held, keys()); },
+    // E ou le bouton gauche est tenu, et aucune action immédiate ne l'a pris (drop).
+    get pressing() { return holds.interact || holds.use; },
     // À appeler depuis un gestionnaire de clic (voile « Clique pour reprendre », bouton Reprendre) : demande la capture.
     click: () => gesture('click'),
     resume: () => gesture('resume'),

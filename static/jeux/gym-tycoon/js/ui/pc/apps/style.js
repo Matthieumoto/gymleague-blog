@@ -9,7 +9,13 @@ const NAME_MAX = 28;
 export const PALETTE = Object.freeze([['#ff6a13', 'Orange'], ['#2457c5', 'Bleu'], ['#1f7a55', 'Vert'], ['#b3261e', 'Rouge'], ['#7657a3', 'Violet'], ['#1d1d1f', 'Noir']]);
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 
-export function createStyle({ game, say, stepApp }) {
+// Photo avant / après de la salle : proposée une fois la salle propre ; une partie d'avant la rénovation n'en a pas.
+function photoField({ game, openPhoto }) {
+  if (!game.state.renov) return []; const ready = Boolean(game.photoReady?.());
+  return [h('div', { class: 'pc-field pc-photo', role: 'group', 'aria-label': 'Photo avant et après' }, h('span', {}, 'Photo de la salle'), btn('Photo avant / après', () => openPhoto(), { kind: 'quiet', big: true, key: 'photo', busy: false }), ready ? null : note('Disponible quand la salle est propre.'))].map((el) => { if (!ready) el.querySelector?.('button')?.setAttribute('disabled', ''); return el; });
+}
+
+export function createStyle({ game, say, stepApp, openPhoto = () => {} }) {
   let draft = null; let field = null;            // champ du nom affiché : la fenêtre se redessine après chaque commande
   return {
     draw() {
@@ -30,7 +36,7 @@ export function createStyle({ game, say, stepApp }) {
       function save() { const { color, name: n } = draft; if (say(game.paint(color, n), 'paint', { before: (r) => { if (r.ok) draft = null; } }).ok) return; field.focus(); }
       paint();
       return [sign, h('label', { class: 'pc-field', for: 'pc-club-name' }, h('span', {}, 'Nom de la salle'), name), h('div', { class: 'pc-field', role: 'group', 'aria-label': 'Couleur du club' }, h('span', {}, 'Couleur du club'), h('div', { class: 'pc-swatches' }, swatches, own)),
-        btn('Enregistrer', save, { kind: stepApp() === 'style' ? 'goal-btn' : 'solid', big: true, key: 'save' }), note('Gratuit et modifiable quand tu veux.')];
+        btn('Enregistrer', save, { kind: stepApp() === 'style' ? 'goal-btn' : 'solid', big: true, key: 'save' }), note('Gratuit et modifiable quand tu veux.'), ...photoField({ game, openPhoto })];
     },
     closed() { draft = null; },
   };

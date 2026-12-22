@@ -66,14 +66,6 @@ export function ceilingTexture() {
   return texture(c);
 }
 
-// Lames d'un rideau métallique.
-export function slatTexture() {
-  const [c, g] = canvas(64, 64);
-  g.fillStyle = '#9ea3aa'; g.fillRect(0, 0, 64, 64);
-  for (let y = 0; y < 64; y += 8) { g.fillStyle = '#7b8088'; g.fillRect(0, y, 64, 2); g.fillStyle = '#c0c4ca'; g.fillRect(0, y + 2, 64, 1); }
-  return texture(c);
-}
-
 // Façade d'immeuble d'en face : enduit, fenêtres régulières, quelques-unes éclairées.
 export function buildingTexture() {
   const [c, g] = canvas(512, 256); const rnd = noise(41);

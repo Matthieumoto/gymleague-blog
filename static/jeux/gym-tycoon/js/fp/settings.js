@@ -22,8 +22,10 @@ export const DEFAULT_SETTINGS = Object.freeze({
   fov: 75,
   headBob: true,
   bobChosen: false,        // le joueur a touché lui-même au balancement (voir effectiveSettings)
+  wipeSeen: false,         // l'essuyage des machines a été dit, ou déjà fait (fp/wipenote.js)
   reticle: 'medium',
   holdMode: 'hold',
+  assist: false,           // nettoyage assisté : maintenir la touche suffit, sans bouger la souris
   volume: 0.8,
   captions: false,
   quality: 'moyen',        // qualité graphique : textures, ombres, miroir, définition
@@ -48,10 +50,12 @@ const CHECKS = Object.freeze({
   invertY: (v) => (typeof v === 'boolean' ? v : DEFAULT_SETTINGS.invertY),
   headBob: (v) => (typeof v === 'boolean' ? v : DEFAULT_SETTINGS.headBob),
   bobChosen: (v) => v === true,
+  wipeSeen: (v) => v === true,
   captions: (v) => (typeof v === 'boolean' ? v : DEFAULT_SETTINGS.captions),
   guides: (v) => (typeof v === 'boolean' ? v : DEFAULT_SETTINGS.guides),
   quality: (v) => (QUALITY_LEVELS.includes(v) ? v : DEFAULT_SETTINGS.quality),
   reticle: (v) => (RETICLE_SIZES.includes(v) ? v : DEFAULT_SETTINGS.reticle),
+  assist: (v) => (typeof v === 'boolean' ? v : DEFAULT_SETTINGS.assist),
   holdMode: (v) => (HOLD_MODES.includes(v) ? v : DEFAULT_SETTINGS.holdMode),
   keys: (v) => sanitizeKeys(v),
 });

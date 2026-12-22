@@ -25,6 +25,8 @@ const PLAN_INNER = 1.1;              // vue plan : hauteur des murs intérieurs
 const DECO_MIN_K = 0.6;              // en deçà, les décors d'un mur abaissé sont masqués
 const FACING = 0.35;                 // un mur tourné vers la caméra au-delà de ce cosinus s'abaisse
 export const MIRROR = Object.freeze({ x: 0.633, y: 1.33, w: 6.4, h: 2 });      // sur le mur du fond, face à la salle ; x : part de sa largeur
+// La glace dans le plan du local : { x0, x1, y0, y1, z }.
+export const mirrorGlass = ({ room: { w, d } }) => Object.freeze({ x0: w * MIRROR.x - MIRROR.w / 2, x1: w * MIRROR.x + MIRROR.w / 2, y0: MIRROR.y - MIRROR.h / 2, y1: MIRROR.y + MIRROR.h / 2, z: d });
 const SHARP = Object.freeze({ moyen: 0.75 });      // qualité moyenne : à demi-définition, l'enseigne ne se lisait pas dans le reflet
 const EYE = 1.5;                     // m : d'où la salle est photographiée pour le reflet de la vitrine
 const REFLECT_SEC = 20;              // le reflet de la salle dans la vitre est repris de temps en temps
@@ -35,8 +37,8 @@ const CLUB = '#ff6a13';
 
 // tools : { renderer, scene, pbr, batch, quality, reflections, onError, still }. reflections : false sans carte graphique (plaque claire au
 // lieu du miroir, vitre sans reflet) ; still() : animations réduites.
-export function buildRoom(world, plan, { renderer, scene, pbr, batch, quality, reflections = true, onError, still = () => false }) {
-  const { w, d, h } = plan.room; const power = { value: 0 }; const surfaces = createSurfaces(pbr, plan, power); const shared = { pbr, plan, surfaces };
+export function buildRoom(world, plan, { renderer, scene, pbr, batch, quality, reflections = true, onError, still = () => false, dust = null }) {
+  const { w, d, h } = plan.room; const power = { value: 0 }; const surfaces = createSurfaces(pbr, plan, power, dust); const shared = { pbr, plan, surfaces };
   const floors = new THREE.Group(); floors.name = 'sols'; const inside = new THREE.Group(); inside.name = 'plafond'; const model = new THREE.Group(); model.name = 'plan'; model.visible = false; world.add(floors, inside, model);
   const floorTrims = new THREE.Group(); floors.add(floorTrims); buildFloors(floors, floorTrims, shared);
   const walls = [...buildOuterWalls(world, { ...shared, color: CLUB }), buildFacade(world, shared)]; const facade = walls[walls.length - 1];
@@ -56,9 +58,12 @@ export function buildRoom(world, plan, { renderer, scene, pbr, batch, quality, r
   const joinery = [floorTrims, ...walls.map((x) => x.trims), ...wing.trims, facade.leaves.group, shutter.group, sign.back];
   world.updateMatrixWorld(true); for (const g of joinery) batch.add(g);
 
+  // Drap devant la glace : glace, profilé et plaque attendent qu'il tombe.
+  let covered = false; const mirrorShown = () => { mirror.group.visible = reflections && !covered; plate.visible = !covered && (view === 'plan' || !reflections); };
+  const coverMirror = (on) => { if (covered === Boolean(on)) return; covered = Boolean(on); mirrorShown(); };
   let view = 'fp'; let powerT = null; let level = -1; let calm = null; let hour = null; let sky = null; let shownSky = null; let day = 1; let wait = 0; let color = ''; const behind = new THREE.Color(); const fresh = { wanted: false };
   function show() {
-    const plan3d = view === 'plan'; inside.visible = !plan3d; street.mesh.visible = !plan3d && streetOk; simple.visible = plan3d || !streetOk; facade.model.visible = plan3d; plate.visible = plan3d || !reflections; wing.tops.visible = plan3d; for (const wl of walls) if (wl.solid) wl.solid.visible = plan3d;
+    const plan3d = view === 'plan'; inside.visible = !plan3d; street.mesh.visible = !plan3d && streetOk; simple.visible = plan3d || !streetOk; facade.model.visible = plan3d; mirrorShown(); wing.tops.visible = plan3d; for (const wl of walls) if (wl.solid) wl.solid.visible = plan3d;
   }
   function setView(v) {
     view = v; wing.inner.scale.y = v === 'plan' ? PLAN_INNER / h : 1;
@@ -98,8 +103,10 @@ export function buildRoom(world, plan, { renderer, scene, pbr, batch, quality, r
     lights.tick(); if (view === 'plan') return; wait -= dt; if (reflections && (fresh.wanted || wait < 0)) { fresh.wanted = false; wait = REFLECT_SEC; street.renewReflection(); }
     if (streetOk) street.update(dt);
   }
+  // Photo de la salle : néons à plein, le temps de la prise. Renvoie de quoi revenir.
+  function fullLight() { const [k, c] = [Math.max(0, level), calm ?? 1]; lights.setPower(1, 1); neons.setLevel(1); sign.setPower(1); return () => { lights.setPower(k, c); neons.setLevel(k * c); sign.setPower(k); }; }
   return {
-    setView, planWalls, update, live, addDeco, dropDeco, lights, mirror, street, ready, shutter,
+    coverMirror, fullLight, setView, planWalls, update, live, addDeco, dropDeco, lights, mirror, street, ready, shutter,
     get hour() { return hour; }, get power() { return level; }, get streetOk() { return streetOk; },
     paintSign(name, next) { if (!sign.paint(name, next)) return; if (next !== color) { color = next; for (const wl of walls) if (wl.stripe) wl.stripe.material = surfaces.panelMaterial('mur-peint', { color: next }); } fresh.wanted = true; },
     // Partie ouverte : si la rue arrive ensuite, compile() prépare ses programmes avant qu'elle ne se montre.

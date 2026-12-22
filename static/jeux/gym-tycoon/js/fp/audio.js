@@ -7,9 +7,12 @@ import { SURFACES } from './controls.js';
 export const SOUNDS = Object.freeze({ STEP_RUBBER: 'step_rubber', STEP_PARQUET: 'step_parquet', CLICK: 'click', BELL: 'bell', PHONE: 'phone', TILL: 'till',
   PHONE_PICKUP: 'phone_pickup', SHEET_SLIDE: 'sheet_slide', CHIME: 'chime', HAND_RAISE: 'hand_raise', BADGE: 'badge',
   // Retours d'action sans phrase (fp/feedback.js) : recettes dans fp/sounds-actions.js.
-  POWER: 'power', SHUTTER: 'shutter', SHUTTER_DOWN: 'shutter_down', WATER: 'water', DOOR: 'door', SCRUB: 'scrub', PAPER: 'paper', THUD: 'thud', REFUSE: 'refuse', STEP_DONE: 'step_done' });
+  POWER: 'power', SHUTTER: 'shutter', SHUTTER_DOWN: 'shutter_down', WATER: 'water', DOOR: 'door', SCRUB: 'scrub', PAPER: 'paper', THUD: 'thud', REFUSE: 'refuse', STEP_DONE: 'step_done',
+  // Ménage (fp/sounds-clean.js) : pièce ou zone finie (une note, de plus en plus haute), dernière pièce, salle entière, miroir découvert, toile.
+  NOTE: 'note', CHORD: 'chord', ROOM_CLEAN: 'room_clean', REVEAL: 'reveal', WEB: 'web' });
 // Sons en boucle (audio.loop) : joués tant que le geste dure.
-export const LOOPS = Object.freeze({ RUB: 'rub', SHEET: 'sheet' });
+export const LOOPS = Object.freeze({ RUB: 'rub', SHEET: 'sheet', BROOM: 'broom', GLASS: 'glass',
+  STREET: 'street', NEON: 'neon' });      // fond de la salle (fp/sounds-ambient.js), sans légende : il ne dit rien au joueur
 export const CAPTIONS = Object.freeze({
   step_rubber: 'Pas sur le caoutchouc', step_parquet: 'Pas sur le parquet', click: 'Clic',
   bell: 'Clochette du comptoir', phone: 'Le téléphone sonne', till: 'Tiroir-caisse',
@@ -17,8 +20,10 @@ export const CAPTIONS = Object.freeze({
   rub: 'Frottement du chiffon', sheet: 'Le drap glisse',
   power: 'Le courant revient', shutter: 'Le rideau se lève', shutter_down: 'Le rideau se baisse', water: 'L’eau coule', door: 'Porte de la cabine', scrub: 'Coup de chiffon',
   paper: 'Papier qu’on colle', thud: 'Choc sourd au sol', refuse: 'Refus', step_done: 'Étape finie',
+  note: 'Une note claire : c’est propre', chord: 'Accord : machine propre', room_clean: 'Accord : toute la salle est propre', reveal: 'Deux notes douces', web: 'La toile se détache',
+  broom: 'Coups de balai', glass: 'Chiffon sur la vitre',
 });
-const MINOR = new Set([SOUNDS.STEP_RUBBER, SOUNDS.STEP_PARQUET, SOUNDS.CLICK, SOUNDS.REFUSE, SOUNDS.STEP_DONE, SOUNDS.BADGE, LOOPS.RUB]);
+const MINOR = new Set([SOUNDS.STEP_RUBBER, SOUNDS.STEP_PARQUET, SOUNDS.CLICK, SOUNDS.REFUSE, SOUNDS.STEP_DONE, SOUNDS.BADGE, LOOPS.RUB, LOOPS.BROOM, LOOPS.GLASS, SOUNDS.WEB]);
 export const RING_CYCLE_MS = 4000;           // une sonnerie de RING_ON_SEC toutes les 4 s
 const LEAD_SEC = 0.01;                        // petite avance pour ne jamais planifier dans le passé
 const VOLUME_SMOOTH_SEC = 0.02;
@@ -113,20 +118,22 @@ export function createAudio({ createContext = defaultContext, volume = 0.8, onCa
     return { out: p, extra: p };
   }
 
-  function synth(name, at) {
+  function synth(name, at, note, gain) {
     if (!ctx || level === 0) return false;
     const { out, extra } = output(at);
-    const voice = createVoice(ctx, out);
-    if (extra) voice.track(extra);
-    RECIPES[name](voice, ctx.currentTime + LEAD_SEC, { noise, random });
+    const soft = gain === 1 ? null : ctx.createGain(); if (soft) { soft.gain.value = gain; soft.connect(out); }
+    const voice = createVoice(ctx, soft ?? out);
+    for (const n of [extra, soft]) if (n) voice.track(n);
+    RECIPES[name](voice, ctx.currentTime + LEAD_SEC, { noise, random, note });
     return true;
   }
 
-  // Joue un son ; renvoie true si des nœuds ont été planifiés. La légende est toujours donnée (équivalent visuel).
-  function play(name, { at = null } = {}) {
+  // Joue un son ; renvoie true si des nœuds ont été planifiés. La légende est toujours donnée (équivalent visuel). note : rang dans la gamme,
+  // pour les sons qui montent ; gain : force, de 0 à 1 (les pas s'effacent sous le balai).
+  function play(name, { at = null, note = 0, gain = 1 } = {}) {
     if (!Object.hasOwn(RECIPES, name)) return false;
     caption(name, at);
-    return synth(name, at);
+    return synth(name, at, note, clampVolume(gain, 1));
   }
 
   function ring(pos) {
@@ -148,7 +155,7 @@ export function createAudio({ createContext = defaultContext, volume = 0.8, onCa
   // Avant le premier geste ou au volume 0 : légende seulement, poignée inerte. Nom inconnu : null.
   function loop(name, { at = null, intensity = 1 } = {}) {
     if (!Object.hasOwn(LOOP_RECIPES, name)) return null;
-    caption(name, at);
+    if (CAPTIONS[name]) caption(name, at);
     if (!ctx || level === 0) return INERT_LOOP;
     const { out, extra } = output(at);
     const voice = createVoice(ctx, out);

@@ -2,7 +2,8 @@
 // répétées ou de teintes différentes (BatchedMesh). La scène garde ses objets et ses pivots : seul le dessin change de main.
 // Emploi : add(objet) après l'avoir posé, puis à chaque image scene.updateMatrixWorld() et update(). Un objet rendu transparent
 // (pose, vente) se retire du lot avec remove(), et redevient dessiné tout seul.
-// cut(objet, hauteur) ne dessine que le bas de l'objet, bande bleue en haut (batch-cut.js) : c'est l'animation de fabrication.
+// cut(objet, hauteur) ne dessine que le bas de l'objet, bande bleue en haut (batch-cut.js) : c'est l'animation de fabrication. soil(objet, k)
+// montre sa saleté.
 import * as THREE from 'three';
 import { CUT, cuttable } from './batch-cut.js';
 
@@ -52,7 +53,7 @@ export function createBatch(pbr) {
       if (!source.isMesh || source.isSkinnedMesh || source.userData.solo) return; const family = familyOf(source.material); if (!family) return;
       if (!lots.has(family.material)) lots.set(family.material, { material: cuttable(family.material), pieces: new Set(), mesh: null, dirty: true });
       const lot = lots.get(family.material); lot.dirty = true; const n = source.isInstancedMesh ? source.count : 1;
-      for (let i = 0; i < n; i += 1) { const p = { source, root, lot, index: source.isInstancedMesh ? i : null, color: family.color, cut: null, shape: null, id: -1, shadeId: -1, at: new Float32Array(16), on: true, layers: source.layers.mask }; lot.pieces.add(p); pieces.push(p); }
+      for (let i = 0; i < n; i += 1) { const p = { source, root, lot, index: source.isInstancedMesh ? i : null, color: family.color, cut: null, dirt: 0, shape: null, id: -1, shadeId: -1, at: new Float32Array(16), on: true, layers: source.layers.mask }; lot.pieces.add(p); pieces.push(p); }
     });
     for (const p of pieces) p.source.layers.disableAll();        // l'objet garde ses enfants et ses pivots, il n'est plus dessiné seul
     roots.set(root, pieces);
@@ -63,11 +64,14 @@ export function createBatch(pbr) {
     roots.delete(root);
   }
 
-  const paint = (p) => p.lot.mesh.setColorAt(p.id, tint.set(p.color.r, p.color.g, p.color.b, p.cut === null ? CUT.off : CUT.base + p.cut));
+  const paint = (p) => p.lot.mesh.setColorAt(p.id, tint.set(p.color.r, p.color.g, p.color.b, p.cut === null ? CUT.off - CUT.dirt * p.dirt : CUT.base + p.cut));
   // height : m dans la scène au-dessus desquels l'objet n'est pas dessiné ; null : objet entier. Coupé, il ne fait pas d'ombre.
   function cut(root, height) {
     for (const p of roots.get(root) ?? []) { if (p.cut === height) continue; p.cut = height; if (p.id >= 0 && p.lot.mesh && !p.lot.dirty) paint(p); if (p.shadeId >= 0 && !shadeDirty) shade.setVisibleAt(p.shadeId, p.on && height === null); }
   }
+
+  // k : saleté montrée, de 0 (propre) à 1. Une découpe en cours passe avant, la saleté revient quand la machine est entière.
+  function soil(root, k) { const dirt = Math.min(1, Math.max(0, k)); for (const p of roots.get(root) ?? []) { if (p.dirt === dirt) continue; p.dirt = dirt; if (p.id >= 0 && p.lot.mesh && !p.lot.dirty) paint(p); } }
 
   // Réunit des pièces dans un BatchedMesh, posées à leur place actuelle. Pièces identiques à la suite : la carte les répète d'un coup.
   function gather(pieces, shapeFor, material) {
@@ -95,7 +99,7 @@ export function createBatch(pbr) {
   }
 
   return {
-    group, add, remove, cut,
+    group, add, remove, cut, soil,
     has: (root) => roots.has(root),
     // Reporte les pièces qui ont bougé ou changé de visibilité depuis la dernière image.
     update() {

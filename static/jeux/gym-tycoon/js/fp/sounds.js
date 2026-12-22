@@ -3,6 +3,8 @@
 // et l'environnement { noise: AudioBuffer de bruit blanc, random: () => [0, 1) }.
 
 import { actionRecipes } from './sounds-actions.js';
+import { cleanLoops, cleanRecipes } from './sounds-clean.js';
+import { ambientLoops } from './sounds-ambient.js';
 
 export const RING_ON_SEC = 1.2;     // durée d'une sonnerie de téléphone
 const SILENT = 0.0001;              // plancher des rampes exponentielles (0 est interdit par WebAudio)
@@ -174,7 +176,7 @@ function badgeBeep(v, t) {
 }
 
 export const RECIPES = Object.freeze({ step_rubber: stepRubber, step_parquet: stepParquet, click, bell, phone, till,
-  phone_pickup: phonePickup, sheet_slide: sheetSlide, chime, hand_raise: handRaise, badge: badgeBeep, ...actionRecipes({ hit, tone, noise, filter, envelope }) });
+  phone_pickup: phonePickup, sheet_slide: sheetSlide, chime, hand_raise: handRaise, badge: badgeBeep, ...actionRecipes({ hit, tone, noise, filter, envelope }), ...cleanRecipes({ hit, tone, noise, filter, envelope }) });
 
 // --- Boucles : jouées tant que le geste dure, arrêtées par la poignée ---
 const RUB_LEVEL = 0.2;           // niveau du frottement à pleine intensité
@@ -231,4 +233,4 @@ function sheetLoop(v, t, env) {
   };
 }
 
-export const LOOP_RECIPES = Object.freeze({ rub: rubLoop, sheet: sheetLoop });
+export const LOOP_RECIPES = Object.freeze({ rub: rubLoop, sheet: sheetLoop, ...cleanLoops({ filter }), ...ambientLoops({ filter }) });

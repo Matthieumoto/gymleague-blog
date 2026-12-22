@@ -1,6 +1,6 @@
 // Pastilles posées sur la scène : points d'action cliquables (vue plan) et noms des clients avec leur dernière pensée.
-// En première personne, seuls les noms proches et vus (aucun mur entre le joueur et le client) restent ; à moins de 2 m,
-// la bulle est ramenée dans le champ (tête au-dessus de l'écran, client à côté ou derrière le joueur).
+// En première personne, seuls les noms proches et vus (aucun mur entre le joueur et le client) restent ; à moins de 2 m, la bulle d'un
+// client qui parle est ramenée dans le champ (tête au-dessus de l'écran, client à côté ou derrière). Un nom seul reste avec sa personne.
 import { h } from './dom.js';
 import { HOTSPOTS_2D as HOTSPOTS } from '../data/hotspots.js';
 import { lineOfSight } from '../fp/layout.js';
@@ -18,16 +18,18 @@ const FP_NAME_RANGE = 7;             // m : en première personne, on ne nomme q
 const HEAD_Y = 1.85;
 const ASKING_Y = 2.34;               // au-dessus du disque « ! » d'une main levée (ui/people.js)
 export const NEAR_BUBBLE = 2;        // m : en deçà, la bulle reste dans l'écran
-const BUBBLE_TOP = 96;               // px : place d'une bulle au-dessus de son point d'ancrage
-const BUBBLE_SIDE = 130;             // px : demi-largeur d'une bulle et marge
+const BUBBLE = Object.freeze({ width: 260, height: 96 });        // px : place d'une bulle, tant qu'elle n'est pas mesurée
+const EDGE = 4;                      // px : jour entre une étiquette et le bord de l'écran
 const BUBBLE_BOTTOM = 44;            // px : marge du bas (sous-titres)
 const NAME_SIZE = Object.freeze({ width: 90, height: 26 });      // px : nom seul, tant qu'il n'est pas mesuré
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
-// Point d'ancrage (bas de la bulle) d'un client proche : la projection (fp/indicators.js projectPoint) bornée à l'écran.
-export function bubbleSpot(p, viewport) {
+// Point d'ancrage (bas de l'étiquette) d'un client proche : la projection (fp/indicators.js projectPoint) bornée à l'écran d'après la vraie
+// taille de l'étiquette. Un nom seul est bas : avec la place d'une bulle entière, il descendrait sur la bouche du client.
+export function bubbleSpot(p, viewport, size = BUBBLE) {
   if (!p || !(viewport?.width > 0) || !(viewport?.height > 0)) return null;
-  return { x: clamp(p.x, BUBBLE_SIDE, viewport.width - BUBBLE_SIDE), y: clamp(p.y, BUBBLE_TOP, viewport.height - BUBBLE_BOTTOM) };
+  const side = size.width / 2;
+  return { x: clamp(p.x, side, viewport.width - side), y: clamp(p.y, size.height, viewport.height - BUBBLE_BOTTOM) };
 }
 
 export function createOverlay({ game, renderer, hotsEl, namesEl, onAction }) {
@@ -62,10 +64,14 @@ export function createOverlay({ game, renderer, hotsEl, namesEl, onAction }) {
     return recent;
   }
 
-  // Position à l'écran du nom d'un client : projection habituelle, ou bulle bornée à l'écran si le client est tout près.
-  function spotOf(an, y, eye, camera, viewport) {
-    const near = eye && camera && Math.hypot(an.x - eye.x, an.z - eye.z) < NEAR_BUBBLE;
-    if (near) { const p = bubbleSpot(projectPoint({ x: an.x, z: an.z, y }, camera, viewport, { margin: 0 }), viewport); if (p) return { ...p, visible: true }; }
+  // Position à l'écran du nom d'un client. Tout près, l'étiquette est bornée à l'écran ; hors du champ, elle ne reste que s'il parle :
+  // un nom seul flotterait dans le vide, sans personne dessous. size() : taille mesurée de l'étiquette, bord compris.
+  function spotOf(an, y, { eye, camera, viewport, near, speaks, size }) {
+    if (near && camera) {
+      const seen = projectPoint({ x: an.x, z: an.z, y }, camera, viewport, { margin: 0 });
+      if (seen && !seen.onScreen && !speaks) return { x: seen.x, y: seen.y, visible: false };
+      const p = bubbleSpot(seen, viewport, size()); if (p) return { ...p, visible: true };
+    }
     return renderer.screenOf(an.x, an.z, y);
   }
 
@@ -76,10 +82,11 @@ export function createOverlay({ game, renderer, hotsEl, namesEl, onAction }) {
     sizes.set(el, { text, size });
     return size;
   }
+  const roomOf = (el, text) => { const s = sizeOf(el, text); return { width: s.width + 2 * EDGE, height: s.height + EDGE }; };
 
   // eye : position du joueur en première personne (null en vue plan) ; camera, viewport : pour les bulles toutes proches ; avoid :
-  // panneaux du HUD, un nom qui tombe dessous se masque (il transparaîtrait à travers). serving : client servi au comptoir ; lui seul garde
-  // son étiquette, celle d'un autre se poserait sur son visage et semblerait venir de lui.
+  // panneaux du HUD, un nom qui tombe dessous se masque (il transparaîtrait à travers). serving : client servi au comptoir ; celle d'un autre
+  // se poserait sur son visage et semblerait venir de lui, et la sienne ne reste que s'il parle : le panneau donne déjà son nom.
   function names(s, { eye, camera, viewport, avoid, answering, serving }) {
     const people = Object.values(s.visitors).filter((v) => v.state !== 'gone'); const have = new Map([...namesEl.children].map((c) => [c.dataset.id, c]));
     const recent = recentThoughts(s);
@@ -91,9 +98,13 @@ export function createOverlay({ game, renderer, hotsEl, namesEl, onAction }) {
       if (th) { if (bubble.textContent !== th.text) bubble.textContent = th.text; bubble.hidden = false; el.dataset.mood = GOOD.includes(th.cause) ? 'good' : 'bad'; } else if (!bubble.hidden) { bubble.hidden = true; delete el.dataset.mood; }
       el.dataset.farewell = String(Boolean(th) && farewell(s, th));
       el.dataset.state = v.state === 'use' ? 'use' : v.state === 'queued' || v.state === 'counter_wait' || v.state === 'wait_decision' ? 'wait' : '';
-      const an = renderer.anchorOf(v.id) ?? v; const sc = spotOf(an, v.state === 'wait_decision' && v.askPlayer ? ASKING_Y : an.y ?? HEAD_Y, eye, camera, viewport);
-      const far = eye && (Math.hypot(an.x - eye.x, an.z - eye.z) > FP_NAME_RANGE || !lineOfSight(plan, eye, an));
-      el.hidden = !sc.visible || Boolean(far) || v.id === answering || Boolean(serving && v.id !== serving) || !clearOf(sc, sizeOf(el, th?.text ?? ''), avoid);
+      const an = renderer.anchorOf(v.id) ?? v; const away = eye ? Math.hypot(an.x - eye.x, an.z - eye.z) : 0; const near = Boolean(eye) && away < NEAR_BUBBLE;
+      const asking = v.state === 'wait_decision' && Boolean(v.askPlayer); const speaks = Boolean(th); const text = th?.text ?? '';
+      // Nom seul déjà dit ailleurs : au comptoir par le panneau, à une main levée par l'invite « Répondre à … » (il couvrirait le « ! »).
+      const told = !speaks && (v.id === serving || (asking && near));
+      const sc = spotOf(an, asking ? ASKING_Y : an.y ?? HEAD_Y, { eye, camera, viewport, near, speaks, size: () => roomOf(el, text) });
+      const far = eye && (away > FP_NAME_RANGE || !lineOfSight(plan, eye, an));
+      el.hidden = told || !sc.visible || Boolean(far) || v.id === answering || Boolean(serving && v.id !== serving) || !clearOf(sc, sizeOf(el, text), avoid);
       el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -100%)`;
     }
     for (const el of have.values()) el.remove();

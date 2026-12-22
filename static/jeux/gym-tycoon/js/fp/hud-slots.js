@@ -7,7 +7,7 @@ import { plainFace } from './face.js';
 import { createRadialView } from './radial.js';
 import { createIndicatorView, createWaitingView, formatSignal } from './indicators.js';
 
-export const TOOLS = Object.freeze({ cloth: Object.freeze({ id: 'cloth', label: 'Chiffon en main' }) });
+export const TOOLS = Object.freeze({ cloth: Object.freeze({ id: 'cloth', label: 'Chiffon en main', icon: 'cloth' }), broom: Object.freeze({ id: 'broom', label: 'Balai en main', icon: 'broom' }) });
 const NB = '\u00a0';
 const plainMachine = () => h('span', { class: 'thumb', 'aria-hidden': 'true' });
 const meters = (v) => v.toFixed(2).replace('.', ',');
@@ -42,7 +42,8 @@ export function createHudSlots({ reticle = null, interactLabel = () => 'E', plan
     cleanLabel, cleanTick, h('span', { class: 'fp-clean-track', 'aria-hidden': 'true' }, cleanBar));
 
   const toolText = h('span', { class: 'fp-tool-text' });
-  const toolEl = h('div', { class: 'fp-tool' }, icon('cloth'), toolText);
+  const toolIcon = h('span', { class: 'fp-tool-icon', 'aria-hidden': 'true' }, icon('cloth'));
+  const toolEl = h('div', { class: 'fp-tool' }, toolIcon, toolText);
 
   // Pose : sous le réticule, « clic · Poser ici » ou la raison exacte du refus ; en bas, la machine en main et ses touches.
   const placeKey = h('kbd', { class: 'key goal', 'aria-hidden': 'true' }, 'clic');
@@ -128,10 +129,10 @@ export function createHudSlots({ reticle = null, interactLabel = () => 'E', plan
     paintCenter();
   }
 
-  // Outil en main ('cloth' ou null) : icône du HUD et réticule changé.
+  // Outil en main ('cloth', 'broom' ou null) : icône du HUD et réticule changé.
   function setTool(id) {
-    tool = Object.hasOwn(TOOLS, id ?? '') ? TOOLS[id] : null;
-    if (tool) setText(toolText, tool.label);
+    const next = Object.hasOwn(TOOLS, id ?? '') ? TOOLS[id] : null; if (next && next !== tool) { setText(toolText, next.label); toolIcon.replaceChildren(icon(next.icon)); }
+    tool = next;
     if (reticle) reticle.dataset.tool = tool ? tool.id : 'none';
     toolEl.hidden = !play || !tool;
   }

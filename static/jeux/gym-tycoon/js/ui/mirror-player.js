@@ -6,6 +6,8 @@ import { makeContact } from './contact.js';
 import { createPeopleShade } from './people-shade.js';
 import { VIEWER_LAYER } from './mirror.js';
 import { HERO } from './people-data.js';
+import { mirrorGaze } from '../fp/mirror-gaze.js';
+import { createMirrorTool } from './mirror-tool.js';
 
 const BACK = 0.1;                    // m : le corps est un peu derrière les yeux
 const SHADOW = 0.8;
@@ -13,23 +15,31 @@ const JUMP = 0.5;                    // m : au-delà en une image, c'est une té
 const behind = ({ x, z, yaw }) => ({ x: x - Math.sin(yaw) * BACK, z: z - Math.cos(yaw) * BACK });
 
 // Héros réaliste. Ajouter group à la scène ; la couche du reflet est donnée à la création, le personnage arrive quand il est chargé.
-function realistic(people3d, stade) {
+function realistic(people3d, stade, glass, pbr) {
+  // Face à la glace, son regard croise celui du joueur ; ailleurs, il suit son animation.
+  const image = new THREE.Vector3(); const gazeOf = (pose) => { const p = mirrorGaze(pose, glass); return p && image.set(p.x, p.y, -p.z); };
   let level = stade; const group = new THREE.Group(); group.name = 'joueur-reflet'; const person = people3d.createPerson('joueur', { model: HERO, stade: level, layer: VIEWER_LAYER, shadow: false });
   // Son ombre de pieds, à part de celles des clients : sinon le joueur voit deux taches sans pieds sur le sol devant lui.
   const shade = createPeopleShade(1); shade.mesh.layers.set(VIEWER_LAYER); group.add(person, shade.mesh);
+  const tool = pbr ? createMirrorTool(pbr) : null; if (tool) group.add(tool.group);
   return {
     group, person,
-    update(pose, dt) { people3d.updatePerson(person, { ...behind(pose), heading: pose.yaw, state: 'walk' }, dt); const { bones } = person.userData.person ?? {}; shade.begin(); if (bones) shade.add(bones); shade.end(); },
+    // held : outil en main (tool.js pose), ou null. Mains fermées comme en portant une charge, bras droit tendu vers le manche.
+    update(pose, dt, held = null) {
+      people3d.updatePerson(person, { ...behind(pose), heading: pose.yaw, state: 'walk', gaze: gazeOf(pose), holding: Boolean(tool && held) }, dt); const { bones } = person.userData.person ?? {};
+      if (tool) tool.update(held, bones, -pose.yaw, dt); shade.begin(); if (bones) shade.add(bones); shade.end();
+    },
     // Silhouette du héros selon ses progrès : 1 fort, 2 plus sec, 3 athlétique.
     // Un stade demandé avant l'arrivée du corps est gardé : c'est le dernier qui compte.
     setStage(n) { level = n; person.userData.ready.then(() => person.userData.person?.dress({ stade: level })); },
-    dispose() { people3d.disposePerson(person); shade.mesh.removeFromParent(); shade.dispose(); },
+    dispose() { people3d.disposePerson(person); tool?.dispose(); shade.mesh.removeFromParent(); shade.dispose(); },
   };
 }
 
-// personId : apparence tirée de ce nom, comme pour les clients. Ajouter group à la scène, puis mirror.setViewer(group).
-export function createPlayerReflection(renderer, { personId = 'gerant', people3d = null, stade = 1 } = {}) {
-  if (people3d) return realistic(people3d, stade);
+// personId : apparence tirée de ce nom, comme pour les clients. Ajouter group à la scène, puis mirror.setViewer(group). glass : la glace dans
+// le plan du local (room.js mirrorGlass) ; pbr : matières de son balai. update(pose) : { x, y (œil), z, yaw } du joueur.
+export function createPlayerReflection(renderer, { personId = 'gerant', people3d = null, stade = 1, glass = null, pbr = null } = {}) {
+  if (people3d) return realistic(people3d, stade, glass, pbr);
   const person = createPerson(personId); const group = new THREE.Group(); group.name = 'joueur-reflet';
   person.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
   const contact = makeContact(renderer, person, { strength: SHADOW }); const shade = contact.create(); group.add(person, shade); let clock = 0;

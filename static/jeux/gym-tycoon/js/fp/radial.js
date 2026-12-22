@@ -23,11 +23,11 @@ const CANCEL_CODES = Object.freeze(['Backspace', 'Escape']);
 const TAU = Math.PI * 2;
 const DEG = 180 / Math.PI;
 
-const make = (s) => Object.freeze({ ...s, options: Object.freeze([...s.options]), labels: Object.freeze({ ...(s.labels ?? {}) }) });
+const make = (s) => Object.freeze({ ...s, options: Object.freeze([...s.options]), blocked: Object.freeze([...(s.blocked ?? [])]), labels: Object.freeze({ ...(s.labels ?? {}) }) });
 const finite0 = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 const TEXT_MAX = 80;
 
-export const CLOSED_RADIAL = make({ open: false, visitId: null, name: '', need: '', person: null, options: [], labels: {}, selected: null, vx: 0, vy: 0, outcome: null });
+export const CLOSED_RADIAL = make({ open: false, visitId: null, name: '', need: '', person: null, options: [], blocked: [], labels: {}, selected: null, vx: 0, vy: 0, outcome: null });
 
 // Actions proposées, dans l'ordre d'affichage. Alterner seulement si la simulation le permet (decisionInfo.canRotate).
 export const radialOptions = ({ canRotate = false } = {}) => ORDER.filter((id) => id !== 'rotate' || Boolean(canRotate));
@@ -35,19 +35,22 @@ export const radialOptions = ({ canRotate = false } = {}) => ORDER.filter((id) =
 // Choix fournis par game.decisionView (liste { id, label, hint }) : ids connus seulement, dans l'ordre d'affichage.
 const choiceList = (choices) => (Array.isArray(choices) ? choices.filter((c) => c && ORDER.includes(c.id)) : null);
 const optionsOf = (choices, canRotate) => (choices ? ORDER.filter((id) => choices.some((c) => c.id === id)) : radialOptions({ canRotate }));
+// Choix impossibles (view.blocked) : gardés à leur place dans le cercle, grisés, avec la raison pour aide.
+const idsOf = (list) => ORDER.filter((id) => (list ?? []).some((c) => c.id === id));
+const allOf = (choices, blocked) => (choices ? [...choices, ...(choiceList(blocked) ?? [])] : null);
 const labelsOf = (choices) => Object.fromEntries((choices ?? []).map((c) => [c.id, Object.freeze({
   label: String(c.label ?? '').slice(0, TEXT_MAX) || RADIAL_CHOICES[c.id].label, hint: String(c.hint ?? '').slice(0, TEXT_MAX) || RADIAL_CHOICES[c.id].hint })]));
 
-// Ouvre le cercle pour une visite. need : poste demandé, lisible (« le banc »). choices (facultatif) : liste de
+// Ouvre le cercle pour une visite. need : poste demandé, lisible (« le banc »). choices et blocked (facultatifs) : listes de
 // game.decisionView, qui donne aussi les libellés et les aides ; sinon canRotate décide d'Alterner.
-export function openRadial({ visitId, name = '', need = '', person = null, canRotate = false, choices = null } = {}) {
+export function openRadial({ visitId, name = '', need = '', person = null, canRotate = false, choices = null, blocked = null } = {}) {
   if (visitId === undefined || visitId === null || visitId === '') return CLOSED_RADIAL;
-  const list = choiceList(choices);
-  return make({ open: true, visitId, name: String(name ?? ''), need: String(need ?? ''), person: person ?? null, options: optionsOf(list, canRotate), labels: labelsOf(list), selected: null, vx: 0, vy: 0, outcome: null });
+  const list = allOf(choiceList(choices), blocked);
+  return make({ open: true, visitId, name: String(name ?? ''), need: String(need ?? ''), person: person ?? null, options: optionsOf(list, canRotate), blocked: idsOf(blocked), labels: labelsOf(list), selected: null, vx: 0, vy: 0, outcome: null });
 }
 
-// Depuis la vue de game.decisionView(visitId) ({ id, name, label, choices }) ; null → cercle fermé.
-export const openRadialFromView = (view) => (view ? openRadial({ visitId: view.id, name: view.name, need: view.label, person: view.personId, choices: view.choices }) : CLOSED_RADIAL);
+// Depuis la vue de game.decisionView(visitId) ({ id, name, label, choices, blocked }) ; null → cercle fermé.
+export const openRadialFromView = (view) => (view ? openRadial({ visitId: view.id, name: view.name, need: view.label, person: view.personId, choices: view.choices, blocked: view.blocked }) : CLOSED_RADIAL);
 
 // Numéro, libellé et aide d'un choix pour ce cercle (données de la simulation si fournies, sinon valeurs par défaut).
 export function radialChoiceText(state, id) {
@@ -82,9 +85,9 @@ export function radialMove(state, dx, dy) {
 
 const close = (state, outcome) => make({ ...CLOSED_RADIAL, outcome: Object.freeze({ ...outcome, visitId: state.visitId }) });
 
-// Choix direct d'une action proposée → cercle fermé, outcome { type: 'choose', choice, visitId }.
+// Choix direct d'une action proposée → cercle fermé, outcome { type: 'choose', choice, visitId }. Un choix grisé ne se valide pas.
 export function radialChoose(state, choice) {
-  if (!state.open || !state.options.includes(choice)) return state;
+  if (!state.open || !state.options.includes(choice) || state.blocked.includes(choice)) return state;
   return close(state, { type: 'choose', choice });
 }
 
@@ -107,10 +110,10 @@ export function radialKey(state, code) {
 export function radialSync(state, waiting) {
   if (!state.open) return state;
   if (!waiting || waiting.id !== state.visitId) return close(state, { type: 'gone' });
-  const list = choiceList(waiting.choices);
+  const list = allOf(choiceList(waiting.choices), waiting.blocked); const blocked = idsOf(waiting.blocked);
   const options = optionsOf(list, waiting.canRotate ?? waiting.decisionInfo?.canRotate);
-  if (options.join() === state.options.join()) return state;
-  return make({ ...state, options, labels: list ? labelsOf(list) : state.labels, selected: options.includes(state.selected) ? state.selected : null });
+  if (options.join() === state.options.join() && blocked.join() === state.blocked.join()) return state;
+  return make({ ...state, options, blocked, labels: list ? labelsOf(list) : state.labels, selected: options.includes(state.selected) ? state.selected : null });
 }
 
 export const radialTitle = (state) => `${state.name || 'Ce client'} attend ${state.need || 'un poste'}`;
@@ -118,8 +121,9 @@ export const radialTitle = (state) => `${state.name || 'Ce client'} attend ${sta
 // Texte lu par les lecteurs d'écran à l'ouverture.
 export function radialAnnouncement(state) {
   if (!state.open) return '';
-  const list = state.options.map((id) => { const c = radialChoiceText(state, id); return `${c.number} ${c.label}`; }).join(', ');
-  return `${radialTitle(state)}. Choisis : ${list}. Clic droit, Retour arrière ou Échap pour annuler.`;
+  const open = state.options.filter((id) => !state.blocked.includes(id)).map((id) => radialChoiceText(state, id));
+  const shut = state.blocked.map((id) => radialChoiceText(state, id)).map((c) => ` ${c.label} impossible : ${c.hint}.`).join('');
+  return `${radialTitle(state)}. Choisis : ${open.map((c) => `${c.number} ${c.label}`).join(', ')}.${shut} Clic droit, Retour arrière ou Échap pour annuler.`;
 }
 
 function setText(el, text) {
@@ -173,6 +177,7 @@ export function createRadialView({ face = plainFace } = {}) {
         icon(ICON_OF[id]), h('span', { class: 'fp-radial-label' }, c.label), h('kbd', { class: 'key' }, String(c.number)));
       const path = svg('path', { class: 'fp-radial-part', d: sectorPath(a, Math.PI / n) });
       path.dataset.part = id;
+      if (state.blocked.includes(id)) { node.dataset.blocked = 'true'; path.dataset.blocked = 'true'; node.setAttribute('aria-disabled', 'true'); }
       return [id, { node, path, a }];
     }));
     list.replaceChildren(...[...sectors.values()].map((s) => s.node)); parts.replaceChildren(...[...sectors.values()].map((s) => s.path));
@@ -204,10 +209,10 @@ export function createRadialView({ face = plainFace } = {}) {
   function update(state, { interactLabel = 'E' } = {}) {
     el.hidden = !state?.open;
     if (!state?.open) { built = ''; return; }
-    const key = `${state.visitId}|${state.options.join(',')}|${state.name}|${state.need}|${JSON.stringify(state.labels)}`;
+    const key = `${state.visitId}|${state.options.join(',')}|${state.blocked.join(',')}|${state.name}|${state.need}|${JSON.stringify(state.labels)}`;
     if (key !== built) { build(state); built = key; }
     paintSelection(state);
-    const numbers = state.options.map((id) => RADIAL_CHOICES[id].number).join(' ');
+    const numbers = state.options.filter((id) => !state.blocked.includes(id)).map((id) => RADIAL_CHOICES[id].number).join(' ');
     setText(hint, `Souris pour choisir · clic ou ${interactLabel} pour valider · ${numbers} · clic droit pour annuler`);
   }
   // seconds : secondes réelles restantes ; share : part du délai qui reste (0 à 1). Jamais annoncé (la seconde qui passe).

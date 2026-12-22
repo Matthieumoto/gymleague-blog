@@ -27,11 +27,12 @@ const FIELDS = Object.freeze({
   sensitivity: range('Sensibilité de la souris', 1, (v) => comma(v, 1)),
   invertY: check('Inverser l’axe vertical'),
   holdMode: select('E et clic', [['hold', 'Maintenir'], ['toggle', 'Basculer']], 'Basculer : un appui pour commencer, un autre pour arrêter'),
+  assist: check('Nettoyage assisté', 'Maintenir la touche suffit, sans bouger la souris'),
   volume: range('Volume', PERCENT, (v) => `${Math.round(v * PERCENT)}\u202f%`),
 });
 export const SETTINGS_TABS = Object.freeze([
   { id: 'display', label: 'Affichage', items: ['quality', 'guides', 'reticle', 'fov', 'headBob', 'captions'] },
-  { id: 'mouse', label: 'Souris et gestes', items: ['sensitivity', 'invertY', 'holdMode'] },
+  { id: 'mouse', label: 'Souris et gestes', items: ['sensitivity', 'invertY', 'holdMode', 'assist'] },
   { id: 'sound', label: 'Son', items: ['volume'] },
   { id: 'keys', label: 'Touches', items: [] },
 ]);

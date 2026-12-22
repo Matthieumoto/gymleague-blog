@@ -67,6 +67,8 @@ export function createCloth({ width, depth, spacing = DEFAULTS.spacing, shapes =
 
   const restU = (i) => (i % nx) * sx; const restV = (i) => Math.floor(i / nx) * sz;
   function wake() { awake = true; still = 0; freeFor = 0; }
+  // Points tout juste placés : aucun élan, rien de tenu.
+  function rested() { q.set(p); seen.set(p); w.fill(1); holding = false; loose = false; gripCount = 0; steps = 0; rest = 0; pairCount = 0; near.fill(1); wake(); }
 
   // Normales du tissu (différences centrées) : l'air pousse surtout les parties à plat.
   function computeNormals() {
@@ -213,8 +215,15 @@ export function createCloth({ width, depth, spacing = DEFAULTS.spacing, shapes =
         const u = restU(i) - width / 2; const v = restV(i) - depth / 2; const a = i * 3;
         p[a] = x + c * u + s * v; p[a + 1] = y + ripple * (1.5 + Math.sin(u * 9.1 + v * 3.7 + 0.8) * Math.sin(v * 7.3 + 0.3) + 0.5 * Math.sin(u * 23.7 + v * 17.9 + Math.sin(u * 5.3))); p[a + 2] = z - s * u + c * v;
       }
-      q.set(p); seen.set(p); w.fill(1); holding = false; loose = false; gripCount = 0; steps = 0; rest = 0; pairCount = 0; near.fill(1); wake();
+      rested();
     },
+    // Drap pendu : chaque point placé à la main, at(u, v, p, a) écrit p[a..a+2] (u, v : mètres depuis un coin). Puis des points cloués (pin),
+    // qui portent tout le poids, et décloués (free).
+    shape(at) { for (let i = 0; i < n; i += 1) at(restU(i), restV(i), p, i * 3); rested(); },
+    pin(ids) { for (const i of ids) w[i] = 0; },
+    free(ids) { if (!ids.length) return; for (const i of ids) w[i] = 1; loose = true; wake(); },
+    // Fige le drap où il est : un seul bouge à la fois.
+    sleep() { awake = false; speed = 0; maxSpeed = 0; q.set(p); rest = 0; },
     // Simule d'un trait jusqu'au sommeil (ou maxSec) : drapé de départ, avant l'affichage. Renvoie les secondes simulées.
     settle(maxSec = 6) {
       wake(); extraDamping = SETTLE_DAMPING; let sec = 0;

@@ -81,7 +81,7 @@ export function createObjectiveCard({ el, timers = globalThis, onStep = NOOP, on
       if (change && (change.type === 'quest' || pending?.type !== 'quest')) pending = change;      // la mission prime sur l'étape
       if (skip) pending = null;
       if (hold || skip) stop(); else if (pending) { const p = pending; pending = null; if (p.type === 'quest') celebrateQuest(p); else celebrateStep(p); }
-      if (phase === 'idle') paintLatest();
+      if (phase === 'idle' && !pending) paintLatest();      // fête en attente : l'ancienne étape reste, la nouvelle ne paraît qu'après sa coche
     },
     setHidden(on) { if (el.hidden !== Boolean(on)) el.hidden = Boolean(on); },
     dispose() { stopTimers(); banner.remove(); },

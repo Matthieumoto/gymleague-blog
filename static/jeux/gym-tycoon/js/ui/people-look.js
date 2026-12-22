@@ -29,7 +29,9 @@ export const BOTTOMS = Object.freeze([null, 0x17181b, 0x2b3a55, 0x555a61, 0x4450
 
 // Nuances : facteurs [rouge, vert, bleu] appliqués à la couleur d'origine. Une chevelure claire peut foncer, une brune s'éclaircir un peu.
 const HAIRS = Object.freeze([null, [0.5, 0.48, 0.5], [0.76, 0.72, 0.72], [1.3, 1.08, 0.88], [1.65, 1.2, 0.85], [2.1, 1.7, 1.3], [1.5, 0.95, 0.7], [1.45, 1.42, 1.44]]);
-const OWN_HAIRS = Object.freeze({ 'femme-tshirt': Object.freeze([null, [0.36, 0.28, 0.22], [0.62, 0.5, 0.4], [0.85, 0.52, 0.36], [0.5, 0.45, 0.42], [1.08, 1.02, 0.94]]), 'femme-afro': Object.freeze([null, [0.55, 0.5, 0.5], [1.35, 1.1, 0.85], [1.6, 1.05, 0.72]]), 'homme-veste': Object.freeze([null, [0.7, 0.68, 0.7], [1.4, 1.15, 0.95], [1.2, 1.15, 1.15]]), 'femme-mure': Object.freeze([null, [0.6, 0.52, 0.46], [1.35, 1.35, 1.4], [1.2, 0.95, 0.75]]) });
+// femme-tshirt : sa couleur d'origine seulement. Les cheveux peints sur son crâne ne sont pas marqués mats dans orm.webp : une nuance ne
+// teindrait que les mèches et le chignon, en plaques sur un crâne resté blond.
+const OWN_HAIRS = Object.freeze({ 'femme-tshirt': Object.freeze([null]), 'femme-afro': Object.freeze([null, [0.55, 0.5, 0.5], [1.35, 1.1, 0.85], [1.6, 1.05, 0.72]]), 'homme-veste': Object.freeze([null, [0.7, 0.68, 0.7], [1.4, 1.15, 0.95], [1.2, 1.15, 1.15]]), 'femme-mure': Object.freeze([null, [0.6, 0.52, 0.46], [1.35, 1.35, 1.4], [1.2, 0.95, 0.75]]) });
 const SKINS = Object.freeze([null, null, [0.9, 0.86, 0.83], [1.07, 1.06, 1.05], [0.95, 0.9, 0.85], [1.04, 0.99, 0.95]]);
 const GLASSES = 0.18;                // une personne sur cinq ou six
 

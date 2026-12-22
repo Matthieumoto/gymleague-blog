@@ -5,13 +5,14 @@
 import { h, svg } from '../ui/dom.js';
 import { icon } from './icons.js';
 import { plainFace } from './face.js';
+import { WIPE_TEXT } from '../data/renov-text.js';
 
-export const SIGNAL_KINDS = Object.freeze(['decision', 'call', 'counter', 'unhappy']);
+export const SIGNAL_KINDS = Object.freeze(['decision', 'call', 'counter', 'unhappy', 'wipe']);      // wipe : machine à essuyer (fp/wipenote.js), dans la liste seulement
 export const WAITING_MAX_LINES = 4;
 export const EDGE_MARGIN = 44;         // px : distance des indicateurs au bord de l'écran
 export const EDGE_GAP = 40;            // px : écart minimal entre deux indicateurs d'un même bord
 export const EDGE_MAX = 6;             // indicateurs affichés au plus
-export const PERSON_NEAR = 2;          // m : personne si proche, aucun repère (son nom reste dans l'écran, ui/overlay.js)
+export const PERSON_NEAR = 2;          // m : personne si proche, aucun repère quand elle est en face (joueur qui baisse ou lève les yeux)
 export const NEAR_DEPTH = 0.05;        // m : en deçà, le point est traité comme derrière la caméra
 export const URGENT_SECONDS = 10;      // s réelles : décision bientôt tranchée d'office (120 s de jeu = 20 s réelles à ×1)
 export const BEHIND_TILT = 0.35;       // derrière : flèche sur le côté du demi-tour, un peu vers le bas
@@ -20,7 +21,8 @@ const KEY_MAX = 12;                    // libellé d'une touche (« T », « Maj
 const NB = '\u00a0';                  // espace insécable : un nombre ne se sépare jamais de son unité en fin de ligne
 // Hauteur visée par défaut (m) : l'icône au-dessus de la tête, le client, le téléphone posé sur le bureau.
 export const SIGNAL_HEIGHTS = Object.freeze({ decision: 1.95, call: 0.85, counter: 1.6, unhappy: 1.6 });
-const RANK = Object.freeze({ decision: 0, call: 1, counter: 2, unhappy: 3 });
+const RANK = Object.freeze({ decision: 0, call: 1, counter: 2, unhappy: 3, wipe: 4 });
+const TIMELESS = Object.freeze(['call', 'decision', 'wipe']);      // aucune minute d'attente à montrer
 const FOV_BOUNDS = Object.freeze({ min: 20, max: 140 });
 const DEG = Math.PI / 180;
 
@@ -89,6 +91,7 @@ const PARTS = Object.freeze({
   call: (n, l, t, key) => ({ before: n ? 'Appel de ' : '', name: n || 'Le téléphone', after: n ? ' au bureau' : ' sonne au bureau', sep: ' · ', key, tail: ' pour décrocher' }),
   counter: (n, l, t) => ({ name: n, after: ` ${l || 'attend au comptoir'}`, sep: ' · ', time: t }),
   unhappy: (n, l, t) => ({ name: n, after: ` attend ${l || 'un poste'}`, sep: ' · ', time: t }),
+  wipe: (n) => ({ name: n, after: WIPE_TEXT.waiting }),
 });
 const joined = (p) => `${p.before}${p.name}${p.after}${p.time ? `${p.sep}${p.time}` : ''}${p.key ? `${p.sep}${p.key}${p.tail}` : ''}`;
 
@@ -106,7 +109,7 @@ export function formatSignal(entry) {
   const left = kind === 'decision' && finite(entry.realSecondsLeft) ? entry.realSecondsLeft : null;
   let time = '';
   if (left !== null) time = formatSecondsLeft(left);
-  else if (kind !== 'call' && kind !== 'decision') time = formatMinutes(entry.minutes);
+  else if (!TIMELESS.includes(kind)) time = formatMinutes(entry.minutes);
   const urgent = left !== null && left <= URGENT_SECONDS;
   const key = kind === 'call' ? clean(entry.pickUpKey, KEY_MAX) : '';
   const parts = Object.freeze({ before: '', time: '', key: '', tail: '', ...PARTS[kind](name, label, time, key) });
@@ -157,15 +160,16 @@ function spread(items, viewport, margin, gap, lanes) {
 
 // Indicateurs en bord d'écran pour les signaux hors du champ (les autres ont leur icône dans la scène). topMin : hauteur minimale
 // des repères du haut (sous un message affiché).
-const tooNear = (s, camera) => s.kind !== 'call' && Math.hypot(s.x - camera?.x, s.z - camera?.z) < PERSON_NEAR;
+const near = (s, camera) => s.kind !== 'call' && Math.hypot(s.x - camera?.x, s.z - camera?.z) < PERSON_NEAR;
+const facing = (p) => !p.behind && (p.edge === 'top' || p.edge === 'bottom');
 export function placeIndicators(signals, camera, viewport, { margin = EDGE_MARGIN, gap = EDGE_GAP, max = EDGE_MAX, lanes = null, topMin = 0 } = {}) {
   if (!(viewport?.width > 0 && viewport?.height > 0)) return Object.freeze([]);
   const out = [];
   for (const s of sortSignals(signals)) {
     if (out.length >= max) break;
-    if (!finite(s.x) || !finite(s.z) || tooNear(s, camera)) continue;
+    if (!finite(s.x) || !finite(s.z) || s.kind === 'wipe') continue;      // personne n'attend : pas de repère au bord de l'écran
     const p = projectPoint({ x: s.x, z: s.z, y: finite(s.y) ? s.y : SIGNAL_HEIGHTS[s.kind] }, camera, viewport, { margin });
-    if (!p || p.onScreen) continue;
+    if (!p || p.onScreen || (near(s, camera) && facing(p))) continue;      // à côté ou derrière, même tout près : son nom seul ne s'affiche pas hors du champ
     const f = formatSignal(s);
     out.push({ key: f.key, kind: f.kind, person: f.person, name: f.name || f.short, time: f.time, urgent: f.urgent, x: p.x, y: p.edge === 'top' ? Math.max(p.y, topMin) : p.y, angle: p.angle, edge: p.edge, behind: p.behind });
   }
@@ -179,7 +183,7 @@ function setText(el, text) {
 
 // Goutte qui pointe vers la droite au repos (angle 0) ; le visage est posé dedans, sans tourner.
 const DROP = 'M46.5 17.5A20.5 20.5 0 1 0 46.5 46.5L59.6 33.4Q61 32 59.6 30.6Z';
-const TOPICS = Object.freeze({ decision: 'hand', call: 'phone', counter: 'bell', unhappy: 'unhappy' });
+const TOPICS = Object.freeze({ decision: 'hand', call: 'phone', counter: 'bell', unhappy: 'unhappy', wipe: 'cloth' });
 
 // Vue des indicateurs : un élément par signal (réutilisé), masqué aux lecteurs d'écran (la liste « En attente » le dit déjà).
 // face(personne, nom) : visage rendu par le moteur (ui/thumbs.js), initiale par défaut.
@@ -217,7 +221,8 @@ function waitingRow(line, face) {
   if (line.kind === 'more') return { el: h('li', { class: 'fp-waiting-more', dataset: { kind: 'more', urgent: 'false' } }, line.text), paint() {} };
   const name = h('strong', {}); const before = h('span', {}); const after = h('span', {}); const sep = h('span', { class: 'fp-sr' }); const time = h('span', { class: 'fp-waiting-time' });
   const key = h('kbd', { class: 'key goal' }); const tail = h('span', { class: 'fp-sr' });
-  const who = h('span', { class: 'fp-waiting-who', 'aria-hidden': 'true' }, face(line.person, line.name), h('span', { class: 'fp-waiting-topic' }, icon(TOPICS[line.kind])));
+  const topic = icon(TOPICS[line.kind]);
+  const who = line.kind === 'wipe' ? h('span', { class: 'fp-waiting-thing', 'aria-hidden': 'true' }, topic) : h('span', { class: 'fp-waiting-who', 'aria-hidden': 'true' }, face(line.person, line.name), h('span', { class: 'fp-waiting-topic' }, topic));
   const el = h('li', { class: 'fp-waiting-item' }, who, h('span', { class: 'fp-waiting-what' }, before, name, after), sep, time, key, tail);
   return {
     el,
