@@ -11,7 +11,7 @@ test('sols : parquet à l’accueil, dans le passage et le bureau, caoutchouc ai
   const { surfaceAt } = await S('fp/controls.js');
   const p = await plan(); const zones = parquetZones(p);
   assert.ok(Object.isFrozen(zones));
-  const counterFront = { x: (p.counter.x0 + p.counter.x1) / 2, z: p.counter.z0 - 0.3 };
+  const counterFront = { x: p.counter.x1 + 0.3, z: (p.counter.z0 + p.counter.z1) / 2 };
   assert.equal(surfaceAt(counterFront, zones), 'parquet', 'devant le comptoir');
   const office = p.rooms.find((r) => r.id === 'office'); const passage = p.rooms.find((r) => r.id === 'passage');
   assert.equal(surfaceAt({ x: (office.x0 + office.x1) / 2, z: (office.z0 + office.z1) / 2 }, zones), 'parquet');
@@ -31,7 +31,7 @@ test('objets du décor : téléphone sur le bureau, clochette côté client et c
   const bell = bellSpot(p); const till = tillSpot(p);
   assert.ok(inBox(bell, p.counter) && inBox(till, p.counter));
   assert.ok(bell.y > p.counter.y1 && till.y > p.counter.y1);
-  assert.ok(bell.z < till.z, 'clochette côté façade (clients), caisse côté passage (personnel)');
+  assert.ok(bell.x > till.x, 'clochette côté salle (clients), caisse côté passage (personnel)');
 });
 
 test('coque : trois murs extérieurs avec leur normale, la façade est vitrée hors de la porte', async () => {
@@ -71,11 +71,11 @@ test('réserve : le châssis sous son drap est posé au chariot de la réserve',
   assert.ok(inBox(s, p.rooms.find((r) => r.id === 'reserve')));
 });
 
-test('façade : un trumeau plein porte chaque commande posée sur la façade (disjoncteur, rideau), le reste est vitré', async () => {
+test('façade : un trumeau plein porte chaque commande posée sur la façade (rideau), le reste est vitré', async () => {
   const { facadePiers, facadeSpans } = await L();
   const p = await plan(); const { HOTSPOTS } = await S('data/hotspots.js');
   const piers = facadePiers(p);
-  assert.deepEqual(piers.map((x) => x.id), ['breaker', 'curtain']);
+  assert.deepEqual(piers.map((x) => x.id), ['curtain'], 'l’interrupteur général est passé au bureau (J1c)');
   for (const x of piers) {
     const hs = HOTSPOTS[x.id];
     assert.ok(hs.x > x.x0 && hs.x < x.x1, `${x.id} sur son trumeau`);
@@ -117,6 +117,7 @@ test('ligne de vue : les murs pleins cachent, le linteau et le comptoir non', as
   assert.equal(lineOfSight(p, { x: 6, z: 3 }, inside), false, 'le mur du bureau cache');
   const midDoor = { x: door.x1 + 0.6, z: (door.z0 + door.z1) / 2 };
   assert.equal(lineOfSight(p, midDoor, { x: door.x0 - 0.8, z: (door.z0 + door.z1) / 2 }), true, 'par la porte ouverte');
-  assert.equal(lineOfSight(p, { x: p.counter.x1 + 0.7, z: p.counter.z0 - 0.7 }, { x: (p.counter.x0 + p.counter.x1) / 2, z: p.counter.z1 + 0.3 }), true, 'par-dessus le comptoir');
+  assert.equal(lineOfSight(p, { x: p.counter.x1 + 0.7, z: p.counter.z0 + 0.7 }, { x: p.counter.x0 - 0.3, z: (p.counter.z0 + p.counter.z1) / 2 }), true, 'par-dessus le comptoir');
+  assert.equal(lineOfSight(p, { x: p.counter.x1 + 0.7, z: 0.6 }, { x: p.counter.x0 - 0.4, z: 0.6 }), true, 'par-dessus le muret de l’accueil');
   assert.equal(lineOfSight(p, { x: 1, z: 1 }, { x: 1, z: 1 }), true, 'même point');
 });

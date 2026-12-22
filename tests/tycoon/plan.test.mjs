@@ -1,4 +1,4 @@
-// Nouveau plan du local (J1a) : bureau où l'on entre, passage derrière le comptoir, réserve avec porte, point d'apparition,
+// Plan du local (J1a, aile tournée vers la salle en J1c) : bureau où l'on entre, passage derrière le comptoir, réserve avec porte, point d'apparition,
 // zones du personnel interdites aux clients et à la pose, accès du joueur protégés par la validation de pose.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -35,9 +35,9 @@ test('plan : un passage d’au moins 0,9 m derrière le comptoir, ouvert par un 
   const g = await G();
   const p = room(g, 'passage');
   assert.ok(p.staffOnly);
-  assert.ok(Math.abs(p.z0 - g.COUNTER.z1) < 1e-9, 'le passage commence juste derrière le comptoir');
+  assert.ok(Math.abs(p.x1 - g.COUNTER.x0) < 1e-9, 'le passage commence juste derrière le comptoir');
   assert.ok(p.z1 - p.z0 >= 0.9 && p.x1 - p.x0 >= 0.9, 'au moins 0,9 m');
-  assert.ok(g.COUNTER.x0 >= p.x0 - 1e-9 && g.COUNTER.x1 <= p.x1 + 1e-9, 'le comptoir borde le passage');
+  assert.ok(g.COUNTER.z0 >= p.z0 - 1e-9 && g.COUNTER.z1 <= p.z1 + 1e-9, 'le comptoir borde le passage');
   const gate = opening(g, 'staff_gate');
   assert.ok(gate && gate.width >= 0.9, 'portillon d’au moins 0,9 m');
 });
@@ -112,7 +112,7 @@ test('poses des tests et du robot : toutes valides sur un local vide, et ensembl
 
 test('validatePlacement : une pose dans une zone du personnel est refusée et nomme la zone', async () => {
   const g = await G();
-  const cases = [['kettlebell_rack', 1.0, 2.6, 0, 'bureau'], ['kettlebell_rack', 3.2, 3.0, 0, 'passage'], ['kettlebell_rack', 1.0, 5.0, 0, 'réserve'], ['carry_lane', 2.0, 6.0, 1, 'réserve']];
+  const cases = [['kettlebell_rack', 1.0, 1.0, 0, 'bureau'], ['kettlebell_rack', 2.75, 2.4, 0, 'passage'], ['kettlebell_rack', 1.0, 3.2, 0, 'réserve'], ['kettlebell_rack', 3.7, 3.7, 1, 'portillon'], ['carry_lane', 1.0, 4.5, 0, 'réserve']];
   for (const [def, x, z, rot, mot] of cases) {
     const r = g.validatePlacement(await emptyState(), def, x, z, rot);
     assert.equal(r.code, 'staff', `${def} ${x},${z} : ${r.code}`);
@@ -130,13 +130,11 @@ test('validatePlacement : une pose qui recouvre le joueur est refusée (position
   assert.equal(g.validatePlacement(state, 'carry_lane', 9, 4, 0, null, { player: { x: 9, z: 4 } }).ok, true, 'un marquage au sol se pose sous les pieds');
 });
 
-test('validatePlacement : une pose qui coupe au joueur l’accès au PC, au comptoir, au disjoncteur, à l’eau, à la réserve ou au rideau est refusée', async () => {
+test('validatePlacement : une pose qui coupe au joueur l’accès à l’aile du personnel (portillon) ou au rideau est refusée', async () => {
   const g = await G();
   const cases = [
-    ['kettlebell_rack', 3.8, 1.25, 2, /PC|comptoir/],      // devant le portillon
-    ['lockers', 3.75, 0.25, 0, /disjoncteur/],
-    ['lockers', 11.75, 1.0, 1, /eau/],
-    ['dumbbell_rack', 2.3, 6.35, 3, /réserve/],
+    ['kettlebell_rack', 4.25, 3.75, 3, /PC|comptoir/],      // devant le portillon : bureau, réserve et commandes sont derrière
+    ['dumbbell_rack', 4.2, 3.7, 3, /PC|comptoir/],
     ['lockers', 9, 0.25, 0, /rideau/],
   ];
   for (const [def, x, z, rot, motif] of cases) {
@@ -194,7 +192,7 @@ test('layoutKey : change avec la disposition (définition, position, rotation, r
 test('validatePlacement : une pose qui rend une place de la file au comptoir injoignable est refusée', async () => {
   const g = await G(); const { etatApresQ03 } = await import('./helpers.mjs');
   const game = await etatApresQ03(); const s = game.state;
-  for (const [x, z, rot] of [[2.5, 0.75, 1], [1.75, 0.75, 1]]) {
+  for (const [x, z, rot] of [[4.45, 1.1, 0], [4.5, 1.1, 0]]) {
     const c = g.validatePlacement(s, 'bike_upright', x, z, rot);
     assert.deepEqual([c.ok, c.code], [false, 'queue'], `vélo en (${x} ; ${z}) : ${c.message}`);
     assert.match(c.message, /file/);

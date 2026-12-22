@@ -38,8 +38,11 @@ export class DrapePreview {
     this.drape = holdStep(this.drape, dt);
     return { ok: true, progress: this.drape.progress, removed: !this.drape.covered };
   }
-  // E relâché avant la fin : la progression repart de zéro.
-  releaseSheet() { this.drape = releaseHold(this.drape); return { ok: true, progress: this.drape.progress }; }
+  // E relâché avant la fin : passé DRAPE_COMMIT le drap est retiré (removed: true), avant la progression repart de zéro.
+  releaseSheet() {
+    const had = this.drape.covered; this.drape = releaseHold(this.drape);
+    return { ok: true, progress: this.drape.progress, ...(had && !this.drape.covered ? { removed: true } : {}) };
+  }
   // Retrait immédiat (fin d'animation, crochets de test).
   removeSheet() {
     if (!this.drape.covered) return refused('removed', PREVIEW_TEXT.alreadyRemoved);

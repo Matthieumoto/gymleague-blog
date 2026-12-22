@@ -1,11 +1,14 @@
-// Mobilier fixe et commandes : comptoir (clochette, caisse, terminal), portillon, bureau (table, chaise, écran du PC,
-// clavier, téléphone), réserve (étagère, cartons, chariot), tableau électrique, commande du rideau, vanne d'eau,
-// horaires et ticket. Positions lues dans le plan du local (Game.plan()) et dans data/hotspots.js : aucune coordonnée
-// recopiée. Aucune règle : l'état du jeu ne fait que montrer ou cacher (horaires posés, ticket accroché, drap du châssis).
+// Mobilier fixe et commandes : comptoir face à la salle (clochette, caisse, terminal), portillon, bureau (table, chaise, écran
+// du PC, clavier, téléphone, interrupteur général), réserve (étagère, cartons, chariot, vanne d'eau), commande du rideau,
+// borne de badge (kiosk.js), horaires et ticket. Positions lues dans le plan du local (Game.plan()) et dans data/hotspots.js : aucune coordonnée
+// recopiée. Aucune règle : l'état du jeu ne fait que montrer ou cacher (horaires posés, ticket accroché, drap du châssis :
+// storedsheet.js).
 import * as THREE from 'three';
 import { HOTSPOTS } from '../data/hotspots.js';
-import { bellSpot, tillSpot, phoneSpot, storedSpot } from '../fp/layout.js';
+import { bellSpot, tillSpot, phoneSpot, storedSpot, doorLeaf } from '../fp/layout.js';
 import { std, slab, P, screenTexture } from './materials.js';
+import { buildKiosk } from './kiosk.js';
+import { createStoredSheet } from './storedsheet.js';
 
 const byId = (list, id) => list.find((e) => e.id === id);
 const DARK = 0x24262b;
@@ -15,25 +18,26 @@ function mesh(geo, m, at, { cast = true } = {}) {
   return o;
 }
 
+// Le comptoir est long selon z : les clients sont côté +x (salle), le personnel côté −x (passage).
 function buildCounter(g, plan) {
   const c = plan.counter; const top = c.y1;
   g.add(slab(c.x0 + 0.03, c.x1 - 0.03, c.z0 + 0.03, c.z1 - 0.03, 0, top - 0.04, std(0x2e3035, { roughness: 0.6 })));
-  g.add(slab(c.x0 - 0.03, c.x1 + 0.03, c.z0 - 0.04, c.z1 + 0.02, top - 0.04, top, std(0xe8e2d8, { roughness: 0.3 })));
-  g.add(slab(c.x0 + 0.03, c.x1 - 0.03, c.z0 + 0.02, c.z0 + 0.03, 0.12, top - 0.1, std(0xb9a27c, { roughness: 0.55 })));   // façade bois côté clients
+  g.add(slab(c.x0 - 0.02, c.x1 + 0.04, c.z0 - 0.03, c.z1 + 0.03, top - 0.04, top, std(0xe8e2d8, { roughness: 0.3 })));
+  g.add(slab(c.x1 - 0.03, c.x1 - 0.02, c.z0 + 0.03, c.z1 - 0.03, 0.12, top - 0.1, std(0xb9a27c, { roughness: 0.55 })));   // façade bois côté clients
   const b = bellSpot(plan); const brass = std(0xc9a447, { roughness: 0.25, metalness: 0.9 });
   g.add(mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.015, 20), std(DARK), P(b.x, b.z, b.y + 0.007)));
   g.add(mesh(new THREE.SphereGeometry(0.04, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), brass, P(b.x, b.z, b.y + 0.015)));
   const t = tillSpot(plan);
-  g.add(slab(t.x - 0.2, t.x + 0.2, t.z - 0.16, t.z + 0.12, t.y, t.y + 0.09, std(0x1c1d20, { roughness: 0.5 })));
-  const screen = slab(t.x - 0.13, t.x + 0.13, t.z - 0.01, t.z + 0.01, t.y + 0.11, t.y + 0.29, std(0x0f1012, { emissive: 0x1b3a6a, emissiveIntensity: 0.7 }));
-  screen.rotation.x = -0.35; g.add(screen);
-  g.add(slab(c.x0 + 0.5, c.x0 + 0.6, c.z0 + 0.12, c.z0 + 0.3, top, top + 0.035, std(0x141518)));                    // terminal de carte
+  g.add(slab(t.x - 0.12, t.x + 0.16, t.z - 0.2, t.z + 0.2, t.y, t.y + 0.09, std(0x1c1d20, { roughness: 0.5 })));
+  const screen = slab(t.x - 0.01, t.x + 0.01, t.z - 0.13, t.z + 0.13, t.y + 0.11, t.y + 0.29, std(0x0f1012, { emissive: 0x1b3a6a, emissiveIntensity: 0.7 }));
+  screen.rotation.z = -0.35; g.add(screen);                                                                          // incliné vers le personnel
+  g.add(slab(c.x1 - 0.3, c.x1 - 0.12, t.z - 0.62, t.z - 0.52, top, top + 0.035, std(0x141518)));                    // terminal de carte, à portée du client
 }
 
-// Portillon du personnel, ouvert contre le mur du passage.
+// Portillon du personnel, ouvert à 90° vers le passage, contre le muret du fond.
 function buildGate(g, plan) {
-  const o = byId(plan.openings, 'staff_gate'); const wall = byId(plan.walls, 'passage_right');
-  g.add(slab(wall.x0 - 0.05, wall.x0 - 0.01, o.z0 + 0.05, o.z0 + 0.05 + (o.x1 - o.x0) - 0.05, 0.1, o.y1 - 0.08, std(0x2e3035, { roughness: 0.6 })));
+  const o = byId(plan.openings, 'staff_gate'); const wall = byId(plan.walls, 'wing_low'); const x1 = o.x1 - 0.04;
+  g.add(slab(x1 - o.width + 0.08, x1, wall.z0 - 0.05, wall.z0 - 0.01, 0.1, o.y1 - 0.08, std(0x2e3035, { roughness: 0.6 })));
 }
 
 function buildOffice(g, plan) {
@@ -62,7 +66,7 @@ function buildOffice(g, plan) {
   g.add(slab(chair.x0 + 0.03, chair.x0 + 0.06, chair.z0 + 0.1, chair.z1 - 0.12, 0.55, 0.62, metal), slab(chair.x1 - 0.06, chair.x1 - 0.03, chair.z0 + 0.1, chair.z1 - 0.12, 0.55, 0.62, metal));
 }
 
-// Étagère métallique et cartons de la réserve, chariot du châssis.
+// Étagère métallique et cartons de la réserve, chariot du châssis. Renvoie le plateau et la poignée du chariot.
 function buildReserve(g, plan) {
   const s = byId(plan.furniture, 'shelves'); const metal = std(0x8c9097, { roughness: 0.45, metalness: 0.5 });
   const cardboard = [0xc49a62, 0xb88d55, 0xd0a874];
@@ -78,30 +82,46 @@ function buildReserve(g, plan) {
     }
   });
   const t = storedSpot(); const deck = std(0x3d6fb0, { roughness: 0.55 });
-  g.add(slab(t.x - 0.32, t.x + 0.32, t.z - 0.48, t.z + 0.48, 0.12, 0.16, deck));
-  g.add(slab(t.x - 0.3, t.x + 0.3, t.z + 0.44, t.z + 0.48, 0.16, 0.95, metal));
+  const cart = [slab(t.x - 0.32, t.x + 0.32, t.z - 0.48, t.z + 0.48, 0.12, 0.16, deck), slab(t.x - 0.3, t.x + 0.3, t.z + 0.44, t.z + 0.48, 0.16, 0.95, metal)];
+  g.add(...cart);
   for (const [dx, dz] of [[-0.25, -0.4], [0.25, -0.4], [-0.25, 0.4], [0.25, 0.4]]) g.add(mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 14), std(DARK), P(t.x + dx, t.z + dz, 0.06)));
-  const cloth = mesh(new THREE.SphereGeometry(0.5, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), std(0xf2f0eb, { roughness: 1 }), P(t.x, t.z, 0.16));
-  cloth.scale.set(0.62, 0.7, 0.9); g.add(cloth);
-  return cloth;
+  return cart;
+}
+// Drap simulé du châssis : créé au premier besoin (partie où il n'est pas encore sorti), rendu à la carte une fois ramassé.
+function createSheetKeeper(g, plan, cart) {
+  const room = byId(plan.rooms, 'reserve'); const leaf = doorLeaf(plan, byId(plan.openings, 'reserve_door')); let sheet = null;
+  const around = [byId(plan.furniture, 'shelves'), { ...leaf, y1: 2 }];
+  return {
+    get sheet() { return sheet; },
+    update(out, dt, camera) {
+      if (!out && !sheet?.drape.covered) { sheet?.dispose(); sheet = createStoredSheet(g, { at: storedSpot(), room, trolley: cart, around }); }
+      sheet?.update(dt, out, camera);
+      if (sheet?.gone) sheet = null;
+    },
+  };
 }
 
 // Commandes fixées aux murs, aux points d'action de data/hotspots.js. Chacune dans son groupe : en vue plan, elle
 // disparaît avec le mur abaissé qui la porte.
 function buildControls() {
+  // Interrupteur général : coffret au mur gauche du bureau, manette rouge sur fond jaune, gaine qui monte au plafond.
   const b = HOTSPOTS.breaker; const grey = std(0xd9dadc, { roughness: 0.5 });
   const breaker = new THREE.Group();
-  breaker.add(slab(b.x - 0.2, b.x + 0.2, 0, 0.09, b.y - 0.28, b.y + 0.28, grey));
-  breaker.add(slab(b.x - 0.16, b.x + 0.16, 0.09, 0.1, b.y - 0.22, b.y + 0.22, std(0xc4c6c9, { roughness: 0.4 })));
-  breaker.add(slab(b.x - 0.02, b.x + 0.02, 0.1, 0.14, b.y - 0.05, b.y + 0.05, std(0x1d1e21)));
+  breaker.add(slab(0, 0.09, b.z - 0.2, b.z + 0.2, b.y - 0.28, b.y + 0.28, grey));
+  breaker.add(slab(0.09, 0.1, b.z - 0.16, b.z + 0.16, b.y - 0.22, b.y + 0.22, std(0xc4c6c9, { roughness: 0.4 })));
+  breaker.add(slab(0.1, 0.106, b.z - 0.07, b.z + 0.07, b.y - 0.1, b.y + 0.1, std(0xe1b12c, { roughness: 0.5 })));
+  breaker.add(slab(0.106, 0.15, b.z - 0.02, b.z + 0.02, b.y - 0.06, b.y + 0.06, std(0xc8312f, { roughness: 0.45 })));
+  breaker.add(slab(0, 0.035, b.z - 0.02, b.z + 0.02, b.y + 0.28, 2.5, grey));
   const c = HOTSPOTS.curtain; const curtain = new THREE.Group();
   curtain.add(slab(c.x - 0.07, c.x + 0.07, 0, 0.07, c.y - 0.11, c.y + 0.11, std(0xe1b12c, { roughness: 0.5 })));
   curtain.add(mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.03, 16), std(0xb7bbc2, { metalness: 0.8, roughness: 0.3 }), P(c.x, 0.085, c.y)).rotateX(Math.PI / 2));
   const w = HOTSPOTS.water; const pipe = std(0xb8bcc2, { roughness: 0.3, metalness: 0.8 }); const water = new THREE.Group();
-  water.add(slab(w.x - 0.03, w.x + 0.01, w.z - 0.02, w.z + 0.02, 0, 1.3, pipe));
-  const wheel = mesh(new THREE.TorusGeometry(0.07, 0.014, 8, 20), std(0xc8312f, { roughness: 0.5 }), P(w.x - 0.07, w.z, w.y));
+  // Vanne d'eau : colonne au mur gauche de la réserve, volant rouge tourné vers la pièce, étiquette bleue.
+  water.add(slab(0.01, 0.05, w.z - 0.02, w.z + 0.02, 0, 2.4, pipe), slab(0, 0.06, w.z - 0.035, w.z + 0.035, w.y - 0.06, w.y + 0.06, pipe));
+  const wheel = mesh(new THREE.TorusGeometry(0.075, 0.013, 8, 24), std(0xc8312f, { roughness: 0.5 }), P(w.x + 0.08, w.z, w.y));
   wheel.rotation.y = Math.PI / 2; water.add(wheel);
-  water.add(slab(w.x - 0.07, w.x - 0.01, w.z - 0.012, w.z + 0.012, w.y - 0.012, w.y + 0.012, pipe));
+  for (const turn of [0, Math.PI / 2]) { const spoke = mesh(new THREE.BoxGeometry(0.012, 0.14, 0.014), std(0xc8312f, { roughness: 0.5 }), P(w.x + 0.08, w.z, w.y)); spoke.rotation.x = turn; water.add(spoke); }
+  water.add(slab(0.05, w.x + 0.08, w.z - 0.012, w.z + 0.012, w.y - 0.012, w.y + 0.012, pipe), slab(0, 0.008, w.z + 0.09, w.z + 0.27, w.y + 0.12, w.y + 0.22, std(0x2f6fb8, { roughness: 0.6 })));
   return { breaker, curtain, water };
 }
 
@@ -128,18 +148,19 @@ export function hoursNotice() {
   return paper(0.24, 0.32, [[0.12, 0.8, 6], [0.3, 0.9, 3], [0.42, 0.7, 3], [0.54, 0.9, 3], [0.66, 0.6, 3]], { side: THREE.DoubleSide });
 }
 
-// Renvoie update(state) et mounts : objets accrochés à un mur extérieur (id du mur → objets), pour room.addDeco.
+// Renvoie update(state, dt, camera) et mounts : objets accrochés à un mur extérieur (id du mur → objets), pour room.addDeco.
 export function buildProps(world, plan) {
   const g = new THREE.Group(); world.add(g);
   buildCounter(g, plan); buildGate(g, plan); buildOffice(g, plan);
   const { breaker, curtain, water } = buildControls(); const { mount, ticket } = buildTicket();
   g.add(breaker, curtain, water, mount);
-  const cloth = buildReserve(g, plan);
+  const keeper = createSheetKeeper(g, plan, buildReserve(g, plan)); const kiosk = buildKiosk(g, plan);
   return {
-    mounts: { facade: [breaker, curtain], wall_right: [water], wall_left: [mount] },
-    update(state) {
-      const F = state.quests.flags;
-      cloth.visible = !F.chassisOut; ticket.visible = Boolean(F.ticketHung);
+    mounts: { facade: [curtain], wall_left: [breaker, water, mount] },
+    get storedSheet() { return keeper.sheet; },
+    update(state, dt = 0, camera = null) {
+      const F = state.quests.flags; keeper.update(Boolean(F.chassisOut), dt, camera);
+      ticket.visible = Boolean(F.ticketHung); kiosk.update(state);
     },
   };
 }
