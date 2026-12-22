@@ -12,7 +12,7 @@ const ADDONS = join(THREE, 'addons');
 const PAGE = join(RACINE, 'static/jeux/gym-tycoon/index.html');
 const REVISION_ATTENDUE = '187';
 const DEMANDES = [
-  'environments/RoomEnvironment.js', 'libs/meshopt_decoder.module.js', 'loaders/GLTFLoader.js',
+  'environments/RoomEnvironment.js', 'loaders/GLTFLoader.js',
   'objects/Reflector.js', 'utils/BufferGeometryUtils.js', 'utils/SkeletonUtils.js',
 ];
 

@@ -3,6 +3,8 @@ Fabrication des textures de Gym Tycoon
 
 Ces scripts refont, octet pour octet, les fichiers de static/jeux/gym-tycoon/assets/textures/ et assets/env/.
 Vérifié le 21 décembre 2026 : 54 images de matières et l'image d'environnement sont identiques.
+Le 22 décembre 2026, quatre cartes de relief ont été encodées plus léger pour le premier chargement (mur-peint, dalle-plafond,
+tapis-entree, mousse-grip) : 0,56 Mo de moins, écart moyen de 2 à 5 niveaux sur 255. Refaites avec ces scripts.
 Les archives d'origine ne sont pas dans le dépôt. Licence : CC0 1.0 pour tout, lue sur la page de chaque élément.
 
 Outils : /usr/bin/python3 avec numpy et Pillow, ImageMagick (magick), cwebp. Python se lance avec -I : une archive ne peut

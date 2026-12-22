@@ -35,7 +35,7 @@ def peinture_ecaillee(c, ao):
     return (blanc*m+enduit*(1-m))*(ao[..., None]**.6)
 
 # Normales : le WebP avec perte divise la résolution de R et V par deux. Sans perte quand c'est léger, quasi sans perte sinon.
-INTACT = ['-lossless', '-z', '9']; PERTE40 = ['-near_lossless', '40', '-m', '6']; PERTE60 = ['-near_lossless', '60', '-m', '6']
+INTACT = ['-lossless', '-z', '9']; DOUX = ['-q', '92', '-m', '6', '-sharp_yuv']; PERTE40 = ['-near_lossless', '40', '-m', '6']; PERTE60 = ['-near_lossless', '60', '-m', '6']
 def egalise(c, k=9):
     """Remonte les briques très sombres : sans elles, la répétition ne se lit plus de loin."""
     y = c@LUM
@@ -93,11 +93,11 @@ def rouleau(c, ao):
     return (y+passes)[..., None]*.70*np.array([1.012, 1, .972])
 GRAINE = 5
 S = {
- 'mur-peint':     dict(nom='beige_wall_001', couleur=rouleau, tc=512, tn=1024, to=512, qc='95', n=PERTE60, relief=1.5, rugosite=lambda r: .74+.9*(r-r.mean())+.03*bruit_large(len(r), 9, 1.6, 41)),
+ 'mur-peint':     dict(nom='beige_wall_001', couleur=rouleau, tc=512, tn=1024, to=512, qc='95', n=DOUX, relief=1.5, rugosite=lambda r: .74+.9*(r-r.mean())+.03*bruit_large(len(r), 9, 1.6, 41)),
  'mur-abime':     dict(nom='peeling_painted_wall', couleur=peinture_ecaillee, tc=1024, tn=1024, to=512, n=PERTE40, large=True),
  'beton':         dict(nom='concrete_floor_worn_001', couleur=lambda c, ao: regle(c, .27, .5), tc=1024, tn=512, to=512, n=INTACT, inverse_v=True),
  'parquet':       dict(nom='laminate_floor_02', couleur=lambda c, ao: regle(contraste(c, 1.25), .27, 1.0, (1.03, 1, .95)), tc=1024, tn=512, to=512, n=INTACT),
- 'dalle-plafond': dict(nom='OfficeCeiling001', couleur=lambda c, ao: regle(c, .80, 1)*(ao[..., None]**.7), tc=512, tn=512, to=512, coupe=True, rug=(.45, .95), n=PERTE60),
+ 'dalle-plafond': dict(nom='OfficeCeiling001', couleur=lambda c, ao: regle(c, .80, 1)*(ao[..., None]**.7), tc=512, tn=512, to=512, coupe=True, rug=(.45, .95), n=PERTE40),
  'bois-comptoir': dict(nom='oak_veneer_01', couleur=lambda c, ao: regle(c, .27, .95, (1.03, 1, .96)), tc=1024, tn=512, to=512, n=INTACT),
  'brique':        dict(nom='Bricks101', couleur=lambda c, ao: regle(egalise(c), .24, .9), tc=512, tn=512, to=512, n=PERTE60),
 }
