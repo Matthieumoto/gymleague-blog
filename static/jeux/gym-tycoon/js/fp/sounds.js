@@ -165,8 +165,14 @@ function handRaise(v, t) {
   tone(v, t + 0.09, 880, 'sine', 0.24).connect(envelope(v, t + 0.09, 0.045, 0.01, 0.2)).connect(v.out);
 }
 
+// Borne de badge : un seul bip court et doux (l'écran passe au vert), assez bas pour ne pas lasser aux heures pleines.
+function badgeBeep(v, t) {
+  tone(v, t, 1180, 'sine', 0.12).connect(envelope(v, t, 0.06, 0.006, 0.09)).connect(v.out);
+  tone(v, t, 2360, 'sine', 0.08).connect(envelope(v, t, 0.012, 0.004, 0.05)).connect(v.out);
+}
+
 export const RECIPES = Object.freeze({ step_rubber: stepRubber, step_parquet: stepParquet, click, bell, phone, till,
-  phone_pickup: phonePickup, sheet_slide: sheetSlide, chime, hand_raise: handRaise });
+  phone_pickup: phonePickup, sheet_slide: sheetSlide, chime, hand_raise: handRaise, badge: badgeBeep });
 
 // --- Boucles : jouées tant que le geste dure, arrêtées par la poignée ---
 const RUB_LEVEL = 0.2;           // niveau du frottement à pleine intensité
@@ -203,4 +209,24 @@ function rubLoop(v, t, env) {
   };
 }
 
-export const LOOP_RECIPES = Object.freeze({ rub: rubLoop });
+// Drap tiré : le souffle de sheetSlide, tenu tant que le tissu bouge ; l'intensité (vitesse réelle du tissu) règle le niveau
+// et monte le timbre de 600 à 2 200 Hz. Même poignée que rubLoop.
+const SHEET_LEVEL = 0.3; const SHEET_FADE_SEC = 0.05;
+function sheetLoop(v, t, env) {
+  const bed = v.source(v.ctx.createBufferSource()); bed.buffer = env.noise; bed.loop = true;
+  const amp = v.track(v.ctx.createGain()); const hiss = v.track(v.ctx.createGain());
+  const body = filter(v, 'bandpass', 600, 0.8);
+  const pitch = (i) => 600 + 1600 * i; const level = (i) => SHEET_LEVEL * i ** 1.3;
+  for (const g of [amp, hiss]) { g.gain.value = SILENT; g.gain.setValueAtTime(SILENT, t); }
+  amp.gain.linearRampToValueAtTime(Math.max(SILENT, level(env.intensity)), t + 0.05); hiss.gain.linearRampToValueAtTime(Math.max(SILENT, level(env.intensity) * 0.16), t + 0.05);
+  body.frequency.setValueAtTime(pitch(env.intensity), t);
+  bed.connect(body).connect(amp).connect(v.out); bed.connect(filter(v, 'highpass', 3800, 0.7)).connect(hiss).connect(v.out);
+  bed.start(t);
+  const fade = (i, at) => { amp.gain.setTargetAtTime(level(i), at, SHEET_FADE_SEC); hiss.gain.setTargetAtTime(level(i) * 0.16, at, SHEET_FADE_SEC); };
+  return {
+    set(intensity, at) { fade(intensity, at); body.frequency.setTargetAtTime(pitch(intensity), at, SHEET_FADE_SEC); },
+    stop(at) { fade(0, at); bed.stop(at + SHEET_FADE_SEC * 5); },
+  };
+}
+
+export const LOOP_RECIPES = Object.freeze({ rub: rubLoop, sheet: sheetLoop });

@@ -1,6 +1,6 @@
 // J1b, aperçu « drap et chiffon » (D10) : mode local seulement (Game.fresh({ dev: true, preview: 'drap' })). Un banc poussiéreux
 // sous un drap blanc, à un endroit libre fixe de la salle : ni objet de la simulation, ni sauvegardé, sans effet sur les quêtes,
-// la caisse ou la pose ; il bloque seulement le joueur. On retire le drap en maintenant E 1,2 s, puis on l'essuie au chiffon.
+// la caisse ou la pose ; il bloque seulement le joueur. On retire le drap en maintenant E 1,6 s, puis on l'essuie au chiffon.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { S, POSE_SOIREE } from './helpers.mjs';
@@ -76,18 +76,25 @@ test('aperçu : rien dans la sauvegarde, rien rechargé ; même sauvegarde qu’
   assert.equal(Game.restore(json, { dev: true }).preview, null);
 });
 
-test('drap : maintenir E (holdSheet) le retire en 1,2 s, relâcher remet à zéro, retirer une seconde fois est refusé', async () => {
+test('drap : maintenir E (holdSheet) le retire en 1,6 s, relâcher remet à zéro, retirer une seconde fois est refusé', async () => {
   const p = (await apercu()).preview;
-  assert.deepEqual(p.holdSheet(0.6), { ok: true, progress: 0.5, removed: false });
+  assert.deepEqual(p.holdSheet(0.8), { ok: true, progress: 0.5, removed: false });
   assert.deepEqual(p.releaseSheet(), { ok: true, progress: 0 });
-  assert.deepEqual(p.holdSheet(0.6), { ok: true, progress: 0.5, removed: false });
-  assert.deepEqual(p.holdSheet(0.6), { ok: true, progress: 1, removed: true });
+  assert.deepEqual(p.holdSheet(0.8), { ok: true, progress: 0.5, removed: false });
+  assert.deepEqual(p.holdSheet(0.8), { ok: true, progress: 1, removed: true });
   assert.equal(p.stage, 'dirty');
   assert.equal(p.holdSheet(0.1).code, 'removed');
   assert.equal(p.removeSheet().code, 'removed');
   const q = (await apercu()).preview;
   assert.deepEqual(q.removeSheet(), { ok: true, removed: true });
   assert.equal(q.drape.covered, false);
+});
+
+test('drap : relâcher passé DRAPE_COMMIT (52 %) vaut retrait, avant non : la règle suit ce qu’on voit', async () => {
+  const { DRAPE_COMMIT, DRAPE_HOLD_SEC } = await S('sim/renov.js');
+  assert.ok(DRAPE_COMMIT > 0.5 && DRAPE_COMMIT < 0.6);
+  for (const part of [0.3, 0.5, DRAPE_COMMIT - 0.01]) { const p = (await apercu()).preview; p.holdSheet(part * DRAPE_HOLD_SEC); assert.deepEqual(p.releaseSheet(), { ok: true, progress: 0 }, `${part}`); assert.equal(p.stage, 'covered'); }
+  for (const part of [DRAPE_COMMIT, 0.6, 0.95]) { const p = (await apercu()).preview; p.holdSheet(part * DRAPE_HOLD_SEC); assert.deepEqual(p.releaseSheet(), { ok: true, progress: 1, removed: true }, `${part}`); assert.equal(p.stage, 'dirty'); assert.equal(p.wipe(0.5, 0.5).ok, true, 'le chiffon sert'); }
 });
 
 test('chiffon : refusé sous le drap ; chaque trait fait monter le pourcentage ; 100 % une seule fois (« Banc propre »)', async () => {

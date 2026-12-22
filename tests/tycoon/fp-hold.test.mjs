@@ -7,9 +7,9 @@ const SHEET = Object.freeze({ target: 'drap', duration: 1.2 });
 const near = (a, b, eps = 1e-9) => Math.abs(a - b) <= eps;
 const tick = (fn, h, n, dt, opts) => { let s = h; for (let i = 0; i < n; i += 1) s = fn(s, dt, opts); return s; };
 
-test('maintenir E 1,2 s : progression de 0 à 1, puis « terminé » une seule fois', async () => {
+test('maintenir E 1,6 s : progression de 0 à 1, puis « terminé » une seule fois', async () => {
   const { IDLE_HOLD, holdSet, holdTick, holdRing, HOLD_SECONDS } = await H();
-  assert.equal(HOLD_SECONDS.sheet, 1.2);
+  assert.equal(HOLD_SECONDS.sheet, 1.6);
   assert.equal(holdRing(IDLE_HOLD), null, 'au repos : pas d’anneau');
   let h = holdSet(IDLE_HOLD, true, SHEET);
   assert.equal(h.active, true);

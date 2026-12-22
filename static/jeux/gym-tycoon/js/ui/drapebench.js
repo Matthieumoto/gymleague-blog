@@ -1,64 +1,30 @@
-// Rendu de l'aperçu « drap et chiffon » (D10) : banc plat poussiéreux sous un drap blanc froissé qui retombe jusqu'au sol.
-// Le drap glisse puis tombe en tas à côté du banc (animation courte) ; la saleté du dessus vient du masque 128 × 128 de
+// Rendu de l'aperçu « drap et chiffon » (D10) : banc plat poussiéreux sous un drap de coton simulé (cloth/), que la main du
+// joueur attrape, tire et laisse tomber en tas à côté de lui ; la saleté du dessus vient du masque 128 × 128 de
 // game.preview (CanvasTexture renvoyée à chaque trait) ; à 100 % des étincelles montent. Aucune règle ici : l'état vient de
 // sim/preview.js. Rien n'est sauvegardé. Formes simples, matières dessinées sur place (aucun fichier externe).
 import * as THREE from 'three';
 import { P, std } from './materials.js';
 import { maskToRGBA } from './previewctl.js';
+import { DRAPE_HOLD_SEC } from '../sim/renov.js';
+import { createDrape } from './cloth/drape.js';
+import { boxShape } from './cloth/shapes.js';
 
-const LIFT = 0.012;            // le drap flotte un peu au-dessus du coussin
-const EDGE_R = 0.035;          // rayon de l'arrondi du drap sur l'arête du coussin
-const FLOOR_Y = 0.012;         // le bas du drap s'étale au sol
-const POOL = 0.05;             // longueur de drap posée au sol
-const FALL_SEC = 0.9;          // le drap glisse puis tombe
-const SLIDE_PART = 0.38;       // part du glissement dans l'animation
-const PILE_DX = 0.86;          // tas de drap au sol, à droite du banc
 const SPARK_COUNT = 72;
 const SPARK_SEC = 1.6;
 const HIT_PAD = 0.01;          // le dessus visé déborde à peine du coussin
+const LEG_IN = 0.14;           // m entre le bout du banc et l'axe d'un montant
 
-const smooth = (t) => t * t * (3 - 2 * t);
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const lerp = (a, b, t) => a + (b - a) * t;
 // Bruit fixe du rendu (aucun lien avec l'aléa de la simulation).
 function noise(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
 
-// Point du drap posé : (px, pz) sur la nappe à plat, centrée sur le banc → position 3D locale (repère du jeu, y vertical).
-function drapePoint(px, pz, b) {
-  const hw = b.w / 2; const hd = b.d / 2; const top = b.h + LIFT;
-  const cx = clamp(px, -hw, hw); const cz = clamp(pz, -hd, hd);
-  const ox = px - cx; const oz = pz - cz; const raw = Math.hypot(ox, oz);
-  // Coins de la nappe : le tissu en trop se rassemble au sol au lieu de pointer loin du banc.
-  const s = Math.min(raw, (EDGE_R * Math.PI) / 2 + (top - EDGE_R - FLOOR_Y) + POOL);
-  if (raw < 1e-6) return { x: px, y: top + 0.004 * Math.sin(px * 17.3) * Math.sin(pz * 23.1 + 0.7), z: pz, top: true };
-  const dx = ox / raw; const dz = oz / raw; const arc = (EDGE_R * Math.PI) / 2;
-  let hor; let y;
-  if (s <= arc) { const th = s / EDGE_R; hor = EDGE_R * Math.sin(th); y = top - EDGE_R * (1 - Math.cos(th)); } else {
-    const drop = s - arc; const fall = top - EDGE_R - FLOOR_Y;
-    hor = EDGE_R + 0.05 * Math.min(1, drop / fall) ** 2; y = top - EDGE_R - drop;
-    // Plis verticaux : ondulation le long de l'arête, nulle au ras du coussin.
-    const along = Math.abs(dx) > Math.abs(dz) ? pz : px;
-    hor += (0.016 * Math.sin(along * 37 + 1.3) + 0.007 * Math.sin(along * 83 + 0.4)) * smooth(Math.min(1, drop / 0.16));
-  }
-  if (y < FLOOR_Y) { hor += FLOOR_Y - y; y = FLOOR_Y + 0.002 * Math.sin(px * 9 + pz * 7); }
-  return { x: cx + dx * hor, y, z: cz + dz * hor, top: false };
-}
-
-function drapeGeometry(b) {
-  const hang = (EDGE_R * Math.PI) / 2 + (b.h + LIFT - EDGE_R - FLOOR_Y) + POOL;
-  const W = b.w + 2 * hang; const D = b.d + 2 * hang;
-  const geo = new THREE.PlaneGeometry(W, D, 84, 52);
-  const pos = geo.attributes.position; const colors = new Float32Array(pos.count * 3); const rnd = noise(97);
-  for (let k = 0; k < pos.count; k += 1) {
-    const p = drapePoint(pos.getX(k), -pos.getY(k), b);
-    pos.setXYZ(k, p.x, p.y, -p.z);
-    // Poussière grise sur le dessus du drap, plus légère sur les pans.
-    const c = p.top ? 0.84 + rnd() * 0.08 : 0.93 + rnd() * 0.05;
-    colors.set([c, c * 0.995, c * 0.985], k * 3);
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  geo.computeVertexNormals();
-  return geo;
+// Ce que le drap touche : l'assise (jusqu'au longeron), les deux montants et leurs pieds.
+function benchShapes(b) {
+  const seat = 0.15; const post = (b.h - seat) / 2;
+  return [boxShape({ x: 0, y: b.h - seat / 2, z: 0, hx: b.w / 2, hy: seat / 2, hz: b.d / 2, margin: 0.03, friction: 0.45 }),
+    ...[-1, 1].flatMap((sx) => {
+      const x = sx * (b.w / 2 - LEG_IN);
+      return [boxShape({ x, y: post, z: 0, hx: 0.025, hy: post, hz: 0.025 }), boxShape({ x, y: 0.022, z: 0, hx: 0.028, hy: 0.022, hz: b.d / 2 + 0.05 })];
+    })];
 }
 
 function sparkTexture() {
@@ -77,7 +43,7 @@ function buildBench(b, steel) {
   const beam = new THREE.Mesh(new THREE.BoxGeometry(b.w - 0.22, 0.06, 0.06), steel); beam.position.y = b.h - 0.125;
   g.add(cushion, board, beam);
   for (const sx of [-1, 1]) {
-    const x = sx * (b.w / 2 - 0.14);
+    const x = sx * (b.w / 2 - LEG_IN);
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.05, b.h - 0.12, 0.05), steel); post.position.set(x, (b.h - 0.12) / 2 + 0.02, 0);
     const foot = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, b.d + 0.06), steel); foot.position.set(x, 0.02, 0);
     const caps = [-1, 1].map((sz) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.045, 0.02), std(0x111214)); m.position.set(x, 0.022, sz * (b.d / 2 + 0.04)); return m; });
@@ -87,8 +53,9 @@ function buildBench(b, steel) {
   return { group: g, cushion };
 }
 
-// world : groupe de la scène ; bench : game.preview.bench ({ x, z, w, d, h }).
-export function createDrapeBench(world, bench) {
+// world : groupe de la scène ; bench : game.preview.bench ({ x, z, w, d, h }) ; room : { w, d } de la salle (murs du drap) ;
+// camera : celle de la première personne (la main qui tire le drap la suit).
+export function createDrapeBench(world, bench, { room = null, camera = null } = {}) {
   const root = new THREE.Group(); root.position.copy(P(bench.x, bench.z)); world.add(root);
   const dusty = new THREE.Color(0x8d8a83); const clean = new THREE.Color(0x737980);
   const steel = std(dusty.getHex(), { metalness: 0.6, roughness: 0.6 });
@@ -108,10 +75,9 @@ export function createDrapeBench(world, bench) {
   const veil = new THREE.Mesh(new THREE.BoxGeometry(bench.w + 0.004, 0.077, bench.d + 0.004), [veilMat, veilMat, hidden, hidden, veilMat, veilMat]);
   veil.position.y = bench.h - 0.0375; root.add(veil);
 
-  const drape = new THREE.Mesh(drapeGeometry(bench), new THREE.MeshStandardMaterial({ color: 0xf3f0e9, roughness: 0.95, side: THREE.DoubleSide, vertexColors: true }));
-  drape.castShadow = true; drape.receiveShadow = true;
-  const drapeG = new THREE.Group(); drapeG.add(drape); root.add(drapeG);
-  let fall = -1;        // -1 : drap posé ; 0 à 1 : il tombe ; 1 : tas au sol
+  // Murs dans le repère du banc (z du rendu = -z du jeu).
+  const bounds = room ? { x0: -bench.x, x1: room.w - bench.x, z0: bench.z - room.d, z1: bench.z } : undefined;
+  const drape = createDrape(root, { size: bench, shapes: benchShapes(bench), bounds });
 
   const sparkGeo = new THREE.BufferGeometry(); const sparkPos = new Float32Array(SPARK_COUNT * 3); const sparkVel = new Float32Array(SPARK_COUNT * 3);
   sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
@@ -126,7 +92,6 @@ export function createDrapeBench(world, bench) {
     veilMat.opacity = 0.5 * (1 - k); veil.visible = veilMat.opacity > 0.01;
     steel.color.copy(dusty).lerp(clean, k);
   }
-  function removeDrape() { if (fall < 0) fall = 0; }
   function sparkle() {
     const rnd = noise(311);
     for (let k = 0; k < SPARK_COUNT; k += 1) {
@@ -139,16 +104,10 @@ export function createDrapeBench(world, bench) {
   // Une image : dt en secondes réelles ; preview : game.preview (drap et masque suivis même s'ils changent ailleurs).
   function update(dt, preview) {
     if (preview) {
-      if (!preview.drape.covered && fall < 0) removeDrape();
+      if (!preview.drape.covered && drape.covered) drape.finish(DRAPE_HOLD_SEC, camera);
       if (preview.version !== shown) { shown = preview.version; setMask(preview.mask); }
     }
-    if (fall >= 0 && fall < 1) {
-      fall = Math.min(1, fall + dt / FALL_SEC);
-      const s = smooth(Math.min(1, fall / SLIDE_PART)); const f = smooth(clamp((fall - SLIDE_PART) / (1 - SLIDE_PART), 0, 1));
-      drapeG.position.set(lerp(0.3 * s, PILE_DX, f), 0.035 * Math.sin(Math.PI * Math.min(1, fall / SLIDE_PART)) * (1 - f), 0);
-      drapeG.scale.set(lerp(1, 0.34, f), lerp(1, 0.11, f), lerp(1, 0.82, f));
-      drapeG.rotation.y = lerp(0, 0.35, f);
-    }
+    drape.update(dt, camera);
     if (sparkT >= 0) {
       sparkT += dt;
       for (let k = 0; k < SPARK_COUNT; k += 1) for (let a = 0; a < 3; a += 1) sparkPos[k * 3 + a] += sparkVel[k * 3 + a] * dt;
@@ -160,10 +119,25 @@ export function createDrapeBench(world, bench) {
   }
 
   return {
-    update, setMask, removeDrape, sparkle,
+    update, setMask, sparkle,
+    // Geste sur le drap (ui/previewctl.js) : prendre sous le réticule, tirer selon le maintien, lâcher, terminer.
+    grab() { return drape.grab(camera); },
+    pull(progress) { drape.pull(progress); },
+    drop() { drape.drop(); },
+    removeDrape() { drape.finish(DRAPE_HOLD_SEC, camera); },
+    get holding() { return drape.holding; },
+    get bare() { return drape.bare; },
+    // Vitesse réelle du tissu, en m/s : le son la suit.
+    get clothSpeed() { return drape.speed; },
     // Dessus du banc visé (raycast) : surface où frotte le chiffon ; uv de l'intersection → masque.
     hitMesh: dirt,
-    get falling() { return fall >= 0 && fall < 1; },
-    get covered() { return fall < 0; },
+    get falling() { return !drape.covered && drape.moving; },
+    get covered() { return drape.covered; },
+    drape,
+    // Retire le banc et son drap de la scène, et rend géométries, matières et textures à la carte graphique.
+    dispose() {
+      drape.dispose(); world.remove(root);
+      root.traverse((o) => { o.geometry?.dispose(); for (const m of [o.material ?? []].flat()) { m.map?.dispose(); m.dispose(); } });
+    },
   };
 }

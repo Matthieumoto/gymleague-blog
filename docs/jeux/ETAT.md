@@ -31,6 +31,14 @@ Dernière mise à jour : 21/12/2026. Branche de travail `feat/tycoon-premiere-pe
 - Relecture JavaScript, sécurité et jouabilité avec vérification contradictoire : 9 constats, tous corrigés ; aucun constat de sécurité.
 - Aucune donnée sauvegardée nouvelle, aucun changement côté serveur.
 
+## Jalon J1c, première partie (plan du local et drap) : terminée le 22/12/2026
+- Nouveau plan (`sim/plan.js`, seule source des coordonnées) : comptoir face à la salle, passage du personnel derrière, bureau dans l'angle avant gauche, réserve derrière le bureau, muret de 1,05 m au fond du passage. Mur gauche libre : 5,7 m au lieu de 2,8.
+- Interrupteur général au bureau, vanne d'eau et chariot dans la réserve. Borne de badge à droite de la porte : l'abonné s'arrête 1 s réelle (`CFG.badgeStop`).
+- Anciennes parties : objets gênants rangés au stock, chemins refaits au chargement (`sim/relayout.js`).
+- Drap : vraie simulation de tissu (`ui/cloth/`, Verlet, pure et testée). Maintien de 1,6 s ; dès 52 % le drap est retiré même si on lâche. Même tissu sur le banc de la réserve.
+- Soldes 386, 344, 218 et 235 € inchangés. Test « devSkipTo(31) » : graine 5 devenue 1812, assertions identiques (avec la graine 5, aucun abonné du premier jour ne reste à J31 dans le nouveau plan).
+- Relecture : 13 constats, tous corrigés. Capture réelle de la souris à revérifier Mac déverrouillé (`GL_REQUIRE_LOCK=1`).
+
 ## Ce qui est en production
 | Élément | Où | État |
 |---|---|---|
@@ -58,7 +66,7 @@ Dernière mise à jour : 21/12/2026. Branche de travail `feat/tycoon-premiere-pe
 ## Tests (commandes)
 | Quoi | Commande | Résultat (21/12/2026) |
 |---|---|---|
-| Simulation et première personne Tycoon | `GL_APP_DIR=… node --test tests/tycoon/*.test.mjs` | 427 réussis |
+| Simulation et première personne Tycoon | `GL_APP_DIR=… node --test tests/tycoon/*.test.mjs` | 497 réussis |
 | Serveur des jeux | `GL_TEST_PORT=8791 php -d error_reporting='E_ALL & ~E_DEPRECATED' scripts/test_games.php --db=GymLeague_test` (dépôt gymleague) | 329 réussis |
 | Tycoon, navigateur, A→B, accès test | `GL_APP_DIR=… GL_DB_USER=$(whoami) node tests/e2e-compte/tycoon-e2e.mjs` | 8 réussis |
 | Bench, navigateur, A→B | `GL_APP_DIR=… GL_DB_USER=$(whoami) node tests/e2e-compte/account-e2e.mjs` | 15 réussis |

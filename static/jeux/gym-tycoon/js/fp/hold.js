@@ -1,12 +1,13 @@
-// Geste « maintenir » (E ou clic) : progression de 0 à 1 sur une durée (retirer un drap : 1,2 s), relâcher ou viser ailleurs
+// Geste « maintenir » (E ou clic) : progression de 0 à 1 sur une durée (retirer un drap : 1,6 s), relâcher ou viser ailleurs
 // annule. Durée Infinity : geste continu (frotter au chiffon), actif tant qu'il est tenu. Réducteurs purs, temps réel en
 // paramètre ; aucune commande de jeu ici (une commande par geste terminé, décision 2 du plan).
 // Réglage « maintenir ou basculer » (fp/settings.js holdMode) :
 // - touches brutes ('down' / 'up' / 'release') → holdInput, qui applique le réglage (nextHold de fp/input.js) ;
 // - signaux déjà traduits par bindInput (onAction('interact' | 'use', 'start' | 'end')) → holdSet(true | false).
 import { nextHold } from './input.js';
+import { DRAPE_HOLD_SEC } from '../sim/renov.js';
 
-export const HOLD_SECONDS = Object.freeze({ sheet: 1.2 });
+export const HOLD_SECONDS = Object.freeze({ sheet: DRAPE_HOLD_SEC });
 export const MAX_HOLD_DT = 0.1;     // s : un gel d'image ne termine pas le maintien d'un coup
 export const IDLE_HOLD = Object.freeze({ active: false, target: null, elapsed: 0, duration: 0, progress: 0, event: null });
 

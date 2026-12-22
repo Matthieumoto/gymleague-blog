@@ -11,10 +11,9 @@ import { buildRoom } from './room.js';
 import { buildProps } from './props.js';
 import { P } from './materials.js';
 import { createDrapeBench } from './drapebench.js';
+import { STORED_Y, STORED_SCALE } from './storedsheet.js';
 
 const lerp = (a, b, t) => a + (b - a) * t;
-const STORED_Y = 0.16;               // châssis rangé : posé sur le plateau du chariot
-const STORED_SCALE = 0.55;
 const DOOR_SENSOR = 2.2;             // m : la porte automatique s'ouvre quand quelqu'un s'en approche
 const FP_NEAR = 0.05;
 const PREVIEW_REACH = 2.2;           // m : le chiffon frotte le dessus du banc à portée de main
@@ -88,8 +87,10 @@ export function createRenderer(canvas, plan) {
       const dirty = it.def === 'wc' && it.dirt > 0.5; const closed = Boolean(it.closed); const broken = it.status === 'broken';
       const mk = g.userData.marker; mk.visible = closed || dirty || broken;
       if (mk.visible) { mk.material.color.setHex(broken ? 0xe5484d : closed ? 0xff9f0a : 0xb08a3a); const s = Math.max(def.w, def.d) * 1.05; mk.scale.set(s, 1, s); }
+      if (g.userData.led) g.userData.led.visible = !it.stored;     // rangé, il n'est ni libre ni pris
       if (g.userData.led) g.userData.led.material.color.setHex(broken || closed ? LED.broken : it.occ ? LED.busy : LED.free);
-      const half = it.serviceable === false ? 0.45 : 1; if (g.userData.alpha !== half) { setOpacity(g.userData.model, half); g.userData.alpha = half; }
+      const half = it.serviceable === false && !it.stored ? 0.45 : 1;   // au chariot, le banc est opaque (sous son drap, puis découvert)
+      if (g.userData.alpha !== half) { setOpacity(g.userData.model, half); g.userData.alpha = half; }
     }
     for (const [id, g] of itemMeshes) if (!live.has(id)) { itemsGroup.remove(g); itemMeshes.delete(id); }
     primed = true;
@@ -198,8 +199,8 @@ export function createRenderer(canvas, plan) {
   // Aperçu « drap et chiffon » (D10, mode local) : banc sous un drap, hors simulation ; rien n'est sauvegardé.
   let previewView = null; let previewSrc = null;
   function setPreview(preview) {
-    previewSrc = preview ?? null;
-    previewView = previewSrc ? createDrapeBench(world, previewSrc.bench) : null;
+    previewView?.dispose(); previewSrc = preview ?? null;
+    previewView = previewSrc ? createDrapeBench(world, previewSrc.bench, { room: ROOM, camera: fpCam }) : null;
     return previewView;
   }
   const screenCenter = new THREE.Vector2(0, 0);
@@ -224,7 +225,7 @@ export function createRenderer(canvas, plan) {
     if (current) {
       syncPeople(current, dt);
       renderer.setClearColor(room.update(current, dt, { doorOpen: nearDoor() }));
-      props.update(current);
+      props.update(current, dt, fpCam);
     }
     renderer.render(scene, camera());
   }
