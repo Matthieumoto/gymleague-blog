@@ -4,23 +4,23 @@
 import * as THREE from 'three';
 
 const SIZE = 256;                    // pixels
-const MARGIN = 0.35;                 // m ajoutés autour de l'objet : place du flou
-const LIFT = 0.003;                  // m au-dessus du sol
+export const MARGIN = 0.35;                 // m ajoutés autour de l'objet : place du flou
+export const LIFT = 0.003;                  // m au-dessus du sol
 // Deux passes : large et douce (volume), courte et marquée (pieds). height : m pris en compte ; blur : m ; dark : force.
-const PASSES = Object.freeze([Object.freeze({ height: 0.9, blur: 0.16, dark: 0.75 }), Object.freeze({ height: 0.12, blur: 0.022, dark: 0.85 })]);
+export const PASSES = Object.freeze([Object.freeze({ height: 0.9, blur: 0.16, dark: 0.75 }), Object.freeze({ height: 0.12, blur: 0.022, dark: 0.85 })]);
 
-function depthMaterial(dark) {
+export function depthMaterial(dark) {
   const m = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
   m.onBeforeCompile = (shader) => { shader.fragmentShader = shader.fragmentShader.replace('gl_FragColor = vec4( vec3( 1.0 - fragCoordZ ), opacity );', `gl_FragColor = vec4( vec3( 0.0 ), ( 1.0 - fragCoordZ ) * ${dark.toFixed(3)} );`); };
   m.customProgramCacheKey = () => `gl-contact-${dark}`;
   return m;
 }
 const FULL = `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }`;
-const blurMaterial = () => new THREE.ShaderMaterial({ uniforms: { map: { value: null }, step: { value: new THREE.Vector2() } }, vertexShader: FULL, depthTest: false, depthWrite: false, blending: THREE.NoBlending,
+export const blurMaterial = () => new THREE.ShaderMaterial({ uniforms: { map: { value: null }, step: { value: new THREE.Vector2() } }, vertexShader: FULL, depthTest: false, depthWrite: false, blending: THREE.NoBlending,
   fragmentShader: `uniform sampler2D map; uniform vec2 step; varying vec2 vUv; void main() { float s = 0.0; float w = 0.0;
     for ( int i = -8; i <= 8; i ++ ) { float k = exp( - float( i * i ) / 24.0 ); s += texture2D( map, vUv + step * float( i ) ).a * k; w += k; } gl_FragColor = vec4( 0.0, 0.0, 0.0, s / w ); }` });
 // Assemble deux ombres : 1 - (1 - a)(1 - b).
-const sumMaterial = () => new THREE.ShaderMaterial({ uniforms: { map: { value: null } }, vertexShader: FULL, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+export const sumMaterial = () => new THREE.ShaderMaterial({ uniforms: { map: { value: null } }, vertexShader: FULL, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
   fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main() { gl_FragColor = vec4( 0.0, 0.0, 0.0, texture2D( map, vUv ).a ); }' });
 
 // object : modèle posé sur le sol, hors de la scène. Renvoie { create(), dispose() } ; create() donne un plan à ajouter à l'objet.

@@ -64,7 +64,8 @@ export function bodyMaterial(maps, clartes) {
 
 // Mèches : bords adoucis par les échantillons de l'antialiasing, reflets discrets, même éclairage des deux côtés d'une carte.
 // Le mélange garde l'opacité de l'image à 1 : sans lui, la page se verrait à travers le bord des mèches.
-export function hairMaterial(map) {
+// boule : { retrait, clarte }, chevelure en boule (people-data.js) ; ces réglages ne changent pas le programme de rendu.
+export function hairMaterial(map, boule = null) {
   const m = new THREE.MeshStandardMaterial({ name: 'gens-cheveux', map, roughness: 0.62, metalness: 0, alphaTest: CUT, side: THREE.DoubleSide, alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
   const uniforms = { teintCheveux: { value: new THREE.Vector3(1, 1, 1) }, teintPeau: { value: new THREE.Vector3(1, 1, 1) }, voile: { value: 0 } };
   m.onBeforeCompile = (shader) => {
@@ -76,8 +77,15 @@ export function hairMaterial(map) {
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularF90 = 0.05; material.specularColor *= 0.5;')   // pas de reflet rasant : une carte vue par la tranche virait au gris
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directSpecular *= 0.45; reflectedLight.indirectSpecular *= 0.35;');
   };
+  if (boule) { Object.assign(m, { polygonOffset: true, polygonOffsetUnits: boule.retrait, roughness: 1 }); m.color.setScalar(boule.clarte); }
   m.customProgramCacheKey = () => 'gl-gens-cheveux'; m.userData.nuance = nuancer(uniforms); m.userData.veil = (v) => { uniforms.voile.value = v; };
   return m;
+}
+
+// Chevelure en boule : chaque mèche prend la lumière comme le crâne à cet endroit, pas comme une bande posée à plat.
+export function roundNormals(geometry) {
+  geometry.computeBoundingBox(); const middle = geometry.boundingBox.getCenter(new THREE.Vector3()); const { position } = geometry.attributes; const out = new Float32Array(position.count * 3); const v = new THREE.Vector3();
+  middle.y = geometry.boundingBox.min.y - 0.02; for (let i = 0; i < position.count; i += 1) v.fromBufferAttribute(position, i).sub(middle).normalize().toArray(out, i * 3); geometry.setAttribute('normal', new THREE.BufferAttribute(out, 3));
 }
 
 // Réduit une image pour les qualités moyenne et basse.

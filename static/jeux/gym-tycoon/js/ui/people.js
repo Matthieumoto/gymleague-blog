@@ -13,14 +13,17 @@ const SHIRTS = [0x2f6fde, 0xe5484d, 0x30a46c, 0xf5a524, 0x8e4ec6, 0x12a594, 0xf7
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, metalness: 0, ...o });
 const caps = (r, len, m) => { const o = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 6, 14), m); o.castShadow = true; return o; };
 
-// Place d'assise ou d'appui sur chaque machine, dans le repère de la machine (l'avant est -z), et pose à jouer.
+// Place du corps sur chaque machine, dans le repère de la machine (l'avant est -z), et pose à jouer. Le corps a son origine aux pieds, hanches
+// à 90 cm : assis, il est donc posé plus bas que l'assise. Hauteurs mesurées sur les modèles réalistes.
+const HIPS = 0.9; const FLESH = 0.1;
+const seat = (y) => Number((y + FLESH - HIPS).toFixed(3));
 const SEATS = Object.freeze({
   bench: { pos: [0, 0.6, 0.32], pose: 'press' },
   treadmill: { pos: [0, 0.28, 0.12], pose: 'run' },
-  bike_upright: { pos: [0, 0.98, 0.4], pose: 'bike' },
-  pec_fly: { pos: [0, 0.6, -0.2], pose: 'fly' },
-  lat_pulldown: { pos: [0, 0.66, -0.12], pose: 'pull' },
-  leg_curl: { pos: [0, 0.58, 0.28], pose: 'legcurl' },
+  bike_upright: { pos: [0, seat(0.95), 0.34], pose: 'bike' },
+  pec_fly: { pos: [0, seat(0.5), -0.2], pose: 'fly' },
+  lat_pulldown: { pos: [0, seat(0.5), -0.12], pose: 'pull' },
+  leg_curl: { pos: [0, seat(0.59), 0.28], pose: 'legcurl' },
   dumbbell_rack: { pos: null, pose: 'curl' },
   kettlebell_rack: { pos: null, pose: 'swing' },
   carry_lane: { pos: null, pose: 'carry' },
@@ -64,7 +67,7 @@ function drawAlert(g, share) {
   if (share > 0) { g.strokeStyle = '#ff6a13'; g.beginPath(); g.arc(c, c, 51, top, top + Math.PI * 2 * Math.min(1, share)); g.stroke(); }
   g.fillStyle = '#1d1d1f'; g.beginPath(); g.roundRect(57, 33, 14, 40, 7); g.fill(); g.beginPath(); g.arc(c, 88, 8, 0, Math.PI * 2); g.fill();
 }
-function alertSprite() {
+export function alertSprite() {
   const c = document.createElement('canvas'); c.width = ALERT_PX; c.height = ALERT_PX; const g = c.getContext('2d');
   const map = g ? new THREE.CanvasTexture(c) : null; if (map) map.colorSpace = THREE.SRGBColorSpace;
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial(map ? { map, toneMapped: false } : { color: 0xff6a13, toneMapped: false }));
@@ -72,7 +75,7 @@ function alertSprite() {
   return sprite;
 }
 // Montre ou cache l'icône (créée au premier besoin), avec un léger flottement. left : secondes de jeu avant la décision d'office.
-function setAlert(m, on, T, left) {
+export function setAlert(m, on, T, left) {
   const ud = m.userData;
   if (on && !ud.alert) { ud.alert = alertSprite(); m.add(ud.alert); }
   if (!ud.alert) return;
@@ -84,7 +87,7 @@ function setAlert(m, on, T, left) {
 }
 
 const turn = (cur, target, k) => { let d = ((target - cur + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return cur + d * Math.min(1, k); };
-const tmp = new THREE.Vector3();
+const tmp = new THREE.Vector3(); const LEG = 0.86;      // m de la hanche à la semelle : en courant, le corps descend quand les jambes s'ouvrent
 
 function reset(r) {
   r.yaw.rotation.set(0, 0, 0); r.tilt.rotation.set(0, 0, 0); r.body.position.set(0, 0, 0); r.body.rotation.set(0, 0, 0);
@@ -96,7 +99,7 @@ function applyPose(r, pose, T, phase, seed) {
   switch (pose) {
     case 'walk': { const sw = s(phase) * 0.75; r.legL.rotation.x = sw; r.legR.rotation.x = -sw; r.armL.rotation.x = -sw * 0.8; r.armR.rotation.x = sw * 0.8; r.body.position.y = Math.abs(s(phase)) * 0.025; break; }
     case 'carry': { const sw = s(phase) * 0.5; r.legL.rotation.x = sw; r.legR.rotation.x = -sw; r.armL.rotation.x = -0.9; r.armR.rotation.x = -0.9; r.armL.rotation.z = 0.2; r.armR.rotation.z = -0.2; r.body.position.y = Math.abs(s(phase)) * 0.02; break; }
-    case 'run': { const sw = s(a * 11) * 1.05; r.legL.rotation.x = sw; r.legR.rotation.x = -sw; r.armL.rotation.x = -sw * 0.9 - 0.4; r.armR.rotation.x = sw * 0.9 - 0.4; r.body.position.y = Math.abs(s(a * 11)) * 0.05; r.tilt.rotation.x = -0.12; break; }
+    case 'run': { const sw = s(a * 11) * 0.75; r.legL.rotation.x = sw; r.legR.rotation.x = -sw; r.armL.rotation.x = -sw * 0.9 - 0.4; r.armR.rotation.x = sw * 0.9 - 0.4; r.body.position.y = LEG * (Math.cos(sw) - 1) + Math.abs(s(a * 11)) * 0.05; r.tilt.rotation.x = -0.12; break; }
     case 'press': { r.tilt.rotation.x = Math.PI / 2; r.yaw.rotation.y = Math.PI; const p = 1.15 + (s(a * 2.6) * 0.5 + 0.5) * 0.42; r.armL.rotation.x = p; r.armR.rotation.x = p; r.legL.rotation.x = -0.95; r.legR.rotation.x = -0.95; break; }
     case 'bike': { const sw = s(a * 6); r.legL.rotation.x = -1.15 + sw * 0.5; r.legR.rotation.x = -1.15 - sw * 0.5; r.armL.rotation.x = -0.95; r.armR.rotation.x = -0.95; r.tilt.rotation.x = -0.18; break; }
     case 'fly': { const o = (s(a * 2.4) * 0.5 + 0.5); r.legL.rotation.x = -1.45; r.legR.rotation.x = -1.45; r.legL.rotation.z = 0.12; r.legR.rotation.z = -0.12; r.armL.rotation.x = -1.35; r.armR.rotation.x = -1.35; r.armL.rotation.z = 0.15 + (1 - o) * 0.7; r.armR.rotation.z = -0.15 - (1 - o) * 0.7; break; }

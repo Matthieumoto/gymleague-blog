@@ -30,9 +30,9 @@ export function createEngraving() {
   return {
     // plates : [{ matrix, kg }], matrix = pose d'une tête dans le repère du porteur. Renvoie un Mesh, ou null sans poids connu.
     create(plates) {
-      const position = []; const normal = []; const uv = []; const index = []; const p = new THREE.Vector3(); const n = new THREE.Vector3();
+      const position = []; const normal = []; const uv = []; const index = []; const firsts = []; const p = new THREE.Vector3(); const n = new THREE.Vector3();
       for (const { matrix, kg } of plates) {
-        const at = Number.isFinite(kg) ? place(kg) : null; if (!at) continue; const first = position.length / 3;
+        const at = Number.isFinite(kg) ? place(kg) : null; firsts.push(at ? position.length / 3 : null); if (!at) continue; const first = position.length / 3;
         // Face vers +x, chiffres droits quand y monte.
         for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
           p.set(FACE_X, (b - 0.5) * SIZE, (0.5 - a) * SIZE).applyMatrix4(matrix); position.push(p.x, p.y, p.z); n.set(1, 0, 0).transformDirection(matrix); normal.push(n.x, n.y, n.z);
@@ -42,7 +42,7 @@ export function createEngraving() {
       }
       if (!index.length) return null;
       const geometry = new THREE.BufferGeometry(); for (const [name, list, size] of [['position', position, 3], ['normal', normal, 3], ['uv', uv, 2]]) geometry.setAttribute(name, new THREE.Float32BufferAttribute(list, size));
-      geometry.setIndex(index); const o = new THREE.Mesh(geometry, material); o.name = 'poids'; o.renderOrder = 1; o.receiveShadow = true;
+      geometry.setIndex(index); const o = new THREE.Mesh(geometry, material); o.name = 'poids'; o.renderOrder = 1; o.receiveShadow = true; o.userData.firsts = firsts;      // premier point de chaque plaque, pour en cacher une (assets.js, lend)
       return o;
     },
     dispose() { texture.dispose(); material.dispose(); },

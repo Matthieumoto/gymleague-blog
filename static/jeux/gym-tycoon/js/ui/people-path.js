@@ -16,6 +16,7 @@ const PUSH = Object.freeze({ up: 5, down: 9 });      // m/s² : mise en route, a
 const MEASURE = 10;                  // 1/s : lissage de la vitesse mesurée
 const WALK = Object.freeze({ start: 0.22, stop: 0.1, gap: 0.05, near: 0.02 });      // m/s et m
 const PIVOT = Object.freeze({ start: 0.5, stop: 0.14, step: 0.16 });      // radians ; m par radian : petits pas pendant une rotation sur place
+const SLIDE = Object.freeze({ speed: 0.3, front: 0.5 });      // m/s : derniers centimètres vers un but qui n'est pas devant soi ; cosinus
 
 export const nearest = (from, to) => { const d = (to - from) % (Math.PI * 2); return d > Math.PI ? d - Math.PI * 2 : d < -Math.PI ? d + Math.PI * 2 : d; };
 const clamp = (v, m) => Math.min(m, Math.max(-m, v));
@@ -33,12 +34,14 @@ export function stepBody(body, goal, dt, { heading = null, loaded = false } = {}
   const [mx, mz] = [goal.x - body.gx, goal.z - body.gz]; const moved = Math.hypot(mx, mz); const [dx, dz] = [goal.x - body.x, goal.z - body.z]; const late = Math.hypot(dx, dz);
   if (moved > JUMP || late > FAR) return bodyAt(goal.x, goal.z, heading ?? body.yaw);
   if (!(dt > 0)) return Object.freeze({ ...body, gx: goal.x, gz: goal.z, jumped: false });
-  const pace = body.pace + (moved / dt - body.pace) * ease(dt, MEASURE); const walking = body.walking ? pace > WALK.stop || late > WALK.near : pace > WALK.start || late > WALK.gap;
+  const pace = body.pace + (moved / dt - body.pace) * ease(dt, MEASURE); const ahead = (yaw) => (late > 1e-9 ? (dx * -Math.sin(yaw) + dz * -Math.cos(yaw)) / late : 1);      // sens de l'avance par rapport au regard
+  // La simulation ne bouge plus et le but est de côté ou dans le dos : un petit pas glissé, sinon le corps l'attendrait pour toujours, une jambe en l'air.
+  const slide = pace < WALK.stop && late < AIM && ahead(body.yaw) < SLIDE.front; const walking = !slide && (body.walking ? pace > WALK.stop || late > WALK.near : pace > WALK.start || late > WALK.gap);
   const wanted = walking && late > AIM ? Math.atan2(-dx, -dz) : heading ?? (walking && moved > 1e-4 ? Math.atan2(-mx, -mz) : body.yaw);
   const gap = Math.abs(nearest(body.yaw, wanted)); const yaw = turnTo(body.yaw, wanted, dt, loaded ? TURN.loaded : TURN.free); const spin = Math.abs(yaw - body.yaw) / dt; const held = walking && (body.held ? gap > FREE : gap > HOLD);
   const aim = held || !walking ? 0 : Math.min(pace + CATCH * late, Math.max(pace, STROLL) * HURRY); const speed = body.speed + Math.min(PUSH.up * dt, Math.max(-PUSH.down * dt, aim - body.speed));
-  const along = late > 1e-9 ? (dx * -Math.sin(yaw) + dz * -Math.cos(yaw)) / late : 1;      // sens de l'avance par rapport au regard : jamais à reculons
-  const run = walking ? Math.min(late, Math.max(0, speed) * dt * Math.min(1, Math.max(0, along * 1.6))) : late; const k = late > 1e-9 ? run / late : 0; const real = run / dt; const turning = body.turning ? gap > PIVOT.stop : gap > PIVOT.start;
+  const run = walking ? Math.min(late, Math.max(0, speed) * dt * Math.min(1, Math.max(0, ahead(yaw) * 1.6))) : slide ? Math.min(late, SLIDE.speed * dt) : late;      // jamais à reculons
+  const k = late > 1e-9 ? run / late : 0; const real = run / dt; const turning = body.turning ? gap > PIVOT.stop : gap > PIVOT.start;
   const steps = body.steps + (Math.max(real, turning ? spin * PIVOT.step : 0) - body.steps) * ease(dt, MEASURE);
   return Object.freeze({ x: body.x + dx * k, z: body.z + dz * k, yaw, gx: goal.x, gz: goal.z, pace, speed: Math.max(0, speed), walking: walking && !held, turning, held, steps, jumped: false });
 }

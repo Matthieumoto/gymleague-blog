@@ -21,12 +21,13 @@ const TEXTS = Object.freeze({
     return wrongSide(o) ? WRONG_SIDE : 'Servir le client au comptoir';
   },
   phone: (t, o) => (o.ringing ? 'Décrocher le téléphone' : 'Le téléphone ne sonne pas'),
-  item: (t) => `Voir l’état : ${t.label}`,
+  item: (t, o) => (o.status ? `${t.label}, ${o.status.text.toLowerCase()}` : `Voir l’état : ${t.label}`),
   person: personText,
 });
 
 // target : { kind, id, label } (aimAt) ou null. opts : counterBusy (quelqu'un attend au comptoir), behindCounter (le joueur
-// est dans le passage), ringing (le téléphone sonne), decisionIds (clients qui lèvent la main), counterIds (clients au comptoir).
+// est dans le passage), ringing (le téléphone sonne), decisionIds (clients qui lèvent la main), counterIds (clients au comptoir),
+// status (itemStatus de la machine visée : libre, occupée ou hors service, dit dans l'invite et non par une boule au-dessus d'elle).
 export function promptFor(target, opts = {}) {
   const make = target && TEXTS[target.kind];
   return make ? { text: make(target, opts) } : null;

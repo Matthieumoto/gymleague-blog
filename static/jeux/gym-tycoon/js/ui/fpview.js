@@ -4,11 +4,12 @@
 // Game.interactAt par geste terminé, jamais par image. La position du joueur reste hors sauvegarde (décision 1 du plan).
 import { bodyAt, stepBody, withLook, teleportBody } from '../fp/frame.js';
 import { look, surfaceAt } from '../fp/controls.js';
-import { promptFor } from '../fp/prompts.js';
+import { promptFor, itemStatus } from '../fp/prompts.js';
 import { cueSnapshot, cuesBetween, ringAction } from '../fp/cues.js';
 import { footstepSound, SOUNDS } from '../fp/audio.js';
 import { parquetZones, phoneSpot, bellSpot, tillSpot, kioskSpot } from '../fp/layout.js';
 import { viewDir } from '../sim/reach.js';
+import { BADGE } from '../fp/stance.js';
 import { previewPrompt } from './previewctl.js';
 
 const FOOT_Y = 0.05;                 // les pas partent du sol
@@ -21,6 +22,7 @@ export function createFpView({ game, renderer, hud, audio, getSettings }) {
   const zones = parquetZones(plan); const phone = phoneSpot(plan); const bell = bellSpot(plan); const till = tillSpot(plan); const kiosk = kioskSpot(plan);
   let body = bodyAt(game.spawn());
   let target = null; let cues = null; let ring = null; let shot = null; let promptCtx = {};
+  let beep = null;                   // s avant le bip de la borne : il sonne quand la carte touche le lecteur, pas quand le client s'arrête
 
   const eye = () => ({ x: body.x, y: PLAYER.eyeHeight + body.bob, z: body.z });
   // Clients visés à leur position affichée (interpolée, ou assis sur une machine).
@@ -32,7 +34,8 @@ export function createFpView({ game, renderer, hud, audio, getSettings }) {
     ringing: Boolean(game.ringing()), decisionIds: idsOf(signals, 'decision'), counterIds: idsOf(signals, 'counter') });
 
   // Invite de la cible : le banc d'aperçu (D10) dépend de son étape (maintenir E, essuyer), le reste de fp/prompts.js.
-  const promptOf = (t) => (t.kind === 'preview' ? previewPrompt(game.preview?.stage) : promptFor(t, promptCtx));
+  const statusOf = (t) => (t.kind === 'item' ? itemStatus(game.state.items.find((i) => i.id === t.id)) : null);
+  const promptOf = (t) => (t.kind === 'preview' ? previewPrompt(game.preview?.stage) : promptFor(t, { ...promptCtx, status: statusOf(t) }));
 
   // quiet : jeu suspendu (menu pause, voile) ; la sonnerie se tait puis reprend si l'appel sonne encore.
   // Clochette : un client ARRIVE à sa place au comptoir (signaux de la simulation) ; main levée : une nouvelle décision.
@@ -41,7 +44,7 @@ export function createFpView({ game, renderer, hud, audio, getSettings }) {
     for (const c of cuesBetween(cues, snap, game.events())) {
       if (c.cue === 'bell') audio.play(SOUNDS.BELL, { at: bell });
       else if (c.cue === 'till') audio.play(SOUNDS.TILL, { at: till });
-      else if (c.cue === 'badge') audio.play(SOUNDS.BADGE, { at: kiosk });
+      else if (c.cue === 'badge') beep = BADGE.read;
       else if (c.cue === 'hand') { const s = signals.find((x) => x.kind === 'decision' && x.id === c.id); audio.play(SOUNDS.HAND_RAISE, { at: s ? { x: s.x, y: HAND_Y, z: s.z } : null }); }
     }
     const act = ringAction(Boolean(ring), { ringing: snap.ringing, quiet });
@@ -65,6 +68,7 @@ export function createFpView({ game, renderer, hud, audio, getSettings }) {
     renderer.setFp(shot);
     audio.setListener(shot);
     sounds(quiet, list);
+    if (beep !== null && (beep -= dt) <= 0) { beep = null; audio.play(SOUNDS.BADGE, { at: kiosk }); }
     promptCtx = contextOf(list);
     target = visible && !camera && aiming ? aim() : null;
     const invite = playing && target ? promptOf(target) : null;

@@ -21,7 +21,7 @@ const STATIC = path.join(here, '../../static');
 const PORT = Number(process.env.GL_PORT ?? 8099);
 const SHOTS = process.env.GL_SHOTS_DIR ?? mkdtempSync(path.join(tmpdir(), 'tycoon-soiree-'));
 mkdirSync(SHOTS, { recursive: true });
-const URL_GAME = `http://127.0.0.1:${PORT}/jeux/gym-tycoon/?local=1`;
+const URL_GAME = `http://127.0.0.1:${PORT}/jeux/gym-tycoon/?local=1&qualite=bas`;      // rendu logiciel : qualité basse, admise en mode local seulement
 const STEP_LIMIT = 4000;
 const DEADLINE_MS = Number(process.env.GL_DEADLINE_MS ?? 240000);
 

@@ -4,14 +4,16 @@
 // Une fois par image, après tous les updatePerson : settle(dt). Ajouter shade.mesh à la scène.
 // Au départ d'un client : disposePerson(objet), qui rend sa mémoire. Un objet seulement retiré de la scène est libéré par settle, après 2 s.
 // visiteur : { x, z } en mètres du jeu, heading (cap, facultatif), state ('use' avec un poste), pose ('badge', 'comptoir', 'salut',
-// facultative) et again (change quand un geste doit recommencer). poste : { group, defId, rig } ; rig (rigs.js) fait bouger la machine.
+// facultative), again (change quand un geste doit recommencer), from et rate (départ en s et vitesse du geste), skipped (le temps du jeu a sauté). poste : { group, defId, rig } ; rig (rigs.js) fait bouger la machine.
 import * as THREE from 'three';
 import { DEFS } from '../data/catalog.js';
 import { createPeople } from './people-model.js';
 import { FAR, HERO, PEOPLE } from './people-data.js';
 import { MOVE_OF, syncMachine } from './people-machines.js';
 import { lookOf } from './people-look.js';
-import { CARRY, TURN, bodyAt, carryAt, spread, stepBody, turnTo } from './people-path.js';
+import { CARRY, bodyAt, carryAt, nearest, spread, stepBody, turnTo } from './people-path.js';
+import { createTrip, rideHips } from './people-trip.js';
+import { atMost } from './stage-load.js';
 import { STAND } from './people-stand.js';
 import { createProps } from './people-props.js';
 import { createGlasses } from './people-glasses.js';
@@ -20,8 +22,8 @@ import { createPerson as simplePerson, updatePerson as updateSimple } from './pe
 
 const ON_MACHINE = Object.freeze(['developpe', 'course', 'velo', 'pecs', 'tirage', 'legcurl']);   // la machine fixe la place du corps
 const POSES = Object.freeze(['badge', 'comptoir', 'salut', 'attente', 'attente2']);
-const SETTLE = 0.45;                 // s : temps pour s'installer sur une machine ou en descendre
 const FADE = 0.35;                   // s : fondu entre deux mouvements
+const SIT_FADE = 0.6;                // s : et pendant l'installation sur une machine
 const RUN = 2.5;                     // m/s : au-delà, on court
 const LOOK = Object.freeze({ near: 2.6, eyes: 1.6 });               // m : distance à laquelle on regarde le joueur
 const GREET = Object.freeze({ glance: 0.35, desk: 0.9, max: 1.8, speed: 2.5 });      // sourire en plus quand le joueur approche ; à l'accueil, franchement
@@ -29,13 +31,22 @@ const VEIL = Object.freeze({ start: 0.6, full: 0.33 });             // m de l'œ
 const LANE = 0.009;                  // m : épaisseur du gazon du couloir de portage
 const ANKLE = 0.055;                 // m : la cheville ne descend pas plus bas, sinon la semelle entre dans le sol
 const SKIP = 11;                     // m : au-delà, une image sur deux suffit
-const SLOW = 1.5;                    // s de chargement avant de montrer la silhouette simple
+const SLOW = 1.5;                    // s de chargement avant de montrer la silhouette simple (réglable : slow)
 const ORPHAN = 2;                    // s hors de la scène avant de libérer
 const ASIDE = 0.9;                   // m/s : vitesse à laquelle on s'écarte d'une personne posée au même endroit
 
+// Formes d'un visage et d'un corps de client (clin, sourire, carrure) : le héros en a une de plus, donc d'autres programmes de rendu.
+const CLIENT_SHAPES = Object.freeze({ corps: 3, 'corps-leger': 1, cheveux: 3 });
+function likeClient({ parts }) {
+  for (const [name, count] of Object.entries(CLIENT_SHAPES)) {
+    const mesh = parts[name]; const from = mesh?.geometry; const shapes = from?.morphAttributes.position; if (!shapes || shapes.length <= count) continue; const g = new THREE.BufferGeometry(); g.setIndex(from.index); for (const [k, a] of Object.entries(from.attributes)) g.setAttribute(k, a);
+    for (const [k, list] of Object.entries(from.morphAttributes)) g.morphAttributes[k] = list.slice(0, count); g.morphTargetsRelative = from.morphTargetsRelative; g.boundingSphere = from.boundingSphere; mesh.geometry = g; mesh.morphTargetInfluences = mesh.morphTargetInfluences.slice(0, count);
+  }
+}
+
 const smooth = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
 
-export function createPeople3d({ assets = null, batch = null, renderer = null, quality = 'moyen', anisotropy = 4, onError = () => {}, max = 48, people = createPeople({ quality, anisotropy, renderer, onError }) } = {}) {
+export function createPeople3d({ assets = null, batch = null, renderer = null, quality = 'moyen', anisotropy = 4, slow = SLOW, onError = () => {}, max = 48, people = createPeople({ quality, anisotropy, renderer, onError }) } = {}) {
   const everyone = new Set(); const resting = new Set(); const chosen = new Map(); const shade = createPeopleShade(max); const eye = new THREE.Vector3(0, 1.6, 0); const [spot, face] = [new THREE.Vector3(), new THREE.Vector3()]; let frame = 0; let spare = null;
   const taken = () => { const n = {}; for (const m of everyone) { const { id } = m.userData.look; n[id] = (n[id] ?? 0) + 1; } return n; };
   const onLayer = (object, layer) => { if (layer !== undefined) object.traverse((o) => o.layers.set(layer)); };
@@ -44,8 +55,8 @@ export function createPeople3d({ assets = null, batch = null, renderer = null, q
   // dessin (reflet du miroir) ; shadow : false sans ombre. Sans model, un corps absent de la salle est préféré, puis gardé pour ce client.
   function createPerson(personId, options = {}) {
     const look = lookOf(personId, { ...options, model: options.model ?? chosen.get(personId), taken: taken() }); chosen.set(personId, look.id); const group = new THREE.Group(); group.name = `personne:${personId}`; let settled; const ready = new Promise((ok) => { settled = ok; });
-    const s = { personId, look, person: null, props: null, glasses: null, simple: null, failed: false, ready, gone: false, body: null, yaw: 0, job: null, station: null, from: null, blend: 1, floor: 0, carry: 0, side: 1, goal: null, aside: { x: 0, z: 0 }, smile: PEOPLE[look.id].sourire, again: undefined, layer: options.layer, shadow: options.shadow !== false, debt: 0, age: 0, orphan: 0, seen: false, turnDt: everyone.size % 2 };
-    group.userData = s; everyone.add(group); const dress = look.id === HERO ? { stade: options.stade ?? 1 } : { haut: look.haut, bas: look.bas, cheveux: look.cheveux, peau: look.peau, taille: look.taille, carrure: look.carrure };
+    const s = { personId, look, person: null, props: null, glasses: null, simple: null, failed: false, ready, gone: false, body: null, yaw: 0, job: null, station: null, trip: null, hip: null, floor: 0, carry: 0, side: 1, goal: null, aside: { x: 0, z: 0 }, smile: PEOPLE[look.id].sourire, again: undefined, layer: options.layer, shadow: options.shadow !== false, debt: 0, age: 0, orphan: 0, seen: false, turnDt: everyone.size % 2 };
+    s.trip = createTrip(s); group.userData = s; everyone.add(group); const dress = look.id === HERO ? { stade: options.stade ?? 1 } : { haut: look.haut, bas: look.bas, cheveux: look.cheveux, peau: look.peau, taille: look.taille, carrure: look.carrure };
     people.create(look.id, dress).then((p) => {
       if (s.gone) { p.dispose(); return; } s.person = p; s.props = createProps(p, look.loads, { assets, batch }); if (look.lunettes && look.id !== HERO) { s.glasses = createGlasses(p); batch?.add(s.glasses.object); } forget(s); group.add(p.group); onLayer(p.group, s.layer);
       for (const o of Object.values(p.parts)) { o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.35); o.boundingBox = null; }
@@ -58,7 +69,7 @@ export function createPeople3d({ assets = null, batch = null, renderer = null, q
 
   // Tant que le corps manque : l'objet est quand même à la place du client, pour la visée et les pastilles de nom.
   function wait(m, v, dt, T, station) {
-    const s = m.userData; s.age += dt; if (!s.simple && s.age > SLOW) stopgap(m); if (!s.simple) { m.position.set(v.x, 0, -v.z); return; }
+    const s = m.userData; s.age += dt; if (!s.simple && s.age > slow) stopgap(m); if (!s.simple) { m.position.set(v.x, 0, -v.z); return; }
     updateSimple(s.simple, v, dt, T, station); m.position.copy(s.simple.position); m.rotation.y = s.simple.rotation.y; s.simple.position.set(0, 0, 0); s.simple.rotation.y = 0;
   }
 
@@ -100,6 +111,7 @@ export function createPeople3d({ assets = null, batch = null, renderer = null, q
   // Mouvement joué : la marche tant que le corps avance ou pivote, sinon ce que demande le travail.
   function moveOf(s, job, { walking, turning, steps }) {
     if (job.fixed) return job.move; if (job.loaded) return walking || turning ? 'portage' : STAND;
+    if (job.move === 'badge' && !walking) return 'badge';      // il tend la carte en finissant de se tourner
     return walking || turning ? (Math.abs(steps) > RUN ? 'course' : 'marche') : job.move;
   }
 
@@ -111,21 +123,20 @@ export function createPeople3d({ assets = null, batch = null, renderer = null, q
 
   function updatePerson(m, v, dt, T = 0, station = null) {
     const s = m.userData; if (!s.person) { wait(m, v, dt, T, station); return; }
-    const { person } = s; const first = s.job === null; const hero = s.look.id === HERO; const plan = jobOf(s, v, station, dt); s.goal = { x: plan.x, z: plan.z, still: !plan.open || hero }; const job = plan.open && !hero ? { ...plan, x: plan.x + s.aside.x, z: plan.z + s.aside.z } : plan; const freed = !job.fixed && s.job?.fixed;
-    if (s.station !== (job.fixed ? station : null)) { leave(s); if (job.fixed) { s.station = station; if (station.rig) resting.delete(station.rig); } }
-    // Changement d'activité : on glisse de l'ancienne place à la nouvelle au lieu d'y sauter.
-    if (s.job && (s.job.fixed !== job.fixed || (job.fixed && (s.job.move !== job.move || Math.hypot(s.job.x - job.x, s.job.z - job.z) > 0.7)))) { s.from = { x: m.position.x, y: m.position.y, z: m.position.z }; s.blend = 0; }
-    if (job.fixed) { s.body = null; s.yaw = first ? job.yaw : turnTo(s.yaw, job.yaw, dt, TURN.settle); }
-    else { if (!s.body && !hero) s.body = bodyAt(job.x, job.z, freed ? s.yaw : job.yaw ?? s.yaw); s.body = hero ? mirrored(s, job, dt) : stepBody(s.body, job, dt, { heading: job.yaw, loaded: job.loaded }); s.yaw = s.body.yaw; }
-    const jumped = first || Boolean(s.body?.jumped && !freed); if (jumped && !job.fixed) s.blend = 1; const to = job.fixed ? job : { x: s.body.x, y: job.y, z: s.body.z };
-    s.blend = Math.min(1, s.blend + dt / SETTLE); const k = smooth(s.blend); const a = k < 1 ? s.from : to; m.position.set(a.x + (to.x - a.x) * k, a.y + (to.y - a.y) * k, a.z + (to.z - a.z) * k); m.rotation.y = s.yaw; s.floor = job.floor;
+    const { person, trip } = s; const first = s.job === null; const hero = s.look.id === HERO; const plan = jobOf(s, v, station, dt); const wish = plan.open && !hero ? { ...plan, x: plan.x + s.aside.x, z: plan.z + s.aside.z } : plan;
+    // Machine : il en fait le tour à pied, s'installe, et redescend de l'autre côté (people-trip.js), au lieu de passer à travers.
+    const job = hero ? wish : trip.step(wish, plan.fixed ? { x: v.x, z: -v.z } : wish, station, dt, m, Boolean(v.skipped)); s.goal = trip.busy ? { x: job.x, z: job.z, still: true } : { x: plan.x, z: plan.z, still: !plan.open || hero };
+    const used = job.fixed ? job.station : null; if (s.station !== used) { leave(s); s.station = used; if (used?.rig) resting.delete(used.rig); }
+    if (job.fixed) s.body = null; else { s.body ??= hero ? null : bodyAt(job.x, job.z, job.yaw ?? s.yaw); s.body = hero ? mirrored(s, job, dt) : stepBody(s.body, job, dt, { heading: job.yaw, loaded: job.loaded }); s.yaw = s.body.yaw; }
+    const jumped = first || Boolean(s.body?.jumped); const { k } = trip; if (job.fixed) s.yaw = k < 1 ? trip.from.yaw + nearest(trip.from.yaw, job.yaw) * k : job.yaw;
+    const to = job.fixed ? job : { x: s.body.x, y: job.y, z: s.body.z }; m.position.set(to.x, to.y, to.z); if (job.fixed && k < 1) m.position.lerpVectors(trip.from.root, m.position, k); m.rotation.set(0, s.yaw, 0); s.floor = job.floor;
 
-    const move = job.fixed ? job.move : moveOf(s, job, s.body); const onFoot = ['marche', 'portage'].includes(move) || (move === 'course' && !job.fixed); const pace = onFoot ? person.moves.pace(move, person.sex, s.body.steps, hero ? 1 : s.look.taille) : POSES.includes(move) || move === STAND ? 1 : s.look.tempo;
-    const fresh = person.move !== move; const clip = person.moves.info(move, person.sex); person.play(move, { fade: jumped ? 0 : FADE, speed: pace, at: fresh && clip?.boucle ? s.look.phase * clip.duree : 0 });
+    const move = job.fixed ? job.move : moveOf(s, job, s.body); const onFoot = ['marche', 'portage'].includes(move) || (move === 'course' && !job.fixed); const pace = onFoot ? person.moves.pace(move, person.sex, s.body.steps, hero ? 1 : s.look.taille) : POSES.includes(move) || move === STAND ? v.rate ?? 1 : s.look.tempo;
+    const fresh = person.move !== move; const clip = person.moves.info(move, person.sex); person.play(move, { fade: jumped ? 0 : job.fixed ? SIT_FADE : FADE, speed: pace, at: fresh && clip?.boucle ? s.look.phase * clip.duree : v.pose === move ? v.from ?? 0 : 0 });
     if (!fresh && v.again !== s.again && !clip?.boucle) person.action.reset().play(); s.again = v.again; s.job = job; s.props.use(move === 'marche' && ['curl', 'swing'].includes(job.move) ? null : job.loaded ? 'portage' : move);
 
-    const far = regard(s, m, dt, job.fixed); if (s.glasses) s.glasses.object.visible = far <= FAR; s.debt += dt; if (far > SKIP && (frame + s.turnDt) % 2) return;
-    person.update(s.debt, far); if (far <= FAR) stand(s); if (job.fixed) { if (station.rig) station.rig.follow(person, s.debt, k); else syncMachine(person.move, station.group, person.part); } s.debt = 0;
+    const far = regard(s, m, dt, job.fixed); if (s.glasses) s.glasses.object.visible = far <= FAR; s.debt += dt; s.hip = null; const place = () => { if (job.fixed && !first) s.hip = (k < 1 ? rideHips(m, person, trip.from, job, k) : null) ?? { x: person.bones.Pelvis.matrixWorld.elements[12], z: person.bones.Pelvis.matrixWorld.elements[14] }; }; if (far > SKIP && (frame + s.turnDt) % 2) { place(); return; }
+    person.update(s.debt, far); if (far <= FAR) stand(s); place(); if (used) { if (used.rig) used.rig.follow(person, s.debt, k); else syncMachine(person.move, used.group, person.part); } s.debt = 0;
   }
 
   // Deux personnes au même endroit s'écartent, chacune un peu ; qui se sert d'une machine ne bouge pas. Calculé sur les places de la simulation.
@@ -154,11 +165,17 @@ export function createPeople3d({ assets = null, batch = null, renderer = null, q
     // Pendant l'écran de chargement, une fois la scène prête : dessine une personne une seule fois, puis la range hors de la scène. Programmes
     // de rendu (peau, cheveux, version légère, lunettes, ombres) et fichiers sont prêts : le premier client n'arrête pas l'image. Elle est gardée,
     // car Three.js jette un programme dès que plus personne ne s'en sert. client : { personId, name, model }, un client attendu de préférence.
-    async warm({ scene, camera, client = {} }) {
-      if (spare || !renderer) return; const { id } = lookOf(client.personId ?? 'prechauffe', { ...client, model: client.model ?? chosen.get(client.personId) ?? (client.personId ? undefined : 'femme-tshirt') }); spare = createPerson('prechauffe', { model: id, shadow: false }); chosen.delete('prechauffe'); const m = spare; const s = m.userData; everyone.delete(m); await s.ready; const { person } = s; if (!person) return;
-      s.glasses ??= createGlasses(person); batch?.add(s.glasses.object);
-      m.position.set(0, 0, -2).applyMatrix4(camera.matrixWorld); scene.add(m); for (const p of Object.values(person.parts)) { p.visible = true; p.frustumCulled = false; } scene.updateMatrixWorld(); await renderer.compileAsync(scene, camera);
-      scene.traverse((l) => { if (l.isLight && l.castShadow) l.shadow.needsUpdate = true; }); batch?.update(); renderer.render(scene, camera); batch?.remove(s.glasses.object); m.removeFromParent();
+    // { model: 'heros' } : le héros, déjà chargé pour le miroir, joue le client ; aucun fichier de plus. compile(camera) : stage.js.
+    // patience : secondes d'attente au plus. Si les fichiers tardent, renvoie false tout de suite, et la préparation se fait à leur arrivée,
+    // partie ouverte, sans rien montrer.
+    async warm({ scene, camera, client = {}, compile = (c) => renderer.compileAsync(scene, c), patience = Infinity }) {
+      if (spare || !renderer) return true; const { id } = lookOf(client.personId ?? 'prechauffe', { ...client, model: client.model ?? chosen.get(client.personId) ?? (client.personId ? undefined : 'femme-tshirt') }); spare = createPerson('prechauffe', { model: id, shadow: false }); chosen.delete('prechauffe'); const m = spare; const s = m.userData; everyone.delete(m);
+      async function rehearse(hidden) {
+        const { person } = s; if (!person || s.gone) return false; if (s.look.id === HERO) likeClient(person); s.glasses ??= createGlasses(person); batch?.add(s.glasses.object); s.props.use('badge');      // sa carte est la seule pièce tenue qui n'est pas dans les lots
+        m.visible = !hidden; m.position.set(0, 0, -2).applyMatrix4(camera.matrixWorld); scene.add(m); for (const p of Object.values(person.parts)) { p.visible = true; p.frustumCulled = false; } scene.updateMatrixWorld(); batch?.update(); await compile(camera);
+        if (!hidden) { scene.traverse((l) => { if (l.isLight && l.castShadow) l.shadow.needsUpdate = true; }); batch?.update(); renderer.render(scene, camera); } batch?.remove(s.glasses.object); batch?.update(); m.removeFromParent(); return true;
+      }
+      if (await atMost(s.ready, patience)) return rehearse(false); s.ready.then(() => rehearse(true)).catch(() => {}); return false;
     },
     // Cache ou montre tout le monde d'un coup (prise de vue de la salle vide). Renvoie de quoi rétablir.
     hide() { const list = [...everyone].map((m) => [m, m.visible]); const under = shade.mesh.visible; for (const [m] of list) m.visible = false; shade.mesh.visible = false; return () => { for (const [m, on] of list) m.visible = on; shade.mesh.visible = under; }; },

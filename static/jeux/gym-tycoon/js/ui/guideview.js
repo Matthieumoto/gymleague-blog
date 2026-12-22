@@ -32,7 +32,8 @@ function beamTexture() {
   return t;
 }
 
-export function createGuideView(world) {
+// layer : couche de dessin réservée aux caméras du joueur, pour que ces repères ne se voient pas dans le miroir.
+export function createGuideView(world, { layer = 0 } = {}) {
   const group = new THREE.Group(); group.visible = false; world.add(group);
   const layers = LAYERS.map((l) => {
     const mesh = new THREE.InstancedMesh(chevron(l.grow), flat(l.color, l.opacity), GUIDE.max);
@@ -48,6 +49,8 @@ export function createGuideView(world) {
     const map = beamTexture();
     for (const r of BEAM.radii) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 32, 1, true), new THREE.MeshBasicMaterial({ map, transparent: true, toneMapped: false, depthWrite: false, side: THREE.DoubleSide })); m.position.y = 0.5; m.renderOrder = 7; beam.add(m); }
   }
+
+  group.traverse((o) => o.layers.set(layer));
 
   const m4 = new THREE.Matrix4(); const quat = new THREE.Quaternion(); const up = new THREE.Vector3(0, 1, 0); const scale = new THREE.Vector3(); const color = new THREE.Color();
   // Sommet de la colonne, dans le repère de la simulation : l'étiquette de la balise s'y accroche.

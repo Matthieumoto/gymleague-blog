@@ -1,5 +1,6 @@
 // Images rendues à partir des modèles du jeu : tête d'un personnage (HUD, appel, comptoir, avis) et machine (pose, catalogue).
-// Un seul moteur secondaire pour toute la page, une image au plus par appel de pump() (une par trame), cache par identifiant.
+// Avec le moteur du jeu (stage), ce sont les vrais modèles (portraits.js) ; sinon, ou si un fichier manque, les formes simples et
+// un seul moteur secondaire pour toute la page, une image au plus par appel de pump() (une par trame), cache par identifiant.
 // face() et machine() rendent tout de suite un élément à poser dans la page ; l'image y est copiée quand elle est prête.
 // Aucune donnée de jeu, aucune règle. Le PC (catalogue, stock, avis) utilise le même objet.
 import * as THREE from 'three';
@@ -8,13 +9,17 @@ import { plainFace } from '../fp/face.js';
 import { DEFS } from '../data/catalog.js';
 import { buildMachine } from './machines.js';
 import { createPerson } from './people.js';
+import { createPortraits } from './portraits.js';
+import { atMost } from './stage-load.js';
 
 export const FACE_SIZE = Object.freeze({ w: 200, h: 200 });
 export const MACHINE_SIZE = Object.freeze({ w: 600, h: 440 });
 const LOOKS = Object.freeze({ marc: 'marc232' });           // graine d'apparence d'un personnage qu'on n'entend qu'au téléphone
 const FILL = 0.86;                                          // part du cadre remplie par la machine
+const SHOT_SEC = 15;                                        // au-delà, le fichier d'un portrait ne répond pas : formes simples, et au suivant
 const FRAMING_PASSES = 40;
 const MACHINE_FOV = 20;
+const MAX_POINTS = 160;                                     // points lus par morceau : assez pour cadrer un modèle détaillé
 // Angle de vue de chaque machine (x à droite, y en haut, z vers l'arrière) : la face qui la fait reconnaître.
 const VIEW = Object.freeze({ lockers: [-0.55, 0.32, -1], wc: [0.75, 0.55, -1], carry_lane: [-0.9, 0.75, -0.8], treadmill: [-1, 0.42, 0.72], lat_pulldown: [-0.9, 0.35, -1], leg_curl: [-1, 0.4, -0.85], pec_fly: [-0.8, 0.3, -1] });
 const DEFAULT_VIEW = [-0.85, 0.42, -1];
@@ -42,7 +47,11 @@ function release(root) { root.traverse((o) => { o.geometry?.dispose?.(); for (co
 function frameMachine(model, dir) {
   const cam = new THREE.PerspectiveCamera(MACHINE_FOV, MACHINE_SIZE.w / MACHINE_SIZE.h, 0.1, 60); const v = new THREE.Vector3(); const pts = [];
   model.updateMatrixWorld(true);
-  model.traverse((o) => { const p = o.isMesh ? o.geometry.attributes.position : null; for (let i = 0; p && i < p.count; i += 3) pts.push(v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).clone()); });
+  model.traverse((o) => {
+    const p = o.isMesh ? o.geometry.attributes.position : null; if (!p) return;
+    if (o.isInstancedMesh) { o.computeBoundingBox(); const { min, max } = o.boundingBox; for (const x of [min.x, max.x]) for (const y of [min.y, max.y]) for (const z of [min.z, max.z]) pts.push(new THREE.Vector3(x, y, z).applyMatrix4(o.matrixWorld)); return; }
+    for (let i = 0; i < p.count; i += Math.max(3, Math.ceil(p.count / MAX_POINTS))) pts.push(v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).clone());
+  });
   const target = new THREE.Box3().setFromObject(model).getCenter(new THREE.Vector3()); let dist = 3;
   for (let k = 0; k < FRAMING_PASSES; k += 1) {
     cam.position.copy(target).addScaledVector(dir, dist); cam.lookAt(target); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
@@ -55,9 +64,13 @@ function frameMachine(model, dir) {
   return cam;
 }
 
-export function createThumbs() {
+const viewOf = (id) => new THREE.Vector3(...(VIEW[id] ?? DEFAULT_VIEW)).normalize();
+
+// stage : objets partagés du rendu (stage.js), facultatif. shotSec : patience pour un portrait.
+export function createThumbs({ stage = null, shotSec = SHOT_SEC } = {}) {
   const cache = new Map();        // clé → { source (canvas) | null, waiting: [élément] }
-  let queue = []; let engine = null; let broken = false;
+  let queue = []; let engine = null; let broken = false; let busy = false;
+  const portraits = stage ? createPortraits(stage, { frame: (model, id) => frameMachine(model, viewOf(id)) }) : null;
 
   // Moteur secondaire, créé au premier besoin. Refusé par le navigateur : les cadres gardent leur initiale ou leur fond.
   function start() {
@@ -73,7 +86,7 @@ export function createThumbs() {
     if (kind === 'face') { cam = new THREE.PerspectiveCamera(12.6, 1, 0.1, 20); cam.position.set(-0.7, 2.2, -1.95); cam.lookAt(0, 1.6, 0); } else {
       model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       const ground = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.ShadowMaterial({ opacity: 0.16 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; s.add(ground);
-      cam = frameMachine(model, new THREE.Vector3(...(VIEW[id] ?? DEFAULT_VIEW)).normalize());
+      cam = frameMachine(model, viewOf(id));
     }
     s.add(model); r.setSize(size.w, size.h, false); r.render(s, cam); release(s);
     const out = document.createElement('canvas'); out.width = size.w; out.height = size.h; out.getContext('2d').drawImage(canvas, 0, 0);
@@ -83,22 +96,33 @@ export function createThumbs() {
     const c = h('canvas', { width: source.width, height: source.height, 'aria-hidden': 'true' }); c.getContext('2d')?.drawImage(source, 0, 0);
     el.append(c); el.dataset.ready = 'true';
   }
-  function request(kind, id, el) {
+  function request(kind, id, el, name) {
     const key = `${kind}:${id}`; const known = cache.get(key);
     if (known?.source) { deliver(el, known.source); return el; }
-    if (known) known.waiting.push(el); else { cache.set(key, { source: null, waiting: [el] }); queue = [...queue, { key, kind, id }]; }
+    if (known) known.waiting.push(el); else { cache.set(key, { source: null, waiting: [el] }); queue = [...queue, { key, kind, id, name }]; }
     return el;
   }
 
+  // Image en formes simples, avec le moteur secondaire. null : le navigateur l'a refusé.
+  function simple(job) { if (!engine && !broken) start(); try { return engine ? shoot(job.kind, job.id) : null; } catch { return null; } }
+  function finish(job, source) { const entry = cache.get(job.key); if (!entry || !source) return; entry.source = source; entry.waiting.forEach((el) => deliver(el, source)); entry.waiting = []; }
+
   return {
     // Visage rond (initiale en attendant). id : personne de la simulation, ou l'appelant (« marc »).
-    face(id, name) { const el = plainFace(id, name); return id ? request('face', String(id), el) : el; },
+    face(id, name) { const el = plainFace(id, name); return id ? request('face', String(id), el, name) : el; },
     // Vignette d'une machine du catalogue (fond clair en attendant) ; référence inconnue : cadre vide.
     machine(def) { const el = h('span', { class: 'thumb', 'aria-hidden': 'true' }); return Object.hasOwn(DEFS, def ?? '') ? request('machine', def, el) : el; },
     // Prépare des images sans les afficher (pendant le voile de départ).
     warm(faces = [], machines = []) { faces.forEach((id) => request('face', id, h('span', {}))); machines.forEach((d) => request('machine', d, h('span', {}))); },
     // À appeler une fois par trame : rend au plus une image. Renvoie true s'il en reste.
     pump() {
+      if (busy) return true;
+      if (portraits && queue.length) {
+        const [job, ...rest] = queue; queue = rest; busy = true;
+        const order = { cancelled: false }; const shot = portraits.shoot(job.kind, job.id, job.name, job.kind === 'face' ? FACE_SIZE : MACHINE_SIZE, order).catch(() => null);
+        atMost(shot, shotSec).then(async (done) => { order.cancelled = !done; finish(job, (done ? await shot : null) ?? simple(job)); }).finally(() => { busy = false; });
+        return true;
+      }
       if (!queue.length || broken) return false;
       if (!engine) { start(); return !broken; }
       const [job, ...rest] = queue; queue = rest; const entry = cache.get(job.key);

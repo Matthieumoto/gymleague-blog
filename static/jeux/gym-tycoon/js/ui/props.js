@@ -2,13 +2,16 @@
 // du PC, clavier, téléphone, interrupteur général), réserve (étagère, cartons, chariot, vanne d'eau), commande du rideau,
 // borne de badge (kiosk.js), horaires et ticket. Positions lues dans le plan du local (Game.plan()) et dans data/hotspots.js : aucune coordonnée
 // recopiée. Aucune règle : l'état du jeu ne fait que montrer ou cacher (horaires posés, ticket accroché, drap du châssis :
-// storedsheet.js).
+// storedsheet.js). Dans le jeu, les modèles réalistes de furniture.js prennent leur place, groupe par groupe ; ces formes simples servent
+// quand un fichier manque.
 import * as THREE from 'three';
 import { HOTSPOTS } from '../data/hotspots.js';
 import { bellSpot, tillSpot, phoneSpot, storedSpot, doorLeaf } from '../fp/layout.js';
 import { std, slab, P, screenTexture } from './materials.js';
 import { buildKiosk } from './kiosk.js';
 import { createStoredSheet } from './storedsheet.js';
+import { buildTrolleyReal, createFurniture } from './furniture.js';
+import { HUNG, furnishing } from '../fp/furnishing.js';
 
 const byId = (list, id) => list.find((e) => e.id === id);
 const DARK = 0x24262b;
@@ -66,7 +69,7 @@ function buildOffice(g, plan) {
   g.add(slab(chair.x0 + 0.03, chair.x0 + 0.06, chair.z0 + 0.1, chair.z1 - 0.12, 0.55, 0.62, metal), slab(chair.x1 - 0.06, chair.x1 - 0.03, chair.z0 + 0.1, chair.z1 - 0.12, 0.55, 0.62, metal));
 }
 
-// Étagère métallique et cartons de la réserve, chariot du châssis. Renvoie le plateau et la poignée du chariot.
+// Étagère métallique et cartons de la réserve.
 function buildReserve(g, plan) {
   const s = byId(plan.furniture, 'shelves'); const metal = std(0x8c9097, { roughness: 0.45, metalness: 0.5 });
   const cardboard = [0xc49a62, 0xb88d55, 0xd0a874];
@@ -81,20 +84,23 @@ function buildReserve(g, plan) {
       z += d + 0.07;
     }
   });
-  const t = storedSpot(); const deck = std(0x3d6fb0, { roughness: 0.55 });
+}
+// Chariot du châssis. Renvoie son plateau et sa poignée, sur lesquels le drap se pose ; g absent : ces deux formes seulement.
+function buildTrolley(g) {
+  const t = storedSpot(); const deck = std(0x3d6fb0, { roughness: 0.55 }); const metal = std(0x8c9097, { roughness: 0.45, metalness: 0.5 });
   const cart = [slab(t.x - 0.32, t.x + 0.32, t.z - 0.48, t.z + 0.48, 0.12, 0.16, deck), slab(t.x - 0.3, t.x + 0.3, t.z + 0.44, t.z + 0.48, 0.16, 0.95, metal)];
-  g.add(...cart);
+  if (!g) return cart; g.add(...cart);
   for (const [dx, dz] of [[-0.25, -0.4], [0.25, -0.4], [-0.25, 0.4], [0.25, 0.4]]) g.add(mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 14), std(DARK), P(t.x + dx, t.z + dz, 0.06)));
   return cart;
 }
 // Drap simulé du châssis : créé au premier besoin (partie où il n'est pas encore sorti), rendu à la carte une fois ramassé.
-function createSheetKeeper(g, plan, cart) {
+function createSheetKeeper(g, plan, cart, real) {
   const room = byId(plan.rooms, 'reserve'); const leaf = doorLeaf(plan, byId(plan.openings, 'reserve_door')); let sheet = null;
   const around = [byId(plan.furniture, 'shelves'), { ...leaf, y1: 2 }];
   return {
     get sheet() { return sheet; },
     update(out, dt, camera) {
-      if (!out && !sheet?.drape.covered) { sheet?.dispose(); sheet = createStoredSheet(g, { at: storedSpot(), room, trolley: cart, around }); }
+      if (!out && !sheet?.drape.covered) { sheet?.dispose(); sheet = createStoredSheet(g, { at: storedSpot(), room, trolley: cart, around, real }); }
       sheet?.update(dt, out, camera);
       if (sheet?.gone) sheet = null;
     },
@@ -148,19 +154,26 @@ export function hoursNotice() {
   return paper(0.24, 0.32, [[0.12, 0.8, 6], [0.3, 0.9, 3], [0.42, 0.7, 3], [0.54, 0.9, 3], [0.66, 0.6, 3]], { side: THREE.DoubleSide });
 }
 
-// Renvoie update(state, dt, camera) et mounts : objets accrochés à un mur extérieur (id du mur → objets), pour room.addDeco.
-export function buildProps(world, plan) {
-  const g = new THREE.Group(); world.add(g);
-  buildCounter(g, plan); buildGate(g, plan); buildOffice(g, plan);
-  const { breaker, curtain, water } = buildControls(); const { mount, ticket } = buildTicket();
-  g.add(breaker, curtain, water, mount);
-  const keeper = createSheetKeeper(g, plan, buildReserve(g, plan)); const kiosk = buildKiosk(g, plan);
+// tools : { stage, floor } une fois les fichiers chargés ; sans eux, tout est en formes simples (tests, fichiers absents).
+// Renvoie update(state, dt, camera, { hour, hello }) et mounts : objets accrochés à un mur extérieur (id du mur → objets), pour room.addDeco.
+// realBench : le banc rangé au chariot est-il le vrai modèle ?
+export function buildProps(world, plan, { stage = null, floor = null, realBench = false } = {}) {
+  const g = new THREE.Group(); world.add(g); const real = stage ? createFurniture(g, plan, { stage, floor }) : null; const has = (name) => Boolean(real?.groups[name]);
+  if (!has('comptoir')) buildCounter(g, plan); if (!has('bureau')) buildOffice(g, plan); if (!real) buildGate(g, plan);
+  const { mount, ticket } = buildTicket(); g.add(mount); const facade = []; const left = [mount];
+  if (!has('commandes') || !real) { const { breaker, curtain, water } = buildControls(); if (!has('commandes')) { g.add(breaker, water); left.unshift(breaker, water); } if (!real) { g.add(curtain); facade.push(curtain); } }
+  if (real) { facade.push(real.curtain); left.push(...HUNG.wall_left.map(real.object).filter(Boolean)); }
+  if (!has('reserve')) buildReserve(g, plan); const cartReal = real ? buildTrolleyReal(stage.pbr) : null; if (cartReal) { g.add(cartReal); stage.batch.add(cartReal); }
+  const keeper = createSheetKeeper(g, plan, buildTrolley(real ? null : g), realBench); const kiosk = has('borne') ? null : buildKiosk(g, plan);
   return {
-    mounts: { facade: [curtain], wall_left: [breaker, water, mount] },
-    get storedSheet() { return keeper.sheet; },
-    update(state, dt = 0, camera = null) {
+    mounts: { facade, wall_left: left }, floor: () => real?.floorList() ?? [],
+    get storedSheet() { return keeper.sheet; }, setView: (v) => real?.setView(v),
+    update(state, dt = 0, camera = null, { hour, hello } = {}) {
       const F = state.quests.flags; keeper.update(Boolean(F.chassisOut), dt, camera);
-      ticket.visible = Boolean(F.ticketHung); kiosk.update(state);
+      ticket.visible = Boolean(F.ticketHung); kiosk?.update(state); real?.update(state, dt, { hour, hello });
     },
+    // Un coin en formes simples dont les fichiers sont tous arrivés depuis : tout est à refaire.
+    get stale() { return Boolean(real) && Object.entries(furnishing(plan)).some(([name, list]) => !real.groups[name] && list.every((f) => stage.assets.has(f.model))); },
+    dispose() { keeper.sheet?.dispose(); real?.dispose(); if (cartReal) stage.batch.remove(cartReal); g.traverse((o) => { if (!o.isMesh || o === cartReal || o.parent === cartReal) return; o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); }); g.removeFromParent(); },
   };
 }

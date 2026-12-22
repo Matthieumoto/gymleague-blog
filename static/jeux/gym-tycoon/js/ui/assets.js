@@ -95,6 +95,9 @@ export function createAssets(pbr, { base = ASSETS_BASE, onError = () => {} } = {
   // Chiffres gravés : plates = [{ matrix, kg }] dans le repère de host.
   function engrave(host, plates) { engraving ??= createEngraving(); const o = engraving.create(plates); if (o) host.add(o); }
 
+  // Plaque gravée d'essai, pour préparer la matière des chiffres avant l'arrivée du premier râtelier.
+  function sample() { const g = new THREE.Group(); engrave(g, [{ matrix: new THREE.Matrix4(), kg: 10 }]); return g; }
+
   // Haltère seul : size = { diametre, epaisseur, kg } comme la fiche d'un emplacement. Posé au sol, axe selon x. Sans kg, têtes nues.
   function createDumbbell(size) {
     const g = create('dumbbell'); if (!g) return null; const { head, y } = dumbbellSize(size);
@@ -129,7 +132,7 @@ export function createAssets(pbr, { base = ASSETS_BASE, onError = () => {} } = {
       }
       im.computeBoundingSphere(); stock.add(im);
     }
-    engrave(stock, plates); rack.add(stock);
+    engrave(stock, plates); stock.userData.kgs = slots.map((slot) => slot.userData.kg); rack.add(stock);
     return stock;
   }
 
@@ -145,10 +148,23 @@ export function createAssets(pbr, { base = ASSETS_BASE, onError = () => {} } = {
   function stockKettlebells(rack, keep = () => true) {
     const model = ready.get('kettlebell'); if (!model || !rack) return null;
     for (const old of rack.children.filter((o) => o.name === BELLS)) { rack.remove(old); old.children.forEach((o) => o.dispose()); }
-    rack.updateMatrixWorld(true); const toRack = rack.matrixWorld.clone().invert(); const poses = []; const size = new THREE.Matrix4();
-    rack.traverse((o) => { if (SLOT.test(o.name) && keep(o.userData, o.name)) { const k = kettlebellScale(o.userData.kg); poses.push(toRack.clone().multiply(o.matrixWorld).multiply(size.makeScale(k, k, k))); } });
-    const stock = new THREE.Group(); stock.name = BELLS; if (poses.length) stock.add(...repeat(meshesOf(model).map((mesh) => ({ mesh, local: mesh.matrixWorld })), poses)); rack.add(stock);
+    rack.updateMatrixWorld(true); const toRack = rack.matrixWorld.clone().invert(); const poses = []; const kgs = []; const size = new THREE.Matrix4();
+    rack.traverse((o) => { if (SLOT.test(o.name) && keep(o.userData, o.name)) { const k = kettlebellScale(o.userData.kg); kgs.push(o.userData.kg); poses.push(toRack.clone().multiply(o.matrixWorld).multiply(size.makeScale(k, k, k))); } });
+    const stock = new THREE.Group(); stock.name = BELLS; stock.userData.kgs = kgs; if (poses.length) stock.add(...repeat(meshesOf(model).map((mesh) => ({ mesh, local: mesh.matrixWorld })), poses)); rack.add(stock);
     return stock;
+  }
+
+  // Charges qu'un client tient : retirées du support, une matrice nulle par pièce. taken : { kg, count }, ou null quand il a tout rendu.
+  // Rien n'est créé ni refait : les lots de dessin relisent ces matrices à chaque image.
+  function lend(rack, taken) {
+    const stock = rack?.children.find((o) => o.name === STOCK || o.name === BELLS); const kgs = stock?.userData.kgs; if (!kgs?.length) return; const out = [];
+    if (taken) out.push(...kgs.map((kg, i) => [Math.abs(kg - taken.kg), i]).sort((a, b) => a[0] - b[0]).slice(0, taken.count).map(([, i]) => i));      // au plus près : un 7,5 kg part de la place du 8
+    const key = out.join(); if (key === (stock.userData.out ?? '')) return; stock.userData.out = key;
+    for (const o of stock.children) {
+      const data = o.isInstancedMesh ? o.instanceMatrix : o.geometry.attributes.position; o.userData.home ??= data.array.slice(); data.array.set(o.userData.home); data.needsUpdate = true;
+      if (o.isInstancedMesh) { const each = o.count / kgs.length; for (const i of out) data.array.fill(0, i * each * 16, (i + 1) * each * 16); for (const i of out) for (let k = 0; k < each; k += 1) data.array[(i * each + k) * 16 + 15] = 1; continue; }
+      const { firsts } = o.userData; const heads = firsts.length / kgs.length; for (const i of out) for (let k = 0; k < heads; k += 1) { const first = firsts[i * heads + k]; if (first !== null) data.array.fill(0, first * 3, (first + 4) * 3); }
+    }
   }
 
   // Disques : list = [{ kg, matrix }], matrix = pose du centre du disque, axe selon x. Un InstancedMesh par pièce, quel que soit leur nombre.
@@ -171,7 +187,7 @@ export function createAssets(pbr, { base = ASSETS_BASE, onError = () => {} } = {
   }
 
   return {
-    load, create, createDumbbell, createKettlebell, stockRack, clearStock, stockKettlebells, createPlates, createBarbell,
+    load, create, sample, has: (name) => ready.has(name), createDumbbell, createKettlebell, stockRack, clearStock, stockKettlebells, lend, createPlates, createBarbell,
     ownMaterials: (object) => ownMaterials(pbr, object),
     // names : liste obligatoire, tirée de la partie (assets-start.js). Tout charger d'un coup ferait dépasser 15 Mo au premier chargement.
     preload(names) { if (!Array.isArray(names)) throw new TypeError('preload : donner la liste des modèles (startFiles)'); return Promise.all(names.map(load)).then(() => undefined); },

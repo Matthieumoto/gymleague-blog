@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import { bodyMaterial, hairMaterial, loadMap } from './people-material.js';
+import { bodyMaterial, hairMaterial, loadMap, roundNormals } from './people-material.js';
 import { lidsOf } from './people-lids.js';
 import { createGaze } from './people-gaze.js';
 import { createStance } from './people-stance.js';
@@ -15,6 +15,13 @@ import { FAR, FITTED, FREE, MAP_WIDTH, PEOPLE, moveName } from './people-data.js
 export const PEOPLE_BASE = new URL('../../assets/people/', import.meta.url).href;
 const FADE = 0.3;                    // s : fondu entre deux animations
 const BLINK = Object.freeze({ min: 2.2, max: 6, close: 0.07, open: 0.12 });
+
+// Place et sens du bassin à l'instant t d'une animation, dans le repère du corps. Objets réemployés : à copier.
+const hipTracks = new WeakMap(); const [hipAt, hipTurn] = [new THREE.Vector3(), new THREE.Quaternion()];
+function hipsAt(clip, t) {
+  if (!hipTracks.has(clip)) { const [p, q] = ['Pelvis.position', 'Pelvis.quaternion'].map((n) => clip.tracks.find((x) => x.name === n)?.createInterpolant() ?? null); hipTracks.set(clip, p && q ? { p, q } : null); }
+  const read = hipTracks.get(clip); if (!read) return null; const at = clip.duration > 0 ? t % clip.duration : 0; return { p: hipAt.fromArray(read.p.evaluate(at)), q: hipTurn.fromArray(read.q.evaluate(at)) };
+}
 
 const frame = () => new Promise((ok) => { requestAnimationFrame(() => ok()); });
 
@@ -37,7 +44,7 @@ export function createPeople({ base = PEOPLE_BASE, quality = 'haut', anisotropy 
     gltf.scene.traverse((o) => { if (o.isSkinnedMesh) parts[o.name] = o; });
     const [color, normal, orm, hair] = await Promise.all([loadMap(`${folder}color.webp`, { srgb: true, anisotropy, width: width.color }), loadMap(`${folder}normal.webp`, { flat: true, anisotropy, width: width.normal }), loadMap(`${folder}orm.webp`, { width: width.orm }), parts.cheveux ? loadMap(`${folder}cheveux.webp`, { srgb: true, anisotropy, width: width.hair }) : null]);
     const info = gltf.asset.extras ?? {}; const maps = { color, normal, orm, hair }; for (const t of Object.values(maps)) bytes += t?.userData.bytes ?? 0;
-    if (hair) parts.cheveux.material = hairMaterial(hair); addLids(parts.corps, info.paupiere); await send(maps);
+    const { meches = null } = PEOPLE[id]; if (hair) parts.cheveux.material = hairMaterial(hair, meches); if (hair && meches) roundNormals(parts.cheveux.geometry); addLids(parts.corps, info.paupiere); await send(maps);
     return { id, scene: gltf.scene, parts, maps, info };
   }
   function load(id) {
@@ -57,7 +64,7 @@ export function createPeople({ base = PEOPLE_BASE, quality = 'haut', anisotropy 
     const [model, { clips, table }] = await Promise.all([load(id), loadMoves()]); const group = new THREE.Group(); group.name = id;
     const body = clone(model.scene); group.add(body); const parts = {}; body.traverse((o) => { if (o.isSkinnedMesh) parts[o.name] = o; });
     const skeleton = parts.corps.skeleton; const bones = Object.fromEntries(skeleton.bones.map((b) => [b.name, b]));
-    const skin = bodyMaterial(model.maps, model.info.clartes ?? [0.1, 0.1]); parts.corps.material = skin; parts['corps-leger'].material = skin; const locks = parts.cheveux ? hairMaterial(model.maps.hair) : null; if (locks) parts.cheveux.material = locks;
+    const skin = bodyMaterial(model.maps, model.info.clartes ?? [0.1, 0.1]); parts.corps.material = skin; parts['corps-leger'].material = skin; const locks = parts.cheveux ? hairMaterial(model.maps.hair, PEOPLE[id].meches) : null; if (locks) parts.cheveux.material = locks;
     for (const p of Object.values(parts)) { if (p.skeleton !== skeleton) p.bind(skeleton, p.bindMatrix); p.castShadow = true; p.receiveShadow = true; p.frustumCulled = true; }
     const far = parts['corps-leger'];
     const shape = (name, v) => { for (const m of [parts.corps, parts['corps-leger'], parts.cheveux]) { const i = m?.morphTargetDictionary?.[name]; if (i !== undefined) m.morphTargetInfluences[i] = v; } if (name === 'clin') skin.userData.blink(v); };
@@ -93,6 +100,7 @@ export function createPeople({ base = PEOPLE_BASE, quality = 'haut', anisotropy 
       group, body, bones, parts, mixer, id, sex, info: model.info, dress, play, shape, hold, moves: table,
       part: (name) => table.part(current, sex, name, action?.time ?? 0),
       get move() { return current; }, get action() { return action; },
+      hips(name, t = 0) { const clip = clips.get(moveName(name, sex)); return clip ? hipsAt(clip, t) : null; },
       lookAt: (point) => gaze.aim(point),
       // Efface la personne en pointillé, de 0 (entière) à 1 (invisible) : trop près de l'œil.
       veil(v) { skin.userData.veil(v); locks?.userData.veil(v); },

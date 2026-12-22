@@ -56,8 +56,8 @@ export function createOverlay({ game, renderer, hotsEl, namesEl, onAction }) {
   // Position à l'écran du nom d'un client : projection habituelle, ou bulle bornée à l'écran si le client est tout près.
   function spotOf(an, eye, camera, viewport) {
     const near = eye && camera && Math.hypot(an.x - eye.x, an.z - eye.z) < NEAR_BUBBLE;
-    if (near) { const p = bubbleSpot(projectPoint({ x: an.x, z: an.z, y: HEAD_Y }, camera, viewport, { margin: 0 }), viewport); if (p) return { ...p, visible: true }; }
-    return renderer.screenOf(an.x, an.z, HEAD_Y);
+    if (near) { const p = bubbleSpot(projectPoint({ x: an.x, z: an.z, y: an.y ?? HEAD_Y }, camera, viewport, { margin: 0 }), viewport); if (p) return { ...p, visible: true }; }
+    return renderer.screenOf(an.x, an.z, an.y ?? HEAD_Y);
   }
 
   // eye : position du joueur en première personne (null en vue plan) ; camera, viewport : pour les bulles toutes proches.

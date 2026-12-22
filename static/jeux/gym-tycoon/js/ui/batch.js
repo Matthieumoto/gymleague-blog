@@ -2,7 +2,9 @@
 // répétées ou de teintes différentes (BatchedMesh). La scène garde ses objets et ses pivots : seul le dessin change de main.
 // Emploi : add(objet) après l'avoir posé, puis à chaque image scene.updateMatrixWorld() et update(). Un objet rendu transparent
 // (pose, vente) se retire du lot avec remove(), et redevient dessiné tout seul.
+// cut(objet, hauteur) ne dessine que le bas de l'objet, bande bleue en haut (batch-cut.js) : c'est l'animation de fabrication.
 import * as THREE from 'three';
+import { CUT, cuttable } from './batch-cut.js';
 
 const KEPT = Object.freeze([['position', 3], ['normal', 3], ['uv', 2], ['usure', 1]]);
 const WHITE = new THREE.Color(0xffffff);
@@ -32,7 +34,7 @@ export function createBatch(pbr) {
   const lots = new Map();          // matière commune → { material, pieces, mesh, dirty }
   const roots = new Map();         // objet ajouté → pièces
   const shapes = new WeakMap();    // géométrie → { false: géométrie uniforme, true: retournée }
-  const m = new THREE.Matrix4(); const dark = new THREE.MeshBasicMaterial({ name: 'ombre-des-lots' }); let shade = null; let shadeDirty = false;
+  const tint = new THREE.Vector4(); const m = new THREE.Matrix4(); const dark = new THREE.MeshBasicMaterial({ name: 'ombre-des-lots' }); let shade = null; let shadeDirty = false;
 
   function shapeOf(geometry, flip) {
     if (!shapes.has(geometry)) shapes.set(geometry, {}); const known = shapes.get(geometry); known[flip] ??= uniform(geometry, flip);
@@ -48,9 +50,9 @@ export function createBatch(pbr) {
     if (!root || roots.has(root)) return root; const pieces = []; root.updateWorldMatrix(true, true);
     root.traverse((source) => {
       if (!source.isMesh || source.isSkinnedMesh || source.userData.solo) return; const family = familyOf(source.material); if (!family) return;
-      if (!lots.has(family.material)) lots.set(family.material, { material: family.material, pieces: new Set(), mesh: null, dirty: true });
+      if (!lots.has(family.material)) lots.set(family.material, { material: cuttable(family.material), pieces: new Set(), mesh: null, dirty: true });
       const lot = lots.get(family.material); lot.dirty = true; const n = source.isInstancedMesh ? source.count : 1;
-      for (let i = 0; i < n; i += 1) { const p = { source, root, lot, index: source.isInstancedMesh ? i : null, color: family.color, shape: null, id: -1, shadeId: -1, at: new Float32Array(16), on: true, layers: source.layers.mask }; lot.pieces.add(p); pieces.push(p); }
+      for (let i = 0; i < n; i += 1) { const p = { source, root, lot, index: source.isInstancedMesh ? i : null, color: family.color, cut: null, shape: null, id: -1, shadeId: -1, at: new Float32Array(16), on: true, layers: source.layers.mask }; lot.pieces.add(p); pieces.push(p); }
     });
     for (const p of pieces) p.source.layers.disableAll();        // l'objet garde ses enfants et ses pivots, il n'est plus dessiné seul
     roots.set(root, pieces);
@@ -59,6 +61,12 @@ export function createBatch(pbr) {
   function remove(root) {
     for (const p of roots.get(root) ?? []) { p.lot.pieces.delete(p); p.lot.dirty = true; p.source.layers.mask = p.layers; }
     roots.delete(root);
+  }
+
+  const paint = (p) => p.lot.mesh.setColorAt(p.id, tint.set(p.color.r, p.color.g, p.color.b, p.cut === null ? CUT.off : CUT.base + p.cut));
+  // height : m dans la scène au-dessus desquels l'objet n'est pas dessiné ; null : objet entier. Coupé, il ne fait pas d'ombre.
+  function cut(root, height) {
+    for (const p of roots.get(root) ?? []) { if (p.cut === height) continue; p.cut = height; if (p.id >= 0 && p.lot.mesh && !p.lot.dirty) paint(p); if (p.shadeId >= 0 && !shadeDirty) shade.setVisibleAt(p.shadeId, p.on && height === null); }
   }
 
   // Réunit des pièces dans un BatchedMesh, posées à leur place actuelle. Pièces identiques à la suite : la carte les répète d'un coup.
@@ -74,20 +82,20 @@ export function createBatch(pbr) {
   function build(lot) {
     lot.dirty = false; shadeDirty = true; drop(lot.mesh); lot.mesh = null; if (!lot.pieces.size) return;
     const list = [...lot.pieces]; for (const p of list) { const at = place(p); p.shape = shapeOf(p.source.geometry, at.determinant() < 0); p.at.set(at.elements); p.on = shown(p); }
-    const { mesh, ids } = gather(list, (p) => p.shape, lot.material); for (const [p, id] of ids) { p.id = id; mesh.setColorAt(id, p.color); }
-    mesh.name = `lot:${lot.material.name}`; mesh.castShadow = false; mesh.receiveShadow = true; lot.mesh = mesh; group.add(mesh);
+    const { mesh, ids } = gather(list, (p) => p.shape, lot.material); for (const [p, id] of ids) p.id = id; lot.mesh = mesh; list.forEach(paint);
+    mesh.name = `lot:${lot.material.name}`; mesh.castShadow = false; mesh.receiveShadow = true; group.add(mesh);
   }
   // Ombres de toutes les pièces : un seul appel par carte d'ombre, quelles que soient les finitions.
   function buildShade() {
     shadeDirty = false; drop(shade); shade = null; const list = [...lots.values()].flatMap((l) => [...l.pieces]).filter((p) => p.source.castShadow); if (!list.length) return;
     const thin = new Map(); const shapeFor = (p) => { if (!thin.has(p.shape)) thin.set(p.shape, bare(p.shape)); return thin.get(p.shape); };
-    const { mesh, ids } = gather(list, shapeFor, dark); for (const p of list) p.shadeId = ids.get(p); mesh.name = 'lot:ombre'; mesh.castShadow = true;
+    const { mesh, ids } = gather(list, shapeFor, dark); for (const p of list) { p.shadeId = ids.get(p); if (p.cut !== null) mesh.setVisibleAt(p.shadeId, false); } mesh.name = 'lot:ombre'; mesh.castShadow = true;
     const cull = THREE.BatchedMesh.prototype.onBeforeRender; mesh.onBeforeRender = (r, scene, camera, geometry, material) => cull.call(mesh, r, scene, NOWHERE, geometry, material); mesh.onBeforeShadow = (r, o, camera, shadowCamera, geometry, material) => cull.call(mesh, r, null, shadowCamera, geometry, material);
     shade = mesh; group.add(mesh);
   }
 
   return {
-    group, add, remove,
+    group, add, remove, cut,
     has: (root) => roots.has(root),
     // Reporte les pièces qui ont bougé ou changé de visibilité depuis la dernière image.
     update() {
@@ -97,7 +105,7 @@ export function createBatch(pbr) {
         for (const p of lot.pieces) {
           const e = place(p).elements; let same = true; for (let i = 0; i < 16 && same; i += 1) same = p.at[i] === Math.fround(e[i]);
           if (!same) { p.at.set(e); m.fromArray(p.at); lot.mesh.setMatrixAt(p.id, m); if (p.shadeId >= 0) shade.setMatrixAt(p.shadeId, m); }
-          const on = shown(p); if (on !== p.on) { p.on = on; lot.mesh.setVisibleAt(p.id, on); if (p.shadeId >= 0) shade.setVisibleAt(p.shadeId, on); }
+          const on = shown(p); if (on !== p.on) { p.on = on; lot.mesh.setVisibleAt(p.id, on); if (p.shadeId >= 0) shade.setVisibleAt(p.shadeId, on && p.cut === null); }
         }
       }
     },

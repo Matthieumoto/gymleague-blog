@@ -5,7 +5,7 @@
 // rien, elle montre un effet et joue un son (tell.js) ; des flèches au sol mènent à l'objectif du tutoriel (guidectl.js).
 // En mode local, ?apercu=drap ajoute le banc sous un drap. Toutes les règles restent dans la façade Game.
 import { h, clear } from './dom.js';
-import { createRenderer } from './render.js';
+import { openScene, testQuality } from './opening.js';
 import { createSheets } from './sheets.js';
 import { createOverlay } from './overlay.js';
 import { createFpView } from './fpview.js';
@@ -25,7 +25,6 @@ import { createStill } from './motion.js';
 import { createTell } from './tell.js';
 import { Game } from '../game.js';
 import { CFG, clockStr } from '../data/config.js';
-import { SCRIPTED } from '../data/people.js';
 import { relayoutMessage } from '../sim/relayout.js';
 import { bindInput, describeMode, simRuns, MODES } from '../fp/input.js';
 import { INITIAL_VIEW, VIEWS, nextView, wantsCursor, cursorAction, escapeTarget } from '../fp/view.js';
@@ -33,6 +32,7 @@ import { createObjectiveCard } from '../fp/objective-card.js';
 import { stepText } from '../fp/steps.js';
 import { SOUNDS } from '../fp/audio.js';
 import { phoneSpot } from '../fp/layout.js';
+import { CAUSE, createGraphicsWatch } from './graphics-watch.js';
 import { createSync } from '../../../../jeu/js/sync.js';
 import { createAccountApi, newOperationId, loginUrl, registerUrl } from '../../../../jeu/js/account-api.js';
 import { enter, unreadableScreen, GAME } from './account.js';
@@ -45,8 +45,8 @@ const SAVE_TEXT = Object.freeze({ saved: 'Enregistré', syncing: 'Enregistrement
 const typing = (e) => e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement;
 const onControl = () => document.activeElement && document.activeElement !== document.body && document.activeElement.id !== 'stage';
 
-const gate = (title, text, actions = []) => {
-  const root = $('gate'); root.hidden = false;
+const gate = (title, text, actions = [], cause = '') => {
+  const root = $('gate'); root.hidden = false; root.dataset.cause = cause;
   clear(root).append(h('div', { class: 'card', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'gt' }, h('h2', { id: 'gt' }, title), h('p', {}, text), actions.length ? h('div', { class: 'actions' }, actions) : null));
   root.querySelector('a,button')?.focus();
 };
@@ -68,12 +68,17 @@ async function boot() {
     if (entry.screen) return gate('Impossible de joindre ton compte', 'Le serveur ne répond pas pour l’instant. Ta partie n’est pas perdue.', [btn('Réessayer', () => location.reload())]);
   }
   $('gate').hidden = true;
-  run(entry);
+  let opening;
+  try { opening = await openScene({ canvas: $('stage'), game: entry.game, forced: testQuality(params, local) }); } catch (err) {
+    console.error('Gym Tycoon : affichage 3D impossible', err);
+    return gate('Affichage 3D impossible', 'Ton navigateur n’a pas pu ouvrir la salle en 3D. Active l’accélération graphique ou essaie un autre navigateur, puis recharge. Ta partie n’est pas perdue.', [btn('Recharger', () => location.reload())]);
+  }
+  run(entry, opening);
 }
 
-function run(entry) {
+function run(entry, opening) {
   const game = entry.game; const st = () => game.state; const canvas = $('stage');
-  const plan = game.plan(); const renderer = createRenderer(canvas, plan); const thumbs = createThumbs(); const still = createStill();
+  const plan = game.plan(); const { renderer } = opening; const thumbs = createThumbs({ stage: renderer.stage }); const still = createStill();
   let sync = null; let view = INITIAL_VIEW; let selfSync = false; let input = null;
   const isPlan = () => view.view === VIEWS.PLAN; const isFp = () => view.view === VIEWS.FP;
 
@@ -106,7 +111,8 @@ function run(entry) {
   const { hud, audio } = shell;
   const tell = createTell({ game, hud, audio });
   const fp = createFpView({ game, renderer, hud, audio, getSettings: () => shell.settings });
-  thumbs.warm(['marc', ...SCRIPTED.map((p) => p.id)]);
+  renderer.present.then(() => thumbs.warm(['marc']));      // l'appel du début
+  renderer.onEnter((id, name) => { thumbs.face(id, name); });      // les autres visages quand leur corps est déjà dans la salle : rien d'inutile n'est chargé
   // Lieux de J1b : siège du PC, choix en cercle d'une main levée, signaux « En attente » et repères en bord d'écran.
   const seat = createSeatControl({ pc: plan.pc, eyeHeight: plan.player.eyeHeight });
   const radial = createRadialControl({ game, hud, onResult: (r, o) => tell(r, o?.type === 'choose' ? 'intervene' : null) });
@@ -277,8 +283,9 @@ function run(entry) {
   new ResizeObserver(() => renderer.resize()).observe($('stage-wrap')); renderer.resize();
   const evening = (s) => (s.t - CFG.open.dayStart) / (CFG.open.dayEnd - CFG.open.dayStart);
   let last = performance.now();
+  const graphics = createGraphicsWatch({ renderer, game, forced: opening.forced, note: $('fp-note-quality'), say: (m) => hud.flash(m, { ms: NOTICE_MS }), release: () => document.exitPointerLock?.(), gate: (t, m) => gate(t, m, [btn('Recharger', () => location.reload())], CAUSE), close: () => { if ($('gate').dataset.cause === CAUSE) $('gate').hidden = true; } });
   function loop(now) {
-    const dt = (now - last) / 1000; last = now;
+    const dt = (now - last) / 1000; last = now; graphics.frame(dt, { playing: input.state.mode === MODES.PLAY, quality: shell.settings.quality });
     game.advance(dt);
     const s = st(); const fpShown = isFp();
     // Aucune feuille ne s'ouvre seule (D1) ; une feuille devenue sans objet se ferme.
@@ -309,7 +316,7 @@ function run(entry) {
     who.refresh(now);
     requestAnimationFrame(loop);
   }
-  requestAnimationFrame(loop);
+  requestAnimationFrame(loop); opening.start((m) => hud.flash(m, { ms: NOTICE_MS }));
   // Crochets de test : hôtes de développement seulement (e2e du compte sur 127.0.0.1), jamais en production ;
   // ceux de la première personne exigent en plus le mode local (?local=1).
   if (!isDevHost(location.hostname)) return;

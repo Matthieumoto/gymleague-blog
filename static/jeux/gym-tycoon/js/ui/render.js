@@ -1,150 +1,69 @@
 // Rendu 3D de la salle : première personne (par défaut) et vue plan inclinée, orientable. Tout vient de l'état du jeu
-// et du plan du local (Game.plan()) ; aucune règle ici. La coque est dans room.js, le mobilier fixe dans props.js.
+// et du plan du local (Game.plan()) ; aucune règle ici. Moteur et objets partagés : stage.js. Coque de la salle, rue, miroir et
+// lumières : room.js. Mobilier fixe : props.js. Machines : items.js. Clients : crowd.js. Fantôme de pose et grille : ghost.js.
+// Avant la première image, attendre load() : fichiers, puis pose de tout ce que la partie contient, puis programmes de rendu.
 import * as THREE from 'three';
-import { DEFS } from '../data/catalog.js';
-import { footprint, useZone } from '../sim/geometry.js';
+import { footprint } from '../sim/geometry.js';
 import { storedSpot } from '../fp/layout.js';
 import { cameraEuler } from '../fp/controls.js';
-import { buildMachine, startBuild } from './machines.js';
-import { createPerson, updatePerson } from './people.js';
+import { buildMachine } from './machines.js';
 import { buildRoom } from './room.js';
 import { buildProps } from './props.js';
 import { P } from './materials.js';
 import { createDrapeBench } from './drapebench.js';
 import { createGuideView } from './guideview.js';
-import { STORED_Y, STORED_SCALE } from './storedsheet.js';
+import { CHASSIS, STORED_Y, STORED_SCALE } from './storedsheet.js';
+import { createStage } from './stage.js';
+import { atMost, loadStage } from './stage-load.js';
+import { createFloorShade } from './floor-shade.js';
+import { createItems } from './items.js';
+import { createCrowd } from './crowd.js';
+import { createGhost } from './ghost.js';
+import { HERO } from './people-data.js';
+import { bodyOfClient } from './people-look.js';
+import { startFiles } from './assets-start.js';
+import { createPlayerReflection } from './mirror-player.js';
+import { createStill } from './motion.js';
 
-const lerp = (a, b, t) => a + (b - a) * t;
 const DOOR_SENSOR = 2.2;             // m : la porte automatique s'ouvre quand quelqu'un s'en approche
 const FP_NEAR = 0.05;
+const SIGNS_LAYER = 2;               // repères du jeu (chevrons, colonne) : vus par le joueur, pas dans le miroir
+const STUDIO_GAIN = 0.35;            // environnement de repli : plus lumineux que la photo
+const MAX_LATE = 0.25;               // s : une image plus longue compte pour cela, comme dans Game.advance
+const WAIT = Object.freeze({ photo: 3, again: 10, hero: 2, present: 6, stroll: 30 });      // s : patience pour la lumière de secours, la photo relue, le héros, les clients présents ; passants appelés au plus tard
 const PREVIEW_REACH = 2.2;           // m : le chiffon frotte le dessus du banc à portée de main
 
-export function createRenderer(canvas, plan) {
+// options : { quality, onError } (stage.js).
+export function createRenderer(canvas, plan, { quality, onError } = {}) {
   const ROOM = plan.room; const DOOR = plan.door;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-  renderer.setClearColor(0xeceef2);
-  renderer.localClippingEnabled = true; // animation de fabrication
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;   // PCFSoftShadowMap n'existe plus dans three r187
-  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
-  const scene = new THREE.Scene();
+  const stage = createStage(canvas, { quality, onError }); const { renderer, scene, world } = stage;
   const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 120);
-  // Reflets doux pour l'acier et les plastiques : une petite pièce lumineuse sert d'environnement.
-  {
-    const env = new THREE.Scene(); env.add(new THREE.Mesh(new THREE.BoxGeometry(10, 6, 10), new THREE.MeshBasicMaterial({ color: 0x8a8d93, side: THREE.BackSide })));
-    for (const [x, y, z, w, h, d] of [[0, 2.9, 0, 6, 0.1, 2], [-4.9, 1.5, 0, 0.1, 2, 5], [4.9, 1.8, 2, 0.1, 1.5, 3]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: 0xffffff })); l.position.set(x, y, z); env.add(l); }
-    const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(env, 0.04).texture; scene.environmentIntensity = 0.55; pm.dispose();
-  }
-  const world = new THREE.Group(); scene.add(world);
-  const room = buildRoom(world, plan); const props = buildProps(world, plan);
-  for (const [wallId, objs] of Object.entries(props.mounts)) room.addDeco(wallId, objs);
-  const guide = createGuideView(world);   // chevrons au sol et colonne de l'objectif (ui/guidectl.js)
-  const fpCam = new THREE.PerspectiveCamera(75, 1, FP_NEAR, 140); fpCam.rotation.order = 'YXZ';
+  const room = buildRoom(world, plan, { renderer, scene, pbr: stage.pbr, batch: stage.batch, quality: stage.level, reflections: !stage.soft, onError, still: createStill() });
+  const player = createPlayerReflection(renderer, { people3d: stage.people3d }); world.add(player.group);     // le héros, visible dans le miroir seulement
+  const guide = createGuideView(world, { layer: SIGNS_LAYER });   // chevrons au sol et colonne de l'objectif (ui/guidectl.js)
+  const fpCam = new THREE.PerspectiveCamera(75, 1, FP_NEAR, 140); fpCam.rotation.order = 'YXZ'; for (const c of [fpCam, cam]) c.layers.enable(SIGNS_LAYER);
   let active = 'fp';
 
-  // Grille de pose : visible pendant la pose ou à la demande.
-  const grid = new THREE.Group(); world.add(grid); grid.visible = false;
-  const gridMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22 });
-  const gridMajor = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 });
-  function buildGrid(step) {
-    grid.clear(); const pts = []; const maj = [];
-    for (let x = 0; x <= ROOM.w + 1e-6; x += step) (Math.abs(x - Math.round(x)) < 1e-6 ? maj : pts).push(P(x, 0, 0.012), P(x, ROOM.d, 0.012));
-    for (let z = 0; z <= ROOM.d + 1e-6; z += step) (Math.abs(z - Math.round(z)) < 1e-6 ? maj : pts).push(P(0, z, 0.012), P(ROOM.w, z, 0.012));
-    grid.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), gridMat), new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(maj), gridMajor));
-  }
-  buildGrid(0.5);
-
-  const itemsGroup = new THREE.Group(); const peopleGroup = new THREE.Group(); world.add(itemsGroup, peopleGroup);
-  const itemMeshes = new Map(); const peopleMeshes = new Map(); const builds = new Set();
-  const ghost = { group: null, def: null, foot: null, zone: null };
-  let primed = false; // aucune animation au premier affichage : seules les nouvelles poses se construisent
-
-  // Marqueur au sol : état d'une machine (fermée, sale, en panne).
-  const LED = { free: 0x30c46b, busy: 0xffa31a, broken: 0xe5484d }; const NO_LED = new Set(['carry_lane', 'lockers', 'wc']);
-  const markerGeo = new THREE.RingGeometry(0.42, 0.5, 40); markerGeo.rotateX(-Math.PI / 2);
-  function itemGroup(it) {
-    const g = new THREE.Group(); const model = buildMachine(it.def);
-    model.traverse((o) => { if (o.isMesh) { o.castShadow = it.def !== 'carry_lane'; o.receiveShadow = true; } });
-    g.add(model); g.userData.model = model; g.userData.defId = it.def; g.userData.itemId = it.id;
-    if (!NO_LED.has(it.def)) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), new THREE.MeshBasicMaterial({ color: LED.free, toneMapped: false })); l.position.y = model.userData.height + 0.16; g.add(l); g.userData.led = l; }
-    const marker = new THREE.Mesh(markerGeo, new THREE.MeshBasicMaterial({ color: 0xe5484d, transparent: true, opacity: 0.9 })); marker.position.y = 0.02; marker.visible = false; g.add(marker); g.userData.marker = marker;
-    return g;
-  }
-  function setOpacity(model, a) {
-    model.traverse((o) => { if (!o.isMesh) return; const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) { m.transparent = a < 1; m.opacity = a; } });
-  }
-  function syncItems(state) {
-    const live = new Set();
-    for (const it of state.items) {
-      const def = DEFS[it.def]; if (!def) continue; live.add(it.id);
-      let g = itemMeshes.get(it.id); const wasStored = g?.userData.stored;
-      if (!g) { g = itemGroup(it); itemMeshes.set(it.id, g); itemsGroup.add(g); }
-      const pos = it.stored ? { ...storedSpot(), rot: 0 } : it;
-      const moved = g.userData.sig && g.userData.sig !== `${pos.x},${pos.z},${pos.rot}`;
-      g.position.copy(P(pos.x, pos.z, it.stored ? STORED_Y : 0)); g.rotation.y = pos.rot * Math.PI / 2;
-      g.scale.setScalar(it.stored ? STORED_SCALE : 1); g.visible = !it.stored || it.def === 'bench';
-      // Nouvelle pose (achat posé, sortie de réserve, déplacement) : la machine s'imprime du bas vers le haut.
-      if (primed && !it.stored && (!g.userData.sig || wasStored || moved)) { const b = startBuild(g.userData.model); b.group = g; builds.add(b); }
-      g.userData.sig = `${pos.x},${pos.z},${pos.rot}`; g.userData.stored = Boolean(it.stored);
-      const dirty = it.def === 'wc' && it.dirt > 0.5; const closed = Boolean(it.closed); const broken = it.status === 'broken';
-      const mk = g.userData.marker; mk.visible = closed || dirty || broken;
-      if (mk.visible) { mk.material.color.setHex(broken ? 0xe5484d : closed ? 0xff9f0a : 0xb08a3a); const s = Math.max(def.w, def.d) * 1.05; mk.scale.set(s, 1, s); }
-      if (g.userData.led) g.userData.led.visible = !it.stored;     // rangé, il n'est ni libre ni pris
-      if (g.userData.led) g.userData.led.material.color.setHex(broken || closed ? LED.broken : it.occ ? LED.busy : LED.free);
-      const half = it.serviceable === false && !it.stored ? 0.45 : 1;   // au chariot, le banc est opaque (sous son drap, puis découvert)
-      if (g.userData.alpha !== half) { setOpacity(g.userData.model, half); g.userData.alpha = half; }
-    }
-    for (const [id, g] of itemMeshes) if (!live.has(id)) { itemsGroup.remove(g); itemMeshes.delete(id); }
-    primed = true;
+  // Posés par load(), une fois leurs fichiers reçus : mobilier, machines, clients, fantôme de pose, ombres de contact.
+  let props = null; let items = null; let crowd = null; let ghost = null; let floor = null; let motion = new Map(); let blend = 0; let asked = null; let realBench = false;
+  // Châssis rangé au chariot de la réserve : le banc seulement, les autres objets rangés ne se voient pas.
+  const storedAt = (it) => { if (it.def !== 'bench') return null; const at = storedSpot(); return realBench ? { x: at.x, z: at.z + CHASSIS.z, y: STORED_Y, rot: 0, scale: CHASSIS.scale } : { x: at.x, z: at.z, y: STORED_Y, rot: 0, scale: STORED_SCALE }; };
+  // Copie d'une machine pour le fantôme : avec ses charges, ou en formes simples si son fichier n'est pas là.
+  function modelOf(def) { const object = stage.assets.create(def); items.want(def); if (!object) return { object: buildMachine(def), real: false }; if (def === 'dumbbell_rack') stage.assets.stockRack(object); if (def === 'kettlebell_rack') stage.assets.stockKettlebells(object); return { object, real: true }; }
+  function fit() { realBench = stage.assets.has('bench'); props = buildProps(world, plan, { stage, floor, realBench }); for (const [wallId, objs] of Object.entries(props.mounts)) room.addDeco(wallId, objs); }
+  function furnish() {
+    floor = createFloorShade(renderer); world.add(floor.mesh); fit();
+    items = createItems(world, { stage, floor, plan, storedAt, onChange: () => room.renewReflection() }); items.setFixed(props.floor()); crowd = createCrowd(world, plan, { stage, items, layer: SIGNS_LAYER, onEnter: (...o) => welcome(...o) }); ghost = createGhost(world, { room: ROOM, layer: SIGNS_LAYER, hasModel: stage.assets.has, modelOf });
+    const engraved = stage.assets.sample(); engraved.visible = false; world.add(engraved);      // chiffres des haltères : leur matière est prête avant le premier râtelier
+    setView(active);
   }
 
-  // Clients : silhouettes articulées (people.js). En séance, la personne prend place sur la machine et joue le mouvement.
-  // Position affichée : interpolée entre deux pas de la simulation (Game.visitorPoses, Game.interpolation), cap de la marche.
-  let clock = 0; let motion = new Map(); let blend = 0;
-  const shown = (v) => { const m = motion.get(v.id); return m ? { ...v, x: lerp(m.px, m.x, blend), z: lerp(m.pz, m.z, blend), heading: m.heading } : v; };
-  function syncPeople(state, dt) {
-    clock += dt; const live = new Set();
-    for (const v of Object.values(state.visitors)) {
-      if (v.state === 'gone') continue; live.add(v.id);
-      let m = peopleMeshes.get(v.id); if (!m) { m = createPerson(v.personId); m.userData.vid = v.id; peopleMeshes.set(v.id, m); peopleGroup.add(m); }
-      const g = v.stationId ? itemMeshes.get(v.stationId) : null;
-      updatePerson(m, shown(v), dt, clock, g ? { group: g, defId: g.userData.defId } : null);
-    }
-    for (const [id, m] of peopleMeshes) if (!live.has(id)) { peopleGroup.remove(m); peopleMeshes.delete(id); }
+  // Fichiers arrivés après l'ouverture : la photo reprend sa place d'éclairage, un coin en formes simples devient réaliste.
+  function catchUp(kind) {
+    if (kind === 'env') room.lights.setAmbient(stage.photo ? 1 : STUDIO_GAIN);
+    if (kind === 'model' && props.stale) { for (const [wallId, objs] of Object.entries(props.mounts)) room.dropDeco(wallId, objs); props.dispose(); fit(); items.setFixed(props.floor()); setView(active); }
+    room.renewReflection(); stage.compile(fpCam);
   }
-
-  // Fantôme de pose : le vrai modèle en transparence, son emprise et sa zone d'usage au sol.
-  const ghostMat = new THREE.MeshStandardMaterial({ color: 0x30c46b, transparent: true, opacity: 0.45, roughness: 0.6, depthWrite: false });
-  const footMat = new THREE.MeshBasicMaterial({ color: 0x30c46b, transparent: true, opacity: 0.35, depthWrite: false });
-  const zoneMat = new THREE.MeshBasicMaterial({ color: 0x30c46b, transparent: true, opacity: 0.12, depthWrite: false });
-  const flat = (m) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m); o.rotation.x = -Math.PI / 2; return o; };
-  // Hachures d'une pose refusée : rayures diagonales sur l'emprise au sol (le rouge seul ne suffit pas à tous les yeux).
-  const hatch = (() => {
-    const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d');
-    g.fillStyle = '#ffffff'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#3a0d09'; g.lineWidth = 10;
-    for (let k = -64; k <= 128; k += 22) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k - 64, 64); g.stroke(); }
-    const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t;
-  })();
-  // opts.hatched : pose refusée (hachures sur l'emprise, fantôme plus opaque).
-  function setGhost(defId, x, z, rot, ok, { hatched = false } = {}) {
-    if (!defId) { if (ghost.group) { world.remove(ghost.group, ghost.foot, ghost.zone); ghost.group = null; ghost.def = null; } grid.visible = gridForced; return; }
-    grid.visible = true;
-    if (ghost.def !== defId) {
-      if (ghost.group) world.remove(ghost.group, ghost.foot, ghost.zone);
-      ghost.group = buildMachine(defId); ghost.group.traverse((o) => { if (o.isMesh) { o.material = ghostMat; o.castShadow = false; } });
-      ghost.foot = flat(footMat); ghost.zone = flat(zoneMat); ghost.def = defId; world.add(ghost.group, ghost.foot, ghost.zone);
-    }
-    const def = DEFS[defId];
-    ghost.group.position.copy(P(x, z)); ghost.group.rotation.y = rot * Math.PI / 2;
-    const f = footprint(def, x, z, rot); ghost.foot.scale.set(f.x1 - f.x0, f.z1 - f.z0, 1); ghost.foot.position.copy(P((f.x0 + f.x1) / 2, (f.z0 + f.z1) / 2, 0.015));
-    const u = useZone(def, x, z, rot); ghost.zone.scale.set(u.x1 - u.x0, u.z1 - u.z0, 1); ghost.zone.position.copy(P((u.x0 + u.x1) / 2, (u.z0 + u.z1) / 2, 0.013));
-    const c = ok ? 0x30c46b : 0xe5484d; ghostMat.color.setHex(c); footMat.color.setHex(c); zoneMat.color.setHex(c);
-    const map = hatched ? hatch : null;
-    if (footMat.map !== map) { footMat.map = map; footMat.opacity = hatched ? 0.6 : 0.35; footMat.needsUpdate = true; }
-    if (map) map.repeat.set((f.x1 - f.x0) * 3, (f.z1 - f.z0) * 3);
-  }
-  let gridForced = false;
-  function setGrid(on, step) { gridForced = on; if (step) buildGrid(step); if (!ghost.group) grid.visible = on; }
 
   // Vue plan : caméra orientable (Q/E tournent de 45°, la molette zoome), lissée.
   const view = { yaw: 0, yawT: 0, zoom: 0.9, zoomT: 0.9, aspect: 1.5 };
@@ -158,11 +77,12 @@ export function createRenderer(canvas, plan) {
   function rotate(step) { view.yawT += step * Math.PI / 4; }
   function zoom(f) { view.zoomT = Math.min(1.25, Math.max(0.45, view.zoomT * f)); }
   // Première personne : œil du joueur (position hors sauvegarde, fournie par l'interface).
+  const eyeAt = { x: plan.spawn.x, z: plan.spawn.z, yaw: plan.spawn.yaw ?? 0 };
   function setFp({ x, z, y, yaw, pitch, fov }) {
-    fpCam.position.copy(P(x, z, y)); const e = cameraEuler(yaw, pitch); fpCam.rotation.set(e.x, e.y, e.z, e.order);
+    Object.assign(eyeAt, { x, z, yaw }); fpCam.position.copy(P(x, z, y)); const e = cameraEuler(yaw, pitch); fpCam.rotation.set(e.x, e.y, e.z, e.order);
     if (fpCam.fov !== fov) { fpCam.fov = fov; fpCam.updateProjectionMatrix(); }
   }
-  function setView(v) { active = v; room.setView(v); }
+  function setView(v) { active = v; for (const o of [room, props, items]) o?.setView(v); player.person.visible = v !== 'plan'; }
   const camera = () => (active === 'plan' ? cam : fpCam);
 
   const ray = new THREE.Raycaster(); const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); const hit = new THREE.Vector3();
@@ -176,18 +96,11 @@ export function createRenderer(canvas, plan) {
     const sn = (v) => Math.round(v / step) * step;
     return { x: sn(hit.x), z: sn(-hit.z) };
   }
-  // Clic sur un client (vue plan) : on renvoie son identifiant de visite.
-  function pick(clientX, clientY) {
-    aimRay(clientX, clientY);
-    for (const h of ray.intersectObjects(peopleGroup.children, true)) { let o = h.object; while (o && !o.userData.vid) o = o.parent; if (o) return o.userData.vid; }
-    return null;
-  }
-  // Survol d'une machine (vue plan) : on renvoie son identifiant.
-  function pickItem(clientX, clientY) {
-    aimRay(clientX, clientY);
-    for (const h of ray.intersectObjects(itemsGroup.children, true)) { let o = h.object; while (o && !o.userData.itemId) o = o.parent; if (o && o.visible) return { id: o.userData.itemId }; }
-    return null;
-  }
+  // Rayon de la souris dans le repère du jeu : le clic vise des capsules et des boîtes, jamais les corps articulés (fp/pick.js).
+  function gameRay(clientX, clientY) { aimRay(clientX, clientY); const { origin: o, direction: d } = ray.ray; return [{ x: o.x, y: o.y, z: -o.z }, { x: d.x, y: d.y, z: -d.z }]; }
+  // Clic sur un client (vue plan) : on renvoie son identifiant de visite. Survol d'une machine : son identifiant.
+  const pick = (clientX, clientY) => crowd?.pick(...gameRay(clientX, clientY)) ?? null;
+  function pickItem(clientX, clientY) { const id = items?.pick(...gameRay(clientX, clientY)) ?? null; return id ? { id } : null; }
   const tmp = new THREE.Vector3();
   function screenOf(x, z, y = 0.8) {
     tmp.copy(P(x, z, y)).project(camera()); const r = canvas.getBoundingClientRect();
@@ -195,7 +108,7 @@ export function createRenderer(canvas, plan) {
   }
   function resize() {
     const r = canvas.parentElement.getBoundingClientRect(); const w = Math.max(320, r.width); const h = Math.max(260, r.height);
-    renderer.setSize(w, h, false); cam.aspect = w / h; fpCam.aspect = w / h; fpCam.updateProjectionMatrix(); view.aspect = cam.aspect; placeCamera();
+    const image = stage.resize(w, h); room.resize(image.width, image.height); cam.aspect = w / h; fpCam.aspect = w / h; fpCam.updateProjectionMatrix(); view.aspect = cam.aspect; placeCamera();
   }
 
   // Aperçu « drap et chiffon » (D10, mode local) : banc sous un drap, hors simulation ; rien n'est sauvegardé.
@@ -216,31 +129,80 @@ export function createRenderer(canvas, plan) {
 
   // Porte automatique : quelqu'un s'approche (positions affichées) → elle s'ouvre.
   const doorCx = (DOOR.x0 + DOOR.x1) / 2;
-  const nearDoor = () => [...peopleMeshes.values()].some((m) => Math.hypot(m.position.x - doorCx, -m.position.z) < DOOR_SENSOR);
-  let last = performance.now(); let current = null;
+  let last = performance.now(); let current = null; let ready = false; let opened = 0; let settled = false; let strolling = false; let watchCard = () => {}; let welcome = () => {};
   function draw() {
-    const now = performance.now(); const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (!ready || stage.lost) return;               // avant la fin de load(), une image compilerait tout d'un coup et bloquerait la page
+    const now = performance.now(); const late = (now - last) / 1000; const dt = Math.min(0.1, late); last = now;
     view.yaw += (view.yawT - view.yaw) * (1 - Math.exp(-dt * 8)); view.zoom += (view.zoomT - view.zoom) * (1 - Math.exp(-dt * 8)); placeCamera();
-    room.planWalls(view.yaw, dt);
-    for (const b of builds) { b.update(dt, 0); if (b.done) builds.delete(b); }
-    previewView?.update(dt, previewSrc);
-    if (current) {
-      syncPeople(current, dt);
-      renderer.setClearColor(room.update(current, dt, { doorOpen: nearDoor() }));
-      props.update(current, dt, fpCam);
-    }
-    renderer.render(scene, camera());
+    room.planWalls(view.yaw, dt); stroll(now);
+    previewView?.update(dt, previewSrc); advance(dt, Math.min(MAX_LATE, late));
+    stage.render(camera());
   }
-  return {
-    // opts.poses / opts.k : Game.visitorPoses() et Game.interpolation(), pour des clients qui glissent entre deux pas.
-    sync(state, { poses = [], k = 0 } = {}) { syncItems(state); room.paintSign(state.paint.name || state.clubName, state.paint.color); motion = new Map(poses.map((p) => [p.id, p])); blend = k; current = state; },
-    draw, resize, floorPoint, screenOf, setGhost, setGrid, rotate, zoom, pick, pickItem, footprint, setFp, setView, setPreview, previewHit,
+  // Une image sans la dessiner : machines, gens, salle, mobilier, puis places de tous les objets, puis rue et ombres.
+  // walked : même durée que celle donnée à la simulation, pour que les corps ne prennent pas de retard sur un ordinateur lent.
+  function advance(dt, walked = dt) {
+    if (current) {
+      items.sync(current, dt); crowd.update(current, walked, { poses: motion, k: blend, asked });
+      renderer.setClearColor(room.update(current, dt, { doorOpen: crowd.near(doorCx, 0, DOOR_SENSOR) })); stage.screens.setPower(room.power);
+      props.update(current, dt, fpCam, { hour: room.hour, hello: crowd.badged });
+    }
+    if (active !== 'plan') player.update(eyeAt, dt);
+    stage.settle(walked, camera().position); room.live(dt);
+  }
+  // Vrais passants : appelés au premier regard vers la rue, ou après un moment, une fois les clients présents arrivés. En qualité basse, jamais ;
+  // si le joueur la monte en cours de partie, ils viennent alors.
+  function stroll(now) {
+    if (strolling || !settled || stage.level === 'bas' || active === 'plan' || !room.outside || !(room.facesStreet(eyeAt.yaw) || now - opened > WAIT.stroll * 1000)) return;
+    strolling = true; room.street.setPeople(stage.people3d.people, () => stage.compile(fpCam));
+  }
+  // Carte graphique rendue par le système : toutes les images calculées sont refaites avant de reprendre.
+  async function revive() {
+    ready = false; await atMost(stage.loadEnvironment(), WAIT.again); room.lights.setAmbient(stage.photo ? 1 : STUDIO_GAIN); floor.renew(stage.assets.create); room.renew(); await stage.compile(fpCam); if (stage.lost) return;
+    ready = true; last = performance.now(); watchCard('back');
+  }
+  let hurt = false;                  // perdue puis rendue pendant l'écran de chargement
+  stage.onContext((what) => { if (!opened) { hurt = what === 'back'; return; } if (what === 'lost') watchCard('lost'); else revive(); });
+  // Reflet de la salle dans la vitrine : elle est photographiée sans ses clients, qui sinon y resteraient figés.
+  function emptyRoom() { const back = stage.people3d.hide(); stage.batch.update(); return () => { back(); stage.batch.update(); }; }
+  // Fichiers reçus : tout est posé, puis les programmes de rendu sont préparés, y compris ceux d'un client et du fantôme. Rien n'est à
+  // compiler ensuite. Le héros, chargé pour le miroir, sert de modèle : aucun corps de plus avant l'ouverture. Aucune attente n'est sans fin.
+  async function prepare(state) {
+    if (!stage.photo) { await atMost(stage.standIn(), WAIT.photo); room.lights.setAmbient(stage.photo ? 1 : STUDIO_GAIN); } furnish(); api.sync(state); room.watch(emptyRoom); advance(0);
+    await stage.people3d.warm({ scene, camera: fpCam, client: { model: HERO }, compile: stage.compile, patience: WAIT.hero }); await stage.compile(fpCam); advance(0); stage.render(fpCam);
+  }
+  let present = Promise.resolve();
+  // Attend les fichiers de la partie, pose ses machines, prépare les programmes de rendu. progress(0 à 1).
+  async function load(state, progress) {
+    resize(); const { x, z, yaw = 0 } = plan.spawn; setFp({ x, z, yaw, y: plan.player.eyeHeight, pitch: 0, fov: fpCam.fov });
+    const complete = await loadStage({ stage, state, street: room.ready, prepare: () => prepare(state), late: catchUp }, progress);
+    ready = true; opened = performance.now(); last = opened; room.opened(() => stage.compile(fpCam)); if (hurt) revive();
+    // Les clients présents d'abord ; les visages et les passants attendent leur arrivée, ou quelques secondes.
+    present = atMost(stage.people3d.preload(startFiles(state).after.map((c) => ({ ...c, model: bodyOfClient(c.personId, c.name) }))), WAIT.present).then(() => { settled = true; });
+    return complete;
+  }
+  async function setQuality(id) {
+    if (id === stage.quality) return; const done = stage.setQuality(id); room.setQuality(stage.level); resize(); await done; room.renewReflection();
+  }
+  const api = {
+    load, setQuality, stage, room,
+    get quality() { return stage.quality; },
+    // Promesse : les clients présents à l'ouverture sont là, le reste peut se charger. onCard(f) : f('lost') carte graphique reprise, f('back') rendue.
+    get present() { return present; }, onCard(f) { watchCard = f; },
+    // onEnter(f) : f(personne, prénom) quand le corps d'un client est chargé et posé.
+    onEnter(f) { welcome = f; },
+    // opts.poses / opts.k : Game.visitorPoses() et Game.interpolation(), pour des clients qui glissent entre deux pas ;
+    // opts.answering : client à qui le joueur répond (cercle ouvert), son « ! » s'efface.
+    sync(state, { poses = [], k = 0, answering = null } = {}) { asked = answering; room.paintSign(state.paint.name || state.clubName, state.paint.color); motion = new Map(poses.map((p) => [p.id, p])); blend = k; current = state; },
+    // Fantôme de pose : setGhost(null) l'enlève. opts.hatched : pose refusée (hachures sur l'emprise).
+    setGhost: (...o) => ghost?.set(...o), setGrid: (on, step) => ghost?.setGrid(on, step),
+    draw, resize, floorPoint, screenOf, rotate, zoom, pick, pickItem, footprint, setFp, setView, setPreview, previewHit,
     guide,
     get preview() { return previewView; },
     get view() { return active; },
     // Position affichée d'un client (il peut être assis sur une machine) : sert aux pastilles de nom et à la visée.
-    anchorOf(vid) { const m = peopleMeshes.get(vid); return m ? { x: m.position.x, z: -m.position.z } : null; },
-    get building() { return builds.size; },
-    dispose() { renderer.dispose(); },
+    anchorOf: (vid) => crowd?.anchorOf(vid) ?? null,
+    get building() { return items?.building ?? 0; }, get items() { return items; }, get crowd() { return crowd; }, get props() { return props; },
+    dispose() { for (const o of [crowd, items, props, ghost, floor, room, player]) o?.dispose(); return stage.dispose(); },
   };
+  return api;
 }
