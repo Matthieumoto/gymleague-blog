@@ -58,11 +58,11 @@ export const ACTIONS = Object.freeze({
 export const QUESTS = Object.freeze([
   { id: 'Q01', title: 'Les clés', requires: [], steps: [
     { id: 'curtain', text: 'Lève le rideau de la façade à moitié.', cond: ['flag', 'curtain'] },
-    { id: 'breaker', text: 'Rétablis le courant : le tableau électrique près de la porte brille.', cond: ['flag', 'power'], done: [['ring', 'marc_intro']] },
-    { id: 'call', text: 'Décroche le téléphone qui sonne sur le comptoir.', cond: ['callHandled', 'marc_intro'] },
+    { id: 'breaker', text: 'Rétablis le courant : l’interrupteur général est au mur de ton bureau, derrière le comptoir.', cond: ['flag', 'power'], done: [['ring', 'marc_intro']] },
+    { id: 'call', text: 'Décroche le téléphone qui sonne au bureau.', cond: ['callHandled', 'marc_intro'] },
   ] },
   { id: 'Q02', title: 'Le banc bleu', requires: ['Q01'], start: [['shop', 'bench_kit']], steps: [
-    { id: 'chassis', text: 'Sors le châssis du banc de la réserve (porte grise) avec le chariot.', cond: ['flag', 'chassisOut'] },
+    { id: 'chassis', text: 'Sors le châssis du banc de la réserve avec le chariot : la porte grise, à côté du bureau.', cond: ['flag', 'chassisOut'] },
     { id: 'kit', text: 'Achète le kit de remise en service (180 €) au catalogue du PC.', cond: ['bought', 'bench_kit'] },
     { id: 'place', text: 'Place le banc dans la salle (R pour pivoter, clic pour confirmer).', cond: ['placedDef', 'bench'] },
   ] },
@@ -71,7 +71,7 @@ export const QUESTS = Object.freeze([
     { id: 'lockers', text: 'Commande le module de quatre casiers (60 €).', cond: ['bought', 'lockers_mod'] },
     { id: 'wckit', text: 'Commande la remise en service des WC (45 €).', cond: ['bought', 'wc_kit'] },
     { id: 'install', text: 'Installe le lot, les casiers (contre un mur) et la cabine WC.', cond: ['installedAll'] },
-    { id: 'water', text: 'Ouvre l’arrivée d’eau du local technique.', cond: ['flag', 'water'] },
+    { id: 'water', text: 'Ouvre la vanne d’eau de la réserve.', cond: ['flag', 'water'] },
     { id: 'clean', text: 'Nettoie la cuvette puis le lavabo.', cond: ['flags', ['cleanWc', 'cleanSink']] },
     { id: 'paint', text: 'Peins le panneau de façade à la couleur du club et nomme la salle.', cond: ['flags', ['painted', 'named']] },
     { id: 'hours', text: 'Pose les horaires sur la vitrine.', cond: ['flag', 'hours'], done: [['startClock'], ['openCatalog']] },

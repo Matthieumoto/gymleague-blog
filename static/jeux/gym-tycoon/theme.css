@@ -1,0 +1,93 @@
+/* Charte de Gym Tycoon (celle du site Gym League) : clair, plat, pilules, lignes fines, orange pour ce qui fait avancer.
+   Jetons et pièces communes au HUD, aux panneaux, à la vue plan et au PC. Chargé en premier dans index.html.
+   Tout est en rem : 16 px à 720 px de haut, 19 px à 1080 px. Contrastes calculés plaque posée sur fond noir (pire cas) :
+   encre 15,4 ; encre-2 7,2 ; encre-3 4,6 ; orange-texte 5,5 ; encre sur orange 5,9.
+   Interdits : blanc ou encre-2 sur orange, orange (#ff6a13) pour du texte. */
+:root {
+  --encre: #1d1d1f; --encre-2: #515156; --encre-3: #6e6e73;                 /* encre-3 : sur blanc ou --fond seulement */
+  --papier: #fff; --fond: #f5f5f7; --filet: #d2d2d7; --filet-doux: rgb(29 29 31 / .1);
+  --bord-champ: #8b8b91; --rail: #dcdce1; --poids: #cdcdd3; --acier: #9b9ba1; --eteint: #f0f0f3;
+  --plaque: rgb(255 255 255 / .96);                                          /* HUD en jeu : jamais de backdrop-filter */
+  --verre-pc: rgb(255 255 255 / .86); --flou: saturate(180%) blur(20px);     /* PC : barre de menus, Dock, carte du bureau */
+  --voile: rgb(245 245 247 / .72);                                           /* avec un flou de 18 px, jeu arrêté seulement */
+  --orange: #ff6a13; --orange-vif: #ff7d30; --sur-orange: #1d1d1f; --orange-texte: #b23a06;
+  --vert: #17693a; --rouge: #b3261e; --focus: #0b62d6;
+  --r-carte: 1.125rem; --r-panneau: 1.5rem; --r-fenetre: 1.25rem; --r-ligne: .875rem; --r-champ: .75rem; --r-touche: .5rem; --r-pilule: 980px;
+  --ombre-hud: 0 0 0 1px rgb(29 29 31 / .1), 0 .25rem 1.25rem rgb(0 0 0 / .14);
+  --ombre-fenetre: 0 0 0 1px rgb(29 29 31 / .09), 0 1.5rem 3.5rem rgb(29 29 31 / .16);
+  --ombre-fenetre-dessous: 0 0 0 1px rgb(29 29 31 / .09), 0 .5rem 1.5rem rgb(29 29 31 / .08);
+  --ombre-dock: 0 0 0 1px rgb(29 29 31 / .08), 0 .5rem 1.75rem rgb(29 29 31 / .1);
+  --marge: 1.25rem;
+  --presse: 120ms; --vite: 180ms; --pose: 220ms; --ouvre: 260ms; --fete: 420ms; --courbe: cubic-bezier(.2, .8, .2, 1);
+  --police: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { font-size: clamp(16px, calc(10px + .8334vh), 21px); height: 100%; }
+body { height: 100%; margin: 0; font: 400 1rem/1.4 var(--police); color: var(--encre); background: var(--fond);
+  font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.sr { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+.ic { display: block; flex: none; width: 1.25rem; height: 1.25rem; }
+
+/* Touche : un seul dessin pour tout le jeu. Orange quand elle fait avancer l'objectif, fine dans les barres d'aide. */
+.key { display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: 1.75rem; height: 1.75rem; padding: 0 .5rem; border-radius: var(--r-touche);
+  background: var(--encre); color: #fff; font: inherit; font-size: .875rem; font-weight: 600; line-height: 1; white-space: nowrap; }
+.key .ic { width: 1.125rem; height: 1.125rem; margin: 0 -.125rem; }
+.key.goal { background: var(--orange); color: var(--sur-orange); }
+.key.fine { background: var(--papier); color: var(--encre); box-shadow: inset 0 0 0 1px var(--filet); font-weight: 500; }
+
+/* Boutons : pilules. solid (encre), goal (orange, un seul par panneau), quiet (calme). */
+.solid, .goal-btn, .quiet { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.875rem; padding: .375rem 1.375rem; border: 0; border-radius: var(--r-pilule);
+  background: var(--encre); color: #fff; font-size: 1.0625rem; font-weight: 500; text-decoration: none; transition: background var(--presse), transform var(--presse); }
+.goal-btn { background: var(--orange); color: var(--sur-orange); font-weight: 600; }
+.quiet { background: var(--papier); color: var(--encre); box-shadow: inset 0 0 0 1px var(--filet); }
+.solid:hover { background: #333336; } .goal-btn:hover { background: var(--orange-vif); } .quiet:hover { background: var(--fond); }
+.solid:active, .goal-btn:active, .quiet:active { transform: scale(.97); }
+.sm { min-height: 2.25rem; padding: .25rem 1rem; font-size: .9375rem; }
+:is(.solid, .goal-btn, .quiet):is([disabled], [aria-disabled="true"]) { background: var(--eteint); color: var(--encre-2); box-shadow: none; cursor: default; transform: none; }
+
+/* Choix segmenté : boutons (aria-pressed, aria-selected) ou boutons radio natifs dans des étiquettes. */
+.segs { display: inline-flex; gap: .125rem; margin: 0; padding: .1875rem; border: 0; border-radius: var(--r-pilule); background: var(--fond); }
+.segs > button, .segs > label > span { display: inline-flex; align-items: center; height: 2rem; padding: 0 1rem; border: 0; border-radius: var(--r-pilule); background: transparent; font-size: .9375rem; font-weight: 500; color: var(--encre-2); white-space: nowrap; cursor: pointer; }
+.segs > label { position: relative; }
+.segs > label > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.segs > button:is([aria-pressed="true"], [aria-selected="true"]), .segs > label > input:checked + span { background: #fff; color: var(--encre); box-shadow: 0 0 0 1px rgb(29 29 31 / .06), 0 1px .25rem rgb(0 0 0 / .08); }
+.segs > button:hover, .segs > label:hover > span { color: var(--encre); }
+.segs > label > input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* Interrupteur et curseur : champs natifs habillés. --v : part remplie du curseur. */
+input.switch { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 2.875rem; height: 1.75rem; margin: 0; border-radius: var(--r-pilule); background: var(--bord-champ); cursor: pointer; transition: background var(--vite); }
+input.switch::after { content: ""; position: absolute; left: .1875rem; top: .1875rem; width: 1.375rem; height: 1.375rem; border-radius: 50%; background: #fff; box-shadow: 0 1px .1875rem rgb(0 0 0 / .2); transition: transform var(--pose) var(--courbe); }
+input.switch:checked { background: var(--encre); } input.switch:checked::after { transform: translateX(1.125rem); }
+input.slider { appearance: none; -webkit-appearance: none; width: 11rem; height: 2.125rem; margin: 0; background: transparent; cursor: pointer; }
+input.slider::-webkit-slider-runnable-track { height: .25rem; border-radius: 2px; background: linear-gradient(to right, var(--encre) var(--v, 50%), var(--rail) var(--v, 50%)); }
+input.slider::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 1.375rem; height: 1.375rem; margin-top: -.5625rem; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgb(29 29 31 / .16), 0 1px .25rem rgb(0 0 0 / .16); }
+input.slider::-moz-range-track { height: .25rem; border-radius: 2px; background: var(--rail); } input.slider::-moz-range-progress { height: .25rem; border-radius: 2px; background: var(--encre); }
+input.slider::-moz-range-thumb { width: 1.375rem; height: 1.375rem; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgb(29 29 31 / .16), 0 1px .25rem rgb(0 0 0 / .16); }
+
+/* Tête d'un personnage : image rendue par le moteur du jeu, initiale en attendant. */
+.face { position: relative; display: grid; place-items: center; flex: none; width: 2.25rem; height: 2.25rem; border-radius: 50%; overflow: hidden; background: #e4e8ee; font-size: .9375rem; font-weight: 600; }
+.face::before { content: attr(data-initial); grid-area: 1 / 1; }
+.face canvas { grid-area: 1 / 1; display: block; width: 100%; height: 100%; }
+.face[data-ready="true"]::before { content: none; }
+
+/* Barre chargée : un disque de chaque côté par étape de la mission. */
+.loadbar { display: flex; align-items: center; height: 2.125rem; }
+.loadbar i { display: block; flex: none; }
+.loadbar .rod { width: 2.5rem; height: .1875rem; background: var(--acier); }
+.loadbar .collar { width: .1875rem; height: .75rem; border-radius: 1px; background: var(--acier); }
+.loadbar .tip { width: .5rem; height: .1875rem; border-radius: 0 2px 2px 0; background: var(--acier); } .loadbar .tip:first-child { border-radius: 2px 0 0 2px; }
+.loadbar .plate { width: .6875rem; height: calc(2rem - var(--rank, 0) * .11rem); margin: 0 .0625rem; border-radius: .25rem; background: var(--poids); }
+.loadbar .plate[data-state="done"] { background: var(--orange); }
+.loadbar .plate[data-state="now"] { background: #fff; box-shadow: inset 0 0 0 2px var(--orange); }
+.loadbar[data-many="true"] .plate { width: .4375rem; border-radius: .1875rem; }
+.loadbar .plate[data-new="true"] { animation: enfiler var(--fete) var(--courbe); }
+
+@keyframes entrer { from { opacity: 0; transform: translateY(.5rem); } }
+@keyframes fondre { from { opacity: 0; } }
+@keyframes enfiler { from { opacity: 0; transform: translateX(calc(var(--side, 1) * 1.5rem)); } }
+@keyframes poser { from { opacity: 0; transform: scale(.4); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

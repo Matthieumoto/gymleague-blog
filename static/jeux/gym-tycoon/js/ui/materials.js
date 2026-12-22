@@ -101,6 +101,15 @@ export function screenTexture() {
   return texture(c, { repeat: false });
 }
 
+// Film dépoli d'une vitrine : blanc laiteux, plus clair en haut, fines bandes satinées. Opaque : on ne voit pas à travers.
+export function frostTexture() {
+  const [c, g] = canvas(64, 256); const fade = g.createLinearGradient(0, 0, 0, 256);
+  fade.addColorStop(0, '#f6fafb'); fade.addColorStop(0.55, '#e3eaed'); fade.addColorStop(1, '#c9d2d6');
+  g.fillStyle = fade; g.fillRect(0, 0, 64, 256);
+  for (let y = 0; y < 256; y += 8) { g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(0, y, 64, 3); }
+  return texture(c, { repeat: false });
+}
+
 // Matière standard : couleur, rugosité, métal ; options libres.
 export const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0, ...o });
 

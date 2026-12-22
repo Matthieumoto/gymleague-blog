@@ -50,8 +50,9 @@ test('interactAt : PC et comptoir ouvrent un lieu ; machine et client ouvrent un
   const geo = await S('sim/geometry.js');
   const pcStand = geo.PLAYER_ACCESS.find((a) => a.id === 'pc');
   assert.deepEqual(g.interactAt('pc', pcStand), { ok: true, message: '', open: 'pc' });
-  assert.deepEqual(g.interactAt('counter', { x: 2.75, z: 0.8 }), { ok: true, message: '', open: 'counter' });
-  assert.deepEqual(g.interactAt('counter', { x: 2.75, z: 2.7 }).open, 'counter', 'côté personnel');
+  // J1b (D4) : on ne sert que depuis l'arrière du comptoir ; côté salle, le comptoir répond « wrong_side ».
+  assert.deepEqual(g.interactAt('counter', { x: 4.6, z: 2.4 }), { ok: false, code: 'wrong_side', message: 'Passe derrière le comptoir pour servir.' });
+  assert.deepEqual(g.interactAt('counter', { x: 2.75, z: 2.4 }).open, 'counter', 'côté personnel');
   assert.deepEqual(g.interactAt('i1', { x: 3, z: 6.4 }), { ok: true, message: '', open: 'item', id: 'i1' });
   assert.equal(g.interactAt('pc', { x: 9, z: 8 }).code, 'too_far');
   g.state.visitors.v900 = { id: 'v900', personId: 'nora', x: 6, z: 3, state: 'approach' };

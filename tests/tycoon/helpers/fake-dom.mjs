@@ -94,6 +94,7 @@ export function createFakeDocument() {
   Object.assign(doc, {
     activeElement: null, pointerLockElement: null, visibilityState: 'visible', exitCalls: 0,
     createElement: (tag) => new FakeElement(tag, doc),
+    createElementNS: (ns, tag) => Object.assign(new FakeElement(tag, doc), { namespaceURI: ns }),
     createTextNode: (text) => new FakeText(text),
     exitPointerLock() { doc.exitCalls += 1; const was = doc.pointerLockElement; doc.pointerLockElement = null; if (was) doc.fire('pointerlockchange'); },
   });

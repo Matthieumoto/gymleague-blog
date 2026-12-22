@@ -23,6 +23,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   holdMode: 'hold',
   volume: 0.8,
   captions: false,
+  guides: true,            // flèches au sol vers l'objectif, pendant le tutoriel
   keys: DEFAULT_KEYS,
 });
 
@@ -43,6 +44,7 @@ const CHECKS = Object.freeze({
   invertY: (v) => (typeof v === 'boolean' ? v : DEFAULT_SETTINGS.invertY),
   headBob: (v) => (typeof v === 'boolean' ? v : DEFAULT_SETTINGS.headBob),
   captions: (v) => (typeof v === 'boolean' ? v : DEFAULT_SETTINGS.captions),
+  guides: (v) => (typeof v === 'boolean' ? v : DEFAULT_SETTINGS.guides),
   reticle: (v) => (RETICLE_SIZES.includes(v) ? v : DEFAULT_SETTINGS.reticle),
   holdMode: (v) => (HOLD_MODES.includes(v) ? v : DEFAULT_SETTINGS.holdMode),
   keys: (v) => sanitizeKeys(v),

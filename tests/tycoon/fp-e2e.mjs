@@ -1,0 +1,325 @@
+// E2e de la première personne (J1b) : un vrai Chromium, avec écran si possible, en mode local sans compte.
+// 1. Capture réelle de la souris par un vrai clic (document.pointerLockElement). Si elle est refusée (écran verrouillé,
+//    navigateur sans écran), la raison exacte est notée et la suite continue en capture simulée ; GL_REQUIRE_LOCK=1 : échec.
+// 2. Marche au clavier réel (W maintenue), mur non traversé ; regard à la souris réelle (le cap change) ; E réel sur le PC.
+// 3. État préparé (juste après Q03, avance de développement jusqu'au jour 2), puis Q07 et Q08 jouées en première personne :
+//    téléphone (touche T), PC (E, onglets de l'écran), achat, pose en main (fantôme refusé puis valide, clic réel), essai
+//    gratuit, deuxième visite (avance de développement), comparaison. La caisse reste égale au registre.
+// 4. Aperçu « drap et chiffon » (?apercu=drap) : maintien de E (anneau), drap qui tombe, chiffon, banc propre ; rien n'est
+//    sauvegardé, ni caisse ni quêtes ne bougent.
+// Captures 1280 × 720 dans GL_SHOTS_DIR (dossier temporaire par défaut), rapport JSON, code de sortie 1 au moindre écart.
+//   GL_PORT=8164 GL_SHOTS_DIR=/chemin node tests/tycoon/fp-e2e.mjs      (GL_HEADLESS=1 : sans écran)
+import { spawn, execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { mkdirSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const here = path.dirname(fileURLToPath(import.meta.url));
+const STATIC = path.join(here, '../../static');
+const PORT = Number(process.env.GL_PORT ?? 8164);
+const SHOTS = process.env.GL_SHOTS_DIR ?? mkdtempSync(path.join(tmpdir(), 'tycoon-fp-e2e-'));
+mkdirSync(SHOTS, { recursive: true });
+const HEADLESS = process.env.GL_HEADLESS === '1';
+const REQUIRE_LOCK = process.env.GL_REQUIRE_LOCK === '1';
+const BASE = `http://127.0.0.1:${PORT}/jeux/gym-tycoon/`;
+const EYE = 1.65;
+const CENTER = { x: 640, y: 360 };
+
+const server = spawn('php', ['-S', `127.0.0.1:${PORT}`, '-t', STATIC], { stdio: 'ignore' });
+await new Promise((r) => setTimeout(r, 700));
+const browser = await chromium.launch({ headless: HEADLESS, args: ['--use-angle=metal', '--window-size=1300,860'] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(`exception : ${e.message}`));
+page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(`${m.type()} : ${m.text()}`); });
+
+const report = { headless: HEADLESS, capture: null, marche: null, regard: null, toucheE: null, q07: {}, q08: {}, drap: {}, captures: [], ecarts: [] };
+const miss = (x) => report.ecarts.push(x);
+const pause = (ms) => page.waitForTimeout(ms);
+const fp = (name, ...args) => page.evaluate(([n, a]) => window.__tycoon.fp[n](...a), [name, args]);
+const mode = () => fp('mode');
+let shot = 0;
+async function capture(label) {
+  shot += 1;
+  const file = path.join(SHOTS, `fp-${String(shot).padStart(2, '0')}-${label}.png`);
+  await page.screenshot({ path: file }); report.captures.push(file);
+  return file;
+}
+async function until(check, maxMs, stepMs = 80) {
+  const end = Date.now() + maxMs;
+  for (;;) { const v = await check(); if (v) return v; if (Date.now() > end) return null; await pause(stepMs); }
+}
+// Se placer (crochet local) puis viser un point : le cap et l'inclinaison visent la cible depuis l'œil.
+function lookFrom(ex, ez, t) {
+  const d = Math.hypot(t.x - ex, t.z - ez);
+  return fp('teleport', ex, ez, Math.atan2(t.x - ex, t.z - ez), Math.atan2((t.y ?? 0) - EYE, Math.max(1e-3, d)));
+}
+const flashText = () => page.evaluate(() => { const f = document.querySelector('.fp-flash'); return f && !f.hidden ? f.textContent.trim() : null; });
+// Capture de la souris simulée : le bandeau « La souris n'a pas pu être capturée » gênerait la capture d'écran.
+const noLockFlash = () => until(async () => !/souris n’a pas pu/.test((await flashText()) ?? ''), 4000);
+// Lecture ou avance de développement par la façade : fn(game, arg) évaluée dans la page.
+const game = (fn, arg = null) => page.evaluate(`(${fn.toString()})(window.__tycoon.game, ${JSON.stringify(arg)})`);
+async function openGame(query) {
+  await page.goto(`${BASE}?${query}`);
+  await page.waitForFunction(() => window.__tycoon && document.getElementById('gate').hidden, null, { timeout: 20000 });
+  await page.bringToFront();
+}
+
+// --- capture de la souris ---
+let realLock = false;
+function screenLocked() {
+  try { return /"CGSSessionScreenIsLocked"\s*=\s*Yes/.test(execFileSync('ioreg', ['-n', 'Root', '-d1'], { encoding: 'utf8' })); } catch { return null; }
+}
+async function tryRealLock() {
+  await page.evaluate(() => { window.__lockErr = null; document.addEventListener('pointerlockerror', () => { window.__lockErr = 'pointerlockerror'; }, { once: true }); });
+  await page.mouse.click(CENTER.x, CENTER.y);
+  return Boolean(await until(() => page.evaluate(() => document.pointerLockElement?.tagName === 'CANVAS'), 1500));
+}
+// Reprendre la main après un écran (voile « Clique pour reprendre ») : vrai clic si la capture réelle marche, sinon simulée.
+async function resume() {
+  if ((await mode()).input === 'play') return true;
+  if (realLock) { await page.mouse.click(CENTER.x, CENTER.y); return Boolean(await until(async () => (await mode()).input === 'play', 2000)); }
+  await fp('aim'); return (await mode()).input === 'play';
+}
+async function lockPhase() {
+  realLock = await tryRealLock();
+  const info = await page.evaluate(() => ({ element: document.pointerLockElement?.tagName ?? null, erreur: window.__lockErr, focus: document.hasFocus(), visible: document.visibilityState, input: window.__tycoon.fp.mode().input }));
+  report.capture = { reelle: realLock, ...info };
+  if (!realLock) {
+    const locked = screenLocked();
+    report.capture.raison = HEADLESS ? 'navigateur sans écran (GL_HEADLESS=1) : la capture réelle est impossible'
+      : locked ? 'session macOS verrouillée (ioreg CGSSessionScreenIsLocked = Yes) : Chromium refuse la capture (WrongDocumentError)'
+        : `capture refusée par Chromium (${info.erreur ?? 'aucun évènement'}, focus ${info.focus})`;
+    if (REQUIRE_LOCK) miss(`capture réelle exigée : ${report.capture.raison}`);
+    await fp('aim');
+  }
+  if ((await mode()).input !== 'play') miss(`mode après capture : ${(await mode()).input}`);
+}
+
+// --- marche, regard, touche E ---
+async function walkPhase() {
+  const room = await game((g) => g.plan().room);
+  const wall = room.w - 0.3;
+  await fp('teleport', 9.5, 5, Math.PI / 2, 0); await resume();
+  await page.keyboard.down('KeyW');
+  const reached = await until(async () => { const p = (await mode()).pos; return p.x >= wall - 1e-3 ? p : null; }, 8000, 50);
+  await pause(400);
+  await page.keyboard.up('KeyW');
+  const p = (await mode()).pos;
+  report.marche = { depart: 9.5, arrivee: Number(p.x.toFixed(3)), mur: wall, atteint: Boolean(reached) };
+  if (!(p.x > 10)) miss(`marche au clavier : position inchangée (${p.x})`);
+  if (p.x > wall + 1e-6) miss(`mur traversé : x = ${p.x}`);
+}
+async function lookPhase() {
+  await fp('teleport', 6, 5, 0, 0); await resume();
+  const before = (await mode()).pos.yaw;
+  await page.mouse.move(CENTER.x, CENTER.y);
+  await page.mouse.move(CENTER.x + 160, CENTER.y, { steps: 8 });
+  await pause(150);
+  const after = (await mode()).pos.yaw;
+  report.regard = { avant: Number(before.toFixed(3)), apres: Number(after.toFixed(3)), souris: realLock ? 'réelle (capturée)' : 'réelle (capture simulée)' };
+  if (!(after > before + 0.01)) miss(`regard à la souris : cap inchangé (${before} → ${after})`);
+}
+const pcTarget = () => game((g) => { const p = g.plan().pc; return { x: (p.x0 + p.x1) / 2, y: (p.y0 + p.y1) / 2, z: p.z0 }; });
+async function sitAtPc() {
+  await lookFrom(1.625, 1.125, await pcTarget()); await resume(); await pause(150);
+  const aimed = await fp('aim');
+  await page.keyboard.press('KeyE');
+  const seated = await until(async () => { const m = await mode(); return m.seat === 'seated' && m.sheet === 'pc' ? m : null; }, 4000);
+  return { aimed: aimed?.id ?? null, seated: Boolean(seated), paused: seated?.paused ?? null };
+}
+async function standUp() {
+  await page.locator('.fp-monitor-stand').click();
+  await until(async () => (await mode()).seat === 'standing', 4000);
+  return resume();
+}
+async function ePhase() {
+  const r = await sitAtPc();
+  report.toucheE = r;
+  if (r.aimed !== 'pc' || !r.seated) miss(`touche E sur le PC : ${JSON.stringify(r)}`);
+  if (r.paused !== true) miss('le temps court devant le PC');
+  if (!await standUp()) miss('reprise après « Se lever » impossible');
+}
+
+// --- état préparé : juste après Q03 (comme etatApresQ03 des tests), au jour 2 avec le ticket accroché ---
+const prepare = ({ day, buy }) => page.evaluate(async ({ day, buy }) => {
+  const base = '/jeux/gym-tycoon/js/';
+  const st = await import(`${base}sim/state.js`); const q = await import(`${base}sim/quests.js`); const { Game } = await import(`${base}game.js`);
+  const { scriptedEvents } = await import(`${base}sim/interactions.js`);
+  const state = st.createState({ seed: 1812 }); const F = state.quests.flags;
+  Object.assign(F, { curtain: true, power: true, chassisOut: true, tutorialShop: 'all' });
+  for (const o of ['bench_kit', 'lot_force', 'lockers_mod', 'wc_kit']) st.buyOffer(state, o);
+  st.placeItem(state, { itemId: 'i1', x: 3, z: 5, rot: 0 });
+  for (const [def, x, z, rot] of [['dumbbell_rack', 8, 6, 0], ['lockers', 11.75, 5, 1], ['wc', 1.5, 8, 0]]) st.placeItem(state, { uid: state.inventory.find((i) => i.def === def).uid, x, z, rot });
+  Object.assign(state.items.find((i) => i.def === 'wc'), { water: true, dirt: 0.05 });
+  Object.assign(F, { water: true, cleanWc: true, cleanSink: true, painted: true, named: true, hours: true });
+  state.paint = { color: '#ff6a13', name: 'Les Forges' }; state.clubName = 'Les Forges';
+  q.initQuests(state);
+  q.answerCall(state, state.calls.find((c) => c.callId === 'marc_intro').id, 'equipped');
+  const g = window.__tycoon.game;
+  g.state = new Game(state, { dev: true }).state;
+  const after03 = { cash: g.state.cashCents, quest: g.objective()?.quest ?? null };
+  // Le ticket se trouve après la clôture du jour 1 (évènement scripté de la seconde suivante), puis s'accroche au mur.
+  if (day > 1) { g.devSkipTo(day); scriptedEvents(g.state); g.interact('ticket'); }
+  if (buy) g.buy(buy, 'e2e-achat');
+  return { after03, day: g.state.day, quest: g.objective()?.quest ?? null, step: g.objective()?.step ?? null, ringing: g.ringing()?.callId ?? null };
+}, { day, buy });
+const monitorTab = (label) => page.locator('.fp-monitor-screen [role=tab]', { hasText: label }).click();
+const monitorButton = (label, row = null) => {
+  const scope = row ? page.locator('.fp-monitor-screen li', { hasText: row }) : page.locator('.fp-monitor-screen');
+  return scope.locator('button', { hasText: label }).first();
+};
+const quest = () => game((g) => ({ quest: g.objective()?.quest ?? null, step: g.objective()?.step ?? null, done: Object.keys(g.state.quests.done), day: g.state.day, cashOk: g.cashCheck(), flags: { reviewRead: Boolean(g.state.quests.flags.reviewRead) } }));
+
+async function answerPhoneWithT() {
+  await fp('teleport', 1.6, 0.6, 0, 0); await resume(); await pause(150);
+  await page.keyboard.press('KeyT');
+  const opened = await until(() => page.locator('#sheet [role=dialog]').isVisible(), 3000);
+  if (opened) await capture('telephone-decroche');
+  for (let k = 0; k < 4 && await page.locator('#sheet [role=dialog]').isVisible(); k += 1) {
+    await page.locator('#sheet [role=dialog] button').first().click(); await pause(150);
+  }
+  await resume();
+  return Boolean(opened);
+}
+
+async function placeTreadmill() {
+  await monitorTab('Stock et salle');
+  await monitorButton('Placer', 'Tapis').click();
+  const placing = await until(async () => { const m = await mode(); return m.place ? m : null; }, 2000);
+  if (!placing) return { ok: false, raison: 'pose non lancée' };
+  if (!realLock) await fp('aim');
+  await until(async () => (await mode()).input === 'play', 2000);
+  // Refus d'abord (superposition avec le support d'haltères) : fantôme rouge hachuré et message.
+  await lookFrom(6, 3.4, { x: 8, z: 6 }); await pause(350); await noLockFlash();
+  const refused = (await mode()).place;
+  await capture('pose-refusee');
+  // Puis la place de la soirée (9 ; 2,5) : fantôme vert, clic réel, la fabrication bleue joue.
+  await lookFrom(7, 0.9, { x: 9, z: 2.5 }); await pause(350); await noLockFlash();
+  const valid = (await mode()).place;
+  await capture('pose-valide');
+  await page.mouse.down(); await page.mouse.up();
+  const placed = await until(() => game((g) => g.state.items.find((i) => i.def === 'treadmill' && !i.stored) ?? null), 2000);
+  await pause(350); await capture('pose-fabrication');
+  return { ok: Boolean(placed), refuse: refused, valide: valid, pose: placed ? { x: placed.x, z: placed.z, rot: placed.rot } : null };
+}
+
+async function questsPhase() {
+  await openGame('local=1');
+  realLock = realLock && await tryRealLock();
+  const prep = await prepare({ day: 2, buy: null });
+  report.q07.depart = prep;
+  if (prep.after03.cash !== 23500 || prep.after03.quest !== 'Q04') miss(`état après Q03 : ${JSON.stringify(prep.after03)}`);
+  if (prep.quest !== 'Q07') miss(`quête au jour 2 : ${JSON.stringify(prep)}`);
+  // Q07 : Marc appelle (le téléphone sonne au bureau) ; T décroche depuis le bureau.
+  if (prep.ringing) report.q07.telephone = await answerPhoneWithT();
+  // Avis puis catalogue, assis au PC (E) ; la pose suit en main.
+  const seat = await sitAtPc();
+  if (!seat.seated) miss(`Q07 : pas assis au PC ${JSON.stringify(seat)}`);
+  await monitorTab('Avis'); await monitorButton('Ouvrir').click(); await pause(150);
+  const afterReview = await quest();
+  report.q07.avis = afterReview;
+  if (!afterReview.flags.reviewRead) miss(`Q07 : avis non lu ${JSON.stringify(afterReview)}`);
+  await monitorTab('Catalogue'); await monitorButton('Acheter', 'Tapis reconditionné').click(); await pause(150);
+  const afterBuy = await quest();
+  report.q07.achat = afterBuy;
+  if (!afterBuy.done.includes('Q07')) miss(`Q07 non terminée après l'achat : ${JSON.stringify(afterBuy)}`);
+  report.q07.pose = await placeTreadmill();
+  if (!report.q07.pose.ok) miss(`pose en main : ${JSON.stringify(report.q07.pose)}`);
+  else if (report.q07.pose.refuse?.tone !== 'refused' || report.q07.pose.valide?.tone !== 'ok') miss(`fantôme : ${JSON.stringify(report.q07.pose)}`);
+  // Q08 : essai gratuit proposé dans Avis, puis deuxième visite et comparaison.
+  const seat2 = await sitAtPc();
+  if (!seat2.seated) miss(`Q08 : pas assis au PC ${JSON.stringify(seat2)}`);
+  await monitorTab('Avis'); await monitorButton('Proposer un essai gratuit').click(); await pause(150);
+  report.q08.essai = await quest();
+  if (report.q08.essai.step !== 'recover') miss(`Q08 : essai non proposé ${JSON.stringify(report.q08.essai)}`);
+  await standUp();
+  // Le retour a lieu le lendemain : l'avance de développement joue la journée, puis « Comparer » dans Avis, assis au PC.
+  report.q08.essais = [];
+  for (let day = 3; day <= 5; day += 1) {
+    const reached = await game((g, d) => { g.devSkipTo(d); return g.state.day; }, day);
+    const s = await sitAtPc();
+    if (!s.seated) { miss(`J${reached} : pas assis au PC`); break; }
+    await monitorTab('Avis');
+    const compare = monitorButton('Comparer');
+    if (await compare.count()) {
+      await compare.click(); await pause(250);
+      const q = await quest();
+      report.q08.essais.push({ jour: reached, message: await flashText(), fini: q.done.includes('Q08') });
+      if (q.done.includes('Q08')) { await capture('q08-comparaison'); await standUp(); break; }
+    } else report.q08.essais.push({ jour: reached, bouton: false });
+    await standUp();
+  }
+  const end = await quest();
+  report.q08.fin = end;
+  if (!end.done.includes('Q08')) miss(`Q08 non terminée : ${JSON.stringify(end)}`);
+  if (!end.cashOk) miss('caisse différente du registre');
+}
+
+// --- aperçu « drap et chiffon » ---
+async function drapePhase() {
+  await openGame('local=1&apercu=drap');
+  realLock = realLock && await tryRealLock();
+  await prepare({ day: 1, buy: null });
+  const before = await game((g) => ({ cash: g.state.cashCents, quests: JSON.stringify(g.state.quests), save: JSON.stringify(g.state).includes('preview') }));
+  const b = await game((g) => g.preview.bench);
+  await lookFrom(b.x - 0.4, b.z - 1.5, { x: b.x, y: b.h, z: b.z }); await resume(); await pause(300);
+  const aimed = await fp('aim');
+  report.drap.vise = { id: aimed?.id ?? null, invite: (await mode()).prompt };
+  if (aimed?.id !== 'preview_bench' || !/Retirer le drap/.test((await mode()).prompt ?? '')) miss(`drap visé : ${JSON.stringify(report.drap.vise)}`);
+  await capture('drap-vise');
+  await page.keyboard.down('KeyE'); await pause(600);
+  const ring = await page.evaluate(() => { const r = document.querySelector('.fp-hold'); return r && r.offsetParent ? Number(r.getAttribute('aria-valuenow')) : null; });
+  await capture('drap-anneau');
+  await pause(1250); await page.keyboard.up('KeyE'); await pause(250);
+  await capture('drap-tombe');
+  const uncovered = (await mode()).preview;
+  report.drap.retire = { anneau: ring, ...uncovered };
+  if (!(ring > 20 && ring < 90)) miss(`anneau de maintien : ${ring}`);
+  if (uncovered?.stage !== 'dirty' || uncovered?.tool !== 'cloth') miss(`drap non retiré : ${JSON.stringify(uncovered)}`);
+  // Chiffon : clic gauche maintenu (vrai bouton), la visée balaie le dessus du banc rangée par rangée.
+  await pause(700);
+  const aimAt = (u, v) => lookFrom(b.x, b.z - 1.0, { x: b.x - b.w / 2 + u * b.w, y: b.h, z: b.z - b.d / 2 + v * b.d });
+  await aimAt(0.05, 0.1); await pause(80);
+  await page.mouse.down();
+  for (const v of [0.1, 0.3, 0.5]) { await aimAt(0.02, v); await pause(60); await aimAt(0.98, v); await pause(60); }
+  const half = (await mode()).preview;
+  await capture('banc-moitie');
+  for (let v = 0; v <= 1.0001; v += 0.07) { await aimAt(0, v); await pause(45); await aimAt(1, v); await pause(45); }
+  for (let v = 0; v <= 1.0001 && !(await game((g) => g.preview.done)); v += 0.05) { await aimAt(1, v); await pause(45); await aimAt(0, v); await pause(45); }
+  await pause(200);
+  await capture('banc-propre');
+  const flash = await flashText();
+  await page.mouse.up();
+  const end = (await mode()).preview;
+  const after = await game((g) => ({ cash: g.state.cashCents, quests: JSON.stringify(g.state.quests), save: JSON.stringify(g.state).includes('preview') }));
+  report.drap.moitie = half; report.drap.fin = { ...end, message: flash };
+  if (!(half?.percent > 15 && half?.percent < 90)) miss(`banc à moitié : ${JSON.stringify(half)}`);
+  if (end?.stage !== 'clean' || end?.percent !== 100) miss(`banc non propre : ${JSON.stringify(end)}`);
+  if (flash !== 'Banc propre') miss(`message de fin : ${flash}`);
+  if (after.cash !== before.cash || after.quests !== before.quests || after.save || before.save) miss('l’aperçu a touché la caisse, les quêtes ou la sauvegarde');
+}
+
+const t0 = Date.now();
+try {
+  await openGame('local=1');
+  await lockPhase();
+  await walkPhase();
+  await lookPhase();
+  await ePhase();
+  await questsPhase();
+  await drapePhase();
+} catch (e) {
+  miss(`exception du test : ${e.message}`);
+} finally {
+  report.secondes = Math.round((Date.now() - t0) / 1000);
+  report.erreurs = errors.filter((e) => !/Failed to load resource/.test(e)).slice(0, 20);
+  console.log(JSON.stringify(report, null, 2));
+  process.exitCode = report.ecarts.length || errors.some((e) => e.startsWith('exception')) ? 1 : 0;
+  await browser.close();
+  server.kill();
+}

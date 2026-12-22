@@ -1,14 +1,14 @@
 // Touches de la première personne : lues par e.code (position physique, indépendante de la disposition du clavier).
 // Sur un clavier AZERTY, KeyW KeyA KeyS KeyD sont les touches Z Q S D. Aucune donnée personnelle.
 
-export const ACTIONS = Object.freeze(['forward', 'back', 'left', 'right', 'interact', 'run', 'plan', 'pause']);
+export const ACTIONS = Object.freeze(['forward', 'back', 'left', 'right', 'interact', 'phone', 'run', 'plan', 'pause']);
 
 export const DEFAULT_KEYS = Object.freeze({
-  forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', interact: 'KeyE', run: 'ShiftLeft', plan: 'Tab', pause: 'Escape',
+  forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', interact: 'KeyE', phone: 'KeyT', run: 'ShiftLeft', plan: 'Tab', pause: 'Escape',
 });
 
 export const ACTION_LABELS = Object.freeze({
-  forward: 'Avancer', back: 'Reculer', left: 'Aller à gauche', right: 'Aller à droite', interact: 'Interagir', run: 'Courir', plan: 'Vue plan', pause: 'Pause',
+  forward: 'Avancer', back: 'Reculer', left: 'Aller à gauche', right: 'Aller à droite', interact: 'Interagir', phone: 'Décrocher le téléphone', run: 'Courir', plan: 'Vue plan', pause: 'Pause',
 });
 
 // Échap libère toujours la souris dans le navigateur : on ne le prête qu'à la pause.

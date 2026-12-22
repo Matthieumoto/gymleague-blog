@@ -1,27 +1,49 @@
 // Pastilles posées sur la scène : points d'action cliquables (vue plan) et noms des clients avec leur dernière pensée.
-// Extrait de app.js sans changement de comportement en vue plan ; en première personne, seuls les noms proches et vus
-// (aucun mur entre le joueur et le client) restent.
+// En première personne, seuls les noms proches et vus (aucun mur entre le joueur et le client) restent ; à moins de 2 m,
+// la bulle est ramenée dans le champ (tête au-dessus de l'écran, client à côté ou derrière le joueur).
 import { h } from './dom.js';
 import { HOTSPOTS_2D as HOTSPOTS } from '../data/hotspots.js';
 import { lineOfSight } from '../fp/layout.js';
+import { projectPoint } from '../fp/indicators.js';
+import { icon } from '../fp/icons.js';
+import { beaconSpot } from '../fp/beacon.js';
+import { BEACONS } from '../data/steps.js';
 
 const STEP_IDS = { curtain: ['curtain'], breaker: ['breaker'], chassis: ['trolley'], water: ['water'], clean: ['clean_wc', 'clean_sink'], hours: ['hours'], ticket: ['ticket'], leak: ['leak_close', 'leak_clean', 'leak_open'] };
 const THOUGHT_SEC = 25;              // une pensée reste affichée environ 25 s de jeu
 const FP_NAME_RANGE = 7;             // m : en première personne, on ne nomme que les clients proches
 const HEAD_Y = 1.85;
+export const NEAR_BUBBLE = 2;        // m : en deçà, la bulle reste dans l'écran
+const BUBBLE_TOP = 96;               // px : place d'une bulle au-dessus de son point d'ancrage
+const BUBBLE_SIDE = 130;             // px : demi-largeur d'une bulle et marge
+const BUBBLE_BOTTOM = 44;            // px : marge du bas (sous-titres)
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+// Point d'ancrage (bas de la bulle) d'un client proche : la projection (fp/indicators.js projectPoint) bornée à l'écran.
+export function bubbleSpot(p, viewport) {
+  if (!p || !(viewport?.width > 0) || !(viewport?.height > 0)) return null;
+  return { x: clamp(p.x, BUBBLE_SIDE, viewport.width - BUBBLE_SIDE), y: clamp(p.y, BUBBLE_TOP, viewport.height - BUBBLE_BOTTOM) };
+}
 
 export function createOverlay({ game, renderer, hotsEl, namesEl, onAction }) {
   const hotEls = new Map(); const plan = game.plan();
 
-  function hots(s, o) {
+  // Étiquettes cliquables, hors des panneaux (avoid) et les unes à côté des autres : chacune reste atteignable.
+  function hots(s, o, viewport, avoid) {
     const wanted = o ? (STEP_IDS[o.step] ?? []) : null; const acts = game.interactions().filter((a) => !wanted || wanted.includes(a.id)); const ids = new Set(acts.map((a) => a.id));
+    let taken = avoid;
     for (const a of acts) {
-      let el = hotEls.get(a.id);
-      if (!el) { el = h('button', { type: 'button', class: 'hot', onclick: () => onAction(a.id) }, a.label); hotEls.set(a.id, el); hotsEl.append(el); }
+      let e = hotEls.get(a.id);
+      if (!e) {
+        const el = h('button', { type: 'button', class: 'hot', onclick: () => onAction(a.id) }, h('span', { class: 'hot-mark', 'aria-hidden': 'true' }, icon(BEACONS[a.id]?.icon)), h('span', {}, a.label));
+        hotsEl.append(el); e = { el, size: { width: el.offsetWidth || 220, height: el.offsetHeight || 36 } }; hotEls.set(a.id, e);
+      }
       const w = s.items.find((i) => i.def === 'wc' && !i.stored); const pos = HOTSPOTS[a.id] ?? (w ? [w.x, w.z] : [6, 5]);
-      const sc = renderer.screenOf(pos[0], pos[1], a.id === 'clean_sink' ? 2.0 : 1.2); el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -50%)`;
+      const sc = renderer.screenOf(pos[0], pos[1], a.id === 'clean_sink' ? 2.0 : 1.2); const at = (viewport && beaconSpot(sc, e.size, viewport, taken)) ?? sc;
+      e.el.dataset.moved = String(Boolean(at.moved)); e.el.style.transform = `translate(${at.x}px, ${at.y}px) translate(-50%, -100%)`;
+      taken = [...taken, { x0: at.x - e.size.width / 2, x1: at.x + e.size.width / 2, y0: at.y - e.size.height, y1: at.y }];
     }
-    for (const [id, el] of hotEls) if (!ids.has(id)) { el.remove(); hotEls.delete(id); }
+    for (const [id, e] of hotEls) if (!ids.has(id)) { e.el.remove(); hotEls.delete(id); }
     hotsEl.dataset.n = String(acts.length);
   }
 
@@ -31,8 +53,15 @@ export function createOverlay({ game, renderer, hotsEl, namesEl, onAction }) {
     return recent;
   }
 
-  // eye : position du joueur en première personne (null en vue plan).
-  function names(s, eye) {
+  // Position à l'écran du nom d'un client : projection habituelle, ou bulle bornée à l'écran si le client est tout près.
+  function spotOf(an, eye, camera, viewport) {
+    const near = eye && camera && Math.hypot(an.x - eye.x, an.z - eye.z) < NEAR_BUBBLE;
+    if (near) { const p = bubbleSpot(projectPoint({ x: an.x, z: an.z, y: HEAD_Y }, camera, viewport, { margin: 0 }), viewport); if (p) return { ...p, visible: true }; }
+    return renderer.screenOf(an.x, an.z, HEAD_Y);
+  }
+
+  // eye : position du joueur en première personne (null en vue plan) ; camera, viewport : pour les bulles toutes proches.
+  function names(s, eye, camera, viewport) {
     const people = Object.values(s.visitors).filter((v) => v.state !== 'gone'); const have = new Map([...namesEl.children].map((c) => [c.dataset.id, c]));
     const recent = recentThoughts(s);
     for (const v of people) {
@@ -42,7 +71,7 @@ export function createOverlay({ game, renderer, hotsEl, namesEl, onAction }) {
       const th = recent.get(v.id); const bubble = el.querySelector('.thought');
       if (th) { if (bubble.textContent !== th.text) bubble.textContent = th.text; bubble.hidden = false; el.dataset.mood = th.cause === 'POSITIVE' ? 'good' : 'bad'; } else if (!bubble.hidden) { bubble.hidden = true; delete el.dataset.mood; }
       el.dataset.state = v.state === 'use' ? 'use' : v.state === 'queued' || v.state === 'counter_wait' || v.state === 'wait_decision' ? 'wait' : '';
-      const an = renderer.anchorOf(v.id) ?? v; const sc = renderer.screenOf(an.x, an.z, HEAD_Y);
+      const an = renderer.anchorOf(v.id) ?? v; const sc = spotOf(an, eye, camera, viewport);
       const far = eye && (Math.hypot(an.x - eye.x, an.z - eye.z) > FP_NAME_RANGE || !lineOfSight(plan, eye, an));
       el.hidden = !sc.visible || Boolean(far);
       el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -100%)`;
@@ -51,6 +80,7 @@ export function createOverlay({ game, renderer, hotsEl, namesEl, onAction }) {
   }
 
   return {
-    update(s, { eye = null } = {}) { const o = game.objective(); if (!eye) hots(s, o); names(s, eye); return o; },
+    // avoid : panneaux du HUD à contourner (ui/hudlayout.js). Renvoie l'objectif en cours.
+    update(s, { eye = null, camera = null, viewport = null, avoid = [] } = {}) { const o = game.objective(); if (!eye) hots(s, o, viewport, avoid); names(s, eye, camera, viewport); return o; },
   };
 }

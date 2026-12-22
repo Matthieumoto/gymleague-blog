@@ -12,6 +12,8 @@ export const CFG = Object.freeze({
   walkSpeed: 1.4,                 // m/s (temps de jeu)
   walkSpeedFp: 0.23,              // m par seconde de jeu : 1,4 m/s réels à la vitesse ×1 (6 s de jeu par seconde réelle)
   fpWalk: true,                   // marche réaliste des clients (décision 4 du plan) : active par défaut, oracles de caisse inchangés ; state.flags.fpWalk = false rend l'ancienne vitesse
+  badgeStop: true,                // les abonnés s'arrêtent à la borne de badge ; state.flags.badgeStop = false les laisse passer sans s'arrêter (soldes inchangés dans les deux cas)
+  badgeStopSec: 6,                // arrêt devant la borne, en secondes de jeu : une seconde réelle à ×1
   player: Object.freeze({ radius: 0.3, eyeHeight: 1.65, height: 1.8, walkSpeed: 1.5, runSpeed: 2.6 }), // joueur en première personne, m et m/s réels
   speeds: Object.freeze({ normal: 6, fast: 12, calm: 30 }),
   stepSec: 1,
@@ -19,6 +21,10 @@ export const CFG = Object.freeze({
   renewal: Object.freeze({ repeatedPenalty: 10, rivalPenalty: 8, rivalCheaper: 0.2, fixedBonus: 5, keepAt: 70, askAt: 50 }),
   reserveMinutes: 5,
   counterPatienceSec: 420,        // un client attend le joueur au comptoir au plus 7 min de jeu
+  decisionTimeoutSec: 120,        // une décision posée au joueur attend 120 s de jeu (20 s réelles à ×1), puis le profil décide
+  hesitationSec: 45,              // hésitation d'un client devant un poste pris quand aucune question n'est posée au joueur
+  unhappyWaitSec: 180,            // au-delà de 3 min de jeu dans une file de poste, le client apparaît « mécontent » dans les signaux
+  phoneReach: 2.5,                // m : la touche T décroche à moins de 2,5 m du téléphone (ou depuis le bureau)
   breakAtWear: 1,                 // usure (0 à 1, +2 % par heure d'usage) à laquelle une machine tombe en panne : environ 50 h d'usage
   breakdowns: false,              // pannes désactivées tant qu'aucune interface ne permet de réparer ; une partie peut les activer (state.flags.breakdowns)
   maxSignupsPerDay: 20,           // inscriptions (contrats signés) par jour au plus : contrat etat-v2 §4 règle 11, refusé au-delà par le serveur

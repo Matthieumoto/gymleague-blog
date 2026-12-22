@@ -10,7 +10,11 @@ import { visitorsAtCounter, resetPathCache, motionOf } from './sim/visits.js';
 import { initQuests, updateQuests, answerCall, ignoreCall, callView, objectiveOf } from './sim/quests.js';
 import { interact, paintClub, scriptedEvents, availableInteractions } from './sim/interactions.js';
 import { refreshAggregates, resolveRenewal, normalizeContracts, answerByDay } from './sim/contracts.js';
-import { ROOM, DOOR, WALLS, ROOMS, OPENINGS, FURNITURE, COUNTER, PC, FIXED, STAFF_ZONES, PLAYER_SPAWN, validatePlacement } from './sim/geometry.js';
+import { ROOM, DOOR, WALLS, ROOMS, OPENINGS, FURNITURE, COUNTER, PC, PHONE, FIXED, STAFF_ZONES, PLAYER_SPAWN, PLAYER_ACCESS, validatePlacement, roomAt, behindCounterAt, playerGrid } from './sim/geometry.js';
+import { openTarget, canPickUpPhone, pickUpPhone, badPosition } from './sim/places.js';
+import { signalsOf, decisionView, thoughtsSince } from './sim/signals.js';
+import { createPreview } from './sim/preview.js';
+import { findPlayerPath } from './sim/playerpath.js';
 import { PLAYER, playerSolids, stepPlayer } from './sim/player.js';
 import { aimAt, findTarget, actionTarget, targetDistance, REACH, REACH_MARGIN } from './sim/reach.js';
 
@@ -18,7 +22,7 @@ const LEAK_STEPS = Object.freeze(['leak_close', 'leak_clean', 'leak_open']);   /
 
 const SPEEDS = { normal: CFG.speeds.normal, fast: CFG.speeds.fast, calm: CFG.speeds.calm };
 // Plan du local pour le rendu en première personne : les exports de sim/geometry.js eux-mêmes, jamais une copie.
-const PLAN = Object.freeze({ room: ROOM, door: DOOR, walls: WALLS, rooms: ROOMS, openings: OPENINGS, furniture: FURNITURE, counter: COUNTER, pc: PC, fixed: FIXED, staffZones: STAFF_ZONES, spawn: PLAYER_SPAWN, player: PLAYER });
+const PLAN = Object.freeze({ room: ROOM, door: DOOR, walls: WALLS, rooms: ROOMS, openings: OPENINGS, furniture: FURNITURE, counter: COUNTER, pc: PC, phone: PHONE, fixed: FIXED, staffZones: STAFF_ZONES, spawn: PLAYER_SPAWN, access: PLAYER_ACCESS, player: PLAYER });
 const finitePos = (p) => Boolean(p) && Number.isFinite(p.x) && Number.isFinite(p.z);
 // Point du trajet [pas précédent → position actuelle] le plus proche du joueur : le rendu interpole sur ce segment.
 function nearestOnStep(m, from) {
@@ -28,13 +32,15 @@ function nearestOnStep(m, from) {
 }
 
 export class Game {
-  constructor(state, { dev = false } = {}) {
+  // opts.preview : 'drap' ouvre l'aperçu « drap et chiffon » (mode développement seulement, jamais sauvegardé) : this.preview.
+  constructor(state, { dev = false, preview = null } = {}) {
     this.state = state; this.dev = dev; this.speed = 'normal'; this.pauses = new Set(); this.acc = 0; this.listeners = new Set(); this.dirty = false;
+    this.preview = createPreview(preview, { dev }); this.solidsCache = { base: null, all: null }; this.gridCache = { solids: null, grid: null };
     this.relayout = NO_RELAYOUT;   // objets rangés au chargement (plan du local changé) : voir restore()
     this.state.flags ??= {}; normalizeContracts(this.state); normalizeDemo(this.state); repairWithoutBreakdowns(this.state); initQuests(this.state); refreshAggregates(this.state);
     if (this.state.quests.flags.clockRunning && !this.state.schedule) beginDay(this.state);
   }
-  static fresh({ seed = 1812, clubName = 'Les Forges', dev = false } = {}) { return new Game(createState({ seed, clubName }), { dev }); }
+  static fresh({ seed = 1812, clubName = 'Les Forges', dev = false, preview = null } = {}) { return new Game(createState({ seed, clubName }), { dev, preview }); }
   // Toute sauvegarde passe par migrate() (v1 → v2, version inconnue ou trop récente : erreur explicite) avant d'être chargée.
   // Puis les objets qu'un ancien plan du local acceptait et que le plan actuel refuse sont rangés dans le stock (relayout).
   static restore(json, opts) {
@@ -55,17 +61,25 @@ export class Game {
   get running() { return Boolean(this.state.quests.flags.clockRunning) || this.state.day > 1; }
   setSpeed(s) { if (SPEEDS[s]) this.speed = s; this.notify('speed'); }
 
+  // Une décision posée au joueur attend (main levée) : le temps continue, à ×1 seulement (D3).
+  get decisionPending() { return Object.values(this.state.visitors).some((v) => v.state === 'wait_decision' && v.askPlayer); }
+  // Vitesse réellement appliquée ('normal' | 'fast' | 'calm') : ×2 et Calme cèdent à ×1 quand une décision attend,
+  // Calme n'est accepté que salle vide. Le choix du joueur (this.speed) est gardé et revient ensuite.
+  get effectiveSpeed() {
+    if (this.speed === 'normal' || this.decisionPending) return 'normal';
+    return this.speed === 'calm' && !this.calmAllowed() ? 'normal' : this.speed;
+  }
   // Avance le temps de jeu : realDt en secondes réelles. Le temps ne court pas pendant un dialogue, une pause ou le tutoriel d'avant ouverture.
+  // Une décision qui attend ne gèle plus le temps : elle ramène la vitesse à ×1, y compris au milieu d'un lot de secondes.
   advance(realDt) {
     if (this.paused || !this.running || this.state.phase === 'closed') return 0;
     const st = this.state;
-    const pending = Object.values(st.visitors).some((v) => v.state === 'wait_decision' && v.askPlayer);
-    if (pending) return 0;
-    this.acc += Math.min(realDt, 0.25) * (this.speed === 'calm' && !this.calmAllowed() ? SPEEDS.normal : SPEEDS[this.speed]);
+    const speed = this.effectiveSpeed;
+    this.acc += Math.min(realDt, 0.25) * SPEEDS[speed];
     let n = 0;
     while (this.acc >= 1 && n < 90) {
       this.acc -= 1; n += 1; tick(st, 1); scriptedEvents(st);
-      if (Object.values(st.visitors).some((v) => v.state === 'wait_decision' && v.askPlayer)) break;
+      if (speed !== 'normal' && this.effectiveSpeed === 'normal') { this.acc -= Math.floor(this.acc); break; }   // le reste du lot rapide est abandonné
     }
     if (n) { updateQuests(st); this.notify('tick'); }
     return n;
@@ -107,6 +121,13 @@ export class Game {
   atCounter() { return visitorsAtCounter(this.state); }
   intervene(visitId, choice) { return this.run(() => intervene(this.state, visitId, choice)); }
   waitingDecision() { return Object.values(this.state.visitors).find((v) => v.state === 'wait_decision' && v.askPlayer) ?? null; }
+  // Choix en cercle d'une décision (D7) : { id, name, need, label, secondsLeft (de jeu), realSecondsLeft (à ×1), waitMinutes,
+  // choices: [{ id, label, hint }] } ou null.
+  decisionView(visitId) { return decisionView(this.state, visitId); }
+  // Ce qui attend le joueur (D8), lecture pure : appel, décisions, comptoir, mécontents. Voir sim/signals.js.
+  signals() { return signalsOf(this.state); }
+  // Flux des pensées des clients après le curseur `after` (champ seq de la dernière pensée lue ; 0 au départ).
+  thoughtsSince(after = 0) { return thoughtsSince(this.state, after); }
   answerCall(id, answer) { return this.run(() => answerCall(this.state, id, answer)); }
   ignoreCall(id) { return this.run(() => ignoreCall(this.state, id)); }
   ringing() { return this.state.calls.find((c) => c.status === 'ringing') ?? null; }
@@ -136,9 +157,24 @@ export class Game {
   // --- Première personne : lectures pour le rendu (rien de tout cela n'entre dans la sauvegarde) ---
   plan() { return PLAN; }
   spawn() { return PLAYER_SPAWN; }
-  playerSolids() { return playerSolids(this.state.items); }
+  // Solides du joueur : ceux de la disposition (même tableau tant qu'elle ne change pas), plus le banc de l'aperçu s'il est ouvert.
+  playerSolids() {
+    const base = playerSolids(this.state.items);
+    if (!this.preview) return base;
+    if (this.solidsCache.base !== base) this.solidsCache = { base, all: Object.freeze([...base, this.preview.bench.box]) };
+    return this.solidsCache.all;
+  }
   stepPlayer(pos, delta) { return stepPlayer(pos, delta, this.playerSolids()); }
-  aim(eye, dir, { persons = [] } = {}) { return aimAt(this.state, eye, dir, { persons }); }
+  // Grille du joueur (cases de 25 cm) de la disposition en place, aperçu compris, et plus court chemin lissé (robots, crochets).
+  playerGrid() {
+    const solids = this.playerSolids();
+    if (this.gridCache.solids !== solids) this.gridCache = { solids, grid: playerGrid(this.state.items, this.preview ? [this.preview.bench.box] : []) };
+    return this.gridCache.grid;
+  }
+  playerPath(from, to) { return findPlayerPath(this.playerGrid(), from, to); }
+  // Cibles hors simulation (banc de l'aperçu) ajoutées à la visée.
+  extraTargets() { return this.preview ? [this.preview.target()] : []; }
+  aim(eye, dir, { persons = [] } = {}) { return aimAt(this.state, eye, dir, { persons, extra: this.extraTargets() }); }
   // Visiteurs à dessiner : position du pas précédent (px, pz), position actuelle, cap. Interpoler avec interpolation().
   visitorPoses() {
     return Object.values(this.state.visitors).filter((v) => v.state !== 'gone')
@@ -157,19 +193,29 @@ export class Game {
     return sim.map((p) => (byId.has(p.id) ? { ...p, x: byId.get(p.id).x, z: byId.get(p.id).z } : p));
   }
   // Touche E sur la cible visée : vérifie la portée, puis délègue (une commande par geste terminé).
-  // Action du tutoriel → interact() ; PC ou comptoir → { open: 'pc' | 'counter' } ; machine ou client → { open: 'item' | 'person', id }.
+  // Action du tutoriel → interact() ; PC → { open: 'pc' } ; comptoir, ou client qui y attend → { open: 'counter' (, id) } depuis
+  // le passage ou le portillon du personnel seulement, sinon { ok: false, code: 'wrong_side' } ; téléphone → { open: 'call', id } s'il sonne, sinon
+  // { ok: false, code: 'silent' } ; client qui lève la main → { open: 'decision', id } ; machine ou client → { open: 'item' | 'person', id }.
   // opts.persons : [{ id, x, z }] positions affichées des clients (celles que la visée a utilisées). Une action déjà faite
   // reste mesurée à son point : rejouée à portée elle est sans effet, de loin elle est refusée.
   interactAt(targetId, playerPos, { persons = null } = {}) {
-    if (!finitePos(playerPos)) return { ok: false, code: 'bad_position', message: 'Position du joueur inconnue.' };
-    const t = findTarget(this.state, targetId, { persons: this.personsSeen(playerPos, persons) }) ?? actionTarget(this.state, targetId);
+    if (!finitePos(playerPos)) return badPosition();
+    const t = findTarget(this.state, targetId, { persons: this.personsSeen(playerPos, persons), extra: this.extraTargets() }) ?? actionTarget(this.state, targetId);
     if (!t) return { ok: false, code: 'unknown', message: 'Rien à faire ici.' };
     const eye = { x: playerPos.x, y: playerPos.y ?? PLAYER.eyeHeight, z: playerPos.z };
     if (targetDistance(t, eye) > REACH + REACH_MARGIN) return { ok: false, code: 'too_far', message: 'C’est trop loin : approche-toi.' };
     if (t.kind === 'action') return this.interact(targetId);
-    if (t.kind === 'pc' || t.kind === 'counter') return { ok: true, message: '', open: t.kind };
-    return { ok: true, message: '', open: t.kind, id: t.id };
+    if (t.kind === 'preview') return this.preview.openResult();
+    return openTarget(this.state, t, playerPos);
   }
+  // Pièce du personnel où se tient le joueur : 'passage' | 'office' | 'reserve' | null.
+  roomAt(pos) { return roomAt(pos); }
+  // Côté personnel du comptoir (passage ou portillon) : là seulement on sert (D4).
+  behindCounter(pos) { return behindCounterAt(pos); }
+  // Touche T : décrocher est possible depuis le bureau ou à moins de 2,5 m du téléphone (booléen, pour l'invite).
+  canPickUpPhone(pos) { return canPickUpPhone(pos); }
+  // Touche T : { open: 'call', id } ; ailleurs { code: 'not_here', « Le téléphone sonne au bureau. » } ; rien ne sonne : 'silent'.
+  pickUpPhone(pos) { return pickUpPhone(this.state, pos); }
   events() { return drainEvents(this.state); }
   cashCheck() { return cashFromLedger(this.state) === this.state.cashCents; }
 

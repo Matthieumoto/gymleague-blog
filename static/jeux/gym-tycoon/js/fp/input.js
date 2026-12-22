@@ -32,7 +32,9 @@ const HANDLERS = Object.freeze({
   click: onClick,
   resume: (s) => (s.mode === MODES.PAUSE || s.mode === MODES.MENU || veilUp(s) ? make(s.mode, s.sheetOpen, ['requestLock']) : make(s.mode, s.sheetOpen)),
   lockAcquired: onLockAcquired,
-  lockLost: (s) => (s.mode === MODES.PLAY ? make(MODES.PAUSE, false) : make(s.mode, s.sheetOpen)),
+  // Capture perdue en jeu : la pause ; pendant un écran modal sans curseur (choix en cercle, pose en main), le voile
+  // « Clique pour reprendre » (l'écran modal est annulé par l'interface, le menu pause ne s'ouvre pas).
+  lockLost: (s, e) => (s.mode === MODES.PLAY ? make(e?.modal ? MODES.CURSOR : MODES.PAUSE, false) : make(s.mode, s.sheetOpen)),
   lockError: (s) => make(s.mode, s.sheetOpen, ['lockFailed']),
   pauseKey: onPauseKey,
   openSheet: (s) => make(MODES.CURSOR, true, s.mode === MODES.PLAY ? ['releaseLock'] : []),
@@ -41,9 +43,10 @@ const HANDLERS = Object.freeze({
 });
 
 // Réducteur pur : (état, évènement) → nouvel état figé { mode, sheetOpen, effects }. Évènement inconnu → état inchangé.
+// lockLost porte modal (booléen) : un écran modal sans curseur était ouvert quand la capture s'est perdue.
 export function next(state, event) {
   const handler = HANDLERS[event?.type];
-  return handler ? handler(state) : state;
+  return handler ? handler(state, event) : state;
 }
 
 // Ce que l'interface doit montrer dans cet état (le HUD le reçoit tel quel).
@@ -76,16 +79,24 @@ export function nextHold(active, edge, holdMode) {
 }
 
 const PRIMARY_BUTTON = 0;
+const SECONDARY_BUTTON = 2;
 const ESCAPE = 'Escape';
 const META_CODES = Object.freeze(['MetaLeft', 'MetaRight']);
 const NOOP = () => {};
 
 // Liant DOM : écoute clavier, souris et capture ; ne contient aucune règle de jeu.
 // onChange(view, state, previous) à chaque changement de mode ; onAction(action, phase) pour 'interact' et 'use'
-// ('start' / 'end', une fois par appui) et 'plan' ('press') ; onLook(dx, dy) en jeu seulement ; onLockError(message) ;
-// onGesture() dans chaque clic de l'utilisateur, avant la demande de capture (y débloquer le son : audio.unlock()).
-export function bindInput({ target, doc = globalThis.document, win = globalThis.window, getSettings, onChange = NOOP, onLook = NOOP, onAction = NOOP, onLockError = NOOP, onKeySeen = NOOP, onGesture = NOOP }) {
+// ('start' / 'end', une fois par appui), 'plan', 'phone' et 'cancel' ('press') ; onLook(dx, dy) en jeu seulement ;
+// onLockError(message) ; onGesture() dans chaque clic de l'utilisateur, avant la demande de capture (y débloquer le son :
+// audio.unlock()) ; captureKey(e) en jeu, avant tout : un écran modal sans curseur (choix en cercle, pose en main) qui prend
+// la touche renvoie true, et personne d'autre ne la lit ; isModal() : un tel écran est-il ouvert ?
+// Échap : dans un vrai navigateur, il fait TOUJOURS sortir de la capture de la souris (la page ne peut pas l'empêcher), et la
+// touche elle-même n'arrive pas toujours. Pendant un écran modal, la perte de capture mène donc au voile « Clique pour
+// reprendre », pas au menu pause : que le navigateur ait avalé Échap (l'écran est encore ouvert) ou qu'il l'ait livré avant
+// (captureKey l'a déjà fermé, ce qui est noté ici). Le clic droit envoie 'cancel' et garde la souris capturée.
+export function bindInput({ target, doc = globalThis.document, win = globalThis.window, getSettings, onChange = NOOP, onLook = NOOP, onAction = NOOP, onLockError = NOOP, onKeySeen = NOOP, onGesture = NOOP, captureKey = () => false, isModal = () => false }) {
   let state = INITIAL_INPUT;
+  let escapeInModal = false;   // Échap pressé pendant un écran modal : la perte de capture qui suit vient de lui
   let held = Object.freeze([]);
   const holds = { interact: false, use: false };
   const settings = () => getSettings?.() ?? {};
@@ -129,6 +140,8 @@ export function bindInput({ target, doc = globalThis.document, win = globalThis.
 
   function onKeyDown(e) {
     onKeySeen(e);
+    if (state.mode === MODES.PLAY && e.code === ESCAPE) escapeInModal = Boolean(isModal());
+    if (state.mode === MODES.PLAY && captureKey(e)) { e.preventDefault(); return; }
     const k = keys();
     // Échap ferme toujours l'écran ouvert (feuille, menu pause), même si la pause est reliée à une autre touche ;
     // en jeu, le navigateur le garde pour libérer la souris (perte de capture → pause).
@@ -136,6 +149,7 @@ export function bindInput({ target, doc = globalThis.document, win = globalThis.
     if (e.code === k.pause || escapeCloses) { if (state.mode === MODES.PLAY) e.preventDefault(); dispatch({ type: 'pauseKey' }); return; }
     if (state.mode !== MODES.PLAY) return;
     if (e.code === k.plan) { e.preventDefault(); if (!e.repeat) onAction('plan', 'press'); return; }
+    if (e.code === k.phone) { e.preventDefault(); if (!e.repeat) onAction('phone', 'press'); return; }
     if (e.code === k.interact) { if (!e.repeat) setHold('interact', 'down'); return; }
     if (e.metaKey && !META_CODES.includes(e.code)) return; // raccourci Cmd du système, pas un déplacement
     held = keyDown(held, e.code);
@@ -146,16 +160,27 @@ export function bindInput({ target, doc = globalThis.document, win = globalThis.
     if (state.mode === MODES.PLAY && e.code === keys().interact) setHold('interact', 'up');
   }
   function onMouse(edge) {
-    return (e) => { if (state.mode === MODES.PLAY && e.button === PRIMARY_BUTTON) setHold('use', edge); };
+    return (e) => {
+      if (state.mode !== MODES.PLAY) return;
+      if (e.button === PRIMARY_BUTTON) setHold('use', edge);
+      else if (e.button === SECONDARY_BUTTON && edge === 'down' && isModal()) onAction('cancel', 'press');
+    };
+  }
+  function onLockChange() {
+    if (doc.pointerLockElement === target) { escapeInModal = false; dispatch({ type: 'lockAcquired' }); return; }
+    const modal = Boolean(isModal()) || escapeInModal;
+    escapeInModal = false;
+    dispatch({ type: 'lockLost', modal });
   }
 
   const gesture = (type) => { onGesture(); dispatch({ type }); };
   listen(target, 'click', () => gesture('click'));
-  listen(doc, 'pointerlockchange', () => dispatch({ type: doc.pointerLockElement === target ? 'lockAcquired' : 'lockLost' }));
+  listen(doc, 'pointerlockchange', onLockChange);
   listen(doc, 'pointerlockerror', () => dispatch({ type: 'lockError' }));
   listen(doc, 'mousemove', (e) => { if (state.mode === MODES.PLAY) onLook(e.movementX ?? 0, e.movementY ?? 0); });
   listen(doc, 'mousedown', onMouse('down'));
   listen(doc, 'mouseup', onMouse('up'));
+  listen(doc, 'contextmenu', (e) => { if (state.mode === MODES.PLAY) e.preventDefault(); });
   listen(doc, 'visibilitychange', () => { if (doc.visibilityState === 'hidden') dispatch({ type: 'blur' }); });
   listen(win, 'keydown', onKeyDown);
   listen(win, 'keyup', onKeyUp);

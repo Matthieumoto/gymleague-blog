@@ -1,0 +1,151 @@
+// J1c : vues neuves du HUD (icônes SVG, barre chargée, carte d'objectif, heure et caisse, balise, effets). Faux DOM.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { S } from './helpers.mjs';
+import { installFakeDocument, fakeTimers } from './helpers/fake-dom.mjs';
+
+const NB = '\u00a0';
+async function dom(fn) { const env = installFakeDocument(); try { return await fn(env); } finally { env.restore(); } }
+const o = (quest, step, index, count, title) => ({ quest, step, index, count, title, text: 'Texte.' });
+
+test('icônes : SVG construites en code, décoratives, couleur du texte ; nom inconnu : rien', () => dom(async () => {
+  const { icon, ICONS } = await S('fp/icons.js'); const { BEACONS } = await S('data/steps.js');
+  const NS = 'http://www.w3.org/2000/svg';
+  for (const name of Object.keys(ICONS)) {
+    const n = icon(name); assert.equal(n.namespaceURI, NS, name); assert.equal(n.getAttribute('aria-hidden'), 'true');
+    assert.ok(n.children.length > 0 && n.children.every((c) => c.namespaceURI === NS), `${name} : formes`);
+    for (const c of n.children) for (const [k, v] of c.attrs) assert.ok(!/NaN|undefined/.test(v), `${name} ${k}`);
+  }
+  assert.equal(icon('inconnue'), null); assert.equal(icon('constructor'), null);
+  for (const [id, b] of Object.entries(BEACONS)) assert.ok(Object.hasOwn(ICONS, b.icon), `balise ${id} : icône ${b.icon}`);
+}));
+
+test('barre chargée : un disque de chaque côté par étape, faits, en cours, à venir ; lisible par un lecteur d’écran', () => dom(async () => {
+  const { createLoadBar } = await S('fp/loadbar.js');
+  const b = createLoadBar(); assert.equal(b.el.hidden, true, 'aucune étape : pas de barre');
+  b.set(1, 3, { fresh: 1 });
+  const states = b.el.querySelectorAll('.plate').map((n) => n.dataset.state);
+  assert.deepEqual(states, ['next', 'now', 'done', 'done', 'now', 'next'], 'symétrique, les premiers près du centre');
+  assert.deepEqual(b.el.querySelectorAll('.plate').map((n) => n.dataset.new), ['false', 'false', 'true', 'true', 'false', 'false']);
+  assert.equal(b.el.getAttribute('role'), 'img'); assert.equal(b.el.getAttribute('aria-label'), '1 étape sur 3 terminée');
+  assert.equal(b.el.dataset.many, 'false'); b.set(6, 8); assert.equal(b.el.dataset.many, 'true'); assert.equal(b.el.getAttribute('aria-label'), '6 étapes sur 8 terminées');
+}));
+
+async function card(env) {
+  const { createObjectiveCard, CARD } = await S('fp/objective-card.js');
+  const el = env.doc.createElement('section'); const timers = fakeTimers(); const log = [];
+  const c = createObjectiveCard({ el, timers, onStep: (x) => log.push(['step', x.step]), onQuest: (x) => log.push(['quest', x.title]) });
+  return { c, el, timers, log, CARD, title: () => el.querySelector('.goal-title-text').textContent };
+}
+
+test('carte d’objectif : mission, étape, détail, rang ; journée libre sans barre', () => dom(async (env) => {
+  const t = await card(env);
+  t.c.update(o('Q01', 'breaker', 2, 3, 'Les clés'), { plan: { rooms: [] }, point: { x: 4, z: 0 } });
+  assert.deepEqual([t.el.querySelector('.goal-mission').textContent, t.title(), t.el.querySelector('.goal-detail').textContent, t.el.querySelector('.goal-count').textContent],
+    ['Les clés', 'Rétablis le courant', 'Au tableau électrique, dans la salle.', 'Étape 2 sur 3']);
+  assert.deepEqual(t.log, [], 'premier affichage : aucune fête');
+  const j = await card(env); j.c.update(null);
+  assert.deepEqual([j.title(), j.el.querySelector('.goal-foot').hidden, j.el.querySelector('.goal-mission').hidden], ['Journée libre', true, true]);
+  const seule = await card(env); seule.c.update(o('Q04', 'nora', 1, 1, '18 h 12'));
+  assert.equal(seule.el.querySelector('.goal-count').textContent, '', 'une seule étape : pas de compteur');
+}));
+
+test('carte d’objectif : étape finie → coche et disque, puis l’étape suivante', () => dom(async (env) => {
+  const t = await card(env); const tick = t.el.querySelector('.goal-tick');
+  t.c.update(o('Q01', 'curtain', 1, 3, 'Les clés')); t.c.update(o('Q01', 'breaker', 2, 3, 'Les clés'));
+  assert.deepEqual([t.title(), tick.hidden, t.el.dataset.state, t.c.phase], ['Lève le rideau', false, 'done', 'step']);
+  assert.equal(t.el.querySelectorAll('.plate').filter((n) => n.dataset.new === 'true').length, 2);
+  assert.deepEqual(t.log, [['step', 'curtain']]);
+  t.c.update(o('Q01', 'breaker', 2, 3, 'Les clés')); assert.equal(t.title(), 'Lève le rideau', 'tenue pendant la fête');
+  t.timers.run(t.CARD.holdMs + 1);
+  assert.deepEqual([t.title(), tick.hidden, t.c.phase], ['Rétablis le courant', true, 'idle']);
+}));
+
+test('carte d’objectif : mission finie → grande barre, « Ensuite », puis la mission suivante ; coupée par un écran', () => dom(async (env) => {
+  const t = await card(env);
+  t.c.update(o('Q01', 'call', 3, 3, 'Les clés')); t.c.update(o('Q02', 'chassis', 1, 3, 'Le banc bleu'));
+  assert.deepEqual([t.c.banner.hidden, t.el.dataset.out, t.c.banner.querySelector('.fp-done-name').textContent], [false, 'true', 'Les clés']);
+  assert.match(t.c.banner.textContent, /Mission terminée/); assert.match(t.c.banner.textContent, /Ensuite : Le banc bleu/);
+  assert.equal(t.c.banner.querySelectorAll('i').length, 6, 'trois disques de chaque côté');
+  t.c.update(o('Q02', 'kit', 2, 3, 'Le banc bleu')); assert.equal(t.c.phase, 'quest', 'la mission prime sur l’étape');
+  t.timers.run(t.CARD.outMs + 1); assert.equal(t.title(), 'Achète le kit du banc', 'la carte cachée porte déjà la suite');
+  t.timers.run(t.CARD.bannerMs); assert.deepEqual([t.c.banner.hidden, t.el.dataset.out], [true, 'false']);
+  t.c.update(o('Q03', 'lot', 1, 8, 'Ouvrir à l’heure')); assert.equal(t.c.banner.hidden, false);
+  t.c.cut(); assert.deepEqual([t.c.banner.hidden, t.el.dataset.out, t.title()], [true, 'false', 'Choisis ta spécialité']);
+  t.c.update(null); assert.equal(t.c.banner.querySelector('.fp-done-next').hidden, true, 'dernière mission : pas de suite');
+  t.c.dispose(); assert.equal(t.timers.size, 0);
+}));
+
+test('plusieurs missions d’un coup : seule la dernière finie se fête', async () => {
+  const { objectiveChange } = await S('fp/steps.js');
+  const c = objectiveChange(o('Q01', 'curtain', 1, 3, 'Les clés'), o('Q03', 'lockers', 2, 8, 'Ouvrir à l’heure'));
+  assert.deepEqual([c.title, c.next, c.count], ['Le banc bleu', 'Ouvrir à l’heure', 3]);
+});
+
+test('heure et caisse : le montant paraît quand la caisse bouge, le chiffre défile, le solde final est exact', () => dom(async () => {
+  const { createStatusView } = await S('fp/status.js'); const timers = fakeTimers();
+  const v = createStatusView({ timers }); const cash = v.el.querySelector('.fp-cash');
+  assert.equal(v.el.hidden, true);
+  v.set({ clock: '17 h 30', cashCents: 60000, now: 0, day: 1, share: 0.25, stopped: false });
+  assert.deepEqual([cash.textContent, v.amount.hidden, v.el.hidden], [`600,00${NB}€`, true, false], 'première valeur : sans montant');
+  v.set({ cashCents: 42000, now: 100 });
+  assert.deepEqual([v.amount.hidden, v.amount.textContent, v.amount.dataset.sign], [false, `−180,00${NB}€`, 'minus']);
+  assert.equal(v.live.textContent, `180,00${NB}€ dépensés`);
+  v.set({ cashCents: 42000, now: 300 }); const mi = cash.textContent; assert.notEqual(mi, `420,00${NB}€`); assert.notEqual(mi, `600,00${NB}€`);
+  v.set({ cashCents: 46200, now: 350 }); assert.equal(v.amount.textContent, `−138,00${NB}€`, 'montants proches additionnés');
+  v.set({ cashCents: 46200, now: 2000 }); assert.equal(cash.textContent, `462,00${NB}€`);
+  timers.run(1900); assert.equal(v.amount.hidden, true);
+  v.set({ cashCents: 50400, now: 5000 }); assert.deepEqual([v.amount.textContent, v.amount.dataset.sign], [`+42,00${NB}€`, 'plus']);
+  v.dispose(); assert.equal(timers.size, 0);
+  const fixe = createStatusView({ timers, still: () => true }); fixe.set({ cashCents: 1000, now: 0 }); fixe.set({ cashCents: 2000, now: 10 });
+  assert.equal(fixe.el.querySelector('.fp-cash').textContent, `20,00${NB}€`, 'animations réduites : le chiffre ne défile pas');
+}));
+
+test('jour : « J2 », pause quand le temps est arrêté, lu en toutes lettres', () => dom(async () => {
+  const { createStatusView } = await S('fp/status.js'); const v = createStatusView({ timers: fakeTimers() });
+  v.set({ clock: '18 h 00', day: 2, share: 7, stopped: true });
+  assert.match(v.el.textContent, /Temps arrêté, jour 2/); assert.equal(v.el.querySelector('.fp-day-pause').hidden, false); assert.equal(v.el.querySelector('.fp-day').dataset.share, '1', 'part bornée');
+  v.set({ day: 2, share: 0.5, stopped: false }); assert.match(v.el.textContent, /Jour 2/); assert.equal(v.el.querySelector('.fp-day-pause').hidden, true);
+}));
+
+test('balise : nom et distance, rond seul de près, dans l’écran et hors des panneaux', () => dom(async () => {
+  const { createBeaconView, beaconSpot, distanceText } = await S('fp/beacon.js'); const vp = { width: 1280, height: 720 };
+  assert.equal(distanceText(4.6), `5${NB}m`); assert.equal(distanceText(0.2), `1${NB}m`);
+  const size = { width: 200, height: 44 };
+  assert.deepEqual(beaconSpot({ x: 640, y: 300 }, size, vp), { x: 640, y: 300, moved: false });
+  const coin = beaconSpot({ x: -50, y: 10 }, size, vp); assert.ok(coin.x >= 100 && coin.y >= 44 && coin.moved);
+  const carte = { x0: 20, x1: 388, y0: 20, y1: 180 };
+  const evite = beaconSpot({ x: 300, y: 120 }, size, vp, [carte]); assert.ok(evite.x - 100 > carte.x1, 'poussée à droite de la carte');
+  const pilule = { x0: 1000, x1: 1260, y0: 20, y1: 72 }; const g = beaconSpot({ x: 1100, y: 80 }, size, vp, [pilule]); assert.ok(g.x + 100 < pilule.x0, 'poussée à gauche de l’heure');
+  assert.equal(beaconSpot(null, size, vp), null); assert.equal(beaconSpot({ x: 1, y: 1 }, size, { width: 0, height: 0 }), null);
+  const v = createBeaconView(); assert.equal(v.el.hidden, true);
+  v.update({ label: 'Rideau', icon: 'shutter', distance: 5.2, x: 640, y: 300 }, { viewport: vp });
+  assert.deepEqual([v.el.hidden, v.el.querySelector('.fp-beacon-name').textContent, v.el.querySelector('.fp-beacon-far').textContent, v.el.dataset.close], [false, 'Rideau', `5${NB}m`, 'false']);
+  assert.match(v.el.style.transform, /translate\(640px, 300px\)/);
+  v.update({ label: 'Rideau', icon: 'shutter', distance: 1.6, x: 640, y: 300 }, { viewport: vp }); assert.equal(v.el.querySelector('.fp-beacon-name').hidden, true);
+  v.update(null); assert.equal(v.el.hidden, true);
+}));
+
+test('effets : halo et coche projetés sur l’objet, retirés d’office, bornés', () => dom(async () => {
+  const { createEffectsView, EFFECT_MS, STILL_MS } = await S('fp/effects.js'); const timers = fakeTimers();
+  const v = createEffectsView({ timers });
+  assert.equal(v.burst('inconnu', { x: 0, z: 0 }), false); assert.equal(v.burst('halo', null), false);
+  v.burst('halo', { x: 1, y: 1.6, z: 2 }); const n = v.el.querySelector('.fp-effect'); assert.equal(n.hidden, true, 'placé à l’image suivante');
+  const seen = []; v.frame((p) => { seen.push(p); return { x: 100.4, y: 50.6, visible: true }; });
+  assert.deepEqual(seen[0], { x: 1, y: 1.6, z: 2 }); assert.equal(n.hidden, false); assert.equal(n.style.transform, 'translate(100px, 51px)');
+  v.frame(() => ({ x: 0, y: 0, visible: false })); assert.equal(n.hidden, true, 'derrière le joueur : caché');
+  timers.run(EFFECT_MS.halo + 1); assert.equal(v.size, 0);
+  for (let i = 0; i < 9; i += 1) v.burst('check', { x: i, z: 0 }); assert.equal(v.size, 4);
+  v.dispose(); assert.equal(timers.size, 0);
+  const s = createEffectsView({ timers, still: () => true }); s.burst('check', { x: 0, z: 0 }); timers.run(STILL_MS + 1); assert.equal(s.size, 0);
+}));
+
+test('focus : Tab boucle dans un panneau, depuis le panneau lui-même aussi', () => dom(async (env) => {
+  const { trapTab, focusables } = await S('fp/focus.js'); const { h } = await S('ui/dom.js');
+  const a = h('button', {}); const b = h('input', {}); const caché = h('button', {}); caché.hidden = true; const hors = h('button', { tabindex: '-1' });
+  const panel = h('div', {}, a, h('p', {}, b), caché, hors);
+  assert.deepEqual(focusables(panel), [a, b]);
+  const tab = (shiftKey = false) => { const e = { key: 'Tab', shiftKey, prevented: false, preventDefault() { this.prevented = true; } }; trapTab(panel, e); return e.prevented; };
+  panel.focus(); assert.equal(tab(), true); assert.equal(env.doc.activeElement, a);
+  assert.equal(tab(true), true); assert.equal(env.doc.activeElement, b); assert.equal(tab(true), false); assert.equal(tab(), true); assert.equal(env.doc.activeElement, a);
+}));

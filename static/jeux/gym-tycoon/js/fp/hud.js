@@ -1,15 +1,24 @@
-// Interface tête haute de la première personne : réticule, invite d'interaction, heure et caisse, message bref,
-// sous-titres des sons, voile « Clique pour reprendre » et menu pause. Construite avec h() : jamais innerHTML.
-// Le HUD n'a aucune règle : il affiche ce qu'on lui donne et remonte les gestes par des rappels.
-// Styles : js/fp/hud.css (à lier dans la page).
+// Interface tête haute de la première personne : réticule, invite, jour, heure et caisse, message bref, sous-titres des sons,
+// voile « Clique pour reprendre » et menu pause, plus les emplacements de fp/hud-slots.js (cercle, indicateurs, « En attente »,
+// maintien, nettoyage, outil, pose, écran du PC), la balise, les effets et la fin de mission. Construite avec h() : jamais
+// innerHTML. Le HUD n'a aucune règle : il affiche ce qu'on lui donne et remonte les gestes par des rappels.
+// Styles : theme.css (charte), js/fp/hud.css (jeu), js/fp/menus.css (voile et pause), liés dans la page.
 import { h } from '../ui/dom.js';
+import { icon } from './icons.js';
 import { createPauseMenu } from './pause-menu.js';
+import { createHudSlots } from './hud-slots.js';
+import { createStatusView } from './status.js';
+import { createEffectsView } from './effects.js';
+import { createBeaconView } from './beacon.js';
 
 export const FLASH_MS = 2600;
+export const LONG_FLASH_MS = 5000;
+export const LONG_TEXT = 60;                 // signes : au-delà, le message reste plus longtemps
 export const CAPTION_MS = 3500;
 export const MAX_CAPTIONS = 3;
 const NOOP = () => {};
 const VEIL_TITLES = Object.freeze({ start: 'Clique pour jouer', resume: 'Clique pour reprendre' });
+const SIGNS = Object.freeze({ refusal: 'cross', phone: 'phone', info: 'info' });
 
 // Ne réécrit le texte que s'il change (appelé à chaque image sans churn du DOM).
 function setText(el, text) {
@@ -17,28 +26,36 @@ function setText(el, text) {
   if (el.textContent !== v) el.textContent = v;
 }
 
-export function createHud({ root, settings, keyLabel = (c) => c, onResume = NOOP, onSettingChange = NOOP, onRebind, onResetKeys = NOOP, menuActions = [], timers = globalThis }) {
+// still() : animations réduites demandées par le système ; face, machine : images rendues par le moteur (ui/thumbs.js) ;
+// layers : vues ajoutées sous le voile (fin de mission).
+export function createHud({ root, settings, keyLabel = (c) => c, onResume = NOOP, onSettingChange = NOOP, onRebind, onResetKeys = NOOP, onStand = NOOP, menuActions = [], timers = globalThis, still = () => false, face, machine, layers = [] }) {
   let current = settings; let label = keyLabel; let view = { reticle: false, veil: null, pause: false };
   let prompt = null; let flashTimer = null; let returnFocus = null;
   const captions = new Map(); // texte → { el, timer }
 
   const reticle = h('div', { class: 'fp-reticle', 'aria-hidden': 'true' });
-  const clock = h('span', { class: 'fp-clock' });
-  const cash = h('span', { class: 'fp-cash' });
-  const status = h('div', { class: 'fp-status' }, h('span', { class: 'fp-status-item' }, h('span', { class: 'fp-status-label' }, 'Heure'), clock),
-    h('span', { class: 'fp-status-item' }, h('span', { class: 'fp-status-label' }, 'Caisse'), cash));
-  const promptKey = h('kbd', { class: 'fp-key' });
+  const status = createStatusView({ timers, still });
+  const promptKey = h('kbd', { class: 'key' });
   const promptText = h('span', { class: 'fp-prompt-text' });
   const promptEl = h('div', { class: 'fp-prompt', role: 'status', 'aria-live': 'polite' }, promptKey, promptText);
-  const flashEl = h('p', { class: 'fp-flash', role: 'status', 'aria-live': 'polite' });
+  const flashSign = h('span', { class: 'fp-sign', 'aria-hidden': 'true' });
+  const flashText = h('span', { class: 'fp-flash-text' });
+  const flashEl = h('p', { class: 'fp-flash', role: 'status', 'aria-live': 'polite' }, flashSign, flashText);
+  const heard = h('p', { class: 'fp-heard fp-sr', role: 'status', 'aria-live': 'polite' });   // message silencieux à l'écran
   const captionList = h('ul', { class: 'fp-captions', role: 'log', 'aria-live': 'polite', 'aria-label': 'Sous-titres des sons' });
-  const veilTitle = h('strong', { class: 'fp-veil-title' });
+  const effects = createEffectsView({ timers, still });
+  const beacon = createBeaconView();
+
+  const veilClub = h('strong', { class: 'fp-veil-club' });
+  const veilTitle = h('span', { class: 'fp-veil-title' });
   const veilHint = h('span', { class: 'fp-veil-hint' });
-  const veilBtn = h('button', { type: 'button', class: 'fp-veil-btn', onclick: () => onResume() }, veilTitle, veilHint);
+  const veilBtn = h('button', { type: 'button', class: 'fp-veil-btn', onclick: () => onResume() }, veilClub, veilTitle, veilHint);
   const veil = h('div', { class: 'fp-veil' }, veilBtn);
   const menu = createPauseMenu({ settings: current, keyLabel: label, onResume, onSettingChange, onRebind, onResetKeys, actions: menuActions });
-  // Ordre d'empilement : messages et sous-titres au-dessus du voile (un téléphone peut sonner), sous le menu pause.
-  const container = h('div', { class: 'fp-hud' }, reticle, status, promptEl, veil, flashEl, captionList, menu.el);
+  const slots = createHudSlots({ reticle, interactLabel: () => label(current.keys.interact), planLabel: () => label(current.keys.plan), onStand, face, machine });
+  // Ordre d'empilement : effets et balise au fond, emplacements de jeu sous le voile ; messages et sous-titres au-dessus (un
+  // téléphone peut sonner), sous le menu pause.
+  const container = h('div', { class: 'fp-hud' }, effects.el, beacon.el, reticle, status.el, status.amount, promptEl, ...slots.nodes, ...layers, veil, flashEl, captionList, h('div', { class: 'fp-lives' }, heard, status.live), menu.el);
   root.append(container);
 
   function paintReticle() {
@@ -49,17 +66,23 @@ export function createHud({ root, settings, keyLabel = (c) => c, onResume = NOOP
   function paintPrompt() {
     promptEl.hidden = !(prompt && view.reticle);
     if (!prompt) return;
-    setText(promptKey, label(current.keys.interact));
+    setText(promptKey, label(current.keys.interact)); promptKey.classList.toggle('goal', prompt.goal);
     setText(promptText, prompt.hold && current.holdMode === 'hold' ? `${prompt.text} (maintenir)` : prompt.text);
   }
+  const keyList = (codes) => codes.flatMap((c, i) => [i ? ' ' : null, h('kbd', { class: 'key fine' }, c)]);
+  let veilKeys = '';
   function paintVeil() {
     veil.hidden = !view.veil;
     if (!view.veil) return;
-    const k = current.keys;
+    const k = current.keys; const walk = [k.forward, k.left, k.back, k.right].map(label); const act = label(k.interact); const pause = label(k.pause);
     setText(veilTitle, VEIL_TITLES[view.veil] ?? VEIL_TITLES.resume);
-    setText(veilHint, `${[k.forward, k.left, k.back, k.right].map(label).join(' ')} pour marcher · souris pour regarder · ${label(k.interact)} pour interagir · ${label(k.pause)} pour la pause`);
+    const next = [...walk, act, pause].join('|');
+    if (next === veilKeys) return;
+    veilKeys = next;
+    const item = (keys, text) => h('span', { class: 'fp-veil-item' }, h('span', { class: 'fp-veil-keys' }, keys), ' ', text, ' ');
+    veilHint.replaceChildren(item(keyList(walk), 'Marcher'), item([h('kbd', { class: 'key fine' }, icon('mouse'), h('span', { class: 'fp-sr' }, 'Souris'))], 'Regarder'), item(keyList([act]), 'Interagir'), item(keyList([pause]), 'Pause'));
   }
-  function paint() { paintReticle(); paintPrompt(); paintVeil(); menu.el.hidden = !view.pause; }
+  function paint() { paintReticle(); paintPrompt(); paintVeil(); slots.setPlay(view.reticle); menu.el.hidden = !view.pause; }
 
   // view : { reticle, veil: 'start' | 'resume' | null, pause } (describeMode de input.js).
   // Focus : sur Reprendre à l'ouverture du menu pause (l'élément d'avant est noté), sur le voile quand il paraît, sinon rendu
@@ -73,26 +96,24 @@ export function createHud({ root, settings, keyLabel = (c) => c, onResume = NOOP
     if (!view.pause && before.pause) { menu.cancelCapture(); returnFocus = null; }
   }
 
+  // goal : la cible visée est celle de l'étape en cours (touche orange).
   function setPrompt(next) {
-    const same = prompt && next && prompt.text === next.text && Boolean(prompt.hold) === Boolean(next.hold);
+    const same = prompt && next && prompt.text === next.text && prompt.hold === Boolean(next.hold) && prompt.goal === Boolean(next.goal);
     if (same || (!prompt && !next)) return;
-    prompt = next ? { text: String(next.text), hold: Boolean(next.hold) } : null;
+    prompt = next ? { text: String(next.text), hold: Boolean(next.hold), goal: Boolean(next.goal) } : null;
     paintReticle(); paintPrompt();
   }
 
-  function setStatus({ clock: c, cash: m } = {}) {
-    if (c !== undefined) setText(clock, c);
-    if (m !== undefined) setText(cash, m);
-    status.hidden = !(clock.textContent || cash.textContent);
-  }
-
-  // Message bref ; ms allonge l'affichage d'un avis important (par défaut FLASH_MS).
-  function flash(text, { ms = FLASH_MS } = {}) {
-    setText(flashEl, text);
-    flashEl.hidden = false;
+  // Message bref ; tone : 'refusal' (croix rouge), 'phone' ou 'info' ; ms allonge l'affichage d'un avis important.
+  function flash(text, { ms = null, tone = 'info' } = {}) {
+    const v = String(text ?? ''); const kind = Object.hasOwn(SIGNS, tone) ? tone : 'info';
+    setText(flashText, v);
+    if (flashSign.dataset.tone !== kind) { flashSign.dataset.tone = kind; flashSign.replaceChildren(icon(SIGNS[kind])); }
+    flashEl.dataset.tone = kind; flashEl.hidden = false;
     timers.clearTimeout(flashTimer);
-    flashTimer = timers.setTimeout(() => { flashEl.hidden = true; flashTimer = null; }, ms);
+    flashTimer = timers.setTimeout(() => { flashEl.hidden = true; flashTimer = null; }, ms ?? (v.length > LONG_TEXT ? LONG_FLASH_MS : FLASH_MS));
   }
+  function clearFlash() { timers.clearTimeout(flashTimer); flashTimer = null; flashEl.hidden = true; }
 
   function dropCaption(text) {
     const c = captions.get(text);
@@ -108,7 +129,7 @@ export function createHud({ root, settings, keyLabel = (c) => c, onResume = NOOP
     if (!text) return;
     const minor = typeof input === 'object' && Boolean(input?.minor);
     const existing = captions.get(text);
-    const el = existing?.el ?? h('li', { class: minor ? 'fp-caption fp-minor' : 'fp-caption' }, `[${text}]`);
+    const el = existing?.el ?? h('li', { class: minor ? 'fp-caption fp-minor' : 'fp-caption' }, icon('sound'), h('span', {}, `[${text}]`));
     if (existing) { timers.clearTimeout(existing.timer); captions.delete(text); }
     captionList.append(el);
     captions.set(text, { el, timer: timers.setTimeout(() => dropCaption(text), CAPTION_MS) });
@@ -120,22 +141,32 @@ export function createHud({ root, settings, keyLabel = (c) => c, onResume = NOOP
     if (!current.captions) clearCaptions();
     menu.update(current, label);
     paint();
+    slots.refresh();
   }
 
   function setKeyLabel(fn) {
     label = fn;
     menu.update(current, label);
     paint();
+    slots.refresh();
   }
 
   function dispose() {
-    timers.clearTimeout(flashTimer); flashTimer = null;
-    clearCaptions();
+    clearFlash(); clearCaptions();
+    status.dispose(); effects.dispose(); slots.dispose();
     container.remove();
   }
 
   paint();
   flashEl.hidden = true;
-  status.hidden = true;
-  return { el: container, show, setPrompt, setStatus, flash, caption, setSettings, setKeyLabel, dispose };
+  return {
+    el: container, show, setPrompt, flash, clearFlash, caption, setSettings, setKeyLabel, dispose, ...slots.api,
+    setStatus: status.set, resetCash: status.reset,
+    // Message sans texte à l'écran, lu par les lecteurs d'écran.
+    announce: (text) => setText(heard, text),
+    setClub: (name) => setText(veilClub, name),
+    // Colonne de gauche du menu pause : { where, mission, title, done, total }.
+    setPauseInfo: menu.setInfo,
+    effects, beacon, waitingEl: slots.waitingEl, statusEl: status.el, amountEl: status.amount,
+  };
 }

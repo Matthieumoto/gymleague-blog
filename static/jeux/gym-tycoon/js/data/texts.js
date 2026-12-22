@@ -30,4 +30,19 @@ export const REVIEWS = Object.freeze({
   OK: ['Séance terminée sans attendre. Accueil sympa.', 'Rien à redire ce soir.'],
   COMPLIMENT: ['Petite salle mais bien tenue. J’y reviens.'],
 });
+// Signaux de la première personne (ce qui attend le joueur) et choix d'une décision en cercle. {equip} est remplacé.
+export const SIGNAL_TEXT = Object.freeze({
+  call: 'le téléphone du bureau', counter: 'attend au comptoir', counterBack: 'revient pour s’inscrire', unknownName: 'Un client',
+  wrongSide: 'Passe derrière le comptoir pour servir.', phoneSilent: 'Le téléphone ne sonne pas.', phoneElsewhere: 'Le téléphone sonne au bureau.',
+});
+export const DECISION_CHOICES = Object.freeze({
+  rotate: Object.freeze({ label: 'Alterner', hint: 'Un autre exercice en attendant {equip}' }),
+  wait: Object.freeze({ label: 'Attendre', hint: 'Garder sa place pour {equip}' }),
+  defer: Object.freeze({ label: 'Reporter', hint: 'Revenir demain pour {equip}' }),
+});
+// Aperçu « drap et chiffon » (mode local) : libellés du banc selon l'étape et messages.
+export const PREVIEW_TEXT = Object.freeze({
+  covered: 'Banc sous un drap', dirty: 'Banc poussiéreux', clean: 'Banc propre',
+  stillCovered: 'Retire d’abord le drap : maintiens E.', alreadyRemoved: 'Le drap est déjà retiré.',
+});
 export const fmt = (tpl, vars) => tpl.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));

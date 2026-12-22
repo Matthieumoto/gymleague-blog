@@ -5,33 +5,35 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Gym Tycoon — Gym League</title>
+<link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="tycoon.css">
 <link rel="stylesheet" href="js/fp/hud.css">
+<link rel="stylesheet" href="js/fp/menus.css">
 <script type="importmap">{ "imports": { "three": "/jeu/vendor/three/three.module.js", "three/addons/": "/jeu/vendor/three/addons/" } }</script>
 </head>
 <body>
-<header id="bar" class="bar">
-  <div class="brand"><strong id="club">Gym Tycoon</strong><span id="day" class="pill">J1</span><span id="clock" class="pill">17 h 30</span></div>
-  <div class="stat"><span class="label">Caisse</span><strong id="cash">0,00 €</strong></div>
-  <div id="speeds" class="speeds" role="group" aria-label="Vitesse"></div>
-  <div class="tools"><span id="save" class="muted" role="status"></span><button id="pc" type="button" class="solid sm">PC du bureau</button><button id="quit" type="button" class="quiet sm">Sauvegarder et quitter</button></div>
-</header>
 <main id="stage-wrap" class="stage-wrap">
   <canvas id="stage" aria-label="Salle de sport en première personne ; Tab pour la vue plan"></canvas>
-  <div id="hots" class="hots"></div>
   <div id="names" class="names" aria-hidden="true"></div>
-  <p id="objective" class="objective" role="status"></p>
+  <div id="hots" class="hots"></div>
+  <section id="objective" class="goal-card" role="status" aria-label="Objectif"></section>
   <div id="tip" class="tip" hidden></div>
-  <p id="toast" class="toast" role="status" hidden></p>
-  <aside id="who" class="who" hidden></aside>
+  <aside id="who" class="who" aria-label="Fiche du client" hidden></aside>
   <div class="view-ctl" role="group" aria-label="Vue">
-    <button id="view-left" type="button" title="Tourner à gauche (Q)" aria-label="Tourner la vue à gauche">⟲</button>
-    <button id="view-right" type="button" title="Tourner à droite (E)" aria-label="Tourner la vue à droite">⟳</button>
-    <button id="view-in" type="button" title="Rapprocher (molette)" aria-label="Rapprocher">+</button>
-    <button id="view-out" type="button" title="Éloigner (molette)" aria-label="Éloigner">−</button>
-    <button id="view-grid" type="button" title="Grille (G)" aria-label="Afficher la grille" aria-pressed="false">#</button>
+    <button id="view-in" type="button" title="Rapprocher (molette)" aria-label="Rapprocher"></button>
+    <button id="view-out" type="button" title="Éloigner (molette)" aria-label="Éloigner"></button>
+    <button id="view-left" type="button" title="Tourner à gauche (Q)" aria-label="Tourner la vue à gauche"></button>
+    <button id="view-right" type="button" title="Tourner à droite (E)" aria-label="Tourner la vue à droite"></button>
+    <button id="view-grid" type="button" title="Grille (G)" aria-label="Afficher la grille" aria-pressed="false"></button>
   </div>
-  <div id="place-bar" class="place-bar" hidden><span id="place-msg"></span><button id="place-rot" type="button" class="quiet sm">Pivoter (R)</button><button id="place-snap" type="button" class="quiet sm" aria-pressed="true">Aimant : 50 cm</button><button id="place-cancel" type="button" class="quiet sm">Annuler</button></div>
+  <div id="bar" class="plan-bar" role="group" aria-label="Commandes de la vue plan">
+    <div id="speeds" class="segs" role="group" aria-label="Vitesse"></div>
+    <button id="pc" type="button" class="quiet sm">PC du bureau</button>
+    <button id="quit" type="button" class="round" title="Sauvegarder et quitter" aria-label="Sauvegarder et quitter"></button>
+    <button id="back" type="button" class="goal-btn sm">Revenir en main<kbd id="back-key" class="key fine">Tab</kbd></button>
+  </div>
+  <div id="place-bar" class="plan-bar place-bar" role="group" aria-label="Pose" hidden><span id="place-msg" role="status"></span><button id="place-rot" type="button" class="quiet sm">Pivoter (R)</button><button id="place-snap" type="button" class="quiet sm" aria-pressed="true"></button><button id="place-cancel" type="button" class="quiet sm">Annuler</button></div>
+  <p id="save" class="save" role="status"></p>
 </main>
 <div id="sheet" class="overlay" hidden></div>
 <div id="gate" class="overlay"></div>

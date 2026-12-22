@@ -1,36 +1,48 @@
 // Première personne, image par image : corps du joueur (fp/frame.js, collisions de la simulation via Game.stepPlayer),
-// caméra, visée (Game.aim), invite du HUD, pas selon le sol, signaux sonores (clochette, sonnerie, tiroir-caisse).
-// Aucune règle ici : une interaction est une commande Game.interactAt par geste terminé, jamais par image.
-// La position du joueur reste hors sauvegarde (décision 1 du plan).
+// caméra, visée (Game.aim), invite du HUD, pas selon le sol, signaux sonores (clochette à chaque arrivée au comptoir,
+// sonnerie positionnelle du téléphone, main levée, tiroir-caisse). Aucune règle ici : une interaction est une commande
+// Game.interactAt par geste terminé, jamais par image. La position du joueur reste hors sauvegarde (décision 1 du plan).
 import { bodyAt, stepBody, withLook, teleportBody } from '../fp/frame.js';
 import { look, surfaceAt } from '../fp/controls.js';
 import { promptFor } from '../fp/prompts.js';
 import { cueSnapshot, cuesBetween, ringAction } from '../fp/cues.js';
 import { footstepSound, SOUNDS } from '../fp/audio.js';
-import { parquetZones, phoneSpot, bellSpot, tillSpot } from '../fp/layout.js';
+import { parquetZones, phoneSpot, bellSpot, tillSpot, kioskSpot } from '../fp/layout.js';
 import { viewDir } from '../sim/reach.js';
+import { previewPrompt } from './previewctl.js';
 
 const FOOT_Y = 0.05;                 // les pas partent du sol
+const HAND_Y = 1.9;                  // la main levée sonne au-dessus de la tête
+const idsOf = (signals, kind) => signals.filter((x) => x.kind === kind).map((x) => x.id);
 
 export function createFpView({ game, renderer, hud, audio, getSettings }) {
   const plan = game.plan(); const PLAYER = plan.player;
   const speeds = Object.freeze({ walkSpeed: PLAYER.walkSpeed, runSpeed: PLAYER.runSpeed });
-  const zones = parquetZones(plan); const phone = phoneSpot(plan); const bell = bellSpot(plan); const till = tillSpot(plan);
+  const zones = parquetZones(plan); const phone = phoneSpot(plan); const bell = bellSpot(plan); const till = tillSpot(plan); const kiosk = kioskSpot(plan);
   let body = bodyAt(game.spawn());
-  let target = null; let cues = null; let ring = null;
+  let target = null; let cues = null; let ring = null; let shot = null; let promptCtx = {};
 
   const eye = () => ({ x: body.x, y: PLAYER.eyeHeight + body.bob, z: body.z });
   // Clients visés à leur position affichée (interpolée, ou assis sur une machine).
   const persons = () => game.visitorPoses().map((v) => ({ id: v.id, label: v.name || undefined, ...(renderer.anchorOf(v.id) ?? { x: v.x, z: v.z }) }));
   const aim = () => game.aim(eye(), viewDir(body.yaw, body.pitch), { persons: persons() });
   const step = (p, d) => game.stepPlayer(p, d);
+  // Contexte des invites : côté du comptoir, téléphone qui sonne, mains levées, clients au comptoir.
+  const contextOf = (signals) => ({ counterBusy: game.atCounter().length > 0, behindCounter: game.behindCounter(body),
+    ringing: Boolean(game.ringing()), decisionIds: idsOf(signals, 'decision'), counterIds: idsOf(signals, 'counter') });
+
+  // Invite de la cible : le banc d'aperçu (D10) dépend de son étape (maintenir E, essuyer), le reste de fp/prompts.js.
+  const promptOf = (t) => (t.kind === 'preview' ? previewPrompt(game.preview?.stage) : promptFor(t, promptCtx));
 
   // quiet : jeu suspendu (menu pause, voile) ; la sonnerie se tait puis reprend si l'appel sonne encore.
-  function sounds(quiet) {
-    const snap = cueSnapshot({ counterIds: game.atCounter().map((v) => v.id), ringingId: game.ringing()?.id ?? null });
+  // Clochette : un client ARRIVE à sa place au comptoir (signaux de la simulation) ; main levée : une nouvelle décision.
+  function sounds(quiet, signals) {
+    const snap = cueSnapshot({ counterIds: idsOf(signals, 'counter'), ringingId: game.ringing()?.id ?? null, decisionIds: idsOf(signals, 'decision') });
     for (const c of cuesBetween(cues, snap, game.events())) {
       if (c.cue === 'bell') audio.play(SOUNDS.BELL, { at: bell });
       else if (c.cue === 'till') audio.play(SOUNDS.TILL, { at: till });
+      else if (c.cue === 'badge') audio.play(SOUNDS.BADGE, { at: kiosk });
+      else if (c.cue === 'hand') { const s = signals.find((x) => x.kind === 'decision' && x.id === c.id); audio.play(SOUNDS.HAND_RAISE, { at: s ? { x: s.x, y: HAND_Y, z: s.z } : null }); }
     }
     const act = ringAction(Boolean(ring), { ringing: snap.ringing, quiet });
     if (act === 'start') ring = audio.ring(phone);
@@ -39,18 +51,24 @@ export function createFpView({ game, renderer, hud, audio, getSettings }) {
   }
 
   // dt en secondes réelles ; playing : souris capturée et première personne affichée (sinon le corps ne bouge pas) ;
-  // quiet : jeu suspendu (menu pause, voile), la sonnerie se tait.
-  function frame(dt, { actions, playing, visible, quiet = false }) {
-    const s = getSettings();
-    const r = stepBody(body, { actions, dt, enabled: playing, headBob: s.headBob, speeds }, step);
+  // quiet : jeu suspendu (menu pause, voile), la sonnerie se tait ; camera : pose imposée (assis au PC), sinon l'œil du corps ;
+  // signals : game.signals() de l'image (lu ici sinon) ; aim : false pendant une pose en main (ni visée ni invite) ;
+  // isGoal(cible, clients au comptoir) : la cible visée est celle de l'étape en cours (touche orange).
+  function frame(dt, { actions, playing, visible, quiet = false, camera = null, signals = null, aim: aiming = true, isGoal = null }) {
+    const s = getSettings(); const list = signals ?? game.signals();
+    const r = stepBody(body, { actions, dt, enabled: playing && !camera, headBob: s.headBob, speeds }, step);
     body = r.body;
     if (r.steps > 0) audio.play(footstepSound(surfaceAt(body, zones)), { at: { x: body.x, y: FOOT_Y, z: body.z } });
     const e = eye();
-    renderer.setFp({ ...e, yaw: body.yaw, pitch: body.pitch, fov: s.fov });
-    audio.setListener({ ...e, yaw: body.yaw });
-    sounds(quiet);
-    target = visible ? aim() : null;
-    hud.setPrompt(playing && target ? promptFor(target, { counterBusy: game.atCounter().length > 0 }) : null);
+    shot = camera ? { x: camera.x, y: camera.y, z: camera.z, yaw: camera.yaw, pitch: camera.pitch, fov: s.fov }
+      : { ...e, yaw: body.yaw, pitch: body.pitch, fov: s.fov };
+    renderer.setFp(shot);
+    audio.setListener(shot);
+    sounds(quiet, list);
+    promptCtx = contextOf(list);
+    target = visible && !camera && aiming ? aim() : null;
+    const invite = playing && target ? promptOf(target) : null;
+    hud.setPrompt(invite && isGoal?.(target, promptCtx.counterIds) ? { ...invite, goal: true } : invite);
   }
 
   return {
@@ -63,9 +81,12 @@ export function createFpView({ game, renderer, hud, audio, getSettings }) {
     },
     aim() { target = aim(); return target; },
     teleport(pos) { const b = teleportBody(body, pos); if (b) body = b; return Boolean(b); },
+    // Caméra rendue à la dernière image (œil du corps, ou pose imposée) : sert aux indicateurs en bord d'écran.
+    cameraView() { return shot ?? { ...eye(), yaw: body.yaw, pitch: body.pitch, fov: getSettings().fov }; },
+    get eye() { return eye(); },
     get body() { return body; },
     get target() { return target; },
-    get prompt() { return target ? promptFor(target, { counterBusy: game.atCounter().length > 0 }) : null; },
+    get prompt() { return target ? promptOf(target) : null; },
     dispose() { ring?.stop(); },
   };
 }

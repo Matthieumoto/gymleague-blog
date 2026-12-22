@@ -1,21 +1,31 @@
 // Moteur sonore de la première personne : contexte WebAudio créé paresseusement au premier geste de l'utilisateur,
 // volume maître lié au réglage, sons positionnels (PannerNode), et pour chaque son un rappel d'équivalent visuel.
 // Repère : simulation (x, y, z) → rendu (x, y, -z). Cap 0 = regard vers +z de la simulation.
-import { RECIPES, createVoice, makeNoiseBuffer } from './sounds.js';
+import { RECIPES, LOOP_RECIPES, createVoice, makeNoiseBuffer } from './sounds.js';
 import { SURFACES } from './controls.js';
 
-export const SOUNDS = Object.freeze({ STEP_RUBBER: 'step_rubber', STEP_PARQUET: 'step_parquet', CLICK: 'click', BELL: 'bell', PHONE: 'phone', TILL: 'till' });
+export const SOUNDS = Object.freeze({ STEP_RUBBER: 'step_rubber', STEP_PARQUET: 'step_parquet', CLICK: 'click', BELL: 'bell', PHONE: 'phone', TILL: 'till',
+  PHONE_PICKUP: 'phone_pickup', SHEET_SLIDE: 'sheet_slide', CHIME: 'chime', HAND_RAISE: 'hand_raise', BADGE: 'badge',
+  // Retours d'action sans phrase (fp/feedback.js) : recettes dans fp/sounds-actions.js.
+  POWER: 'power', SHUTTER: 'shutter', WATER: 'water', DOOR: 'door', SCRUB: 'scrub', PAPER: 'paper', THUD: 'thud', REFUSE: 'refuse', STEP_DONE: 'step_done' });
+// Sons en boucle (audio.loop) : joués tant que le geste dure.
+export const LOOPS = Object.freeze({ RUB: 'rub', SHEET: 'sheet' });
 export const CAPTIONS = Object.freeze({
   step_rubber: 'Pas sur le caoutchouc', step_parquet: 'Pas sur le parquet', click: 'Clic',
   bell: 'Clochette du comptoir', phone: 'Le téléphone sonne', till: 'Tiroir-caisse',
+  phone_pickup: 'Tu décroches le téléphone', sheet_slide: 'Le drap glisse', chime: 'Carillon de fin', hand_raise: 'Un client lève la main', badge: 'Un abonné badge',
+  rub: 'Frottement du chiffon', sheet: 'Le drap glisse',
+  power: 'Le courant revient', shutter: 'Le rideau se lève', water: 'L’eau coule', door: 'Porte de la cabine', scrub: 'Coup de chiffon',
+  paper: 'Papier qu’on colle', thud: 'Choc sourd au sol', refuse: 'Refus', step_done: 'Étape finie',
 });
-const MINOR = new Set([SOUNDS.STEP_RUBBER, SOUNDS.STEP_PARQUET, SOUNDS.CLICK]);
+const MINOR = new Set([SOUNDS.STEP_RUBBER, SOUNDS.STEP_PARQUET, SOUNDS.CLICK, SOUNDS.REFUSE, SOUNDS.STEP_DONE, SOUNDS.BADGE, LOOPS.RUB]);
 export const RING_CYCLE_MS = 4000;           // une sonnerie de RING_ON_SEC toutes les 4 s
 const LEAD_SEC = 0.01;                        // petite avance pour ne jamais planifier dans le passé
 const VOLUME_SMOOTH_SEC = 0.02;
 const NEAR_METERS = 0.75;                     // en deçà, pas de direction dans la légende
 const QUARTER = Math.PI / 4;
 const NOOP = () => {};
+const INERT_LOOP = Object.freeze({ active: false, set: NOOP, move: NOOP, stop: NOOP });
 
 export const footstepSound = (surface) => (surface === SURFACES.PARQUET ? SOUNDS.STEP_PARQUET : SOUNDS.STEP_RUBBER);
 
@@ -63,6 +73,7 @@ export function createAudio({ createContext = defaultContext, volume = 0.8, onCa
   let level = clampVolume(volume, 0.8);
   let listener = { x: 0, y: 1.6, z: 0, yaw: 0 };
   const rings = new Set();
+  const loops = new Set();
 
   function caption(name, at) {
     const dir = at ? directionLabel(listener, at) : '';
@@ -133,6 +144,27 @@ export function createAudio({ createContext = defaultContext, volume = 0.8, onCa
     return api;
   }
 
+  // Boucle positionnelle (frottement du chiffon) : poignée { active, set(intensité 0..1), move(position), stop() }.
+  // Avant le premier geste ou au volume 0 : légende seulement, poignée inerte. Nom inconnu : null.
+  function loop(name, { at = null, intensity = 1 } = {}) {
+    if (!Object.hasOwn(LOOP_RECIPES, name)) return null;
+    caption(name, at);
+    if (!ctx || level === 0) return INERT_LOOP;
+    const { out, extra } = output(at);
+    const voice = createVoice(ctx, out);
+    if (extra) voice.track(extra);
+    const ctl = LOOP_RECIPES[name](voice, ctx.currentTime + LEAD_SEC, { noise, random, intensity: clampVolume(intensity, 1) });
+    let active = true;
+    const api = {
+      get active() { return active; },
+      set: (i) => { if (active) ctl.set(clampVolume(i, 1), ctx.currentTime); },
+      move: (p) => { if (active && extra && p) placePanner(extra, p); },
+      stop: () => { if (!active) return; active = false; ctl.stop(ctx.currentTime); loops.delete(api); },
+    };
+    loops.add(api);
+    return api;
+  }
+
   function setVolume(v) {
     level = clampVolume(v, level);
     if (!master) return;
@@ -148,6 +180,7 @@ export function createAudio({ createContext = defaultContext, volume = 0.8, onCa
 
   function dispose() {
     [...rings].forEach((r) => r.stop());
+    [...loops].forEach((l) => l.stop());
     ctx?.close?.()?.catch?.(NOOP);
     ctx = null; master = null;
   }
@@ -155,6 +188,6 @@ export function createAudio({ createContext = defaultContext, volume = 0.8, onCa
   return {
     get unlocked() { return ctx !== null; },
     get volume() { return level; },
-    unlock, play, ring, setVolume, setListener, dispose,
+    unlock, play, ring, loop, setVolume, setListener, dispose,
   };
 }

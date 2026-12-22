@@ -1,15 +1,15 @@
 // Visée en première personne (module pur) : depuis l'œil et une direction, la cible la plus proche à portée,
 // cachée par les murs intérieurs et les meubles. Cibles : points d'action du tutoriel disponibles (when()), PC et comptoir
-// (des lieux), machines posées et clients (à inspecter). La position des clients est fournie par l'appelant (rendu interpolé).
+// (des lieux), téléphone du bureau, machines posées et clients (à inspecter). La position des clients est fournie par l'appelant (rendu interpolé).
 // Repère : x vers la droite, z s'éloigne de la façade, y vertical. Cap 0 = regard vers +z, cap positif vers +x.
 import { DEFS } from '../data/catalog.js';
 import { HOTSPOTS, WC_HOTSPOTS, ITEM_HEIGHT, DEFAULT_ITEM_HEIGHT, PERSON } from '../data/hotspots.js';
 import { INTERACTIONS } from './interactions.js';
-import { WALLS, FURNITURE, COUNTER, PC, footprint, rotVec } from './geometry.js';
+import { WALLS, FURNITURE, COUNTER, PC, PHONE, footprint, rotVec } from './geometry.js';
 
 export const REACH = 2;                 // m, de l'œil à la cible
 export const REACH_MARGIN = 0.5;        // tolérance de interactAt (le rendu interpole, la simulation avance par pas)
-const PLACE_LABEL = Object.freeze({ pc: 'PC du bureau', counter: 'Comptoir' });
+const PLACE_LABEL = Object.freeze({ pc: 'PC du bureau', counter: 'Comptoir', phone: 'Téléphone du bureau' });
 const PERSON_LABEL = 'Client';
 const OCCLUDERS = Object.freeze([...WALLS, ...FURNITURE]);
 const TIE = 1e-9;
@@ -23,6 +23,8 @@ const sphere = (p, r) => ({ type: 'sphere', x: p.x, y: p.y, z: p.z, r });
 const box3 = (b, y0, y1) => ({ type: 'box', x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, y0, y1 });
 const centerOf = (s) => (s.type === 'sphere' ? { x: s.x, y: s.y, z: s.z } : { x: (s.x0 + s.x1) / 2, y: (s.y0 + s.y1) / 2, z: (s.z0 + s.z1) / 2 });
 const target = (id, kind, label, shape) => ({ id, kind, label, shape, point: centerOf(shape) });
+// Cible d'une boîte au sol { x0, x1, z0, z1, y0, y1 } : sert aux éléments hors simulation (aperçu du drap).
+export const boxTarget = (id, kind, label, b) => target(id, kind, label, box3(b, b.y0, b.y1));
 
 // Point posé sur la cabine WC, dans son repère (side vers sa droite, fwd vers sa face avant).
 function wcPoint(it, h) {
@@ -53,14 +55,16 @@ function personTargets(persons) {
     .map((p) => target(p.id, 'person', p.label ?? PERSON_LABEL, box3(personBox(p), 0, PERSON.height)));
 }
 
-// Cibles visables dans l'état : persons = [{ id, x, z, label? }] (positions du rendu).
-export function aimTargets(state, { persons = [] } = {}) {
+// Cibles visables dans l'état : persons = [{ id, x, z, label? }] (positions du rendu) ; extra = cibles hors simulation (boxTarget).
+export function aimTargets(state, { persons = [], extra = [] } = {}) {
   return [
     ...actionTargets(state),
     target('pc', 'pc', PLACE_LABEL.pc, box3(PC, PC.y0, PC.y1)),
     target('counter', 'counter', PLACE_LABEL.counter, box3(COUNTER, COUNTER.y0, COUNTER.y1)),
+    target('phone', 'phone', PLACE_LABEL.phone, box3(PHONE, PHONE.y0, PHONE.y1)),
     ...itemTargets(state),
     ...personTargets(persons),
+    ...(extra ?? []),
   ];
 }
 export const findTarget = (state, id, opts = {}) => aimTargets(state, opts).find((t) => t.id === id) ?? null;
@@ -98,13 +102,13 @@ const rayHit = (o, d, shape, maxT) => (shape.type === 'sphere' ? raySphere(o, d,
 const finite3 = (v) => Boolean(v) && Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z);
 
 // Cible visée : { id, kind, label, dist } ou null (rien à portée, ou un mur ou un meuble devant).
-export function aimAt(state, eye, dir, { persons = [], reach = REACH } = {}) {
+export function aimAt(state, eye, dir, { persons = [], reach = REACH, extra = [] } = {}) {
   if (!finite3(eye) || !finite3(dir)) return null;
   const len = Math.hypot(dir.x, dir.y, dir.z);
   if (len < 1e-9) return null;
   const d = { x: dir.x / len, y: dir.y / len, z: dir.z / len };
   let best = null;
-  for (const t of aimTargets(state, { persons })) {
+  for (const t of aimTargets(state, { persons, extra })) {
     const dist = rayHit(eye, d, t.shape, reach);
     if (dist !== null && (!best || dist < best.dist - TIE)) best = { id: t.id, kind: t.kind, label: t.label, dist };
   }

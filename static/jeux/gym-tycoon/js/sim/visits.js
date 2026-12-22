@@ -4,7 +4,7 @@ import { CFG } from '../data/config.js';
 import { DEFS } from '../data/catalog.js';
 import { THOUGHTS, NEED_LABEL, fmt } from '../data/texts.js';
 import { nextFloat, pick } from './rng.js';
-import { buildGrid, findPath, accessPoint, layoutVersion, pathLength, queueSpot, OUTSIDE_SPAWN, COUNTER_QUEUE, DOOR } from './geometry.js';
+import { buildGrid, findPath, accessPoint, layoutVersion, pathLength, queueSpot, OUTSIDE_SPAWN, COUNTER_QUEUE, COUNTER_STAND, KIOSK, BADGE_SPOT, DOOR } from './geometry.js';
 import { emit, breakdownsEnabled } from './state.js';
 import { hasAccess } from './contracts.js';
 import { nextId } from './ids.js';
@@ -86,11 +86,36 @@ function trackMotion(v) {
 }
 function updateHeading(v) {
   const dx = v.x - v.px; const dz = v.z - v.pz;
-  if (Math.hypot(dx, dz) > 1e-9) v.heading = Math.atan2(dx, dz);
+  if (Math.hypot(dx, dz) > 1e-9) { v.heading = Math.atan2(dx, dz); return; }
+  const to = gazePoint(v);
+  if (to) v.heading = Math.atan2(to.x - v.x, to.z - v.z);
+}
+// Immobile, un client regarde ce qu'il attend : le joueur au comptoir (là où l'on sert), l'écran de la borne quand il badge.
+const KIOSK_FACE = Object.freeze({ x: KIOSK.x0, z: (KIOSK.z0 + KIOSK.z1) / 2 });
+function gazePoint(v) {
+  if (v.state === 'counter_wait' || v.state === 'counter_return') return COUNTER_STAND;
+  return atKiosk(v) ? KIOSK_FACE : null;
 }
 // Ce que le rendu interpole : position précédente → position actuelle, et cap (radians, 0 = vers +z, sens de la marche).
 // Un visiteur rechargé d'une sauvegarde n'a pas encore bougé : aucun mouvement inventé.
 export const motionOf = (v) => ({ x: v.x, z: v.z, px: v.px ?? v.x, pz: v.pz ?? v.z, heading: v.heading ?? 0 });
+
+// --- Borne de badge : l'abonné s'y arrête CFG.badgeStopSec (une seconde réelle à ×1), puis il entre --------------------
+// Aucun champ nouveau : pendant l'approche, v.timer compte les secondes passées devant la borne (0 tant qu'il marche).
+export const atKiosk = (v) => Boolean(v) && v.state === 'approach' && Boolean(v.member) && v.timer > 0;
+const stopsAtKiosk = (state) => state.flags?.badgeStop ?? CFG.badgeStop;
+const PASS_THROUGH = Object.freeze({ x: DOOR.x0 + 1, z: 2.4 });   // sans arrêt : il badge en passant
+export const badgeTarget = (state) => (stopsAtKiosk(state) ? BADGE_SPOT : PASS_THROUGH);
+// Borne déjà occupée par un autre abonné : le suivant badge en passant, à bout de bras, sans s'arrêter ni entrer dans lui.
+const PASS_BY = 0.7;   // m
+const kioskBusy = (state, v) => Object.values(state.visitors).some((o) => o !== v && atKiosk(o));
+const badgesInPassing = (state, v) => v.timer <= 0 && dist(v, BADGE_SPOT) < PASS_BY && stopsAtKiosk(state) && kioskBusy(state, v);
+function badge(state, v, dt, { stop = true } = {}) {
+  if (v.timer <= 0) { log(state, v, 'badge'); emit(state, 'BadgeScanned', { visit: v.id }); }
+  v.timer += dt;
+  if (stop && stopsAtKiosk(state) && v.timer <= CFG.badgeStopSec) return;
+  v.state = 'to_locker'; v.path = null; v.timer = 0;
+}
 
 // --- File au comptoir : chacun sa place derrière le précédent, dans l'ordre de state.queue ---------------------------
 const SPOT_EPS = 0.05;
@@ -168,7 +193,7 @@ function planNext(state, v) {
     const freeNow = scored.find((c) => c.weight < 1 && c.wait <= allowed);
     const other = todo.slice(1).find(([o]) => !o.deferred && candidates(state, v, o).some((c) => c.path && !c.broken && estWait(state, c.it, p.id) <= allowed));
     if (!v.decision && v.state !== 'wait_decision' && (state.flags.guided || v.askPlayer)) {
-      v.state = 'wait_decision'; v.timer = 45; v.decisionInfo = { need: s.need, wait: Math.round(best.wait), canRotate: Boolean(other) && p.rotate, alt: freeNow ? freeNow.tag : null };
+      v.state = 'wait_decision'; v.timer = v.askPlayer ? CFG.decisionTimeoutSec : CFG.hesitationSec; v.decisionInfo = { need: s.need, wait: Math.round(best.wait), canRotate: Boolean(other) && p.rotate, alt: freeNow ? freeNow.tag : null };
       log(state, v, 'wait_decision', v.decisionInfo); return;
     }
     if (v.decision === 'wait' && best.wait <= (v.leaveBy - state.t - s.min * 60 - 120)) { /* attente chiffrée acceptée */ } else if (v.decision === 'defer') {
@@ -209,10 +234,12 @@ export function stepVisitor(state, v, dt) {
   trackMotion(v);
   switch (v.state) {
     case 'approach': {
-      // Un prospect vise la prochaine place libre de la file (le comptoir si personne n'attend) ; un abonné, le portique.
-      const reached = v.member ? (v.path || setPath(state, v, { x: DOOR.x0 + 1, z: 2.4 })) : keepSpot(state, v, queueSpot(state.queue.length));
+      // Un prospect vise la prochaine place libre de la file (le comptoir si personne n'attend) ; un abonné, la borne de badge.
+      const reached = v.member ? (v.path || setPath(state, v, badgeTarget(state))) : keepSpot(state, v, queueSpot(state.queue.length));
       if (!reached) { v.state = 'leaving'; log(state, v, 'blocked_entry'); break; }
-      if (walk(state, v, dt)) { if (v.member) { log(state, v, 'badge'); emit(state, 'BadgeScanned', { visit: v.id }); v.state = 'to_locker'; v.path = null; } else { state.queue.push(v.id); v.state = 'counter_wait'; v.path = null; log(state, v, 'counter'); } }
+      const arrived = walk(state, v, dt);
+      if (v.member && badgesInPassing(state, v)) { badge(state, v, dt, { stop: false }); break; }
+      if (arrived) { if (v.member) badge(state, v, dt); else { state.queue.push(v.id); v.state = 'counter_wait'; v.path = null; log(state, v, 'counter'); } }
       break;
     }
     case 'counter_wait': {

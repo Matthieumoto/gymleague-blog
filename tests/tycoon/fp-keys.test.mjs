@@ -6,7 +6,7 @@ const K = () => S('fp/keys.js');
 
 test('touches par défaut : positions physiques (ZQSD sur AZERTY = KeyW KeyA KeyS KeyD)', async () => {
   const { DEFAULT_KEYS, ACTIONS } = await K();
-  assert.deepEqual({ ...DEFAULT_KEYS }, { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', interact: 'KeyE', run: 'ShiftLeft', plan: 'Tab', pause: 'Escape' });
+  assert.deepEqual({ ...DEFAULT_KEYS }, { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', interact: 'KeyE', phone: 'KeyT', run: 'ShiftLeft', plan: 'Tab', pause: 'Escape' });
   assert.deepEqual([...ACTIONS], Object.keys(DEFAULT_KEYS));
   assert.ok(Object.isFrozen(DEFAULT_KEYS));
 });
