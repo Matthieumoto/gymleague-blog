@@ -39,6 +39,39 @@ Dernière mise à jour : 21/12/2026. Branche de travail `feat/tycoon-premiere-pe
 - Soldes 386, 344, 218 et 235 € inchangés. Test « devSkipTo(31) » : graine 5 devenue 1812, assertions identiques (avec la graine 5, aucun abonné du premier jour ne reste à J31 dans le nouveau plan).
 - Relecture : 13 constats, tous corrigés. Capture réelle de la souris à revérifier Mac déverrouillé (`GL_REQUIRE_LOCK=1`).
 
+## Jalon J1c, deuxième partie (affichage en jeu et guidage) : terminée le 22/12/2026, relue
+- Charte commune dans `theme.css` (jetons, touches, boutons, segments, barre chargée), reprise par le PC. Icônes SVG construites en code (`js/fp/icons.js`).
+- Carte d'objectif : étape en grand, barre qui se charge, fin d'étape et fin de mission animées (`objective-card.js`). Textes et cibles des étapes : `js/data/steps.js`.
+- Actions silencieuses : liste et règle dans `js/fp/feedback.js` (effet bref et son à la place d'une phrase). Refus et informations nouvelles s'affichent toujours. Montant près de la caisse (`status.js`).
+- Flèches au sol et balise (`fp/guide.js`, `ui/guidectl.js`, `ui/guideview.js`) : cible testée pour chaque étape de Q01 à Q08, distance à pied, chevrons jamais dans un mur. Réglage « Flèches de guidage ». Coût non mesurable à 1280 × 720.
+- Même style pour appel, comptoir, cercle, pose, liste, repères, pause, voile et vue plan. `prefers-reduced-motion` respecté.
+
+## Jalon J1c, troisième partie (PC en bureau d'ordinateur) : terminée le 22/12/2026, relue
+- « Fonte », système inventé pour le jeu (`js/ui/pc/`) : page entière, fond d'écran dessiné à la couleur du club, barre de menus, icônes, Dock, sept applications (Aujourd'hui, Catalogue, Stock et salle, Avis, Finances, Style, Réglages). Club est fusionné dans Style.
+- Fenêtres : `windows.js`, fonctions pures en rem (ouvrir, premier plan, déplacer, réduire, agrandir, bornes). Sous 900 × 560, fenêtres agrandies et fixes. Places gardées le temps de la page, jamais sauvegardées.
+- Catalogue en boutique (`shop.js`) : image rendue par `ui/thumbs.js`, apport, emprise au sol, « Il manque 64,00 € ». Un test compare l'état affiché de chaque offre à la vraie règle d'achat.
+- Guidage : `data/steps.js` donne l'application de chaque étape (`app`) ; pastille et nom orange, bouton « Ouvrir … » sur la carte de mission, rappel dans la barre de menus.
+- `sheets.js` garde le comptoir, l'appel et la décision, et ouvre ou ferme le PC. La caméra ne se lève qu'une fois l'écran refermé. La salle n'est pas dessinée sous le PC.
+- Robot de soirée et `fp-e2e.mjs` jouent tout le PC par les icônes et les fenêtres, et posent les machines en main.
+
+## Jalon J1c, relecture (code et jouabilité) : 26 constats traités le 22/12/2026
+- Départ : pendant le tutoriel, le joueur arrive face aux flèches de l'étape en cours (`fp/start.js`). Le point d'apparition (`PLAYER_SPAWN`) ne change pas.
+- Clavier seul : vue plan parcourue à Tab, flèches du clavier pour tourner la tête (`heldTurn`, `turnBy`), Échap ne vole plus le focus d'un appel (`staysOpen`).
+- Fin d'étape et de mission : gardée tant qu'un écran ou le voile la cache (`hold`), fêtée par le PC quand il est ouvert (`skip`). « Raccrocher » et « Encaisser » reprennent la souris.
+- Pose : flèches et distance à pied jusqu'à la salle. Invite d'information (signe au lieu de la touche) quand rien n'est possible ; l'état d'une machine s'y lit.
+- PC : double clic sans effet de bord, « Caisse clôturée » affiché 0,9 s avant « Passer au jour suivant », avis visé en tête, étape cochée dans la barre de menus, fête de mission à côté du Dock, écran de la salle dessiné comme le bureau (`ui/pc/miniature.js`), éteint sans courant.
+- Mémoire : lumières des vignettes libérées, 72 visages gardés (plus que les 60 avis de la sauvegarde) ; mesuré : 6 textures, stable, sur une partie de 60 jours.
+- Textes : pensées, avis et écritures accordés par équipement (`needWords`, `phrase` dans `data/texts.js`). Mêmes tirages, mêmes soldes. Les avis déjà sauvegardés gardent leur ancien texte.
+- Réglage de plus dans le navigateur, hors sauvegarde : `bobChosen` (le joueur a choisi lui-même le balancement de la tête).
+
+## Jalon J1c, deuxième partie (affichage et PC) : terminée le 22/12/2026
+- Affichage refait dans la charte du site : carte d'objectif avec barre qui se charge, heure et caisse, « En attente », choix en cercle, comptoir, appel, pause, pose. Jetons communs dans `theme.css`.
+- Flèches au sol et balise vers la cible de chaque étape (Q01 à Q08), réglage « Flèches de guidage ».
+- Moins de phrases : `fp/feedback.js` liste les actions sans texte (son, coche, montant).
+- PC en pleine page, bureau « Fonte » inventé pour le jeu (`ui/pc/`) : icônes, Dock, fenêtres, sept applications, catalogue avec images 3D.
+- Relecture : 26 constats, tous corrigés. Pas de relecture indépendante de ces corrections. Soldes inchangés, rien de nouveau dans la sauvegarde.
+- Étude des jeux du genre : `docs/jeux/BOUCLES-DE-JEU.md` (21 idées classées, 5 décisions attendues de Matt).
+
 ## Ce qui est en production
 | Élément | Où | État |
 |---|---|---|
@@ -66,12 +99,12 @@ Dernière mise à jour : 21/12/2026. Branche de travail `feat/tycoon-premiere-pe
 ## Tests (commandes)
 | Quoi | Commande | Résultat (21/12/2026) |
 |---|---|---|
-| Simulation et première personne Tycoon | `GL_APP_DIR=… node --test tests/tycoon/*.test.mjs` | 497 réussis |
+| Simulation et première personne Tycoon | `GL_APP_DIR=… node --test tests/tycoon/*.test.mjs` | 609 réussis (22/12) |
 | Serveur des jeux | `GL_TEST_PORT=8791 php -d error_reporting='E_ALL & ~E_DEPRECATED' scripts/test_games.php --db=GymLeague_test` (dépôt gymleague) | 329 réussis |
 | Tycoon, navigateur, A→B, accès test | `GL_APP_DIR=… GL_DB_USER=$(whoami) node tests/e2e-compte/tycoon-e2e.mjs` | 8 réussis |
 | Bench, navigateur, A→B | `GL_APP_DIR=… GL_DB_USER=$(whoami) node tests/e2e-compte/account-e2e.mjs` | 15 réussis |
-| Robot de la première soirée | `node tests/tycoon/soiree-navigateur.mjs` (Playwright) | Q01 à Q08 validées, 4 ventes, caisse juste, renouvellements au PC, partie première personne (visée, mur, PC, pause) vérifiés |
-| Première personne, vraie souris | `node tests/tycoon/fp-e2e.mjs` (Chromium avec écran) | capture, marche, regard, Q07 et Q08, drap : vert (19 s) |
+| Robot de la première soirée | `node tests/tycoon/soiree-navigateur.mjs` (Playwright) | Q01 à Q08 validées en passant par les icônes et fenêtres du PC, machines posées en main, 4 ventes, caisse juste, renouvellements, partie première personne (visée, mur, PC, pause) vérifiés (22/12) |
+| Première personne, vraie souris | `node tests/tycoon/fp-e2e.mjs` (Chromium avec écran) | marche, regard, PC (fenêtre déplacée, clavier, Échap), Q07 et Q08, drap : vert (22/12, 28 s). Session du Mac verrouillée ce jour-là : capture de la souris simulée, à repasser avec `GL_REQUIRE_LOCK=1` |
 | Bench, unitaires | `node --test tests/jeu/*.test.mjs` | 296 réussis |
 | Blog | `php tests/run.php` puis `php build.php --check` | 365 sur 367 (2 échecs connus, déjà corrigés sur `main`) ; génération OK |
 
@@ -107,4 +140,4 @@ Limite : avec cette salle et ces patiences, les gens repartent avant d'être 60 
 - Aucun test HTTPS inter-origines réel avant déploiement (CORS testé par en-têtes). Images par seconde mesurées sur Mac seulement (pas d'ordinateur modeste ni de téléphone).
 
 ## Prochaine action
-J1c « Retours de Matt » (voir le plan) : affichage refait, PC façon bureau d'ordinateur, comptoir tourné vers la salle, flèches au sol, borne de badge, textures et modèles réels (branche `feat/tycoon-textures`). Suivi détaillé : `tasks/gym-tycoon-premiere-personne.md`.
+Brancher les modèles, les personnages et la rue dans le jeu (branche `feat/tycoon-textures`, en cours), fusionner, puis J3 (rénovation et histoire) enrichi des idées retenues par Matt.
