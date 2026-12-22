@@ -5,6 +5,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { S } from './helpers.mjs';
+import { LIMITS } from '../../tools/gens-check.mjs';
 
 const RACINE = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const ASSETS = join(RACINE, 'static/jeux/gym-tycoon/assets');
@@ -130,7 +131,9 @@ test('LICENCES.txt : chaque surface, l’environnement et chaque modèle ont leu
   assert.ok((texte.match(/https:\/\/(ambientcg\.com\/a|polyhaven\.com\/a)\//g) ?? []).length >= 20);
 });
 
-test('budget : tous les nouveaux fichiers du jeu sous 12 Mo, aucun au-dessus de 5 Mo', () => {
-  const tailles = readdirSync(ASSETS, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => statSync(join(e.parentPath, e.name)).size);
-  assert.ok(tailles.reduce((a, b) => a + b, 0) < 12 * 1024 * 1024); assert.ok(Math.max(...tailles) < 5 * 1024 * 1024);
+// Ce que le dépôt contient. Ce que le joueur télécharge avant d'ouvrir la partie est borné à 15 Mo dans gens-vie.test.mjs. Le plafond des
+// personnages n'est écrit qu'à un endroit : tools/gens-check.mjs.
+test('budget : matières, modèles et rue sous 14 Mo, personnages sous leur plafond, aucun fichier au-dessus de 5 Mo', () => {
+  const fichiers = readdirSync(ASSETS, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => { const chemin = join(e.parentPath, e.name); return { gens: chemin.includes('/people/'), taille: statSync(chemin).size }; }); const somme = (gens) => fichiers.filter((f) => f.gens === gens).reduce((a, f) => a + f.taille, 0) / 1048576;
+  assert.ok(somme(false) < 14, `${somme(false).toFixed(1)} Mo sans les personnages`); assert.ok(somme(true) * 1048576 <= LIMITS.total, `${somme(true).toFixed(1)} Mo de personnages`); assert.ok(Math.max(...fichiers.map((f) => f.taille)) < 5 * 1024 * 1024);
 });

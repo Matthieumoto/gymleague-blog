@@ -8,7 +8,8 @@ const RISE = 5;                      // 1/s : retour à la hauteur des yeux en q
 const FREE_FOV = 70;
 const SLIDE = 4;                     // pixels : au-delà, c'est un glisser, pas un clic
 
-export function createWalker(canvas, first, { onView = () => {} } = {}) {
+// count : nombre de points de vue ouverts par les touches 1, 2, 3…
+export function createWalker(canvas, first, { onView = () => {}, count = 5 } = {}) {
   let pose = { ...first }; let locked = false; let drag = null; let pressed = null; const keys = {};
   const held = () => ({ forward: false, back: false, left: false, right: false, run: false, ...keys });
   const turn = (dx, dy) => { pose = { ...pose, ...look(pose, dx, dy) }; };
@@ -21,7 +22,7 @@ export function createWalker(canvas, first, { onView = () => {} } = {}) {
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (Object.hasOwn(CODES, e.code)) { keys[CODES[e.code]] = true; e.preventDefault(); return; }
-    const digit = /^(?:Digit|Numpad)([1-5])$/.exec(e.code); if (digit) onView(Number(digit[1]) - 1);
+    const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code); if (digit && Number(digit[1]) <= count) onView(Number(digit[1]) - 1);
   });
   window.addEventListener('keyup', (e) => { if (Object.hasOwn(CODES, e.code)) keys[CODES[e.code]] = false; });
   window.addEventListener('blur', () => { for (const k of Object.keys(keys)) keys[k] = false; });

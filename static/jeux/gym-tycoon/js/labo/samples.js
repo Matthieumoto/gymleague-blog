@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SURFACES, surfaceOf, tileUv } from '../ui/pbr.js';
 import { ROOM, sampleSpots } from './plan.js';
-import { P, label } from './shapes.js';
+import { P, labels } from './shapes.js';
 
 const BULGE = 0.034; const EDGE = 0.012; const GRID = 28; const BOARD = 0.014; const LABEL = Object.freeze({ w: 0.36, h: 0.062 });
 // Rangées par famille : souples, métaux, bâtiment. « metal-peint.orange » montre la teinte du club.
@@ -29,14 +29,14 @@ function stripes(pbr, size) {
 }
 
 export function buildSamples(pbr) {
-  const g = new THREE.Group(); g.name = 'echantillons'; const spots = sampleSpots(ORDER.length); const boards = [];
+  const g = new THREE.Group(); g.name = 'echantillons'; const spots = sampleSpots(ORDER.length); const boards = []; const tags = [];
   ORDER.forEach((name, i) => {
     const s = spots[i]; const holder = new THREE.Group(); holder.position.copy(P(ROOM.w, s.z, s.y)); holder.rotation.y = -Math.PI / 2; g.add(holder);
     const board = tileUv(new THREE.BoxGeometry(s.size + 0.024, s.size + 0.024, BOARD), 'metal-peint'); board.applyMatrix4(new THREE.Matrix4().compose(P(ROOM.w - BOARD / 2, s.z, s.y), holder.quaternion, new THREE.Vector3(1, 1, 1))); boards.push(board);
     const glass = name === 'verre'; const face = new THREE.Mesh(glass ? new THREE.BoxGeometry(s.size, s.size, 0.01) : pillow(s.size, surfaceOf(name).tile), pbr.get(name));
     if (glass) holder.add(stripes(pbr, s.size)); face.position.z = glass ? 0.06 : BOARD; face.castShadow = !glass; face.receiveShadow = true; if (glass) face.renderOrder = 3; holder.add(face);
-    const tag = label(NAMES[name] ?? SURFACES[name].label, LABEL.w, LABEL.h); tag.position.set(0, -s.size / 2 - LABEL.h / 2 - 0.022, 0.004); holder.add(tag);
+    holder.updateMatrix(); tags.push({ text: NAMES[name] ?? SURFACES[name].label, matrix: holder.matrix.clone().multiply(new THREE.Matrix4().makeTranslation(0, -s.size / 2 - LABEL.h / 2 - 0.022, 0.004)) });
   });
-  const back = new THREE.Mesh(mergeGeometries(boards), pbr.get('metal-peint.noir')); back.castShadow = true; back.receiveShadow = true; g.add(back);
+  const back = new THREE.Mesh(mergeGeometries(boards), pbr.get('metal-peint.noir')); back.castShadow = true; back.receiveShadow = true; g.add(back, labels(tags, LABEL.w, LABEL.h));
   return g;
 }

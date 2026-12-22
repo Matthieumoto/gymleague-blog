@@ -31,11 +31,14 @@ test('règles du projet : pas d’innerHTML, d’eval ni de console.log, 400 lig
   }
 });
 
-test('plan : tout tient dans la salle, cinq points de vue libres, aucun échantillon ne se chevauche', async () => {
-  const { ROOM, VIEWS, OBSTACLES, sampleSpots, isFree } = await P(); const { SURFACES } = await S('ui/pbr-data.js');
-  assert.deepEqual([ROOM.w, ROOM.d], [6, 5]); assert.equal(VIEWS.length, 5);
+test('plan : tout tient dans la salle, points de vue libres, aucun meuble ni échantillon ne se chevauche', async () => {
+  const { ROOM, MACHINES, FURNITURE, OBSTACLES, sampleSpots, isFree } = await P(); const { VIEWS, MACHINE_VIEWS, findView } = await S('labo/views.js'); const { SURFACES } = await S('ui/pbr-data.js'); const { isModel } = await S('ui/assets-data.js');
+  assert.deepEqual([ROOM.w, ROOM.d, ROOM.h], [12, 10, 3.8], 'dimensions du local du jeu'); assert.equal(VIEWS.length, 8); assert.equal(MACHINE_VIEWS.length, MACHINES.length); assert.equal(findView('inconnue'), VIEWS[0]);
   for (const v of VIEWS) assert.ok(isFree(v.x, v.z), `point de vue ${v.label}`);
+  for (const v of MACHINE_VIEWS) assert.ok(v.x > 0.1 && v.x < ROOM.w - 0.1 && v.z > 0.1 && v.z < ROOM.d - 0.1, `vue de machine hors de la salle : ${v.id}`);
+  for (const m of [...MACHINES, ...FURNITURE]) assert.ok(isModel(m.model), m.id); assert.equal(new Set([...MACHINES, ...FURNITURE].map((m) => m.id)).size, MACHINES.length + FURNITURE.length);
   for (const o of OBSTACLES) assert.ok(o.x0 >= 0 && o.x1 <= ROOM.w && o.z0 >= 0 && o.z1 <= ROOM.d && o.x0 < o.x1 && o.z0 < o.z1, o.id);
+  const travaux = ['drap', 'disques', 'vieux-banc']; const neufs = OBSTACLES.filter((o) => !travaux.includes(o.id)); neufs.forEach((a, i) => { for (const b of neufs.slice(i + 1)) assert.ok(a.x1 <= b.x0 || b.x1 <= a.x0 || a.z1 <= b.z0 || b.z1 <= a.z0, `${a.id} touche ${b.id}`); });
   const spots = sampleSpots(Object.keys(SURFACES).length + 2);
   assert.equal(new Set(spots.map((s) => `${s.z.toFixed(3)},${s.y.toFixed(3)}`)).size, spots.length);
   for (const s of spots) assert.ok(s.z - s.size / 2 > 0 && s.z + s.size / 2 < ROOM.d && s.y - s.size / 2 > 0.2 && s.y + s.size / 2 < ROOM.h - 0.2);
@@ -43,8 +46,8 @@ test('plan : tout tient dans la salle, cinq points de vue libres, aucun échanti
 
 test('déplacement : on glisse le long d’un mur, on ne traverse ni mur ni objet', async () => {
   const { walk, isFree, ROOM, RADIUS, OBSTACLES } = await P();
-  const mur = walk({ x: 3, z: 1 }, 0.5, -5); assert.ok(mur.z >= RADIUS && mur.z < 1 && mur.x > 3, JSON.stringify(mur));
-  const o = OBSTACLES.find((x) => x.id === 'banc'); let p = { x: (o.x0 + o.x1) / 2, z: o.z0 - 0.5 };
+  const mur = walk({ x: 5.4, z: 1 }, 0.5, -5); assert.ok(mur.z >= RADIUS && mur.z < 1 && mur.x > 5.4, JSON.stringify(mur));
+  const o = OBSTACLES.find((x) => x.id === 'banc-1'); let p = { x: (o.x0 + o.x1) / 2, z: o.z0 - 0.5 };
   assert.ok(isFree(p.x, p.z)); for (let i = 0; i < 200; i += 1) p = walk(p, 0, 0.05);
   assert.ok(p.z <= o.z0 - RADIUS + 1e-6); assert.ok(p.x > 0 && p.x < ROOM.w);
 });

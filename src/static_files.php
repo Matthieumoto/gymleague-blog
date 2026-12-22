@@ -14,7 +14,7 @@ const MAX_STATIC_TOTAL_BYTES = 30 * 1024 * 1024;
 // Noms de premier niveau toujours réservés au générateur (en plus de ceux des fichiers qu'il produit : rubriques, pages…).
 const STATIC_RESERVED_TOP_LEVEL = ['index.html', 'assets', 'sitemap.xml', 'robots.txt', 'llms.txt', 'manifest.json', '404', '404.html'];
 // Pages de développement de static/ : contrôlées comme le reste, jamais publiées (fichier, ou dossier terminé par « / »).
-const STATIC_DEV_ONLY = ['jeux/gym-tycoon/labo.html', 'jeux/gym-tycoon/js/labo/'];
+const STATIC_DEV_ONLY = ['jeux/gym-tycoon/labo.html', 'jeux/gym-tycoon/labo-gens.html', 'jeux/gym-tycoon/js/labo/'];
 // Page d'accueil du jeu : le lien de l'accueil n'est affiché que si ce fichier est dans la sortie.
 const STATIC_GAME_INDEX = 'jeu/index.html';
 // Catalogue des jeux : s'il est dans la sortie, la navigation affiche « Jeux » vers /jeux/ ; sinon elle retombe sur « Jouer » vers /jeu/.
