@@ -1,0 +1,102 @@
+// Panneau bas de conversation : comptoir, appel téléphonique, décision (secours accessible en vue plan). La scène reste visible
+// au-dessus, sans voile. Monté dans #sheet par sheets.js. Toutes les règles restent dans la façade Game ; les réponses en cours
+// (promesse, paiement, monnaie) ne vivent que le temps de la session.
+import { h, clear } from './dom.js';
+import { icon } from '../fp/icons.js';
+import { plainFace } from '../fp/face.js';
+import { trapTab } from '../fp/focus.js';
+import { CFG, eur } from '../data/config.js';
+import { NEED_SHORT, NEED_LABEL } from '../data/texts.js';
+
+const NB = '\u00a0';
+const BILLS = Object.freeze([5000, 6000, 10000]);
+const PROMISES = Object.freeze([['', 'Aucune'], ['reserve', 'Réserver le banc'], ['alt', 'Une alternative']]);
+const PAYMENTS = Object.freeze([['card', 'Carte'], ['cash', 'Espèces']]);
+const COVER = Object.freeze({ exact: ['check', 'disponible', 'yes'], missing: ['cross', 'absent', 'no'] });
+const ALTERNATIVE = Object.freeze(['rotate', 'alternative', 'other']);
+const NEW_DRAFT = Object.freeze({ promise: '', payment: 'card', given: String(BILLS[0]), change: '' });
+const WAVE_BARS = 7;
+const upper = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+// « 8 », « 8,00 » ou « 8.5 » → centimes ; texte illisible : 0 (la simulation refuse et le dit).
+export const centsOf = (text) => { const v = Number(String(text ?? '').trim().replace(',', '.')); return Number.isFinite(v) ? Math.round(v * 100) : 0; };
+
+// root : #sheet ; tell(résultat, action, { written }) ; face(personne, nom) ; close(), redraw() : sheets.js.
+export function createTalk({ game, root, tell, close, redraw, face = plainFace }) {
+  let draft = { visit: null, ...NEW_DRAFT }; let refusal = '';
+
+  function panel({ title, person, name, note, badge, wide = false, closable = false, wave = false, focus = null }, ...body) {
+    const portrait = h('span', { class: 'talk-portrait' }, face(person, name), h('span', { class: 'talk-badge', 'aria-hidden': 'true' }, icon(badge)));
+    const bars = wave ? h('span', { class: 'talk-wave', 'aria-hidden': 'true' }, Array.from({ length: WAVE_BARS }, () => h('i'))) : null;
+    const el = h('section', { class: `talk${wide ? ' talk-wide' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': title, tabindex: '-1' }, h('h2', { class: 'sr' }, title),
+      h('div', { class: 'talk-who' }, portrait, h('strong', {}, name), h('span', {}, note), bars), h('div', { class: 'talk-main' }, body),
+      closable ? h('button', { type: 'button', class: 'talk-close', onclick: close }, icon('close'), h('span', { class: 'sr' }, 'Fermer')) : null);
+    el.addEventListener('keydown', (e) => trapTab(el, e));
+    clear(root).append(el); (focus ?? el).focus?.();
+    return el;
+  }
+  const said = (...lines) => h('div', { class: 'talk-said' }, lines.map((l) => h('p', {}, l)));
+
+  // --- comptoir ---
+  // Choix segmenté : boutons radio natifs (flèches du clavier), étiquette de la ligne à gauche.
+  function choice(field, label, options, onPick = () => {}) {
+    const inputs = options.map(([value, text]) => h('label', {}, h('input', { type: 'radio', name: `talk-${field}`, value, checked: draft[field] === value, onchange: () => { draft = { ...draft, [field]: value }; onPick(value); } }), h('span', {}, text)));
+    return h('div', { class: 'talk-row' }, h('span', { class: 'talk-label', 'aria-hidden': 'true' }, label), h('fieldset', { class: 'segs' }, h('legend', { class: 'sr' }, label), inputs));
+  }
+  function changeRow() {
+    const input = h('input', { type: 'text', inputmode: 'decimal', class: 'talk-change', id: 'talk-change', placeholder: '0,00', autocomplete: 'off', value: draft.change, oninput: (e) => { draft = { ...draft, change: e.target.value }; } });
+    return h('div', { class: 'talk-row' }, h('label', { class: 'talk-label', for: 'talk-change' }, 'À rendre'), h('span', { class: 'talk-money' }, input, h('span', { 'aria-hidden': 'true' }, '€')));
+  }
+  const needs = (lines) => h('ul', { class: 'talk-needs', 'aria-label': 'Ce que la personne vient faire' }, lines.map((l) => {
+    const [mark, text, tone] = COVER[l.how] ?? ALTERNATIVE;
+    return h('li', { dataset: { tone } }, h('span', { class: 'talk-need-mark', 'aria-hidden': 'true' }, icon(mark)), h('span', {}, `${upper(NEED_SHORT[l.need] ?? l.need)} `), h('span', { class: 'talk-need-how' }, text));
+  }));
+  function act(visitId, action) {
+    const r = game.serve(visitId, action); const stays = game.atCounter().some((v) => v.id === visitId);
+    refusal = !r.ok && stays ? r.message ?? '' : '';
+    tell(r, 'serve', { written: Boolean(refusal) });
+    if (!stays) draft = { visit: null, ...NEW_DRAFT };
+    if (game.atCounter().length) redraw(); else close();
+  }
+  function counter() {
+    const v = game.atCounter()[0]; if (!v) { close(); return; }
+    if (draft.visit !== v.id) { draft = { visit: v.id, ...NEW_DRAFT }; refusal = ''; }
+    const info = game.counterInfo(v.id); const p = info.person; const price = eur(CFG.formulas.libre.priceCents).replace(' ', NB);
+    const cash = h('div', { class: 'talk-cash' }, choice('given', 'Billet reçu', BILLS.map((c) => [String(c), `${c / 100}${NB}€`])), changeRow());
+    cash.hidden = draft.payment !== 'cash';
+    const sell = () => act(v.id, { type: 'sell', payment: draft.payment, promise: draft.promise || undefined, givenCents: Number(draft.given), changeCents: centsOf(draft.change) });
+    const alert = h('p', { class: 'talk-refusal', role: 'alert' }, refusal); alert.hidden = !refusal;
+    panel({ title: `Comptoir · ${p.name}`, person: v.personId, name: p.name, note: info.returning ? 'revient de son essai' : 'première visite', badge: 'bell', wide: true, closable: true },
+      said(info.returning ? `${p.name} revient et veut s’inscrire. Formule Libre : ${price} par mois.` : `${p.name} vient s’inscrire. Formule Libre : ${price} par mois.`), needs(info.coverage.lines),
+      h('div', { class: 'talk-choices' }, choice('promise', 'Promesse', PROMISES), choice('payment', 'Paiement', PAYMENTS, (m) => { cash.hidden = m !== 'cash'; }), cash), alert,
+      h('div', { class: 'actions' }, h('button', { type: 'button', class: 'goal-btn', onclick: sell }, 'Encaisser et donner le badge'),
+        info.trialPossible ? h('button', { type: 'button', class: 'quiet', onclick: () => act(v.id, { type: 'trial', promise: draft.promise || undefined }) }, 'Proposer un essai') : null,
+        h('button', { type: 'button', class: 'quiet', onclick: () => act(v.id, { type: 'dismiss' }) }, 'Congédier')));
+  }
+
+  // --- appel ---
+  function call() {
+    const c = game.ringing(); if (!c) { close(); return; }
+    const v = game.callView(c); const person = String(c.callId).split('_')[0];
+    const who = { title: `${v.from} · ${v.role}`, person, name: v.from, note: v.role, badge: 'phone', wave: true };
+    const answer = (a) => {
+      const r = game.answerCall(c.id, a.id); tell(r, 'answerCall');
+      if (!r.reply?.length) { close(); return; }
+      const bye = h('button', { type: 'button', class: 'goal-btn', onclick: close }, 'Raccrocher');
+      panel({ ...who, focus: bye }, said(...r.reply), h('div', { class: 'actions' }, bye));
+    };
+    const buttons = v.answers.map((a, i) => h('button', { type: 'button', class: 'talk-answer', onclick: () => answer(a) }, h('kbd', { class: 'key', 'aria-hidden': 'true' }, String(i + 1)), h('span', {}, a.label)));
+    const el = panel({ ...who, focus: buttons[0] }, said(...v.lines), h('div', { class: 'actions col' }, buttons));
+    // Touches 1, 2… : réponse directe (rangée des chiffres ou pavé).
+    el.addEventListener('keydown', (e) => { const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code ?? '')?.[1]; if (n && buttons[n - 1] && !e.repeat) { e.preventDefault(); buttons[n - 1].click(); } });
+  }
+
+  // --- décision, en vue plan ---
+  function decision(v) {
+    const info = v.decisionInfo ?? {}; const p = game.state.people[v.personId];
+    const go = (c) => { tell(game.intervene(v.id, c), 'intervene'); close(); };
+    const button = (id, mark, text) => h('button', { type: 'button', class: 'talk-answer', onclick: () => go(id) }, icon(mark), h('span', {}, text));
+    panel({ title: `${p.name} attend`, person: v.personId, name: p.name, note: 'lève la main', badge: 'hand' }, said(`${p.name} attend ${NEED_LABEL[info.need] ?? 'un poste'} depuis un moment. Que fais-tu ?`),
+      h('div', { class: 'actions col' }, info.canRotate ? button('rotate', 'rotate', 'Lui faire faire un autre exercice en attendant') : null, button('wait', 'wait', 'Lui demander d’attendre'), button('defer', 'defer', 'Reporter cet exercice')));
+  }
+  return { counter, call, decision };
+}

@@ -139,8 +139,8 @@ test('invites : téléphone (sonne ou non), client qui lève la main, comptoir d
   const { promptFor } = await S('fp/prompts.js');
   assert.equal(promptFor({ kind: 'phone', id: 'phone' }, { ringing: true }).text, 'Décrocher le téléphone');
   assert.equal(promptFor({ kind: 'phone', id: 'phone' }).text, 'Le téléphone ne sonne pas');
-  assert.equal(promptFor({ kind: 'person', id: 'v3', label: 'Nora' }, { decisionIds: ['v3'] }).text, 'Répondre à Nora (main levée)');
-  assert.equal(promptFor({ kind: 'person', id: 'v3' }, { decisionIds: ['v3'] }).text, 'Répondre au client (main levée)');
+  assert.equal(promptFor({ kind: 'person', id: 'v3', label: 'Nora' }, { decisionIds: ['v3'] }).text, 'Répondre à Nora', 'J1c : la main levée se voit, elle ne s’écrit plus');
+  assert.equal(promptFor({ kind: 'person', id: 'v3' }, { decisionIds: ['v3'] }).text, 'Répondre au client');
   assert.equal(promptFor({ kind: 'person', id: 'v4', label: 'Malik' }, { counterIds: ['v4'], behindCounter: true }).text, 'Servir Malik au comptoir');
   assert.equal(promptFor({ kind: 'person', id: 'v4', label: 'Malik' }, { counterIds: ['v4'], behindCounter: false }).text, 'Passe derrière le comptoir pour servir');
   assert.equal(promptFor({ kind: 'counter' }, { counterBusy: true, behindCounter: false }).text, 'Passe derrière le comptoir pour servir');

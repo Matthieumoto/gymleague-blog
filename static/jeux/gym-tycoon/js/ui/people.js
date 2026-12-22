@@ -1,7 +1,8 @@
 // Personnages : silhouette articulée (tête, cheveux, buste, bras, jambes) et animations simples (marche, course, développé couché, vélo…).
-// Un client qui attend la décision du joueur lève la main, une icône « ! » flotte au-dessus de sa tête (cachée par les murs).
+// Un client qui attend la décision du joueur lève la main, un disque « ! » flotte au-dessus de sa tête (caché par les murs).
 // Tout vient de l'état du visiteur ; aucune règle ici. Repère local : l'avant de la personne regarde vers -z, comme les machines.
 import * as THREE from 'three';
+import { CFG } from '../data/config.js';
 
 const SKIN = [0xf1c8a4, 0xe0ac84, 0xc58c63, 0x9a6a46, 0x6f4a31];
 const HAIR = [0x1c1410, 0x3a2416, 0x6b4a2a, 0xb98a4b, 0x8a8f96, 0x2b2b2f];
@@ -49,33 +50,36 @@ export function createPerson(personId) {
   return root;
 }
 
-// Icône « ! » : sprite toujours tourné vers la caméra, dessiné une fois sur un canevas (aucune police : barre et point).
-const ALERT_Y = 2.12; const ALERT_SIZE = 0.34; const ALERT_PX = 128;
-let alertMap;
-function alertTexture() {
-  if (alertMap !== undefined) return alertMap;
-  const c = document.createElement('canvas'); c.width = ALERT_PX; c.height = ALERT_PX;
-  const g = c.getContext('2d');
-  if (!g) { alertMap = null; return alertMap; }
-  g.fillStyle = '#e8c170'; g.beginPath(); g.arc(64, 64, 58, 0, Math.PI * 2); g.fill();
-  g.lineWidth = 6; g.strokeStyle = '#16191c'; g.stroke();
-  g.fillStyle = '#16191c'; g.fillRect(55, 22, 18, 58); g.beginPath(); g.arc(64, 99, 10, 0, Math.PI * 2); g.fill();
-  alertMap = new THREE.CanvasTexture(c); alertMap.colorSpace = THREE.SRGBColorSpace;
-  return alertMap;
+// Main levée : disque blanc avec « ! » et anneau orange du temps qui reste, toujours tourné vers la caméra. Dessiné sur un
+// canevas par personne (aucune police : barre et point), redessiné une fois par seconde au plus.
+const ALERT_Y = 2.12; const ALERT_SIZE = 0.36; const ALERT_PX = 128; const RING_W = 13;
+function drawAlert(g, share) {
+  const c = ALERT_PX / 2; const top = -Math.PI / 2;
+  g.clearRect(0, 0, ALERT_PX, ALERT_PX);
+  g.fillStyle = 'rgba(29,29,31,.35)'; g.beginPath(); g.arc(c, c, 63, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#ffffff'; g.beginPath(); g.arc(c, c, 61, 0, Math.PI * 2); g.fill();
+  g.lineWidth = RING_W; g.lineCap = 'round';
+  g.strokeStyle = '#e3e3e8'; g.beginPath(); g.arc(c, c, 51, 0, Math.PI * 2); g.stroke();
+  if (share > 0) { g.strokeStyle = '#ff6a13'; g.beginPath(); g.arc(c, c, 51, top, top + Math.PI * 2 * Math.min(1, share)); g.stroke(); }
+  g.fillStyle = '#1d1d1f'; g.beginPath(); g.roundRect(57, 33, 14, 40, 7); g.fill(); g.beginPath(); g.arc(c, 88, 8, 0, Math.PI * 2); g.fill();
 }
 function alertSprite() {
-  const map = alertTexture();
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial(map ? { map, toneMapped: false } : { color: 0xe8c170, toneMapped: false }));
-  sprite.scale.set(ALERT_SIZE, ALERT_SIZE, 1); sprite.renderOrder = 2;
+  const c = document.createElement('canvas'); c.width = ALERT_PX; c.height = ALERT_PX; const g = c.getContext('2d');
+  const map = g ? new THREE.CanvasTexture(c) : null; if (map) map.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial(map ? { map, toneMapped: false } : { color: 0xff6a13, toneMapped: false }));
+  sprite.scale.set(ALERT_SIZE, ALERT_SIZE, 1); sprite.renderOrder = 8; sprite.userData = { g, map, second: null };
   return sprite;
 }
-// Montre ou cache l'icône (créée au premier besoin), avec un léger flottement.
-function setAlert(m, on, T) {
+// Montre ou cache l'icône (créée au premier besoin), avec un léger flottement. left : secondes de jeu avant la décision d'office.
+function setAlert(m, on, T, left) {
   const ud = m.userData;
   if (on && !ud.alert) { ud.alert = alertSprite(); m.add(ud.alert); }
   if (!ud.alert) return;
   ud.alert.visible = on;
-  if (on) ud.alert.position.set(0, ALERT_Y + Math.sin(T * 3 + ud.seed) * 0.04, 0);
+  if (!on) return;
+  ud.alert.position.set(0, ALERT_Y + Math.sin(T * 3 + ud.seed) * 0.04, 0);
+  const a = ud.alert.userData; const second = Math.ceil((left ?? CFG.decisionTimeoutSec) / CFG.speeds.normal);
+  if (a.g && a.second !== second) { a.second = second; drawAlert(a.g, (second * CFG.speeds.normal) / CFG.decisionTimeoutSec); a.map.needsUpdate = true; }
 }
 
 const turn = (cur, target, k) => { let d = ((target - cur + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return cur + d * Math.min(1, k); };
@@ -113,7 +117,7 @@ export function updatePerson(m, v, dt, T, station) {
   const dx = x - ud.px; const dz = z - ud.pz; const dist = Math.hypot(dx, dz); ud.px = x; ud.pz = z;
   reset(r);
   const asking = v.state === 'wait_decision' && Boolean(v.askPlayer);
-  setAlert(m, asking, T);
+  setAlert(m, asking, T, v.timer);
   const seat = v.state === 'use' && station ? SEATS[station.defId] : null;
   if (seat?.pos) {
     station.group.updateMatrixWorld(true);

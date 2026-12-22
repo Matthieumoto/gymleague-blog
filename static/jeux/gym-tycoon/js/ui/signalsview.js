@@ -14,12 +14,12 @@ export function createSignalsView({ hud, refreshMs = SIGNALS_REFRESH_MS }) {
   return {
     // signals : game.signals() ; camera : { x, y, z, yaw, pitch, fov, aspect? } ou null (vue plan) ; viewport : { width, height } ;
     // now : millisecondes ; phoneKey : libellé de la touche T quand le joueur peut décrocher d'où il est (sinon null), ajouté à
-    // la ligne de l'appel. Renvoie true si l'affichage a été rafraîchi.
-    update({ signals, camera, viewport, now, phoneKey = null }) {
+    // la ligne de l'appel ; edges : { margin, gap, lanes } (ui/hudlayout.js, facultatif). Renvoie true si l'affichage a changé.
+    update({ signals, camera, viewport, now, phoneKey = null, edges = {} }) {
       if (now - last < refreshMs) return false;
       last = now;
       hud.setWaiting(phoneKey ? signals.map((s) => (s.kind === 'call' ? { ...s, pickUpKey: phoneKey } : s)) : signals);
-      const placed = camera ? placeIndicators(signals, camera, viewport) : [];
+      const placed = camera ? placeIndicators(signals, camera, viewport, edges) : [];
       hud.setIndicators(placed.map((i) => (urgentNow(i.kind, now) ? { ...i, urgent: true } : i)));
       return true;
     },

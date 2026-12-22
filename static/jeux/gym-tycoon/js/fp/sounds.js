@@ -2,6 +2,8 @@
 // Chaque recette reçoit une « voix » (nœuds suivis, débranchés quand toutes ses sources ont fini), un instant de départ
 // et l'environnement { noise: AudioBuffer de bruit blanc, random: () => [0, 1) }.
 
+import { actionRecipes } from './sounds-actions.js';
+
 export const RING_ON_SEC = 1.2;     // durée d'une sonnerie de téléphone
 const SILENT = 0.0001;              // plancher des rampes exponentielles (0 est interdit par WebAudio)
 const NOISE_SEC = 1;                // durée du tampon de bruit partagé
@@ -166,7 +168,7 @@ function handRaise(v, t) {
 }
 
 export const RECIPES = Object.freeze({ step_rubber: stepRubber, step_parquet: stepParquet, click, bell, phone, till,
-  phone_pickup: phonePickup, sheet_slide: sheetSlide, chime, hand_raise: handRaise });
+  phone_pickup: phonePickup, sheet_slide: sheetSlide, chime, hand_raise: handRaise, ...actionRecipes({ hit, tone, noise, filter, envelope }) });
 
 // --- Boucles : jouées tant que le geste dure, arrêtées par la poignée ---
 const RUB_LEVEL = 0.2;           // niveau du frottement à pleine intensité

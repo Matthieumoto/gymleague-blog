@@ -50,7 +50,8 @@ export function strokePath(from, to, spacing = STROKE_SPACING) {
   return Array.from({ length: n }, (_, k) => ({ u: from.u + (du * (k + 1)) / n, v: from.v + (dv * (k + 1)) / n }));
 }
 
-// preview : game.preview (ou null) ; hud : setHold, setClean, setTool ; audio : play, loop ; say(message) ;
+// preview : game.preview (ou null) ; hud : setHold, setClean, setTool ; audio : play, loop ; say(message, { silent }) (silent : la coche du
+// HUD suffit, le message n'est que lu) ;
 // view : rendu du banc { removeDrape(), setMask(mask), sparkle() } ; at : position du son (dessus du banc).
 export function createPreviewControl({ preview, hud, audio, view, say, at = null }) {
   let hold = IDLE_HOLD; let rubbing = false; let rub = null; let last = null; let tool = null; let shown = -1; let cleanFor = 0;
@@ -74,7 +75,7 @@ export function createPreviewControl({ preview, hud, audio, view, say, at = null
   }
   function finished() {
     stopRub(); setTool(null); cleanFor = CLEAN_SHOW_SEC;
-    view.sparkle(); audio.play(SOUNDS.CHIME, { at: where }); say(TEXT.clean); showClean();
+    view.sparkle(); audio.play(SOUNDS.CHIME, { at: where }); say(TEXT.clean, { silent: true }); showClean();
   }
 
   function tickHold(dt, aimedId) {

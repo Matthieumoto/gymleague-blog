@@ -2,6 +2,7 @@
 // toujours capturée), touches 1/2/3 et Entrée, clic ou E pour valider ; clic droit, Retour arrière ou Échap pour annuler.
 // La règle reste dans la simulation :
 // game.decisionView(visitId) dit ce qui est proposé, game.intervene(visitId, choix) décide. Le temps ne s'arrête pas (D3).
+import { CFG } from '../data/config.js';
 import { CLOSED_RADIAL, openRadialFromView, radialMove, radialKey, radialConfirm, radialCancel, radialSync } from '../fp/radial.js';
 
 // Touches que le cercle prend tant qu'il est ouvert (personne d'autre ne les lit). Échap annule aussi quand le navigateur le
@@ -44,6 +45,12 @@ export function createRadialControl({ game, hud, onResult = NOOP }) {
     confirm() { return apply(radialConfirm(state)); },
     cancel() { apply(radialCancel(state)); },
     // À chaque image : fermeture d'office si le client n'attend plus, options à jour.
-    sync() { if (state.open) apply(radialSync(state, game.decisionView(state.visitId))); },
+    // Le compte à rebours (hud.setRadialTime) suit le temps réel qui reste au client.
+    sync() {
+      if (!state.open) return;
+      const view = game.decisionView(state.visitId);
+      if (view) hud.setRadialTime?.(view.realSecondsLeft, view.secondsLeft / CFG.decisionTimeoutSec);
+      apply(radialSync(state, view));
+    },
   };
 }

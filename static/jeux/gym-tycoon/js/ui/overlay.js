@@ -5,6 +5,9 @@ import { h } from './dom.js';
 import { HOTSPOTS_2D as HOTSPOTS } from '../data/hotspots.js';
 import { lineOfSight } from '../fp/layout.js';
 import { projectPoint } from '../fp/indicators.js';
+import { icon } from '../fp/icons.js';
+import { beaconSpot } from '../fp/beacon.js';
+import { BEACONS } from '../data/steps.js';
 
 const STEP_IDS = { curtain: ['curtain'], breaker: ['breaker'], chassis: ['trolley'], water: ['water'], clean: ['clean_wc', 'clean_sink'], hours: ['hours'], ticket: ['ticket'], leak: ['leak_close', 'leak_clean', 'leak_open'] };
 const THOUGHT_SEC = 25;              // une pensée reste affichée environ 25 s de jeu
@@ -25,15 +28,22 @@ export function bubbleSpot(p, viewport) {
 export function createOverlay({ game, renderer, hotsEl, namesEl, onAction }) {
   const hotEls = new Map(); const plan = game.plan();
 
-  function hots(s, o) {
+  // Étiquettes cliquables, hors des panneaux (avoid) et les unes à côté des autres : chacune reste atteignable.
+  function hots(s, o, viewport, avoid) {
     const wanted = o ? (STEP_IDS[o.step] ?? []) : null; const acts = game.interactions().filter((a) => !wanted || wanted.includes(a.id)); const ids = new Set(acts.map((a) => a.id));
+    let taken = avoid;
     for (const a of acts) {
-      let el = hotEls.get(a.id);
-      if (!el) { el = h('button', { type: 'button', class: 'hot', onclick: () => onAction(a.id) }, a.label); hotEls.set(a.id, el); hotsEl.append(el); }
+      let e = hotEls.get(a.id);
+      if (!e) {
+        const el = h('button', { type: 'button', class: 'hot', onclick: () => onAction(a.id) }, h('span', { class: 'hot-mark', 'aria-hidden': 'true' }, icon(BEACONS[a.id]?.icon)), h('span', {}, a.label));
+        hotsEl.append(el); e = { el, size: { width: el.offsetWidth || 220, height: el.offsetHeight || 36 } }; hotEls.set(a.id, e);
+      }
       const w = s.items.find((i) => i.def === 'wc' && !i.stored); const pos = HOTSPOTS[a.id] ?? (w ? [w.x, w.z] : [6, 5]);
-      const sc = renderer.screenOf(pos[0], pos[1], a.id === 'clean_sink' ? 2.0 : 1.2); el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -50%)`;
+      const sc = renderer.screenOf(pos[0], pos[1], a.id === 'clean_sink' ? 2.0 : 1.2); const at = (viewport && beaconSpot(sc, e.size, viewport, taken)) ?? sc;
+      e.el.dataset.moved = String(Boolean(at.moved)); e.el.style.transform = `translate(${at.x}px, ${at.y}px) translate(-50%, -100%)`;
+      taken = [...taken, { x0: at.x - e.size.width / 2, x1: at.x + e.size.width / 2, y0: at.y - e.size.height, y1: at.y }];
     }
-    for (const [id, el] of hotEls) if (!ids.has(id)) { el.remove(); hotEls.delete(id); }
+    for (const [id, e] of hotEls) if (!ids.has(id)) { e.el.remove(); hotEls.delete(id); }
     hotsEl.dataset.n = String(acts.length);
   }
 
@@ -70,6 +80,7 @@ export function createOverlay({ game, renderer, hotsEl, namesEl, onAction }) {
   }
 
   return {
-    update(s, { eye = null, camera = null, viewport = null } = {}) { const o = game.objective(); if (!eye) hots(s, o); names(s, eye, camera, viewport); return o; },
+    // avoid : panneaux du HUD à contourner (ui/hudlayout.js). Renvoie l'objectif en cours.
+    update(s, { eye = null, camera = null, viewport = null, avoid = [] } = {}) { const o = game.objective(); if (!eye) hots(s, o, viewport, avoid); names(s, eye, camera, viewport); return o; },
   };
 }

@@ -10,7 +10,7 @@ import { visitorsAtCounter, resetPathCache, motionOf } from './sim/visits.js';
 import { initQuests, updateQuests, answerCall, ignoreCall, callView, objectiveOf } from './sim/quests.js';
 import { interact, paintClub, scriptedEvents, availableInteractions } from './sim/interactions.js';
 import { refreshAggregates, resolveRenewal, normalizeContracts, answerByDay } from './sim/contracts.js';
-import { ROOM, DOOR, WALLS, ROOMS, OPENINGS, FURNITURE, COUNTER, PC, PHONE, FIXED, STAFF_ZONES, PLAYER_SPAWN, validatePlacement, roomAt, behindCounterAt, playerGrid } from './sim/geometry.js';
+import { ROOM, DOOR, WALLS, ROOMS, OPENINGS, FURNITURE, COUNTER, PC, PHONE, FIXED, STAFF_ZONES, PLAYER_SPAWN, PLAYER_ACCESS, validatePlacement, roomAt, behindCounterAt, playerGrid } from './sim/geometry.js';
 import { openTarget, canPickUpPhone, pickUpPhone, badPosition } from './sim/places.js';
 import { signalsOf, decisionView, thoughtsSince } from './sim/signals.js';
 import { createPreview } from './sim/preview.js';
@@ -22,7 +22,7 @@ const LEAK_STEPS = Object.freeze(['leak_close', 'leak_clean', 'leak_open']);   /
 
 const SPEEDS = { normal: CFG.speeds.normal, fast: CFG.speeds.fast, calm: CFG.speeds.calm };
 // Plan du local pour le rendu en première personne : les exports de sim/geometry.js eux-mêmes, jamais une copie.
-const PLAN = Object.freeze({ room: ROOM, door: DOOR, walls: WALLS, rooms: ROOMS, openings: OPENINGS, furniture: FURNITURE, counter: COUNTER, pc: PC, phone: PHONE, fixed: FIXED, staffZones: STAFF_ZONES, spawn: PLAYER_SPAWN, player: PLAYER });
+const PLAN = Object.freeze({ room: ROOM, door: DOOR, walls: WALLS, rooms: ROOMS, openings: OPENINGS, furniture: FURNITURE, counter: COUNTER, pc: PC, phone: PHONE, fixed: FIXED, staffZones: STAFF_ZONES, spawn: PLAYER_SPAWN, access: PLAYER_ACCESS, player: PLAYER });
 const finitePos = (p) => Boolean(p) && Number.isFinite(p.x) && Number.isFinite(p.z);
 // Point du trajet [pas précédent → position actuelle] le plus proche du joueur : le rendu interpole sur ce segment.
 function nearestOnStep(m, from) {

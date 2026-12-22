@@ -8,7 +8,7 @@ const has = (list, id) => Array.isArray(list) && list.includes(id);
 const wrongSide = (o) => o.behindCounter === false;
 
 function personText(t, o) {
-  if (has(o.decisionIds, t.id)) return `Répondre ${t.label ? `à ${t.label}` : 'au client'} (main levée)`;
+  if (has(o.decisionIds, t.id)) return `Répondre ${t.label ? `à ${t.label}` : 'au client'}`;   // la main levée se voit
   if (has(o.counterIds, t.id)) return wrongSide(o) ? WRONG_SIDE : `Servir ${t.label ?? 'le client'} au comptoir`;
   return `Voir la fiche ${t.label ? `de ${t.label}` : PERSON_FALLBACK}`;
 }

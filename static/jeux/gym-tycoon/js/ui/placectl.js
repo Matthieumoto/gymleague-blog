@@ -6,6 +6,7 @@
 // premier mur (ligne de vue du plan) : un sol caché n'est jamais posable. Rien n'est sauvegardé.
 import { startPlacing, placingAim, placingKey, placingKeyAction, placementCommand, ghostLook, DEFAULT_SNAP, HIDDEN_MESSAGE } from '../fp/placement.js';
 import { lineOfSight } from '../fp/layout.js';
+import { DEFS } from '../data/catalog.js';
 
 const NOTHING = Object.freeze({ ok: false, message: '' });
 const NO_AIM = Object.freeze({ ok: false, message: 'Vise le sol pour poser la machine.' });
@@ -26,7 +27,7 @@ export function createPlaceControl({ game, renderer, hud }) {
     const result = state.hidden ? HIDDEN : game.canPlace(state.def, state.x, state.z, state.rot, { ignoreId: state.itemId ?? null, player: player ?? null });
     look = ghostLook(result, { step: state.step });
     renderer.setGhost(state.def, state.x, state.z, state.rot, look.ok, { hatched: look.hatched });
-    hud.setPlacement(view === 'fp' ? look : null);
+    hud.setPlacement(view === 'fp' ? { ...look, item: DEFS[state.def] ?? null, step: state.step } : null);
     return look;
   }
 

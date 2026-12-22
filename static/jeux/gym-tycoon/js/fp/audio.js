@@ -5,7 +5,9 @@ import { RECIPES, LOOP_RECIPES, createVoice, makeNoiseBuffer } from './sounds.js
 import { SURFACES } from './controls.js';
 
 export const SOUNDS = Object.freeze({ STEP_RUBBER: 'step_rubber', STEP_PARQUET: 'step_parquet', CLICK: 'click', BELL: 'bell', PHONE: 'phone', TILL: 'till',
-  PHONE_PICKUP: 'phone_pickup', SHEET_SLIDE: 'sheet_slide', CHIME: 'chime', HAND_RAISE: 'hand_raise' });
+  PHONE_PICKUP: 'phone_pickup', SHEET_SLIDE: 'sheet_slide', CHIME: 'chime', HAND_RAISE: 'hand_raise',
+  // Retours d'action sans phrase (fp/feedback.js) : recettes dans fp/sounds-actions.js.
+  POWER: 'power', SHUTTER: 'shutter', WATER: 'water', DOOR: 'door', SCRUB: 'scrub', PAPER: 'paper', THUD: 'thud', REFUSE: 'refuse', STEP_DONE: 'step_done' });
 // Sons en boucle (audio.loop) : joués tant que le geste dure.
 export const LOOPS = Object.freeze({ RUB: 'rub' });
 export const CAPTIONS = Object.freeze({
@@ -13,8 +15,10 @@ export const CAPTIONS = Object.freeze({
   bell: 'Clochette du comptoir', phone: 'Le téléphone sonne', till: 'Tiroir-caisse',
   phone_pickup: 'Tu décroches le téléphone', sheet_slide: 'Le drap glisse', chime: 'Carillon de fin', hand_raise: 'Un client lève la main',
   rub: 'Frottement du chiffon',
+  power: 'Le courant revient', shutter: 'Le rideau se lève', water: 'L’eau coule', door: 'Porte de la cabine', scrub: 'Coup de chiffon',
+  paper: 'Papier qu’on colle', thud: 'Choc sourd au sol', refuse: 'Refus', step_done: 'Étape finie',
 });
-const MINOR = new Set([SOUNDS.STEP_RUBBER, SOUNDS.STEP_PARQUET, SOUNDS.CLICK, LOOPS.RUB]);
+const MINOR = new Set([SOUNDS.STEP_RUBBER, SOUNDS.STEP_PARQUET, SOUNDS.CLICK, SOUNDS.REFUSE, SOUNDS.STEP_DONE, LOOPS.RUB]);
 export const RING_CYCLE_MS = 4000;           // une sonnerie de RING_ON_SEC toutes les 4 s
 const LEAD_SEC = 0.01;                        // petite avance pour ne jamais planifier dans le passé
 const VOLUME_SMOOTH_SEC = 0.02;
