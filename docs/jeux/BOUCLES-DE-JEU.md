@@ -571,13 +571,13 @@ Faire jouer 5 personnes sans les aider. Noter trois choses : la minute du premie
 
 ## 9. Décisions pour Matt
 
-| N° | Question | Ma recommandation |
-|---|---|---|
-| 1 | Ouvrir de 17 h 30 à 19 h 30, avec la pointe à 18 h 12 et le rideau baissé dès que la salle est vide ? | Oui |
-| 2 | Dès J2, on essaie d'abord et on signe après la séance ? | Oui |
-| 3 | Une histoire d'environ 12 h, avec des semaines tranquilles proposées dès J15 ? | Oui |
-| 4 | Entraînement automatique après 30 séries au lieu de 200, et badge de coach sans condition de Charisme ? | Oui |
-| 5 | Sous la photo : le nom de la salle seul, ou aussi l'adresse du site ? | Le nom seul |
+| N° | Question | Ma recommandation | Choix de Matt |
+|---|---|---|---|
+| 1 | Ouvrir de 17 h 30 à 19 h 30, avec la pointe à 18 h 12 et le rideau baissé dès que la salle est vide ? | Oui | **Oui** (22/12/2026), codé |
+| 2 | Dès J2, on essaie d'abord et on signe après la séance ? | Oui | **Oui** (22/12/2026), codé |
+| 3 | Une histoire d'environ 12 h, avec des semaines tranquilles proposées dès J15 ? | Oui | en attente |
+| 4 | Entraînement automatique après 30 séries au lieu de 200, et badge de coach sans condition de Charisme ? | Oui | en attente |
+| 5 | Sous la photo : le nom de la salle seul, ou aussi l'adresse du site ? | Le nom seul | en attente |
 
 Toujours en attente depuis le plan : le nom du carnet, le rôle de Marc, les prénoms des deux harceleurs.
 

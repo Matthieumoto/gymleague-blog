@@ -70,7 +70,34 @@ Dernière mise à jour : 21/12/2026. Branche de travail `feat/tycoon-premiere-pe
 - Moins de phrases : `fp/feedback.js` liste les actions sans texte (son, coche, montant).
 - PC en pleine page, bureau « Fonte » inventé pour le jeu (`ui/pc/`) : icônes, Dock, fenêtres, sept applications, catalogue avec images 3D.
 - Relecture : 26 constats, tous corrigés. Pas de relecture indépendante de ces corrections. Soldes inchangés, rien de nouveau dans la sauvegarde.
-- Étude des jeux du genre : `docs/jeux/BOUCLES-DE-JEU.md` (21 idées classées, 5 décisions attendues de Matt).
+- Étude des jeux du genre : `docs/jeux/BOUCLES-DE-JEU.md` (21 idées classées, 5 décisions ; les deux premières prises le 22/12/2026).
+
+## Les deux règles : codées, relues et corrigées le 22/12/2026
+1. **Soirées de 13 à 16 minutes.** Dès le jour 2 : ouverture de 17 h 30 à 19 h 30, arrivées autour de 18 h 12. Salle vide et plus personne attendu : le joueur baisse le rideau (E maintenu). Sinon les portes ferment seules à l'heure.
+2. **Le client essaie avant de signer.** Dès le jour 2, il demande à essayer. Après une bonne séance (60 sur 100), il revient signer et dit pourquoi. Sinon il s'en va avec la vraie cause, lue dans sa visite. Le jour 1 garde la vente directe.
+
+| Mesure (`tests/tycoon/mesure-soirees.mjs`, 8 graines, ×1, 12 s par client) | Résultat |
+|---|---|
+| Durée médiane, jours 2 à 7 | 13,5 min (13,0 sans aucun achat) |
+| Durée médiane, jours 8 à 90 | 13,4 à 15,7 min selon le joueur |
+| Soirs entre 13 et 16 min, jours 2 à 90 | bon joueur 77 %, moyen 81 %, trois machines 92 %, sans achat 69 % |
+| Soirée la plus courte (tout refusé, vitesses au maximum) | 151 s réelles le jour 1, 208 s ensuite ; le serveur exige 120 s |
+| Caisse à J60 | équipée 9 220 €, trois machines 4 219 €, sans achat 1 528 € |
+| Plus long moment sans appel, par soir | 4 min 20 à 4 min 35 en moyenne |
+| Sauvegarde à J150 | 911 Ko au plus (limite 1 024) |
+| Soldes du premier soir | 386, 344, 218 et 235 €, inchangés |
+
+- Réglages changés après mesure : derniers clients entre 18 h 23 et 18 h 27 (`CFG.arrivalCurve`), « Calme » à 18 s de jeu par seconde réelle (`CFG.speeds.calm`).
+- Fichiers : `sim/evening.js` (heures, rideau), `sim/reasons.js` (raisons), `fp/closing.js` et `fp/stepnow.js` (fin de soirée, étape du moment), `ui/talk.js`, `ui/curtainctl.js`, `ui/leavenotes.js`.
+- Aucun champ nouveau dans la sauvegarde, aucun changement serveur. 7 514 états successifs admis par les vraies règles PHP.
+
+Ce qui reste :
+- **Creux de plus de 3 min** presque chaque soir. Accélérer ne suffit pas : 4 min 20 deviennent 3 min 50, et les soirées des jours 2 à 7 retombent sous 13 min trois fois sur quatre. Il faut un petit geste utile dans la salle : à choisir par Matt.
+- **Saleté et casiers** : les clients s'en plaignent, le joueur ne peut ni nettoyer une machine ni acheter un deuxième module.
+- Pec deck et leg curl : aucun client ne les demande. Ne rien acheter laisse Q07 ouverte (la fin de soirée reste guidée).
+- Jour 2 court : 12 à 13 min en médiane, 11 min avec la graine du jeu. Peu de monde ce soir-là. Panneau du comptoir compté (8 s par client), les soirées passent 16 min après J15.
+- Au-delà de J200, une partie très remplie dépasserait 1 Mo.
+- Vraie capture de la souris à revérifier Mac déverrouillé (`GL_REQUIRE_LOCK=1`).
 
 ## Ce qui est en production
 | Élément | Où | État |
@@ -99,7 +126,7 @@ Dernière mise à jour : 21/12/2026. Branche de travail `feat/tycoon-premiere-pe
 ## Tests (commandes)
 | Quoi | Commande | Résultat (21/12/2026) |
 |---|---|---|
-| Simulation et première personne Tycoon | `GL_APP_DIR=… node --test tests/tycoon/*.test.mjs` | 609 réussis (22/12) |
+| Simulation et première personne Tycoon | `GL_APP_DIR=… node --test tests/tycoon/*.test.mjs` | 712 réussis (22/12) |
 | Serveur des jeux | `GL_TEST_PORT=8791 php -d error_reporting='E_ALL & ~E_DEPRECATED' scripts/test_games.php --db=GymLeague_test` (dépôt gymleague) | 329 réussis |
 | Tycoon, navigateur, A→B, accès test | `GL_APP_DIR=… GL_DB_USER=$(whoami) node tests/e2e-compte/tycoon-e2e.mjs` | 8 réussis |
 | Bench, navigateur, A→B | `GL_APP_DIR=… GL_DB_USER=$(whoami) node tests/e2e-compte/account-e2e.mjs` | 15 réussis |
