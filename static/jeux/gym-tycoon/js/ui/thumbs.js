@@ -1,16 +1,20 @@
 // Images rendues à partir des modèles du jeu : tête d'un personnage (HUD, appel, comptoir, avis) et machine (pose, catalogue).
 // Un seul moteur secondaire pour toute la page, une image au plus par appel de pump() (une par trame), cache par identifiant.
 // face() et machine() rendent tout de suite un élément à poser dans la page ; l'image y est copiée quand elle est prête.
-// Aucune donnée de jeu, aucune règle. Le PC (catalogue, stock, avis) utilise le même objet.
+// Aucune donnée de jeu, aucune règle. Le PC (catalogue, stock, avis) utilise le même objet. Les machines restent en mémoire (onze
+// images) ; les visages sont bornés, les plus anciens sont libérés : de nouvelles personnes arrivent chaque jour.
 import * as THREE from 'three';
 import { h } from './dom.js';
 import { plainFace } from '../fp/face.js';
 import { DEFS } from '../data/catalog.js';
 import { buildMachine } from './machines.js';
 import { createPerson } from './people.js';
+import { touch, overflow } from './recent.js';
+import { PURGE } from '../sim/purge.js';
 
 export const FACE_SIZE = Object.freeze({ w: 200, h: 200 });
 export const MACHINE_SIZE = Object.freeze({ w: 600, h: 440 });
+export const MAX_FACES = PURGE.reviews + 12;                // visages gardés en mémoire (160 Ko chacun) : un par avis gardé, plus la salle
 const LOOKS = Object.freeze({ marc: 'marc232' });           // graine d'apparence d'un personnage qu'on n'entend qu'au téléphone
 const FILL = 0.86;                                          // part du cadre remplie par la machine
 const FRAMING_PASSES = 40;
@@ -36,7 +40,8 @@ function lightScene(env, intensity) {
   s.add(sun, fill);
   return s;
 }
-function release(root) { root.traverse((o) => { o.geometry?.dispose?.(); for (const m of [o.material].flat()) m?.dispose?.(); }); }
+// Formes, matières et lumières : une lumière qui porte une ombre garde sinon sa carte de 1024 × 1024 dans le moteur.
+export function release(root) { root.traverse((o) => { o.geometry?.dispose?.(); if (o.isLight) o.dispose?.(); for (const m of [o.material].flat()) m?.dispose?.(); }); }
 
 // Recule la caméra jusqu'à ce que la machine remplisse le cadre, puis la recentre.
 function frameMachine(model, dir) {
@@ -83,9 +88,15 @@ export function createThumbs() {
     const c = h('canvas', { width: source.width, height: source.height, 'aria-hidden': 'true' }); c.getContext('2d')?.drawImage(source, 0, 0);
     el.append(c); el.dataset.ready = 'true';
   }
+  const free = (source) => { source.width = 0; source.height = 0; };
+  // Un visage revu repasse en fin de file ; au-delà de la borne, le moins récent est libéré.
+  function served(key) {
+    touch(cache, key);
+    for (const k of overflow(cache, MAX_FACES, (name, e) => name.startsWith('face:') && Boolean(e.source))) { free(cache.get(k).source); cache.delete(k); }
+  }
   function request(kind, id, el) {
     const key = `${kind}:${id}`; const known = cache.get(key);
-    if (known?.source) { deliver(el, known.source); return el; }
+    if (known?.source) { deliver(el, known.source); served(key); return el; }
     if (known) known.waiting.push(el); else { cache.set(key, { source: null, waiting: [el] }); queue = [...queue, { key, kind, id }]; }
     return el;
   }
@@ -103,9 +114,14 @@ export function createThumbs() {
       if (!engine) { start(); return !broken; }
       const [job, ...rest] = queue; queue = rest; const entry = cache.get(job.key);
       try { entry.source = shoot(job.kind, job.id); } catch { return queue.length > 0; }
-      entry.waiting.forEach((el) => deliver(el, entry.source)); entry.waiting = [];
+      entry.waiting.forEach((el) => deliver(el, entry.source)); entry.waiting = []; served(job.key);
       return queue.length > 0;
     },
     get pending() { return queue.length; },
+    // Page quittée : images et moteur secondaire rendus au navigateur.
+    dispose() {
+      cache.forEach((e) => { if (e.source) free(e.source); }); cache.clear(); queue = [];
+      if (engine) { engine.env.dispose(); engine.r.dispose(); engine.r.forceContextLoss(); engine = null; }
+    },
   };
 }
