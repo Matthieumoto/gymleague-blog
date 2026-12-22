@@ -39,6 +39,14 @@ Dernière mise à jour : 21/12/2026. Branche de travail `feat/tycoon-premiere-pe
 - Soldes 386, 344, 218 et 235 € inchangés. Test « devSkipTo(31) » : graine 5 devenue 1812, assertions identiques (avec la graine 5, aucun abonné du premier jour ne reste à J31 dans le nouveau plan).
 - Relecture : 13 constats, tous corrigés. Capture réelle de la souris à revérifier Mac déverrouillé (`GL_REQUIRE_LOCK=1`).
 
+## Jalon J1c, deuxième partie (affichage en jeu et guidage) : terminée le 22/12/2026, non relue
+- Charte commune dans `theme.css` (jetons, touches, boutons, segments, barre chargée) : le PC doit la réutiliser. Icônes SVG construites en code (`js/fp/icons.js`).
+- Carte d'objectif : étape en grand, barre qui se charge, fin d'étape et fin de mission animées (`objective-card.js`). Textes et cibles des étapes : `js/data/steps.js`.
+- Actions silencieuses : liste et règle dans `js/fp/feedback.js` (effet bref et son à la place d'une phrase). Refus et informations nouvelles s'affichent toujours. Montant près de la caisse (`status.js`).
+- Flèches au sol et balise (`fp/guide.js`, `ui/guidectl.js`, `ui/guideview.js`) : cible testée pour chaque étape de Q01 à Q08, distance à pied, chevrons jamais dans un mur. Réglage « Flèches de guidage ». Coût non mesurable à 1280 × 720.
+- Même style pour appel, comptoir, cercle, pose, liste, repères, pause, voile et vue plan. `prefers-reduced-motion` respecté.
+- Restent : le PC en bureau d'ordinateur, puis `fp-e2e.mjs` avec écran (non relancé depuis la fusion ; fin du nettoyage vérifiée par la coche).
+
 ## Ce qui est en production
 | Élément | Où | État |
 |---|---|---|
@@ -66,7 +74,7 @@ Dernière mise à jour : 21/12/2026. Branche de travail `feat/tycoon-premiere-pe
 ## Tests (commandes)
 | Quoi | Commande | Résultat (21/12/2026) |
 |---|---|---|
-| Simulation et première personne Tycoon | `GL_APP_DIR=… node --test tests/tycoon/*.test.mjs` | 497 réussis |
+| Simulation et première personne Tycoon | `GL_APP_DIR=… node --test tests/tycoon/*.test.mjs` | 544 réussis (22/12) |
 | Serveur des jeux | `GL_TEST_PORT=8791 php -d error_reporting='E_ALL & ~E_DEPRECATED' scripts/test_games.php --db=GymLeague_test` (dépôt gymleague) | 329 réussis |
 | Tycoon, navigateur, A→B, accès test | `GL_APP_DIR=… GL_DB_USER=$(whoami) node tests/e2e-compte/tycoon-e2e.mjs` | 8 réussis |
 | Bench, navigateur, A→B | `GL_APP_DIR=… GL_DB_USER=$(whoami) node tests/e2e-compte/account-e2e.mjs` | 15 réussis |

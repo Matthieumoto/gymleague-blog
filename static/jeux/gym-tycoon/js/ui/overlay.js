@@ -13,6 +13,7 @@ const STEP_IDS = { curtain: ['curtain'], breaker: ['breaker'], chassis: ['trolle
 const THOUGHT_SEC = 25;              // une pensée reste affichée environ 25 s de jeu
 const FP_NAME_RANGE = 7;             // m : en première personne, on ne nomme que les clients proches
 const HEAD_Y = 1.85;
+const ASKING_Y = 2.34;               // au-dessus du disque « ! » d'une main levée (ui/people.js)
 export const NEAR_BUBBLE = 2;        // m : en deçà, la bulle reste dans l'écran
 const BUBBLE_TOP = 96;               // px : place d'une bulle au-dessus de son point d'ancrage
 const BUBBLE_SIDE = 130;             // px : demi-largeur d'une bulle et marge
@@ -54,14 +55,14 @@ export function createOverlay({ game, renderer, hotsEl, namesEl, onAction }) {
   }
 
   // Position à l'écran du nom d'un client : projection habituelle, ou bulle bornée à l'écran si le client est tout près.
-  function spotOf(an, eye, camera, viewport) {
+  function spotOf(an, y, eye, camera, viewport) {
     const near = eye && camera && Math.hypot(an.x - eye.x, an.z - eye.z) < NEAR_BUBBLE;
-    if (near) { const p = bubbleSpot(projectPoint({ x: an.x, z: an.z, y: HEAD_Y }, camera, viewport, { margin: 0 }), viewport); if (p) return { ...p, visible: true }; }
-    return renderer.screenOf(an.x, an.z, HEAD_Y);
+    if (near) { const p = bubbleSpot(projectPoint({ x: an.x, z: an.z, y }, camera, viewport, { margin: 0 }), viewport); if (p) return { ...p, visible: true }; }
+    return renderer.screenOf(an.x, an.z, y);
   }
 
   // eye : position du joueur en première personne (null en vue plan) ; camera, viewport : pour les bulles toutes proches.
-  function names(s, eye, camera, viewport) {
+  function names(s, { eye, camera, viewport, answering }) {
     const people = Object.values(s.visitors).filter((v) => v.state !== 'gone'); const have = new Map([...namesEl.children].map((c) => [c.dataset.id, c]));
     const recent = recentThoughts(s);
     for (const v of people) {
@@ -71,9 +72,9 @@ export function createOverlay({ game, renderer, hotsEl, namesEl, onAction }) {
       const th = recent.get(v.id); const bubble = el.querySelector('.thought');
       if (th) { if (bubble.textContent !== th.text) bubble.textContent = th.text; bubble.hidden = false; el.dataset.mood = th.cause === 'POSITIVE' ? 'good' : 'bad'; } else if (!bubble.hidden) { bubble.hidden = true; delete el.dataset.mood; }
       el.dataset.state = v.state === 'use' ? 'use' : v.state === 'queued' || v.state === 'counter_wait' || v.state === 'wait_decision' ? 'wait' : '';
-      const an = renderer.anchorOf(v.id) ?? v; const sc = spotOf(an, eye, camera, viewport);
+      const an = renderer.anchorOf(v.id) ?? v; const sc = spotOf(an, v.state === 'wait_decision' && v.askPlayer ? ASKING_Y : HEAD_Y, eye, camera, viewport);
       const far = eye && (Math.hypot(an.x - eye.x, an.z - eye.z) > FP_NAME_RANGE || !lineOfSight(plan, eye, an));
-      el.hidden = !sc.visible || Boolean(far);
+      el.hidden = !sc.visible || Boolean(far) || v.id === answering;
       el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -100%)`;
     }
     for (const el of have.values()) el.remove();
@@ -81,6 +82,7 @@ export function createOverlay({ game, renderer, hotsEl, namesEl, onAction }) {
 
   return {
     // avoid : panneaux du HUD à contourner (ui/hudlayout.js). Renvoie l'objectif en cours.
-    update(s, { eye = null, camera = null, viewport = null, avoid = [] } = {}) { const o = game.objective(); if (!eye) hots(s, o, viewport, avoid); names(s, eye, camera, viewport); return o; },
+    // answering : client à qui le joueur répond (cercle ouvert) ; son nom est déjà dans le titre du cercle.
+    update(s, { eye = null, camera = null, viewport = null, avoid = [], answering = null } = {}) { const o = game.objective(); if (!eye) hots(s, o, viewport, avoid); names(s, { eye, camera, viewport, answering }); return o; },
   };
 }

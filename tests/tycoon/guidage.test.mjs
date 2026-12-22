@@ -134,6 +134,8 @@ test('chemin : coins adoucis, chevrons réguliers comptés depuis la cible, prog
   const brut = [{ x: 0, z: 0 }, { x: 4, z: 0 }, { x: 4, z: 5 }];
   const doux = smoothCorners(brut);
   assert.ok(doux.length > brut.length); assert.ok(proche(doux[0], brut[0]) && proche(doux.at(-1), brut[2]), 'bouts gardés');
+  assert.deepEqual(smoothCorners(brut, () => false), brut, 'aucune place : le coin reste vif');
+  const serre = smoothCorners(brut, (p) => Math.hypot(p.x - 4, p.z) < 0.35); assert.ok(serre.length > 3 && serre.slice(1, -1).every((p) => Math.hypot(p.x - 4, p.z) < 0.35), 'l’arc se resserre près d’un mur');
   const track = pathTrack(brut);
   assert.equal(track.total, 9);
   const slots = chevronSlots(track);
@@ -177,4 +179,85 @@ test('quand montrer : réglage, vue, écrans, distance, pose', async () => {
   for (const non of [{ enabled: false }, { view: 'plan' }, { busy: true }, { distance: 1.1 }, { distance: null }]) assert.deepEqual({ ...guideShown({ ...base, ...non }) }, { arrows: false, beacon: false }, JSON.stringify(non));
   assert.deepEqual({ ...guideShown({ ...base, placing: true }) }, { arrows: false, beacon: true }, 'pose : balise seule');
   assert.deepEqual({ ...guideShown({ ...base, placing: true, distance: 2.5 }) }, { arrows: false, beacon: false }, 'déjà dans la zone');
+});
+
+// Lignes droites entre le joueur et la cible : elles traversent les murs du bureau. Le guidage compte donc la marche restante.
+test('distance de marche : le long du tracé, jamais à travers un mur', async () => {
+  const { pathTrack, walkLeft } = await G();
+  const track = pathTrack([{ x: 0, z: 0 }, { x: 4, z: 0 }, { x: 4, z: 1 }]);
+  assert.ok(Math.abs(walkLeft(track, { x: 1, z: 0 }) - 4) < 1e-9);
+  assert.ok(Math.abs(walkLeft(track, { x: 4, z: 1 })) < 1e-9, 'arrivé');
+  assert.ok(Math.abs(walkLeft(track, { x: 1, z: 0.3 }) - 4.3) < 1e-9, 'l’écart au tracé compte');
+  assert.equal(walkLeft(null, { x: 1, z: 0 }), null, 'aucun chemin : inconnue');
+});
+
+test('chevrons : sur le sol libre du nouveau plan, coins adoucis compris, pour chaque cible et plusieurs départs', async () => {
+  const { smoothCorners, pathTrack, chevronSlots, CHEVRON_CLEAR } = await G(); const { Game } = await S('game.js'); const { HOTSPOTS } = await S('data/hotspots.js'); const { circleHitsBox } = await S('sim/geometry.js');
+  const g = Game.fresh({ dev: true }); const plan = g.plan(); const grid = g.playerGrid();
+  const cibles = [...plan.access.map((a) => ({ id: a.id, x: a.x, z: a.z })), ...Object.entries(HOTSPOTS).map(([id, h]) => ({ id, ...h.stand }))];
+  const departs = [g.spawn(), { x: 9, z: 0.65 }, { x: 10, z: 8 }, { x: 2.75, z: 3.6 }, { x: 1.4, z: 0.7 }, { x: 1.4, z: 2.6 }];
+  const clear = (p) => !grid.solids.some((b) => circleHitsBox(p, CHEVRON_CLEAR, b));
+  for (const c of cibles) for (const d of departs) {
+    const path = g.playerPath(d, c); assert.ok(path, `${c.id} : chemin`);
+    for (const s of chevronSlots(pathTrack(smoothCorners([d, ...path], clear)))) assert.ok(clear(s), `${c.id} depuis ${d.x};${d.z} : chevron dans un mur en ${s.x.toFixed(2)};${s.z.toFixed(2)}`);
+  }
+});
+
+// --- câblage (ui/guidectl.js) ------------------------------------------------------------------------------------------------
+async function guidage({ still = false } = {}) {
+  const { Game } = await S('game.js'); const { createGuideControl } = await S('ui/guidectl.js');
+  const g = Game.fresh({ dev: true }); const log = { target: null, arrows: null, slots: [], hides: 0, info: undefined };
+  const view3d = { top: { x: 1, z: 1, y: 2 }, setTarget: (t, o) => { log.target = t.id; log.arrows = o.arrows; }, draw: (s) => { log.slots = s; }, hide: () => { log.hides += 1; log.target = null; log.slots = []; } };
+  const beacon = { update: (i) => { log.info = i; } };
+  let paths = 0; const facade = new Proxy(g, { get: (o, k) => { const v = o[k]; if (typeof v !== 'function') return v; return (...a) => { if (k === 'playerPath') paths += 1; return v.apply(o, a); }; } });
+  const ctl = createGuideControl({ game: facade, view3d, beacon, still: () => still });
+  const viewport = { width: 1280, height: 720 }; let now = 0;
+  const image = (pos, o = {}) => { now += o.dt ?? 16; const cam = { x: pos.x, y: 1.65, z: pos.z, yaw: Math.atan2(1 - pos.x, 1 - pos.z), pitch: 0, fov: 75 }; return ctl.frame(now, { enabled: true, view: 'fp', busy: false, placing: false, pos, camera: cam, viewport, ...o }); };
+  return { g, ctl, log, image, paths: () => paths };
+}
+
+test('guidage : flèches et balise vers la cible, rien si le réglage est coupé, en vue plan ou devant un écran', async () => {
+  const t = await guidage(); const pos = t.g.spawn();
+  t.image(pos); t.image(pos, { dt: 200 });
+  assert.deepEqual([t.log.target, t.log.arrows, t.ctl.target.id], ['curtain', true, 'curtain']); assert.ok(t.log.slots.length > 0);
+  for (const non of [{ enabled: false }, { view: 'plan' }, { busy: true }]) { t.image(pos, non); assert.deepEqual([t.log.target, t.log.info], [null, null], JSON.stringify(non)); }
+  t.image(pos); assert.equal(t.log.target, 'curtain', 'elles reviennent');
+  assert.equal(t.log.info.side, null, 'cible à l’écran');
+  const cam = (yaw) => ({ x: pos.x, y: 1.65, z: pos.z, yaw, pitch: 0, fov: 75 });
+  const cap = Math.atan2(1 - pos.x, 1 - pos.z);
+  t.image(pos, { camera: cam(cap - 1.6) }); assert.equal(t.log.info.side, 'right'); t.image(pos, { camera: cam(cap + 1.6) }); assert.equal(t.log.info.side, 'left');
+  t.image(pos, { camera: { ...cam(cap), pitch: -1.2 } }); assert.equal(t.log.info.side, null, 'juste trop haut : pas de pointe');
+});
+
+test('guidage : dans le passage, contre le mur du bureau, les flèches mènent encore à la porte', async () => {
+  const t = await guidage(); const g = t.g; g.interact('curtain'); g.interact('breaker'); g.answerCall(g.ringing().id, 'equipped'); g.interact('trolley');
+  const pc = g.plan().access.find((a) => a.id === 'pc'); const wall = g.plan().rooms.find((r) => r.id === 'passage');
+  const pos = { x: wall.x0 + 0.35, z: pc.z + 0.4 };
+  assert.ok(Math.hypot(pos.x - pc.x, pos.z - pc.z) < 1.2, 'à vol d’oiseau, la cible est toute proche');
+  t.image(pos); t.image(pos, { dt: 200 });
+  assert.equal(t.log.target, 'pc'); assert.equal(t.log.arrows, true);
+  assert.ok(t.log.info.distance > 1.2, `distance à pied : ${t.log.info.distance}`);
+  t.image({ x: pc.x, z: pc.z }, { dt: 300 }); assert.equal(t.log.target, null, 'arrivé : plus rien');
+});
+
+test('guidage : chemin calculé une fois tant qu’on le suit, au plus quatre fois par seconde sinon', async () => {
+  const t = await guidage(); const pos = t.g.spawn();
+  for (let i = 0; i < 60; i += 1) t.image(pos);
+  assert.equal(t.paths(), 1, 'immobile : un seul calcul');
+  for (let i = 0; i < 60; i += 1) t.image({ x: 10 + (i % 2), z: 8 });
+  assert.ok(t.paths() <= 1 + 4, `${t.paths()} calculs en une seconde`);
+});
+
+test('guidage : pendant une pose, la balise seule ; animations réduites, les chevrons sont là d’un coup', async () => {
+  const t = await guidage({ still: true }); const g = t.g; const pos = g.spawn();
+  t.image(pos); assert.ok(t.log.slots.length > 0 && t.log.slots.every((s) => s.size === 1));
+  g.interact('curtain'); g.interact('breaker'); g.answerCall(g.ringing().id, 'equipped'); g.interact('trolley'); g.buy('bench_kit');
+  t.image(pos, { placing: true }); assert.deepEqual([t.log.target, t.log.arrows], ['zone', false]);
+  assert.equal(t.ctl.isGoal({ id: 'zone' }), true); assert.equal(t.ctl.isGoal({ id: 'pc' }), false); assert.equal(t.ctl.isGoal(null), false);
+});
+
+test('guidage : à trois pas du comptoir, un client visé compte comme la cible « comptoir »', async () => {
+  const t = await guidage(); const g = await etatApresQ03(); t.g.state = g.state;
+  t.image({ x: 6, z: 5 }); assert.equal(t.ctl.target.id, 'counter');
+  assert.equal(t.ctl.isGoal({ id: 'v1' }, ['v1']), true); assert.equal(t.ctl.isGoal({ id: 'v1' }, []), false);
 });

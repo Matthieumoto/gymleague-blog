@@ -330,22 +330,20 @@ test('fphooks : mouse(down|up) par les écouteurs du jeu ; mode() expose la pose
 
 // --- Q08 jouée au PC : « Comparer » reste proposé après le retour -------------------------------
 // Le rappel (callbacks) est consommé au matin du jour du retour : le bouton ne doit pas disparaître avec lui.
-test('sheets : « Comparer » est proposé dès l’essai prévu et reste après le retour (rappel consommé au matin)', async () => {
+test('Avis du PC : « Comparer » est proposé dès l’essai prévu et reste après le retour (rappel consommé au matin)', async () => {
   const env = installFakeDocument();
   try {
     const g = await etatApresQ03();
-    const { createSheets } = await S('ui/sheets.js');
-    const root = env.doc.createElement('div'); root.hidden = true;
-    const said = [];
-    const sheets = createSheets({ game: g, root, say: (r) => { said.push(r?.message); return r; }, rid: () => 'op', startPlacing: () => {}, onChange: () => {} });
+    const { createDesktop } = await S('ui/pc/desktop.js'); const { plainFace } = await S('fp/face.js');
+    const pc = createDesktop({ game: g, say: (r) => r, rid: () => 'op', face: plainFace, machine: () => env.doc.createElement('span'), startPlacing: () => {}, onLeave: () => {}, still: () => true, win: null, page: () => ({ width: 1280, height: 720, rem: 16 }) });
     const s = g.state;
     s.reviews.push({ id: 'r1', personId: 'nora', visitId: 'v0', read: true, day: 1, rating: 2, text: 'Pas de banc libre.' });
     s.visits.v0 = { id: 'v0', personId: 'nora', day: 1, steps: [], closed: true };
     const compareShown = () => {
-      sheets.open('pc');
-      root.querySelectorAll('[role="tab"]').find((b) => b.textContent === 'Avis').click();
-      const shown = root.querySelectorAll('button').some((b) => b.textContent === 'Comparer');
-      sheets.close();
+      pc.open();
+      pc.el.querySelector('.pc-desk').querySelector('[data-app="reviews"]').click();
+      const shown = pc.el.querySelectorAll('button').some((b) => b.textContent === 'Comparer');
+      pc.close();
       return shown;
     };
     assert.equal(compareShown(), false, 'aucun essai prévu : rien à comparer');

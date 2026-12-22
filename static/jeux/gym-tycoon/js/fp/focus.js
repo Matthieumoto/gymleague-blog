@@ -1,13 +1,15 @@
 // Focus d'un panneau modal : Tab et Maj+Tab bouclent à l'intérieur au lieu de partir vers la page cachée derrière.
 const FOCUSABLE_TAGS = new Set(['BUTTON', 'INPUT', 'SELECT', 'TEXTAREA', 'A']);
 
-// Éléments où le focus peut aller, dans l'ordre du document (ni masqués, ni désactivés).
+// Éléments où le focus peut aller, dans l'ordre du document (ni masqués, ni désactivés) ; tabindex="0" en ajoute un (en-tête de
+// fenêtre), tabindex="-1" en retire un.
 export function focusables(root) {
   const out = [];
   const walk = (node) => {
     for (const c of node.children ?? []) {
       if (c.nodeType !== 1 || c.hidden) continue;
-      if (FOCUSABLE_TAGS.has(c.tagName) && !c.disabled && c.getAttribute('tabindex') !== '-1') out.push(c);
+      const tab = c.getAttribute('tabindex');
+      if ((FOCUSABLE_TAGS.has(c.tagName) && !c.disabled && tab !== '-1') || tab === '0') out.push(c);
       walk(c);
     }
   };

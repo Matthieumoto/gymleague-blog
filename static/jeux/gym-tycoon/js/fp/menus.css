@@ -3,7 +3,7 @@
 
 /* Voile : toute la surface est cliquable. */
 .fp-veil-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.75rem; width: 100%; height: 100%; margin: 0; padding: 1.5rem; border: 0; background: transparent; }
-.fp-veil-btn:focus-visible { outline: none; } .fp-veil-btn:focus-visible .fp-veil-title { outline: 3px solid var(--focus); outline-offset: 2px; }
+.fp-veil-btn:focus-visible { outline: none; } .fp-veil-btn:not([data-calm="true"]):focus-visible .fp-veil-title { outline: 3px solid var(--focus); outline-offset: 2px; }
 .fp-veil-club { font-size: 3rem; font-weight: 600; letter-spacing: -.035em; line-height: 1.1; text-align: center; } .fp-veil-club:empty { display: none; }
 .fp-veil-title { display: inline-flex; align-items: center; min-height: 3.5rem; padding: 0 2.25rem; border-radius: var(--r-pilule); background: var(--orange); color: var(--sur-orange); font-size: 1.25rem; font-weight: 600; transition: background var(--presse); }
 .fp-veil-btn:hover .fp-veil-title { background: var(--orange-vif); }

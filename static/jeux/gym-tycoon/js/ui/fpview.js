@@ -53,8 +53,9 @@ export function createFpView({ game, renderer, hud, audio, getSettings }) {
   // dt en secondes réelles ; playing : souris capturée et première personne affichée (sinon le corps ne bouge pas) ;
   // quiet : jeu suspendu (menu pause, voile), la sonnerie se tait ; camera : pose imposée (assis au PC), sinon l'œil du corps ;
   // signals : game.signals() de l'image (lu ici sinon) ; aim : false pendant une pose en main (ni visée ni invite) ;
+  // gesture : un geste maintenu est en cours (drap, chiffon), l'invite a fait son travail et s'efface ;
   // isGoal(cible, clients au comptoir) : la cible visée est celle de l'étape en cours (touche orange).
-  function frame(dt, { actions, playing, visible, quiet = false, camera = null, signals = null, aim: aiming = true, isGoal = null }) {
+  function frame(dt, { actions, playing, visible, quiet = false, camera = null, signals = null, aim: aiming = true, isGoal = null, gesture = false }) {
     const s = getSettings(); const list = signals ?? game.signals();
     const r = stepBody(body, { actions, dt, enabled: playing && !camera, headBob: s.headBob, speeds }, step);
     body = r.body;
@@ -67,7 +68,7 @@ export function createFpView({ game, renderer, hud, audio, getSettings }) {
     sounds(quiet, list);
     promptCtx = contextOf(list);
     target = visible && !camera && aiming ? aim() : null;
-    const invite = playing && target ? promptOf(target) : null;
+    const invite = playing && target && !gesture ? promptOf(target) : null;
     hud.setPrompt(invite && isGoal?.(target, promptCtx.counterIds) ? { ...invite, goal: true } : invite);
   }
 

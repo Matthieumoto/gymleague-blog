@@ -1,6 +1,7 @@
 // Enveloppe de la première personne : réglages (lus et enregistrés dans le navigateur, jamais dans la partie), HUD et menu
 // pause, son. Un réglage changé s'applique tout de suite (volume, sous-titres, champ de vision lu à chaque image).
 import { createHud } from '../fp/hud.js';
+import { createSettingsForm } from '../fp/pause-menu.js';
 import { createAudio } from '../fp/audio.js';
 import { loadSettings, saveSettings, updateSetting, sanitizeSettings } from '../fp/settings.js';
 import { DEFAULT_KEYS, rebindKey, keyLabel, learnKeyLabel, readLayoutMap } from '../fp/keys.js';
@@ -11,25 +12,25 @@ function browserStorage() {
 }
 
 // onResume() : clic sur « Reprendre » ou sur le voile (geste de l'utilisateur : la capture de la souris y est permise).
-// menuActions : [{ id, label, onClick, key?, foot? }] du menu pause ; onStand() : bouton « Se lever » de l'écran du PC ;
-// face, machine : images rendues (ui/thumbs.js) ; layers : vues ajoutées sous le voile ; still() : animations réduites.
-export function createFpShell({ root = document.body, onResume, onStand = () => {}, menuActions = [], onSaveError = () => {}, face, machine, layers = [], still }) {
+// menuActions : [{ id, label, onClick, key?, foot? }] du menu pause ; face, machine : images rendues (ui/thumbs.js) ;
+// layers : vues ajoutées sous le voile ; still() : animations réduites.
+export function createFpShell({ root = document.body, onResume, menuActions = [], onSaveError = () => {}, face, machine, layers = [], still }) {
   const storage = browserStorage();
   let settings = loadSettings(storage);
   let learned = Object.freeze({}); let layoutMap = null;
   const languages = globalThis.navigator?.languages ?? [];
   const labelOf = (code) => keyLabel(code, { layoutMap, learned, languages });
-  let hud = null;
+  let hud = null; let forms = [];
   const audio = createAudio({ volume: settings.volume, onCaption: (c) => hud?.caption(c) });
 
   function apply(next) {
     settings = next;
     const saved = saveSettings(storage, settings);
     if (!saved.ok) onSaveError(saved.message);
-    audio.setVolume(settings.volume); hud.setSettings(settings);
+    audio.setVolume(settings.volume); hud.setSettings(settings); refreshForms();
   }
-  hud = createHud({
-    root, settings, keyLabel: labelOf, onResume, onStand, menuActions, face, machine, layers, still,
+  const refreshForms = () => forms.forEach((f) => f.update(settings, labelOf));
+  const handlers = {
     onSettingChange: (name, value) => apply(updateSetting(settings, name, value)),
     onRebind: (action, code) => {
       const r = rebindKey(settings.keys, action, code);
@@ -37,15 +38,19 @@ export function createFpShell({ root = document.body, onResume, onStand = () => 
       return r;
     },
     onResetKeys: () => apply(sanitizeSettings({ ...settings, keys: DEFAULT_KEYS })),
-  });
-  readLayoutMap().then((m) => { if (m) { layoutMap = m; hud.setKeyLabel(labelOf); } }).catch(() => {});
+  };
+  hud = createHud({ root, settings, keyLabel: labelOf, onResume, menuActions, face, machine, layers, still, ...handlers });
+  const relabel = () => { hud.setKeyLabel(labelOf); refreshForms(); };
+  readLayoutMap().then((m) => { if (m) { layoutMap = m; relabel(); } }).catch(() => {});
 
   return {
     get settings() { return settings; },
     hud, audio,
+    // Les mêmes réglages ailleurs que dans le menu pause (fenêtre Réglages du PC) ; prefix : identifiants distincts dans la page.
+    settingsForm(prefix = 'pc') { const f = createSettingsForm({ settings, keyLabel: labelOf, prefix, ...handlers }); forms = [...forms, f]; return f; },
     // Libellé lisible d'une touche (code → « T », « Tab », touche réelle du clavier de l'utilisateur).
     keyLabel: (code) => labelOf(code),
     // Touche vue : apprend son libellé réel (clavier AZERTY sans getLayoutMap, Firefox et Safari).
-    onKeySeen(e) { const next = learnKeyLabel(learned, e); if (next !== learned) { learned = next; hud.setKeyLabel(labelOf); } },
+    onKeySeen(e) { const next = learnKeyLabel(learned, e); if (next !== learned) { learned = next; relabel(); } },
   };
 }

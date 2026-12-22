@@ -1,7 +1,7 @@
 // Menu pause de la première personne. À gauche : reprendre, vue plan, mission en cours, quitter. À droite : les réglages par
 // rubrique (Affichage, Souris et gestes, Son, Touches), modifiables au clavier, champs natifs habillés en CSS.
 // Construit avec h() (jamais innerHTML). Ne décide rien : chaque changement remonte par un rappel. createSettingsForm sert
-// aussi à la fenêtre Réglages du PC : mêmes champs, mêmes identifiants (un seul des deux dans la page à la fois).
+// aussi à la fenêtre Réglages du PC : mêmes champs, avec un autre préfixe d'identifiant (les deux vivent dans la page).
 import { h } from '../ui/dom.js';
 import { icon } from './icons.js';
 import { createLoadBar } from './loadbar.js';
@@ -36,25 +36,26 @@ export const SETTINGS_TABS = Object.freeze([
 ]);
 const CAPTIONS_TIP = 'Tu joues sans le son ? Active « Sous-titres des sons » dans Affichage : chaque bruit utile s’écrit à l’écran.';
 
-const idOf = (name) => `fp-set-${name}`;
 const scaled = (def, v) => String(Math.round(v * def.scale * PERCENT) / PERCENT);
 
 // Réglages par rubrique. Renvoie { el, update(réglages, libellé de touche), cancelCapture, select(id) }.
-export function createSettingsForm({ settings, keyLabel = (c) => c, onSettingChange = NOOP, onRebind = () => ({ ok: true, message: '' }), onResetKeys = NOOP }) {
+// prefix : début des identifiants de la page (« fp » : menu pause).
+export function createSettingsForm({ settings, prefix = 'fp', keyLabel = (c) => c, onSettingChange = NOOP, onRebind = () => ({ ok: true, message: '' }), onResetKeys = NOOP }) {
   let current = settings; let label = keyLabel; let capturing = null;
+  const idOf = (name) => `${prefix}-set-${name}`;
   const fields = new Map();   // nom → { input, output?, def }
   const rebinds = new Map();  // action → bouton
   const msg = h('p', { class: 'fp-menu-msg', role: 'status' });
 
   const row = (name, def, control) => h('div', { class: 'fp-row', dataset: { kind: def.kind } },
-    h('div', { class: 'fp-row-text' }, h('label', { for: idOf(name) }, def.label), def.note ? h('small', { id: `fp-note-${name}` }, def.note) : null), control);
-  const noteOf = (name, def) => (def.note ? `fp-note-${name}` : null);
+    h('div', { class: 'fp-row-text' }, h('label', { for: idOf(name) }, def.label), def.note ? h('small', { id: `${prefix}-note-${name}` }, def.note) : null), control);
+  const noteOf = (name, def) => (def.note ? `${prefix}-note-${name}` : null);
   const fill = (input, def) => { const b = BOUNDS[input.dataset.name]; input.style.setProperty?.('--v', `${((Number(input.value) / def.scale - b.min) / (b.max - b.min)) * PERCENT}%`); };
   const BUILD = {
     range(name, def) {
       const b = BOUNDS[name];
-      const input = h('input', { type: 'range', class: 'slider', id: idOf(name), min: b.min * def.scale, max: b.max * def.scale, step: b.step * def.scale, 'aria-describedby': `fp-out-${name}`, dataset: { name } });
-      const output = h('output', { id: `fp-out-${name}`, for: idOf(name) });
+      const input = h('input', { type: 'range', class: 'slider', id: idOf(name), min: b.min * def.scale, max: b.max * def.scale, step: b.step * def.scale, 'aria-describedby': `${prefix}-out-${name}`, dataset: { name } });
+      const output = h('output', { id: `${prefix}-out-${name}`, for: idOf(name) });
       input.addEventListener('input', () => { const v = Number(input.value) / def.scale; output.textContent = def.format(v); fill(input, def); onSettingChange(name, v); });
       fields.set(name, { input, output, def });
       return row(name, def, h('div', { class: 'fp-slide' }, input, output));
@@ -120,9 +121,9 @@ export function createSettingsForm({ settings, keyLabel = (c) => c, onSettingCha
     selectTab(ids[(at + dir + ids.length) % ids.length], { focus: true });
   }
   for (const t of SETTINGS_TABS) {
-    const btn = h('button', { type: 'button', role: 'tab', id: `fp-tab-${t.id}`, 'aria-controls': `fp-panel-${t.id}`, dataset: { tab: t.id }, onclick: () => selectTab(t.id) }, t.label);
+    const btn = h('button', { type: 'button', role: 'tab', id: `${prefix}-tab-${t.id}`, 'aria-controls': `${prefix}-panel-${t.id}`, dataset: { tab: t.id }, onclick: () => selectTab(t.id) }, t.label);
     btn.addEventListener('keydown', onTabKey);
-    tabs.set(t.id, { btn, panel: h('div', { class: 'fp-tab-panel', role: 'tabpanel', id: `fp-panel-${t.id}`, 'aria-labelledby': `fp-tab-${t.id}`, dataset: { panel: t.id } }, t.items.map((n) => BUILD[FIELDS[n].kind](n, FIELDS[n])), EXTRA[t.id]?.() ?? []) });
+    tabs.set(t.id, { btn, panel: h('div', { class: 'fp-tab-panel', role: 'tabpanel', id: `${prefix}-panel-${t.id}`, 'aria-labelledby': `${prefix}-tab-${t.id}`, dataset: { panel: t.id } }, t.items.map((n) => BUILD[FIELDS[n].kind](n, FIELDS[n])), EXTRA[t.id]?.() ?? []) });
   }
   const el = h('form', { class: 'fp-settings', onsubmit: (e) => e.preventDefault() },
     h('div', { class: 'segs', role: 'tablist', 'aria-label': 'Réglages' }, [...tabs.values()].map((t) => t.btn)), h('div', { class: 'fp-panels' }, [...tabs.values()].map((t) => t.panel)), msg);

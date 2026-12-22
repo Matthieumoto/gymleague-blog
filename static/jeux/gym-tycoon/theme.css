@@ -79,7 +79,7 @@ input.slider::-moz-range-thumb { width: 1.375rem; height: 1.375rem; border: 0; b
 .loadbar i { display: block; flex: none; }
 .loadbar .rod { width: 2.5rem; height: .1875rem; background: var(--acier); }
 .loadbar .collar { width: .1875rem; height: .75rem; border-radius: 1px; background: var(--acier); }
-.loadbar .tip { width: .5rem; height: .1875rem; border-radius: 0 2px 2px 0; background: var(--acier); } .loadbar .tip:first-child { border-radius: 2px 0 0 2px; }
+.loadbar .end { width: .5rem; height: .1875rem; border-radius: 0 2px 2px 0; background: var(--acier); } .loadbar .end:first-child { border-radius: 2px 0 0 2px; }
 .loadbar .plate { width: .6875rem; height: calc(2rem - var(--rank, 0) * .11rem); margin: 0 .0625rem; border-radius: .25rem; background: var(--poids); }
 .loadbar .plate[data-state="done"] { background: var(--orange); }
 .loadbar .plate[data-state="now"] { background: #fff; box-shadow: inset 0 0 0 2px var(--orange); }

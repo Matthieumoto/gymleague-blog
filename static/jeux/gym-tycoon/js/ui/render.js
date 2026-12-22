@@ -100,7 +100,7 @@ export function createRenderer(canvas, plan) {
 
   // Clients : silhouettes articulées (people.js). En séance, la personne prend place sur la machine et joue le mouvement.
   // Position affichée : interpolée entre deux pas de la simulation (Game.visitorPoses, Game.interpolation), cap de la marche.
-  let clock = 0; let motion = new Map(); let blend = 0;
+  let clock = 0; let motion = new Map(); let blend = 0; let asked = null;
   const shown = (v) => { const m = motion.get(v.id); return m ? { ...v, x: lerp(m.px, m.x, blend), z: lerp(m.pz, m.z, blend), heading: m.heading } : v; };
   function syncPeople(state, dt) {
     clock += dt; const live = new Set();
@@ -108,6 +108,7 @@ export function createRenderer(canvas, plan) {
       if (v.state === 'gone') continue; live.add(v.id);
       let m = peopleMeshes.get(v.id); if (!m) { m = createPerson(v.personId); m.userData.vid = v.id; peopleMeshes.set(v.id, m); peopleGroup.add(m); }
       const g = v.stationId ? itemMeshes.get(v.stationId) : null;
+      m.userData.quiet = v.id === asked;
       updatePerson(m, shown(v), dt, clock, g ? { group: g, defId: g.userData.defId } : null);
     }
     for (const [id, m] of peopleMeshes) if (!live.has(id)) { peopleGroup.remove(m); peopleMeshes.delete(id); }
@@ -232,8 +233,9 @@ export function createRenderer(canvas, plan) {
     renderer.render(scene, camera());
   }
   return {
-    // opts.poses / opts.k : Game.visitorPoses() et Game.interpolation(), pour des clients qui glissent entre deux pas.
-    sync(state, { poses = [], k = 0 } = {}) { syncItems(state); room.paintSign(state.paint.name || state.clubName, state.paint.color); motion = new Map(poses.map((p) => [p.id, p])); blend = k; current = state; },
+    // opts.poses / opts.k : Game.visitorPoses() et Game.interpolation(), pour des clients qui glissent entre deux pas ;
+    // opts.answering : client à qui le joueur répond (cercle ouvert), son « ! » s'efface.
+    sync(state, { poses = [], k = 0, answering = null } = {}) { asked = answering; syncItems(state); room.paintSign(state.paint.name || state.clubName, state.paint.color); motion = new Map(poses.map((p) => [p.id, p])); blend = k; current = state; },
     draw, resize, floorPoint, screenOf, setGhost, setGrid, rotate, zoom, pick, pickItem, footprint, setFp, setView, setPreview, previewHit,
     guide,
     get preview() { return previewView; },

@@ -1,10 +1,12 @@
 // Guidage du tutoriel, câblé pour app.js : cible de l'étape (fp/guide.js), chemin du joueur (Game.playerPath), chevrons et
 // colonne dans la scène (ui/guideview.js), étiquette dans le HUD (fp/beacon.js). Le chemin est recalculé avec mesure : nouvelle
 // cible, machine déplacée ou joueur sorti du tracé, au plus quatre fois par seconde. Rien n'est sauvegardé.
-import { GUIDE, stepTarget, smoothCorners, pathTrack, chevronSlots, progressOn, needsRoute, routeKey, guideShown } from '../fp/guide.js';
+import { GUIDE, CHEVRON_CLEAR, stepTarget, smoothCorners, pathTrack, chevronSlots, progressOn, walkLeft, needsRoute, routeKey, guideShown } from '../fp/guide.js';
+import { circleHitsBox } from '../sim/geometry.js';
 import { projectPoint } from '../fp/indicators.js';
 
 const SIGNAL_KIND = Object.freeze({ phone: 'call', counter: 'counter' });      // ces cibles ont déjà un repère en bord d'écran
+const SIDES = Object.freeze(['left', 'right']);                                 // bords où l'étiquette dit de quel côté tourner
 const flatDistance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // view3d : renderer.guide ; beacon : hud.beacon ; still() : animations réduites.
@@ -25,8 +27,8 @@ export function createGuideControl({ game, view3d, beacon, still = () => false }
   function trace(now, pos) {
     const grid = game.playerGrid();
     if (!needsRoute(route, { target, grid, pos, now })) return;
-    const path = game.playerPath(pos, target.stand);
-    route = { key: routeKey(target), grid, track: path ? pathTrack(smoothCorners([{ x: pos.x, z: pos.z }, ...path])) : null, at: now };
+    const path = game.playerPath(pos, target.stand); const clear = (p) => !grid.solids.some((b) => circleHitsBox(p, CHEVRON_CLEAR, b));
+    route = { key: routeKey(target), grid, track: path ? pathTrack(smoothCorners([{ x: pos.x, z: pos.z }, ...path], clear)) : null, at: now };
     slots = chevronSlots(route.track);
   }
   // Chevrons à dessiner : les dépassés rapetissent, les suivants grandissent ; les autres ne bougent pas.
@@ -42,11 +44,11 @@ export function createGuideControl({ game, view3d, beacon, still = () => false }
     sizes = next;
     return out.slice(0, GUIDE.max);
   }
-  function label(pos, { camera, viewport, avoid, signals, aimedId }) {
+  function label(distance, { camera, viewport, avoid, signals, aimedId }) {
     const top = view3d.top; if (!top || !camera || aimedId === target.id) return null;
     const p = projectPoint(top, camera, viewport, { margin: 0 }); if (!p) return null;
     if (!p.onScreen && signals.some((s) => s.kind === SIGNAL_KIND[target.id])) return null;
-    return { info: { label: target.label, icon: target.icon, distance: flatDistance(pos, target.stand), x: p.x, y: p.y }, where: { viewport, avoid } };
+    return { info: { label: target.label, icon: target.icon, distance, x: p.x, y: p.y, side: SIDES.includes(p.edge) ? p.edge : null }, where: { viewport, avoid } };
   }
   function hide() { view3d.hide(); beacon.update(null); drawn = ''; }
 
@@ -58,12 +60,16 @@ export function createGuideControl({ game, view3d, beacon, still = () => false }
     frame(now, { enabled, view, busy, placing, pos, camera, viewport, avoid = [], signals = [], aimedId = null }) {
       const dtMs = Math.min(100, Math.max(0, now - last)); last = now;
       const t = findTarget(now, placing);
-      const show = guideShown({ enabled, view, busy, placing, distance: t ? Math.min(flatDistance(pos, t.stand), flatDistance(pos, t.point)) : null });
+      if (!t || !guideShown({ enabled, view, busy, placing: false, distance: GUIDE.near }).beacon) { hide(); return t; }
+      // Distance à pied : dans le passage, le PC est à un mètre, derrière un mur. Sans chemin, à vol d'oiseau.
+      if (!placing) trace(now, pos);
+      const distance = (placing ? null : walkLeft(route.track, pos)) ?? flatDistance(pos, t.stand);
+      const show = guideShown({ enabled, view, busy, placing, distance });
       if (!show.beacon) { hide(); return t; }
       const sig = `${routeKey(t)}|${show.arrows}`;
       if (sig !== drawn) { view3d.setTarget(t, { arrows: show.arrows }); drawn = sig; }
-      if (show.arrows) { trace(now, pos); view3d.draw(visibleSlots(dtMs, pos), now, { still: still() }); }
-      const l = label(pos, { camera, viewport, avoid, signals, aimedId });
+      if (show.arrows) { view3d.draw(visibleSlots(dtMs, pos), now, { still: still() }); }
+      const l = label(distance, { camera, viewport, avoid, signals, aimedId });
       beacon.update(l?.info ?? null, l?.where);
       return t;
     },

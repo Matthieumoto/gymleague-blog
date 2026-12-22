@@ -1,12 +1,13 @@
 // Interface de Gym Tycoon : première personne par défaut (fpview.js), vue plan (Tab, planview.js), pose des machines. Aucune
 // feuille ne s'ouvre seule (décision 6 du plan) : clochette, sonnerie, main levée, repères et liste « En attente » appellent le
-// joueur, qui se déplace. On s'assoit au PC, on sert depuis l'arrière du comptoir, on décroche le téléphone du bureau (E ou T),
-// on répond à une main levée par un choix en cercle (souris capturée, temps qui court). J1c : une action réussie ne dit plus
+// joueur, qui se déplace. On s'assoit au PC (son bureau prend toute la page, ui/pc/), on sert depuis l'arrière du comptoir, on
+// décroche le téléphone du bureau (E ou T), on répond à une main levée par un choix en cercle (souris capturée, temps qui court). J1c : une action réussie ne dit plus
 // rien, elle montre un effet et joue un son (tell.js) ; des flèches au sol mènent à l'objectif du tutoriel (guidectl.js).
 // En mode local, ?apercu=drap ajoute le banc sous un drap. Toutes les règles restent dans la façade Game.
 import { h, clear } from './dom.js';
 import { createRenderer } from './render.js';
 import { createSheets } from './sheets.js';
+import { createDesktop } from './pc/desktop.js';
 import { createOverlay } from './overlay.js';
 import { createFpView } from './fpview.js';
 import { createFpShell } from './fpshell.js';
@@ -26,6 +27,7 @@ import { createTell } from './tell.js';
 import { Game } from '../game.js';
 import { CFG, clockStr } from '../data/config.js';
 import { SCRIPTED } from '../data/people.js';
+import { DEFS } from '../data/catalog.js';
 import { relayoutMessage } from '../sim/relayout.js';
 import { bindInput, describeMode, simRuns, MODES } from '../fp/input.js';
 import { INITIAL_VIEW, VIEWS, nextView, wantsCursor, cursorAction, escapeTarget } from '../fp/view.js';
@@ -100,19 +102,24 @@ function run(entry) {
   // --- HUD, son, objectif ---
   // Reprendre (menu pause) et voile : resume() demande la capture en pause comme sous un voile (un clic seul ne reprend pas en pause).
   const goal = createObjectiveCard({ el: $('objective'), onStep: () => shell.audio.play(SOUNDS.STEP_DONE), onQuest: () => shell.audio.play(SOUNDS.CHIME) });
-  const shell = createFpShell({ root: document.body, onResume: () => input.resume(), onStand: () => standUp(), face: thumbs.face, machine: thumbs.machine, layers: [goal.banner], still,
+  // Bureau du PC : posé sous le voile et les messages. « Se lever », le jour suivant et une pose le referment ; la caméra ne revient
+  // qu'une fois l'écran refermé.
+  const pc = createDesktop({ game, rid, still, face: thumbs.face, machine: thumbs.machine, say: (r, action) => tell(r, action), sound: () => shell.audio.play(SOUNDS.CLICK), settingsForm: () => shell.settingsForm(),
+    startPlacing: (p) => startPlacing(p), onLeave: () => sheets.close(), onClosed: () => { if (seat.seated) { seat.stand(); syncCursor(); } } });
+  const shell = createFpShell({ root: document.body, onResume: () => input.resume(), face: thumbs.face, machine: thumbs.machine, layers: [goal.banner, pc.el], still,
     menuActions: [{ id: 'plan', label: 'Vue plan', key: 'plan', onClick: () => setView('toggle') }, { id: 'quit', label: 'Sauvegarder et quitter', foot: true, onClick: quit }],
     onSaveError: (m) => tell({ ok: false, message: m }) });
   const { hud, audio } = shell;
   const tell = createTell({ game, hud, audio });
   const fp = createFpView({ game, renderer, hud, audio, getSettings: () => shell.settings });
   thumbs.warm(['marc', ...SCRIPTED.map((p) => p.id)]);
+  window.addEventListener('pagehide', (e) => { if (!e.persisted) thumbs.dispose(); });
   // Lieux de J1b : siège du PC, choix en cercle d'une main levée, signaux « En attente » et repères en bord d'écran.
   const seat = createSeatControl({ pc: plan.pc, eyeHeight: plan.player.eyeHeight });
   const radial = createRadialControl({ game, hud, onResult: (r, o) => tell(r, o?.type === 'choose' ? 'intervene' : null) });
   const signalsView = createSignalsView({ hud });
   const phoneAt = phoneSpot(plan);
-  const layout = createHudLayout({ els: { card: $('objective'), waiting: hud.waitingEl, status: hud.statusEl, amount: hud.amountEl } });
+  const layout = createHudLayout({ els: { card: $('objective'), waiting: hud.waitingEl, status: hud.statusEl, amount: hud.amountEl, edges: hud.edgesEl } });
   const guide = createGuideControl({ game, view3d: renderer.guide, beacon: hud.beacon, still });
   // Pose en main (D9) et aperçu du drap (D10, mode local).
   const place = createPlaceControl({ game, renderer, hud });
@@ -121,8 +128,7 @@ function run(entry) {
   const relaid = relayoutMessage(game.relayout);
   if (relaid) hud.flash(relaid, { ms: NOTICE_MS });
 
-  // Une feuille du PC fermée de l'intérieur (jour suivant, pose) fait aussi se lever le joueur.
-  const sheets = createSheets({ game, root: $('sheet'), say: tell, rid, face: thumbs.face, startPlacing: (p) => startPlacing(p), onChange: () => { if (seat.seated && sheets.kind !== 'pc') standUp(); syncCursor(); } });
+  const sheets = createSheets({ game, root: $('sheet'), say: tell, pc, face: thumbs.face, onChange: () => syncCursor() });
   const who = createWhoCard({ game, root: $('who'), face: thumbs.face, onClose: () => backToPlay(), onChange: () => syncCursor() });
 
   // --- écrans et souris : tout écran ouvert libère la souris ; Échap ferme celui du dessus ---
@@ -162,21 +168,21 @@ function run(entry) {
     if (!selfSync && prev.sheetOpen && !s.sheetOpen) { closeTop(); syncCursor(); }
   }
 
-  // --- PC (D6) : s'asseoir, l'écran du moniteur montre les onglets ; Échap ou « Se lever » ramène la caméra ---
+  // --- PC (D6) : s'asseoir, puis le bureau prend toute la page ; Échap ou « Se lever » le referme, puis ramène la caméra ---
+  // Les images du catalogue se préparent pendant que la caméra glisse, une par image : l'ouverture du jeu n'en paie rien.
   function sitAtPc() {
+    thumbs.warm([], Object.keys(DEFS));
     if (!isFp()) { sheets.open('pc'); return; }
     const r = canvas.getBoundingClientRect();
     if (seat.sit(fp.body, { fov: shell.settings.fov, aspect: r.width / Math.max(1, r.height) })) syncCursor();
   }
   function onSeat(event) {
-    if (event === 'seated') { sheets.open('pc', { into: hud.monitorScreen }); hud.setMonitor({ open: true, title: 'PC du bureau' }); }
-    else if (event === 'stood') syncCursor();
+    if (event === 'seated') sheets.open('pc'); else if (event === 'stood') syncCursor();
   }
   function standUp() {
     if (!seat.busy) return;
-    const mounted = sheets.kind === 'pc' && sheets.mounted;
-    seat.stand(); hud.setMonitor(null);
-    if (mounted) sheets.close(); else syncCursor();
+    if (sheets.kind === 'pc') { sheets.close(); return; }       // la caméra se lève quand l'écran a fini de se refermer
+    seat.stand(); syncCursor();
   }
   // --- téléphone (D5) : E en le visant, ou T depuis le bureau ou à 2,5 m ; ailleurs, le repère de l'appel s'anime ---
   function pickUp() { audio.play(SOUNDS.PHONE_PICKUP, { at: phoneAt }); sheets.open('call'); }
@@ -230,7 +236,7 @@ function run(entry) {
   // --- pose en main (D9), lancée depuis le PC : première personne par défaut, Tab garde la pose en vue plan ---
   // Le bouton « Placer » est un clic de l'utilisateur : la souris y est recapturée et la machine suit le réticule.
   function startPlacing(p) {
-    if (seat.busy) { seat.reset(); hud.setMonitor(null); }
+    seat.reset(); if (sheets.kind === 'pc') sheets.close({ instant: true });
     place.start(p); game.pause('place'); planView.syncMagnet(); syncCursor();
     if (isFp()) input.click();
   }
@@ -288,20 +294,20 @@ function run(entry) {
     radial.sync();
     const signals = game.signals(); const busy = Boolean(sheets.kind) || seat.busy || radial.open;
     const playing = fpShown && input.state.mode === MODES.PLAY && !radial.open;
-    fp.frame(dt, { actions: input.actions, playing, visible: fpShown, quiet: !simRuns(input.state), camera: seat.camera(), signals, aim: !place.active, isGoal: guide.isGoal });
+    fp.frame(dt, { actions: input.actions, playing, visible: fpShown, quiet: !simRuns(input.state), camera: seat.camera(), signals, aim: !place.active, isGoal: guide.isGoal, gesture: previewCtl.holding || previewCtl.rubbing });
     framePlacing(fpShown);
     previewCtl.tick(dt, playing ? { aimedId: fp.target?.id ?? null, uv: renderer.previewHit() } : {});
     const box = canvas.getBoundingClientRect(); const viewport = { width: box.width, height: box.height }; const room = layout.measure(now, viewport);
     const camera = fpShown ? { ...fp.cameraView(), aspect: viewport.width / Math.max(1, viewport.height) } : null;
     guide.frame(now, { enabled: shell.settings.guides, view: view.view, busy, placing: place.active, pos: fp.body, camera, viewport, avoid: room.avoid, signals, aimedId: fp.target?.id ?? null });
-    renderer.sync(s, { poses: game.visitorPoses(), k: game.interpolation() }); renderer.draw(); thumbs.pump();
+    renderer.sync(s, { poses: game.visitorPoses(), k: game.interpolation(), answering: radial.visitId }); if (!pc.covers) renderer.draw(); thumbs.pump();      // sous le bureau du PC, la salle n'est pas dessinée
     // HUD : heure et caisse, liste, repères, noms, objectif
     hud.setStatus({ clock: clockStr(s.t), cashCents: s.cashCents, now, day: s.day, share: evening(s), stopped: game.paused }); hud.setClub(s.clubName);
     // Touche T affichée sur la ligne de l'appel seulement quand elle décroche d'ici (bureau ou 2,5 m du téléphone).
     const phoneKeyLabel = fpShown && game.ringing() && game.canPickUpPhone(fp.eye) ? shell.keyLabel(shell.settings.keys.phone) : null;
     signalsView.update({ signals, camera, viewport, now, phoneKey: phoneKeyLabel, edges: room.edges });
-    const objective = overlay.update(s, { eye: fpShown ? fp.body : null, camera, viewport, avoid: room.avoid });
-    goal.update(objective, { plan, point: guide.target?.point ?? null });
+    const objective = overlay.update(s, { eye: fpShown ? fp.body : null, camera, viewport, avoid: room.avoid, answering: radial.visitId });
+    const point = guide.target?.point ?? null; goal.update(objective, { plan, point }); pc.update({ now, clock: clockStr(s.t), objective, point });
     if (busy) goal.cut();
     goal.setHidden(Boolean(sheets.kind) || seat.busy);
     hud.effects.frame((p) => renderer.screenOf(p.x, p.z, p.y));
