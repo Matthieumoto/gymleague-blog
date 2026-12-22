@@ -1,6 +1,7 @@
 // Texte affiché d'une étape (titre court, détail, rang) et changements d'objectif à fêter. Fonctions pures.
 // Les textes viennent de data/steps.js ; une étape absente de la table est découpée depuis le texte de la simulation.
-import { STEPS, FREE_DAY, PLACING } from '../data/steps.js';
+import { STEPS, FREE_DAY, PLACING, CLOSING_TITLE } from '../data/steps.js';
+import { CURTAIN } from './closing.js';
 import { QUEST_BY_ID } from '../sim/quests.js';
 
 const HALL = 'dans la salle';
@@ -25,11 +26,22 @@ export function splitText(text) {
 
 // objective : game.objective() ou null (journée libre). point : point de la cible, pour {lieu}. placing : une machine est en main ; si
 // l'étape le demandait, le détail dit comment la poser.
+// closing : fin de soirée (fp/closing.js), elle prend la place de l'étape ; l'étape « Baisse le rideau » garde sa mission et son rang.
+// Trop tôt pour le rideau : le titre le dit aussi, un grand « Baisse le rideau » enverrait vers une commande qui refuse.
+// spec : version de l'étape à montrer (fp/stepnow.js), sinon celle de data/steps.js.
 const asksPlacing = (step) => step?.target?.app === 'stock';
-export function stepText(objective, { plan = null, point = null, placing = false } = {}) {
+const asksCurtain = (step) => Boolean(step?.target?.actions?.includes(CURTAIN));
+export function stepText(objective, { closing = null, ...opts } = {}) {
+  const t = missionText(objective, opts); const own = !objective || asksCurtain(STEPS[objective.quest]?.[objective.step]);
+  if (!closing || (closing.id === 'early' && !own)) return t;
+  if (closing.id === 'early') return Object.freeze({ ...t, title: objective ? closing.title : t.title, detail: closing.detail });
+  if (closing.id === 'curtain' && objective && own) return Object.freeze({ ...t, detail: closing.detail });
+  return Object.freeze({ key: `closing/${closing.id}`, mission: CLOSING_TITLE, title: closing.title, detail: closing.detail, index: 0, count: 0 });
+}
+function missionText(objective, { plan = null, point = null, placing = false, spec = null }) {
   if (!objective) return Object.freeze({ key: 'free', mission: '', title: FREE_DAY.title, detail: FREE_DAY.detail, index: 0, count: 0 });
   const { quest, step, title: mission, index, count } = objective;
-  const known = STEPS[quest]?.[step]; const t = known ?? splitText(objective.text); const detail = placing && asksPlacing(known) ? PLACING : t.detail;
+  const known = spec ?? STEPS[quest]?.[step]; const t = known ?? splitText(objective.text); const detail = placing && asksPlacing(known) ? PLACING : t.detail;
   return Object.freeze({ key: `${quest}/${step}`, mission, title: t.title, detail: detail.replace('{lieu}', placeName(plan, point)), index, count });
 }
 export const stepTitle = (quest, step) => STEPS[quest]?.[step]?.title ?? splitText(QUEST_BY_ID[quest]?.steps.find((s) => s.id === step)?.text).title;

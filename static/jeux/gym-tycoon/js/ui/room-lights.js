@@ -40,9 +40,10 @@ export function createRoomLights(renderer, scene, plan, { quality, power }) {
   const overhead = caster(WARM, P(w / 2 - 0.8, d / 2 - 0.9, 30), P(w / 2, d / 2, 0), { radius: 7, bias: -0.0006, normalBias: 0.02, top: h - 0.6 });
   const spots = lampSpots(plan); const lamps = spots.map((f) => { const s = new THREE.SpotLight(WARM, 0, 0, 1.45, 0.8, 2); s.position.copy(P(f.x, f.z, h - 0.1)); s.target.position.copy(P(f.x, f.z, 0)); g.add(s, s.target); return s; });
   const bounce = new THREE.HemisphereLight(0xffffff, 0xb9b2a8, 0); g.add(bounce); const casters = [sun, overhead]; let turn = 0;
-  let level = 0; let ambient = 1; const renew = () => { for (const l of casters) l.shadow.needsUpdate = true; }; renew();
-  function setPower(k) {
-    level = k; power.value = k; lamps.forEach((l, i) => { l.intensity = LAMP * spots[i].power * k; }); overhead.intensity = OVERHEAD * k; bounce.intensity = mix(BOUNCE.off, BOUNCE.on, k); scene.environmentIntensity = mix(AMBIENT.off, AMBIENT.on, k) * ambient; renderer.toneMappingExposure = mix(EXPOSURE.off, EXPOSURE.on, k);
+  let level = 0; let hall = 1; let ambient = 1; const renew = () => { for (const l of casters) l.shadow.needsUpdate = true; }; renew();
+  // k : courant ; calm : part gardée par les néons de la salle en fin de soirée. Les pièces fermées restent à pleine lumière.
+  function setPower(k, calm = hall) {
+    level = k; hall = calm; const soft = k * calm; power.value = soft; lamps.forEach((l, i) => { l.intensity = LAMP * spots[i].power * (spots[i].room === 'hall' ? soft : k); }); overhead.intensity = OVERHEAD * soft; bounce.intensity = mix(BOUNCE.off, BOUNCE.on, soft); scene.environmentIntensity = mix(AMBIENT.off, AMBIENT.on, soft) * ambient; renderer.toneMappingExposure = mix(EXPOSURE.off, EXPOSURE.on, k);
   }
   return { group: g, sun, overhead, lamps, bounce, renew, setPower,
     // Environnement de repli (photo illisible) : il éclaire plus que la photo, on le baisse.

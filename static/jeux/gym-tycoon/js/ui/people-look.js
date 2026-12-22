@@ -4,10 +4,23 @@
 import { CLIENTS, PEOPLE } from './people-data.js';
 import { BODIES, OUTFITS } from '../data/bodies.js';
 
-// Prénoms du jeu : le personnage doit ressembler à son prénom. Camille et Alix restent libres.
-const WOMEN = Object.freeze(['Léa', 'Inaya', 'Manon', 'Sarah', 'Jade', 'Chloé', 'Zoé', 'Clara', 'Emma', 'Gaëlle', 'Iris', 'Lina', 'Nadia', 'Nora', 'Lucie']);
-const MEN = Object.freeze(['Hugo', 'Théo', 'Yanis', 'Kévin', 'Louis', 'Rayan', 'Enzo', 'Adam', 'Bruno', 'Dylan', 'Fabien', 'Hamid', 'Jules', 'Karim', 'Mathis', 'Malik', 'Sami']);
-export function sexOfName(name) { const first = String(name ?? '').trim().split(/[\s-]/)[0]; return WOMEN.includes(first) ? 'f' : MEN.includes(first) ? 'h' : null; }
+// Prénoms du jeu (data/people.js) : le personnage doit ressembler à son prénom. Camille et Alix restent libres.
+const WOMEN = new Set(`
+  Léa Inaya Manon Sarah Jade Chloé Zoé Clara Emma Gaëlle Iris Lina Nadia Nora Lucie Agathe Aïcha Alice Amandine Amélie Amina Anaïs Angèle Astrid Aurélie
+  Aya Béatrice Brigitte Caroline Catherine Céline Charlotte Christelle Claire Coralie Delphine Diane Élise Éloïse Émilie Estelle Eva Fanny Fatima
+  Florence Gwenaëlle Hélène Imane Isabelle Jamila Julie Juliette Justine Khadija Laetitia Laura Leïla Lilou Lola Lydia Maëlle Maëva Margaux Marianne
+  Marie Marine Marion Mathilde Mélanie Mélissa Morgane Myriam Nathalie Nina Noémie Océane Olivia Patricia Pauline Rachida Romane Sabrina Salomé Samira
+  Sandrine Sofia Solène Sophie Valérie Virginie Yasmine Yvette
+`.trim().split(/\s+/));
+const MEN = new Set(`
+  Hugo Théo Yanis Kévin Louis Rayan Enzo Adam Bruno Fabien Hamid Jules Karim Mathis Ahmed Alain Alexandre André Anthony Antoine Arnaud Arthur Axel
+  Baptiste Bastien Benjamin Benoît Bertrand Bilal Cédric Christophe Clément Corentin Damien Daniel David Denis Didier Driss Édouard Émile Éric Étienne
+  Farid Florian Franck François Frédéric Gabriel Gauthier Gérard Gilles Grégory Guillaume Hakim Henri Ibrahim Ilyès Ismaël Jacques Jean Jérémy Jérôme
+  Joël Jordan Julien Kamel Laurent Léo Léon Loïc Lucas Ludovic Mamadou Martin Matthieu Maxime Mehdi Mickaël Mohamed Moussa Nabil Nathan Nicolas Noé
+  Olivier Omar Oscar Pascal Paul Philippe Pierre Quentin Raphaël Rémi Romain Sébastien Simon Stéphane Thomas Tristan Valentin Victor Vincent Wassim
+  Yohan Youssef Zakaria Malik Sami Dylan Marc
+`.trim().split(/\s+/));
+export function sexOfName(name) { const first = String(name ?? '').trim().split(/[\s-]/)[0]; return WOMEN.has(first) ? 'f' : MEN.has(first) ? 'h' : null; }
 
 // Couleurs de vêtements de sport, bien distinctes les unes des autres ; null = la couleur d'origine du personnage, une seule fois : il n'y a que
 // dix corps, deux personnes du même corps ne doivent presque jamais porter le même haut.

@@ -110,7 +110,9 @@ test('clochette : une seule par arrivée (première venue, puis retour pour s’
 
 // D11 : J1b n'ajoute rien aux données sauvegardées. Même graine, même déroulé qu'avant J1b : compteur d'évènements (eventSeq,
 // qui numérote aussi les pensées et choisit le texte des avis) et journal (eventsLog) identiques, caisse comprise.
-test('déterminisme : graine 1812, 4 journées, eventSeq et journal d’évènements identiques à avant J1b', async () => {
+// Jour 1 (ligne « jour: 2 ») : inchangé depuis. Jours suivants : valeurs refaites avec les soirées de 17 h 30 à 19 h 30 et « on essaie
+// d'abord, on signe après » (arrivées déplacées, essai puis retour au comptoir, raison dite en partant).
+test('déterminisme : graine 1812, 4 journées, eventSeq et journal d’évènements figés, premier soir identique à avant J1b', async () => {
   const { Game, devFastForward } = await S('game.js'); const vis = await S('sim/visits.js');
   vis.resetPathCache?.();
   const g = Game.fresh({ seed: 1812, dev: true });
@@ -121,9 +123,9 @@ test('déterminisme : graine 1812, 4 journées, eventSeq et journal d’évènem
   }
   assert.deepEqual(vu, [
     { jour: 2, seq: 53, journal: 52, caisse: 75100 },
-    { jour: 3, seq: 125, journal: 124, caisse: 73250 },
-    { jour: 4, seq: 183, journal: 182, caisse: 71450 },
-    { jour: 5, seq: 225, journal: 224, caisse: 69750 },
+    { jour: 3, seq: 118, journal: 117, caisse: 73300 },
+    { jour: 4, seq: 175, journal: 174, caisse: 71500 },
+    { jour: 5, seq: 236, journal: 235, caisse: 69750 },
   ]);
   assert.equal(g.state.eventsLog.some((e) => e.type === 'CounterArrived'), false);
 });

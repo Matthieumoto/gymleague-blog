@@ -1,9 +1,10 @@
-// Guidage du tutoriel, câblé pour app.js : cible de l'étape (fp/guide.js), chemin du joueur (Game.playerPath), chevrons et
+// Guidage du tutoriel et de la fin de soirée, câblé pour app.js : cible de l'étape (fp/guide.js), chemin du joueur (Game.playerPath), chevrons et
 // colonne dans la scène (ui/guideview.js), étiquette dans le HUD (fp/beacon.js). Le chemin est recalculé avec mesure : nouvelle
 // cible, machine déplacée ou joueur sorti du tracé, au plus quatre fois par seconde. Rien n'est sauvegardé.
-import { GUIDE, CHEVRON_CLEAR, stepTarget, smoothCorners, pathTrack, chevronSlots, progressOn, walkLeft, needsRoute, routeKey, guideShown, inTraining } from '../fp/guide.js';
+import { GUIDE, CHEVRON_CLEAR, guideNow, smoothCorners, pathTrack, chevronSlots, progressOn, walkLeft, needsRoute, routeKey, guideShown, inTraining } from '../fp/guide.js';
 import { circleHitsBox } from '../sim/geometry.js';
 import { projectPoint } from '../fp/indicators.js';
+import { stepNow } from '../fp/stepnow.js';
 
 const SIGNAL_KIND = Object.freeze({ phone: 'call', counter: 'counter' });      // ces cibles ont déjà un repère en bord d'écran
 const SIDES = Object.freeze(['left', 'right']);                                 // bords où l'étiquette dit de quel côté tourner
@@ -12,14 +13,14 @@ const flatDistance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 // view3d : renderer.guide ; beacon : hud.beacon ; still() : animations réduites.
 export function createGuideControl({ game, view3d, beacon, still = () => false }) {
   const plan = game.plan();
-  let target = null; let key = ''; let checkedAt = -Infinity; let route = null; let slots = []; let sizes = new Map(); let drawn = ''; let last = 0;
+  let target = null; let closing = null; let spec = null; let key = ''; let checkedAt = -Infinity; let route = null; let slots = []; let sizes = new Map(); let drawn = ''; let last = 0;
 
   // Cible : tout de suite quand l'étape ou la pose change, sinon quatre fois par seconde (un client arrive, un geste est fait).
   function findTarget(now, placing) {
     const o = game.objective(); const k = `${o?.quest}/${o?.step}/${placing}`;
     if (k === key && now - checkedAt < GUIDE.everyMs) return target;
     key = k; checkedAt = now;
-    const next = stepTarget(game.state, { plan, placing });
+    const found = guideNow(game.state, { plan, placing }); const next = found.target; closing = found.closing; spec = stepNow(game.state)?.spec ?? null;
     if (!next || !target || routeKey(next) !== routeKey(target)) sizes = new Map();
     target = next;
     return target;
@@ -54,6 +55,10 @@ export function createGuideControl({ game, view3d, beacon, still = () => false }
 
   return {
     get target() { return target; },
+    // Fin de soirée (rideau, caisse, jour suivant) ou null : la carte d'objectif dit la même chose que les flèches.
+    get closing() { return closing; },
+    // Étape telle qu'elle se présente ce soir (fp/stepnow.js) : son texte, pour la carte.
+    get spec() { return spec; },
     // La cible visée est-elle celle de l'étape ? (touche orange). aimed : { id, kind } ; counterIds : clients au comptoir.
     isGoal(aimed, counterIds = []) { return Boolean(aimed && target) && (aimed.id === target.id || (target.id === 'counter' && counterIds.includes(aimed.id))); },
     // now en ms ; pos : joueur { x, z } ; busy : un écran, le PC ou le cercle est ouvert ; placing : une machine en main ; quiet : pas

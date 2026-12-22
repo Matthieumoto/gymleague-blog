@@ -5,11 +5,10 @@ import { REVIEWS, NEED_SHORT, phrase } from '../data/texts.js';
 import { nextFloat, nextInt, pick } from './rng.js';
 import { addEntry, emit, deliverOrders, returnDemo } from './state.js';
 import { makePerson, spawnVisit, stepAll, thought } from './visits.js';
+import { dayWindow, arrivalTime, promisedTime } from './evening.js';
 import { processDue, hasAccess, refreshAggregates } from './contracts.js';
 import { nextId } from './ids.js';
 import { purgeState } from './purge.js';
-
-export function dayWindow(day) { return day === 1 ? { start: CFG.open.preopenStart, end: CFG.open.preopenEnd } : { start: CFG.open.dayStart, end: CFG.open.dayEnd }; }
 
 // Les personnes scénarisées n'arrivent qu'au premier soir : une purge qui viderait `people` plus tard ne doit pas les recréer.
 export function ensurePeople(state) {
@@ -17,34 +16,62 @@ export function ensurePeople(state) {
   for (const s of SCRIPTED) state.people[s.id] = makePerson(s);
 }
 
+// Abonnés qui viennent ce soir (deux tirages au plus chacun) ; Nora, le jour 2, à l'heure du vieux ticket.
+function memberArrivals(state) {
+  const out = [];
+  for (const p of Object.values(state.people)) {
+    if (hasAccess(state, p.id) && p.freq > 0 && nextFloat(state) < p.freq / 30 * 1.2) out.push({ t: arrivalTime(nextFloat(state)), personId: p.id });
+    if (state.day === 2 && p.id === 'nora') out.push({ t: at(18, 12), personId: p.id, fixed: true });
+  }
+  return out;
+}
+// Retours promis (report, essai gratuit demandé) : consommés le jour dit.
+function promisedArrivals(state) {
+  const due = (state.callbacks ?? []).filter((c) => c.day === state.day);
+  state.callbacks = (state.callbacks ?? []).filter((c) => c.day !== state.day);
+  return due.map((cb) => ({ t: promisedTime(state.day, cb.t), personId: cb.personId, callback: cb }));
+}
+// Prénom d'un inconnu : un seul tirage, puis le prénom suivant de la liste tant qu'un abonné, un visiteur récent ou quelqu'un attendu ce
+// soir (tonight) le porte : deux clients du même prénom deux soirs de suite passeraient pour le même. Plus d'abonnés que de prénoms : on
+// évite au moins ceux d'hier et de ce soir. Ne regarde que des personnes que la purge garde : elle ne change pas la suite de la partie.
+const NAME_DAYS = Object.freeze({ wide: 14, narrow: 2 });
+function freshName(state, tonight = []) {
+  const from = FIRST_NAMES.indexOf(pick(state, FIRST_NAMES)); const people = Object.values(state.people); const here = new Set(tonight);
+  const seen = (p, days) => here.has(p.id) || state.day - (p.lastVisitDay ?? -Infinity) < days;
+  const borne = (known) => new Set(people.filter(known).map((p) => p.name));
+  const free = (taken) => FIRST_NAMES.map((_, k) => FIRST_NAMES[(from + k) % FIRST_NAMES.length]).find((name) => !taken.has(name));
+  return free(borne((p) => hasAccess(state, p.id) || seen(p, NAME_DAYS.wide))) ?? free(borne((p) => seen(p, NAME_DAYS.narrow))) ?? FIRST_NAMES[from];
+}
+function newArrivals(state, expected) {
+  const out = []; const tonight = expected.map((a) => a.personId);
+  const n = nextInt(state, 3, 5) + Math.min(4, Math.floor(state.day / 8));
+  for (let i = 0; i < n; i += 1) {
+    const key = pick(state, ARCH_ORDER); const a = ARCHETYPES[key];
+    const id = nextId(state, 'person');
+    state.people[id] = makePerson({ id, name: freshName(state, [...tonight, ...out.map((o) => o.personId)]), limitMin: a.limitMin, patienceMin: a.patienceMin, refMin: 12, acceptAlt: key !== 'runner_strict' && key !== 'upper', rotate: key === 'upper' || key === 'hybrid',
+      budgetCents: 4500, fidelity: nextFloat(state) < 0.4 ? 'fidele' : 'moyen', writes: nextFloat(state) < 0.35, steps: a.steps, archetype: key, freq: nextInt(state, 6, 12) });
+    out.push({ t: arrivalTime(nextFloat(state)), personId: id });
+  }
+  return out;
+}
+// Une seule venue par personne et par soir : l'essai offert passe avant un autre rappel, puis l'heure fixe, puis l'heure tirée.
+const priority = (a) => (a.callback?.free ? 3 : a.callback ? 2 : a.fixed ? 1 : 0);
+function onePerEvening(arrivals) {
+  const best = new Map();
+  for (const a of arrivals) { const b = best.get(a.personId); if (!b || priority(a) > priority(b)) best.set(a.personId, a); }
+  return arrivals.filter((a) => best.get(a.personId) === a);
+}
+
+// L'ordre des appels est celui des tirages : ne pas le changer.
+function drawnArrivals(state) {
+  const expected = [...memberArrivals(state), ...promisedArrivals(state)];
+  return onePerEvening([...expected, ...newArrivals(state, expected)]);
+}
+
 // Les arrivées d'une journée sont tirées au début, une fois, avec l'aléa sauvegardé : recharger ne change rien.
 export function scheduleDay(state) {
-  const sched = [];
-  if (state.day === 1) {
-    for (const s of SCRIPTED) sched.push({ t: s.arrive, personId: s.id });
-  } else {
-    const { start, end } = dayWindow(state.day);
-    for (const p of Object.values(state.people)) {
-      if (hasAccess(state, p.id) && p.freq > 0 && nextFloat(state) < p.freq / 30 * 1.2) sched.push({ t: start + Math.floor(nextFloat(state) * (end - start - 3600)), personId: p.id });
-      if (state.day === 2 && p.id === 'nora') sched.push({ t: at(18, 12), personId: p.id, fixed: true });
-    }
-    // Retours promis (report, essai gratuit demandé).
-    for (const cb of state.callbacks ?? []) if (cb.day === state.day) sched.push({ t: cb.t, personId: cb.personId, callback: cb });
-    state.callbacks = (state.callbacks ?? []).filter((c) => c.day !== state.day);
-    const n = nextInt(state, 3, 5) + Math.min(4, Math.floor(state.day / 8));
-    for (let i = 0; i < n; i += 1) {
-      const key = pick(state, ARCH_ORDER); const a = ARCHETYPES[key];
-      const id = nextId(state, 'person');
-      const person = makePerson({ id, name: pick(state, FIRST_NAMES), limitMin: a.limitMin, patienceMin: a.patienceMin, refMin: 12, acceptAlt: key !== 'runner_strict' && key !== 'upper', rotate: key === 'upper' || key === 'hybrid',
-        budgetCents: 4500, fidelity: nextFloat(state) < 0.4 ? 'fidele' : 'moyen', writes: nextFloat(state) < 0.35, steps: a.steps, archetype: key, freq: nextInt(state, 6, 12) });
-      state.people[id] = person;
-      sched.push({ t: start0(state) + Math.floor(nextFloat(state) * (dayWindow(state.day).end - dayWindow(state.day).start - 3600)), personId: id });
-    }
-  }
-  sched.sort((a, b) => a.t - b.t);
-  state.schedule = sched;
+  state.schedule = (state.day === 1 ? SCRIPTED.map((s) => ({ t: s.arrive, personId: s.id })) : drawnArrivals(state)).sort((a, b) => a.t - b.t);
 }
-const start0 = (state) => dayWindow(state.day).start;
 
 export function beginDay(state) {
   ensurePeople(state);
@@ -150,11 +177,14 @@ export function generateReviews(state, day) {
     const best = visits.sort((a, b) => b.score - a.score)[0];
     state.reviews.push({ id: nextId(state, 'review'), day: day + 1, forDay: day, personId: best.personId, visitId: best.id, rating: 5, text: pick(state, REVIEWS.COMPLIMENT), need: null, cause: 'OK' });
     const id = nextId(state, 'person');
-    state.people[id] = makePerson({ id, name: pick(state, FIRST_NAMES), limitMin: 45, patienceMin: 8, acceptAlt: true, rotate: false, budgetCents: 4500, fidelity: 'moyen', writes: false, steps: ARCHETYPES.runner.steps, archetype: 'runner' });
+    state.people[id] = makePerson({ id, name: freshName(state), limitMin: 45, patienceMin: 8, acceptAlt: true, rotate: false, budgetCents: 4500, fidelity: 'moyen', writes: false, steps: ARCHETYPES.runner.steps, archetype: 'runner' });
     (state.callbacks ??= []).push({ personId: id, day: day + 1, t: at(17, 40), free: false, request: true });
     state.reviews.push({ id: nextId(state, 'review'), day: day + 1, forDay: day, personId: id, visitId: null, rating: null, text: 'Demande d’essai d’un prospect identifié.', need: 'run', cause: 'REQUEST', request: true });
   }
 }
+
+// Un essai gratuit attend déjà cette personne : une seule venue par soir, un second serait perdu (onePerEvening).
+export const trialPlanned = (state, personId) => (state.callbacks ?? []).some((c) => c.free && c.personId === personId);
 
 // Q08 : proposer un nouvel essai gratuit à une personne, au créneau comparable à celui du problème.
 export function proposeTrial(state, reviewId) {
@@ -162,8 +192,9 @@ export function proposeTrial(state, reviewId) {
   if (!r || !r.visitId) return { ok: false, message: 'Cet avis ne vient pas d’une visite identifiée.' };
   const first = state.visits[r.visitId]; const p = state.people[r.personId];
   if (!first || !p) return { ok: false, message: 'La visite de cet avis n’est plus dans le journal.' };
-  if ((state.callbacks ?? []).some((c) => c.retryOf === r.visitId)) return { ok: false, message: 'Un essai est déjà prévu.' };
+  if (trialPlanned(state, p.id)) return { ok: false, message: `Un essai est déjà prévu pour ${p.name}.` };
   (state.callbacks ??= []).push({ personId: p.id, day: state.day + 1, t: first.t0, free: true, retryOf: r.visitId, need: r.need });
+  if (state.quests.flags.recoveryFailed) state.quests.flags.recoveryFailed = false;      // nouvel essai : l'ancien retour ne compte plus
   p.fixedVerified = false; emit(state, 'TrialProposed', { person: p.id, retryOf: r.visitId });
   return { ok: true, day: state.day + 1 };
 }

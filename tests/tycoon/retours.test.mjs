@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { S, etatApresQ03 } from './helpers.mjs';
 
 const F = () => S('fp/feedback.js');
-const SILENT = ['curtain', 'breaker', 'trolley', 'water', 'clean_wc', 'clean_sink', 'hours', 'ticket', 'leak_close', 'leak_clean', 'leak_open', 'buy', 'place', 'pickUp', 'sell', 'repair', 'paint', 'serve', 'intervene', 'readReview', 'closeCash', 'nextDay'];
+const SILENT = ['curtain', 'curtain_down', 'breaker', 'trolley', 'water', 'clean_wc', 'clean_sink', 'hours', 'ticket', 'leak_close', 'leak_clean', 'leak_open', 'buy', 'place', 'pickUp', 'sell', 'repair', 'paint', 'serve', 'intervene', 'readReview', 'closeCash', 'nextDay'];
 
 test('actions silencieuses : la liste du cahier, exactement ; aucune phrase quand elles réussissent', async () => {
   const { SILENT_ACTIONS, feedbackFor } = await F();

@@ -1,6 +1,6 @@
 # État des jeux Gym League
 
-Dernière mise à jour : 21/12/2026. Branche de travail `feat/tycoon-premiere-personne` dans `gymleague-blog` et `gymleague` (partie de `claude/project-thread-hjd822`, PR n°4 et n°3 inchangées).
+Dernière mise à jour : 22/12/2026. Branche de travail `feat/tycoon-premiere-personne` dans `gymleague-blog` et `gymleague` (partie de `claude/project-thread-hjd822`, PR n°4 et n°3 inchangées).
 
 **Cap (choix de Matt, 21/12/2026)** : Gym Tycoon passe entièrement en première personne, réaliste, machines modélisées par script dans Blender, ordinateur d'abord. Plan suivi : `docs/jeux/PLAN-PREMIERE-PERSONNE.md`. Contrat de l'état sauvegardé : `docs/jeux/etat-v2.md`.
 
@@ -70,7 +70,53 @@ Dernière mise à jour : 21/12/2026. Branche de travail `feat/tycoon-premiere-pe
 - Moins de phrases : `fp/feedback.js` liste les actions sans texte (son, coche, montant).
 - PC en pleine page, bureau « Fonte » inventé pour le jeu (`ui/pc/`) : icônes, Dock, fenêtres, sept applications, catalogue avec images 3D.
 - Relecture : 26 constats, tous corrigés. Pas de relecture indépendante de ces corrections. Soldes inchangés, rien de nouveau dans la sauvegarde.
-- Étude des jeux du genre : `docs/jeux/BOUCLES-DE-JEU.md` (21 idées classées, 5 décisions attendues de Matt).
+- Étude des jeux du genre : `docs/jeux/BOUCLES-DE-JEU.md` (21 idées classées, 5 décisions ; les deux premières prises le 22/12/2026).
+
+## Les deux règles : codées, relues et corrigées le 22/12/2026
+1. **Soirées de 13 à 16 minutes.** Dès le jour 2 : ouverture de 17 h 30 à 19 h 30, arrivées autour de 18 h 12. Salle vide et plus personne attendu : le joueur baisse le rideau (E maintenu). Sinon les portes ferment seules à l'heure.
+2. **Le client essaie avant de signer.** Dès le jour 2, il demande à essayer. Après une bonne séance (60 sur 100), il revient signer et dit pourquoi. Sinon il s'en va avec la vraie cause, lue dans sa visite. Le jour 1 garde la vente directe.
+
+| Mesure (`tests/tycoon/mesure-soirees.mjs`, 8 graines, ×1, 12 s par client) | Résultat |
+|---|---|
+| Durée médiane, jours 2 à 7 | 13,5 min (13,0 sans aucun achat) |
+| Durée médiane, jours 8 à 90 | 13,4 à 15,7 min selon le joueur |
+| Soirs entre 13 et 16 min, jours 2 à 90 | bon joueur 77 %, moyen 81 %, trois machines 92 %, sans achat 69 % |
+| Soirée la plus courte (tout refusé, vitesses au maximum) | 151 s réelles le jour 1, 208 s ensuite ; le serveur exige 120 s |
+| Caisse à J60 | équipée 9 220 €, trois machines 4 219 €, sans achat 1 528 € |
+| Plus long moment sans appel, par soir | 4 min 20 à 4 min 35 en moyenne |
+| Sauvegarde à J150 | 911 Ko au plus (limite 1 024) |
+| Soldes du premier soir | 386, 344, 218 et 235 €, inchangés |
+
+- Réglages changés après mesure : derniers clients entre 18 h 23 et 18 h 27 (`CFG.arrivalCurve`), « Calme » à 18 s de jeu par seconde réelle (`CFG.speeds.calm`).
+- Fichiers : `sim/evening.js` (heures, rideau), `sim/reasons.js` (raisons), `fp/closing.js` et `fp/stepnow.js` (fin de soirée, étape du moment), `ui/talk.js`, `ui/curtainctl.js`, `ui/leavenotes.js`.
+- Aucun champ nouveau dans la sauvegarde, aucun changement serveur. 7 514 états successifs admis par les vraies règles PHP.
+
+Ce qui reste :
+- **Creux de plus de 3 min** presque chaque soir. Accélérer ne suffit pas : 4 min 20 deviennent 3 min 50, et les soirées des jours 2 à 7 retombent sous 13 min trois fois sur quatre. Il faut un petit geste utile dans la salle : à choisir par Matt.
+- **Saleté et casiers** : les clients s'en plaignent, le joueur ne peut ni nettoyer une machine ni acheter un deuxième module.
+- Pec deck et leg curl : aucun client ne les demande. Ne rien acheter laisse Q07 ouverte (la fin de soirée reste guidée).
+- Jour 2 court : 12 à 13 min en médiane, 11 min avec la graine du jeu. Peu de monde ce soir-là. Panneau du comptoir compté (8 s par client), les soirées passent 16 min après J15.
+- Au-delà de J200, une partie très remplie dépasserait 1 Mo.
+- Vraie capture de la souris à revérifier Mac déverrouillé (`GL_REQUIRE_LOCK=1`).
+
+## Rendu réaliste dans le vrai jeu : terminé le 22/12/2026
+Branche `feat/tycoon-textures`, réunie avec l'affichage, le PC et les règles de soirée.
+
+| Élément | Ce qui est branché |
+|---|---|
+| Salle | Sols, murs, plafond, façade, portes et rideau à lames tirés du plan ; 18 matières photo CC0 ; vrai miroir avec le héros |
+| Rue | Rue française en 3D, lumière de 17 h à 20 h ; la nuit tombe quand le rideau se baisse (`fp/evening.js`) |
+| Machines et mobilier | 32 modèles faits par script dans Blender (`tools/blender/`), pièces mobiles au rythme du client |
+| Clients | 10 corps de la bibliothèque Microsoft Rocketbox (MIT), 30 animations ; les 200 prénoms sont accordés à un corps (`ui/people-look.js`) |
+| Écran du PC | Montre le bureau « Fonte » avant même qu'on s'assoie |
+| Fin de soirée | Rideau à lames, néons de la salle à 55 %, bureau à pleine lumière |
+
+- Moteur : `ui/stage.js` ; chargement avec barre réelle : `ui/stage-load.js`, `ui/loading.js`. Un fichier absent ou muet ne bloque jamais la partie (formes simples, un seul message).
+- Qualité Basse, Moyenne ou Haute dans les réglages. Sans carte graphique, Basse est imposée.
+- Mesures avant la réunion (Mac M6, 1280 × 720, Moyenne) : 5,9 ms par image avec 13 clients, 8 ms avec 30, 60 images par seconde.
+- Poids : 14,31 Mo sans action du joueur, 14,54 Mo club complet, limite 15 (testée).
+- Licences et sources : `assets/LICENCES.txt`.
+- Limites : 10 corps, donc des clients se ressemblent ; la finesse des clients ne change qu'au rechargement ; testé dans Chromium sur ce Mac seulement ; 4,3 % de pixels très sombres vers la vitrine sans courant (cible 3 %).
 
 ## Ce qui est en production
 | Élément | Où | État |
@@ -82,13 +128,9 @@ Dernière mise à jour : 21/12/2026. Branche de travail `feat/tycoon-premiere-pe
 | Bench Clicker avec compte | gymleague.fr/jeu | en ligne, 8 fichiers JS identiques au dépôt (sha256) |
 | Écran de connexion du jeu (nouveau style) | gymleague.fr/jeu | en ligne |
 
-## Rendu 3D de Gym Tycoon (dans le dépôt, pas en ligne)
-- Machines 3D génériques pour tout le catalogue (`js/ui/machines.js`), animation de fabrication bleue du bas vers le haut à chaque pose.
-- Personnages articulés assis et animés sur chaque machine (`js/ui/people.js`), bulles de pensée, fiche client au clic, infobulle et diode d'état des machines.
-- Décor (caoutchouc, parquet, miroir, enseigne au nom du club, rideau, néons, drap sur le châssis), ombres et reflets, lumière du soir.
-- Vue orientable (Q/E), zoom (molette), murs coupés côté caméra, grille (G) et aimant 50/25 cm à la pose.
-- Vérifié en captures en mode local ; images par seconde non mesurées.
+## Documents de Gym Tycoon
 - Prompt complet de reprise : `docs/jeux/PROMPT-TYCOON.md`. Conception (histoire, entraînement, endgame) : `docs/jeux/gym-tycoon-design.md`.
+- Formes simples d'origine (`ui/machines.js`, `ui/people.js`) : gardées comme secours quand un fichier 3D manque.
 
 ## Ce qui n'est PAS en ligne
 - Gym Tycoon (jeu, page `/jeux/`, lien « Jeux » du menu, capture) : prêt dans le dépôt, volontairement non déployé.
@@ -99,7 +141,7 @@ Dernière mise à jour : 21/12/2026. Branche de travail `feat/tycoon-premiere-pe
 ## Tests (commandes)
 | Quoi | Commande | Résultat (21/12/2026) |
 |---|---|---|
-| Simulation et première personne Tycoon | `GL_APP_DIR=… node --test tests/tycoon/*.test.mjs` | 609 réussis (22/12) |
+| Simulation et première personne Tycoon | `GL_APP_DIR=… node --test tests/tycoon/*.test.mjs` | 879 réussis (22/12) |
 | Serveur des jeux | `GL_TEST_PORT=8791 php -d error_reporting='E_ALL & ~E_DEPRECATED' scripts/test_games.php --db=GymLeague_test` (dépôt gymleague) | 329 réussis |
 | Tycoon, navigateur, A→B, accès test | `GL_APP_DIR=… GL_DB_USER=$(whoami) node tests/e2e-compte/tycoon-e2e.mjs` | 8 réussis |
 | Bench, navigateur, A→B | `GL_APP_DIR=… GL_DB_USER=$(whoami) node tests/e2e-compte/account-e2e.mjs` | 15 réussis |
@@ -128,7 +170,6 @@ Préparer la base de test : MariaDB locale (Homebrew, socket `/tmp/mysql.sock`, 
 Limite : avec cette salle et ces patiences, les gens repartent avant d'être 60 ensemble (13 présents au pic). La mesure rend compte du calcul, pas d'une salle pleine à craquer. Le rendu 3D n'est pas mesuré ici.
 
 ## Limites connues
-- Rendu encore simple (boîtes, textures dessinées en canvas) : le réalisme vient en J2 (modèles Blender, éclairage précalculé). Addons Three.js reportés à J2.
 - Échap sort toujours de la capture de la souris (règle du navigateur) : il mène au voile « Clique pour reprendre ». Clic droit ou Retour arrière annulent sans la libérer.
 - Robot de la soirée fragile quand la machine est très chargée (clics sur des pastilles mobiles en vue plan). E2e Bench : 1 échec sur 4 passages le 21/12, machine très chargée, code de Bench non modifié ; cas en échec non relevé.
 - Sons synthétisés non écoutés par Matt ; sous-titres coupés par défaut.
@@ -137,7 +178,7 @@ Limite : avec cette salle et ces patiences, les gens repartent avant d'être 60 
 - Archives de Bench Clicker non bornées (en production) : purge en attente de la décision de Matt.
 - Offres à usage unique (lots, tutoriel) contrôlées côté client seulement ; consommables omis indétectables par le serveur.
 - Clôture mensuelle du registre à faire avant l'ouverture (l'état dépasserait 1 Mo vers J470).
-- Aucun test HTTPS inter-origines réel avant déploiement (CORS testé par en-têtes). Images par seconde mesurées sur Mac seulement (pas d'ordinateur modeste ni de téléphone).
+- Aucun test HTTPS inter-origines réel avant déploiement (CORS testé par en-têtes). Images par seconde mesurées sur Mac seulement (ni ordinateur modeste ni téléphone).
 
 ## Prochaine action
-Brancher les modèles, les personnages et la rue dans le jeu (branche `feat/tycoon-textures`, en cours), fusionner, puis J3 (rénovation et histoire) enrichi des idées retenues par Matt.
+J3a (rénovation) : draps sur toutes les machines, poussière et toiles d'araignée, machine nettoyée pièce par pièce, photo avant / après. Le nettoyage donne aussi le petit geste utile qui manque pendant les creux de la soirée. J3b (intro et histoire) attend le rôle de Marc.

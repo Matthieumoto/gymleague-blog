@@ -1,4 +1,6 @@
 // Paramètres d'équilibrage : un seul endroit. Les montants sont en centimes. Voir docs/jeux/gym-tycoon.md.
+export const at = (h, m = 0) => h * 3600 + m * 60;
+
 export const CFG = Object.freeze({
   startCash: 60000,
   fixedCostPerDay: 1500,          // 15 €/jour
@@ -8,14 +10,21 @@ export const CFG = Object.freeze({
   }),
   periodDays: 30,                 // un mois de jeu = 30 jours ; J1 → J31 → J61
   graceDays: 2,
-  open: Object.freeze({ preopenStart: 63000, preopenEnd: 68400, dayStart: 61200, dayEnd: 72000 }), // 17h30–19h ; jours ordinaires 17h–20h
+  // Heures d'ouverture : premier soir 17 h 30–19 h (horloge lancée à 18 h), puis 17 h 30–19 h 30. preopenCurtain, dayCurtain : le rideau
+  // ne se baisse pas plus tôt, même salle vide. Avec speeds.calm, chaque soirée dure ainsi au moins 150 s réelles, la première comprise :
+  // le serveur refuse plus d'une journée par 120 s (docs/jeux/etat-v2.md §4 règle 2). Refaire la mesure avant de changer l'un ou l'autre.
+  open: Object.freeze({ preopenStart: at(17, 30), preopenEnd: at(19), preopenCurtain: at(18, 40), dayStart: at(17, 30), dayEnd: at(19, 30), dayCurtain: at(18, 30) }),
+  // Pointe de 18 h 12, dès le jour 2 : [nombre aléatoire u, heure d'arrivée], droites entre les points. La moitié du monde arrive entre
+  // 17 h 58 et 18 h 23, le dernier avant 18 h 27. Points réglés sur la durée des soirées (13 à 16 min à ×1) : le dernier client arrive
+  // assez tard quand il y a peu de monde, pas trop quand il y en a beaucoup. Mesure à refaire : tests/tycoon/mesure-soirees.mjs.
+  arrivalCurve: Object.freeze([[0, at(17, 30)], [0.25, at(17, 58)], [0.75, at(18, 23)], [1, at(18, 27)]].map(Object.freeze)),
   walkSpeed: 1.4,                 // m/s (temps de jeu)
   walkSpeedFp: 0.23,              // m par seconde de jeu : 1,4 m/s réels à la vitesse ×1 (6 s de jeu par seconde réelle)
   fpWalk: true,                   // marche réaliste des clients (décision 4 du plan) : active par défaut, oracles de caisse inchangés ; state.flags.fpWalk = false rend l'ancienne vitesse
   badgeStop: true,                // les abonnés s'arrêtent à la borne de badge ; state.flags.badgeStop = false les laisse passer sans s'arrêter (soldes inchangés dans les deux cas)
   badgeStopSec: 6,                // arrêt devant la borne, en secondes de jeu : une seconde réelle à ×1
   player: Object.freeze({ radius: 0.3, eyeHeight: 1.65, height: 1.8, walkSpeed: 1.5, runSpeed: 2.6 }), // joueur en première personne, m et m/s réels
-  speeds: Object.freeze({ normal: 6, fast: 12, calm: 30 }),
+  speeds: Object.freeze({ normal: 6, fast: 12, calm: 18 }),   // secondes de jeu par seconde réelle ; calm : salle vide seulement (voir open.dayCurtain)
   stepSec: 1,
   satisfaction: Object.freeze({ weightProgram: 45, weightWait: 20, weightClean: 15, weightService: 10, weightPrice: 10, promiseKept: 5, promiseBroken: -15, impossibleCap: 45, signThreshold: 60, memoryStart: 70, memoryKeep: 0.65 }),
   renewal: Object.freeze({ repeatedPenalty: 10, rivalPenalty: 8, rivalCheaper: 0.2, fixedBonus: 5, keepAt: 70, askAt: 50 }),
@@ -33,5 +42,4 @@ export const CFG = Object.freeze({
 });
 
 export const clockStr = (t) => `${String(Math.floor(t / 3600) % 24).padStart(2, '0')} h ${String(Math.floor((t % 3600) / 60)).padStart(2, '0')}`;
-export const at = (h, m = 0) => h * 3600 + m * 60;
 export const eur = (c) => `${(c / 100).toFixed(2).replace('.', ',')} €`;

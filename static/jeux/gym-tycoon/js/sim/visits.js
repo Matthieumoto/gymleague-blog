@@ -2,13 +2,16 @@
 // (« 7 minutes d'attente » découle de deux évènements). Pas de téléportation : une impasse est un motif, pas un effacement.
 import { CFG } from '../data/config.js';
 import { DEFS } from '../data/catalog.js';
-import { THOUGHTS, phrase } from '../data/texts.js';
-import { nextFloat, pick } from './rng.js';
+import { nextFloat } from './rng.js';
 import { buildGrid, findPath, accessPoint, layoutVersion, pathLength, queueSpot, OUTSIDE_SPAWN, COUNTER_QUEUE, COUNTER_STAND, KIOSK, BADGE_SPOT, DOOR } from './geometry.js';
 import { emit, breakdownsEnabled } from './state.js';
 import { hasAccess } from './contracts.js';
 import { nextId } from './ids.js';
 import { visitScore, priceFit, nextMemory, repeatedMotive } from './satisfaction.js';
+import { comeBackTomorrow } from './evening.js';
+import { reasonOf, comeBackLine } from './reasons.js';
+import { say, thought } from './thoughts.js';
+export { thought };
 
 const gridCache = new Map();
 function gridFor(state) {
@@ -21,21 +24,7 @@ export const resetPathCache = () => gridCache.clear();
 const stationItems = (state, tag) => state.items.filter((i) => !i.stored && DEFS[i.def]?.provides?.[tag]);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-// Pensées gardées sur la fiche d'une personne : la carte « qui est-ce » n'en montre que 3 (le journal complet est state.thoughts).
-const PERSON_THOUGHTS = 3;
 function log(state, v, ev, data = {}) { v.timeline.push({ t: Math.round(state.t), ev, ...data }); }
-
-export function thought(state, v, cause, vars = {}) {
-  const p = state.people[v.personId];
-  const list = THOUGHTS[cause] ?? THOUGHTS.POSITIVE;
-  const text = phrase(pick(state, list), vars);
-  const th = { id: `th${state.eventSeq}`, day: state.day, t: Math.round(state.t), personId: p.id, visitId: v.id, cause, text, need: vars.need ?? null };
-  p.thoughts = [...(p.thoughts ?? []), th].slice(-PERSON_THOUGHTS);
-  state.thoughts.push(th);
-  if (state.thoughts.length > 300) state.thoughts.splice(0, state.thoughts.length - 300);
-  emit(state, 'ThoughtCreated', { person: p.id, visit: v.id, cause });
-  return th;
-}
 
 // --- Création d'une visite ---------------------------------------------------
 export function makePerson(spec, extra = {}) {
@@ -162,6 +151,11 @@ function diagnose(state, cands, step) {
   if (cands.filter((c) => c.path).every((c) => c.broken)) return 'BROKEN';
   return 'FULL';
 }
+// Il renonce à attendre : poste demandé pris ou réservé, ou bien absent, bloqué ou en panne quand il n'attendait qu'un remplacement.
+function givenUp(state, v, step, item) {
+  const exact = candidates(state, v, step).filter((c) => c.tag === step.need); const cause = diagnose(state, exact, step);
+  return cause === 'FULL' && reservedAgainst(state, item, v.personId) ? 'RESERVATION' : cause;
+}
 
 function finishStep(state, v, status, cause = null) {
   const s = v.steps[v.stepIdx]; s.status = status; s.cause = cause;
@@ -197,13 +191,14 @@ function planNext(state, v) {
       log(state, v, 'wait_decision', v.decisionInfo); return;
     }
     if (v.decision === 'wait' && best.wait <= (v.leaveBy - state.t - s.min * 60 - 120)) { /* attente chiffrée acceptée */ } else if (v.decision === 'defer') {
-      v.deferTo = state.day + 1; finishStep(state, v, 'missed', 'FULL'); log(state, v, 'deferred');
+      v.deferTo = state.day + 1; comeBackTomorrow(state, v, s.need); finishStep(state, v, 'missed', 'FULL'); log(state, v, 'deferred');
       v.steps.forEach((x) => { if (x.status === 'todo') { x.status = 'missed'; x.cause = 'FULL'; } });
+      say(state, v, comeBackLine(v, s.need));
       return planNext(state, v);
     } else if (other && p.rotate && !s.deferred) {
       s.deferred = true; const [os, oi] = other; v.steps.splice(oi, 1); v.steps.splice(v.stepIdx, 0, os); log(state, v, 'rotate', { first: os.need }); return planNext(state, v);
     } else if (freeNow) { best = freeNow; } else {
-      const cause = reservedAgainst(state, best.it, p.id) ? 'RESERVATION' : 'FULL';
+      const cause = givenUp(state, v, s, best.it); s.chosen = best.tag;      // ce qu'il a trouvé pris : le poste demandé, ou un remplacement
       emit(state, 'QueueAbandoned', { visit: v.id, need: s.need, cause });
       thought(state, v, cause, { need: s.need, min: Math.round(best.wait / 60) });
       log(state, v, 'abandon', { need: s.need, cause });
@@ -220,7 +215,7 @@ function startUse(state, v) {
   const it = state.items.find((i) => i.id === v.stationId); const s = v.steps[v.stepIdx];
   const left = v.leaveBy - state.t - 150;
   const dur = Math.min(s.min * 60, Math.max(0, left));
-  if (dur < s.min * 60 * 0.4) { thought(state, v, 'FULL', { need: s.need, min: Math.round(v.waitSec / 60) }); finishStep(state, v, 'missed', 'TIME'); log(state, v, 'no_time'); return planNext(state, v); }
+  if (dur < s.min * 60 * 0.4) { thought(state, v, 'FULL', { need: s.chosen ?? s.need, min: Math.round(v.waitSec / 60) }); finishStep(state, v, 'missed', 'TIME'); log(state, v, 'no_time'); return planNext(state, v); }
   it.queue = (it.queue ?? []).filter((x) => x !== v.id); it.occ = v.id; it.until = state.t + dur;
   v.timer = dur; v.state = 'use'; log(state, v, 'start', { need: s.need, station: it.id, alt: s.alt ?? null });
   if (s.alt) { emit(state, 'AlternativeAccepted', { visit: v.id, need: s.need, with: s.alt }); }
@@ -283,7 +278,7 @@ export function stepVisitor(state, v, dt) {
       if (!it) { v.state = 'choose'; break; }
       if (it.status === 'broken') { thought(state, v, 'BROKEN', { need: v.steps[v.stepIdx].need }); finishStep(state, v, 'missed', 'BROKEN'); v.state = 'choose'; break; }
       if (v.waitSec > p.patienceMin * 60 && !(v.decision === 'wait')) {
-        const s = v.steps[v.stepIdx]; const cause = reservedAgainst(state, it, p.id) ? 'RESERVATION' : 'FULL';
+        const s = v.steps[v.stepIdx]; const cause = givenUp(state, v, s, it);
         emit(state, 'QueueAbandoned', { visit: v.id, need: s.need, cause });
         thought(state, v, cause, { need: s.need, min: Math.round(v.waitSec / 60) });
         log(state, v, 'abandon', { need: s.need, cause }); finishStep(state, v, 'missed', cause); v.state = 'choose'; break;
@@ -310,7 +305,7 @@ export function stepVisitor(state, v, dt) {
       if (v.timer <= 0) {
         const lk = state.items.find((i) => i.id === v.lockerId); if (lk) lk.slots = lk.slots.filter((x) => x !== v.id);
         closeVisit(state, v);
-        if (v.willingToSign && !v.contractSigned) { v.state = 'counter_return'; v.counterWait = 0; state.queue.push(v.id); setPath(state, v, queuedSpot(state, v)); log(state, v, 'to_counter'); } else { v.state = 'leaving'; v.path = null; }
+        if (v.willingToSign && !v.contractSigned) { v.state = 'counter_return'; v.counterWait = 0; state.queue.push(v.id); setPath(state, v, queuedSpot(state, v)); log(state, v, 'to_counter'); } else leaveWithReason(state, v);
       }
       break;
     }
@@ -319,7 +314,7 @@ export function stepVisitor(state, v, dt) {
       keepSpot(state, v, queuedSpot(state, v));
       if (!walk(state, v, dt) && v.counterWait === 0) break;
       v.counterWait += dt;
-      if (v.counterWait > CFG.counterPatienceSec) { state.queue = state.queue.filter((x) => x !== v.id); v.state = 'leaving'; v.path = null; log(state, v, 'lost_sale'); emit(state, 'SaleLost', { visit: v.id, person: p.id }); }
+      if (v.counterWait > CFG.counterPatienceSec) { state.queue = state.queue.filter((x) => x !== v.id); log(state, v, 'lost_sale'); emit(state, 'SaleLost', { visit: v.id, person: p.id }); leaveWithReason(state, v); }
       break;
     }
     case 'leaving': {
@@ -331,6 +326,13 @@ export function stepVisitor(state, v, dt) {
   }
   updateHeading(v);
   if (v.state === 'gone') { if (!v.closed) closeVisit(state, v); delete state.visitors[v.id]; }
+}
+
+// S'en va. Dès le jour 2, qui a essayé sans signer dit pourquoi en partant (vraie cause de sa visite, sans tirage au sort).
+function leaveWithReason(state, v) {
+  v.state = 'leaving'; v.path = null;
+  const why = state.day > 1 ? reasonOf(state, v.id) : null;
+  if (why) say(state, v, why);
 }
 
 function zoneDirt(state, def) { const it = state.items.find((i) => i.def === def && !i.stored); return it ? it.dirt : 0; }

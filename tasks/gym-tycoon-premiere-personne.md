@@ -3,16 +3,11 @@
 ## Objectif
 Passer Gym Tycoon en vue première personne, réaliste, machines modélisées par script dans Blender, ordinateur d'abord.
 
-## État (2026-12-21)
-- J0 (fondations) terminé.
-- J1a « Marcher » terminé. Poussé sur `feat/tycoon-premiere-personne`.
-- Commits J1a : `17f844f` (sim : plan du local, joueur, visée, file), `bcaac83` (modules js/fp/), `f0f4166` (intégration ui/, vue 1re personne par défaut, vue plan sur Tab), `98e3a36` (docs addons reportés).
-- Commit 148ec57 : marche réaliste des clients par défaut (`CFG.fpWalk = true`, 0,23 m par seconde de jeu). App inchangée en J1a.
-- Tests J1a : Tycoon 285/285, Bench 296/296, robot Q01 à Q08 exit 0, e2e Tycoon 8/8, e2e Bench 15/15, serveur 329/329, blog 365/367 (2 échecs connus), build `--check` OK.
-- FPS première personne : 60 sur GPU (Apple M6), 17 sur SwiftShader.
-- Oracles de caisse inchangés : 386 €, 344 €, 218 €, 235 €.
-- Worktrees : blog `/Users/matthieu/Projets/gymleague-blog-jeux`, app `/Users/matthieu/Projets/gymleague-jeux`.
-- J1b « Jouer la soirée » terminé : lieux à pied, décisions sans gel, pose en main, aperçu du drap. Tycoon 427/427, robot et `fp-e2e` verts.
+## État (2026-12-22)
+- J0, J1a, J1b, J1c terminés. Rendu réaliste (J2 et l'essentiel de J4) branché dans le vrai jeu.
+- Règles de soirée de Matt (« Les deux règles », 22/12) : soirées de 13 à 16 min, essai avant signature dès le jour 2.
+- Oracles de caisse inchangés : 386 €, 344 €, 218 €, 235 €. Dépôt de l'app inchangé depuis J0.
+- Copies de travail : `/Users/matthieu/Projets/gymleague-blog-jeux` (`feat/tycoon-premiere-personne`), `/Users/matthieu/Projets/gymleague-blog-textures` (`feat/tycoon-textures`), app `/Users/matthieu/Projets/gymleague-jeux`.
 - Rien n'est en ligne.
 
 ## Plan (détail : `docs/jeux/PLAN-PREMIERE-PERSONNE.md`)
@@ -22,16 +17,19 @@ Passer Gym Tycoon en vue première personne, réaliste, machines modélisées pa
 | J0 | Fondations : purge, registre serveur, migration v2, tests | Fait |
 | J1a | Socle : marcher et viser, sons, réglages d'accessibilité | Fait |
 | J1b | Socle : jouer la soirée (PC, comptoir, téléphone), robot Q04 à Q08 | Fait |
-| J1c | Retours de Matt : affichage, PC façon bureau d'ordinateur, comptoir tourné, flèches au sol, borne, textures réelles | Prochain |
-| J2 | Rendu réaliste de la salle, budget de performance | À faire |
-| J3a / J3b / J3c | Rénovation, intro et Q01 à Q03 (premier jalon visible), comptoir physique | À faire |
-| J4 à J9 | Machines et personnages, son, corps du joueur, campagne, gestion, ouverture test | À faire |
+| J1c | Retours de Matt : affichage, PC façon bureau d'ordinateur, comptoir tourné, flèches au sol, borne, textures réelles | Fait |
+| J2 | Rendu réaliste de la salle, budget de performance | Fait |
+| J3a / J3b / J3c | Rénovation, intro et Q01 à Q03 (premier jalon visible), comptoir physique | J3a : prochain |
+| J4 à J9 | Machines et personnages (en grande partie faits), son, corps du joueur, campagne, gestion, ouverture test | À faire |
 
 ## Décisions de Matt
 - Tout en première personne, PC dans le jeu. (21/12/2026)
 - Modèles Blender par script : `.glb` et textures CC0. (21/12/2026)
 - Ordinateur d'abord ; tactile plus tard. (21/12/2026)
 - Premier jalon visible : socle première personne + rénovation (Q01 à Q03 refaites). (21/12/2026)
+- Soirées de 13 à 16 minutes et essai avant signature. (22/12/2026)
+- Idées gardées : portique contre la fraude, livraison en camion, musique de la salle, photo avant / après. (21/12/2026)
+- Rue 3D à la place de la photo, personnages beaucoup plus réalistes. (22/12/2026)
 - Téléchargements autorisés : addons Three.js r187 (MIT), sons Kenney (CC0), textures Poly Haven et ambientCG (CC0), personnages Quaternius (CC0, en J4).
 
 ## Décisions techniques
@@ -66,10 +64,9 @@ Passer Gym Tycoon en vue première personne, réaliste, machines modélisées pa
 - `includes/games_tycoon.php` fait 797 lignes : le découper au prochain ajout.
 
 ## Prochaines étapes
-1. J1c « Retours de Matt » : affichage refait, PC façon bureau d'ordinateur, flèches au sol, moins de petits textes.
-2. Nouveau plan (comptoir face à la salle, bureau et réserve derrière, interrupteur au bureau, vanne en réserve, borne à droite de la porte) : attend l'accord de Matt sur l'esquisse.
-3. Fusionner `feat/tycoon-textures` (copie `/Users/matthieu/Projets/gymleague-blog-textures`) et brancher les matières réelles.
-4. Puis J2 (réalisme), J3 (rénovation).
+1. J3a : rénovation (draps, poussière, toiles, machine pièce par pièce, photo) ; le nettoyage remplit aussi les creux de la soirée.
+2. J3b : intro et histoire, après la réponse de Matt sur Marc.
+3. J3c : comptoir physique (monnaie à rendre), livraison en camion.
 
 ## Tests
 Tableau complet dans `docs/jeux/ETAT.md`. Commandes principales :

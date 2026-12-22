@@ -8,9 +8,12 @@ import { projectPoint } from '../fp/indicators.js';
 import { icon } from '../fp/icons.js';
 import { beaconSpot, clearOf } from '../fp/beacon.js';
 import { BEACONS } from '../data/steps.js';
+import { CURTAIN } from '../fp/closing.js';
 
 const STEP_IDS = { curtain: ['curtain'], breaker: ['breaker'], chassis: ['trolley'], water: ['water'], clean: ['clean_wc', 'clean_sink'], hours: ['hours'], ticket: ['ticket'], leak: ['leak_close', 'leak_clean', 'leak_open'] };
 const THOUGHT_SEC = 25;              // une pensée reste affichée environ 25 s de jeu
+const FAREWELL_SEC = 120;            // celle d'un client qui part sans signer l'accompagne jusqu'à la porte, le temps de traverser la salle
+const GOOD = Object.freeze(['POSITIVE', 'SERVICE_KEPT', 'DEFERRED']);
 const FP_NAME_RANGE = 7;             // m : en première personne, on ne nomme que les clients proches
 const HEAD_Y = 1.85;
 const ASKING_Y = 2.34;               // au-dessus du disque « ! » d'une main levée (ui/people.js)
@@ -32,7 +35,8 @@ export function createOverlay({ game, renderer, hotsEl, namesEl, onAction }) {
 
   // Étiquettes cliquables, hors des panneaux (avoid) et les unes à côté des autres : chacune reste atteignable.
   function hots(s, o, viewport, avoid) {
-    const wanted = o ? (STEP_IDS[o.step] ?? []) : null; const acts = game.interactions().filter((a) => !wanted || wanted.includes(a.id)); const ids = new Set(acts.map((a) => a.id));
+    const wanted = o ? (STEP_IDS[o.step] ?? []) : null; const ready = game.curtain().ready;      // rideau : dès qu'il peut se baisser, mission ou non
+    const acts = game.interactions().filter((a) => (a.id === CURTAIN ? ready : !wanted || wanted.includes(a.id))); const ids = new Set(acts.map((a) => a.id));
     let taken = avoid;
     for (const a of acts) {
       let e = hotEls.get(a.id);
@@ -49,9 +53,12 @@ export function createOverlay({ game, renderer, hotsEl, namesEl, onAction }) {
     hotsEl.dataset.n = String(acts.length);
   }
 
+  // Adieu : il a essayé, il repart sans signer et cette pensée dit pourquoi (sim/reasons.js). Un abonné content qui sort garde sa bulle ordinaire.
+  const farewell = (s, th) => { const why = s.visitors[th.visitId]?.state === 'leaving' ? game.visitReason(th.visitId) : null; return why?.kind === 'leave' && why.text === th.text; };
   function recentThoughts(s) {
     const recent = new Map();
-    for (let i = s.thoughts.length - 1; i >= 0 && i > s.thoughts.length - 40; i -= 1) { const th = s.thoughts[i]; if (th.day === s.day && s.t - th.t < THOUGHT_SEC && !recent.has(th.visitId)) recent.set(th.visitId, th); }
+    for (let i = s.thoughts.length - 1; i >= 0 && i > s.thoughts.length - 40; i -= 1) { const th = s.thoughts[i]; const age = s.t - th.t;
+      if (th.day === s.day && !recent.has(th.visitId) && age < FAREWELL_SEC && (age < THOUGHT_SEC || farewell(s, th))) recent.set(th.visitId, th); }
     return recent;
   }
 
@@ -71,8 +78,9 @@ export function createOverlay({ game, renderer, hotsEl, namesEl, onAction }) {
   }
 
   // eye : position du joueur en première personne (null en vue plan) ; camera, viewport : pour les bulles toutes proches ; avoid :
-  // panneaux du HUD, un nom qui tombe dessous se masque (il transparaîtrait à travers).
-  function names(s, { eye, camera, viewport, avoid, answering }) {
+  // panneaux du HUD, un nom qui tombe dessous se masque (il transparaîtrait à travers). serving : client servi au comptoir ; lui seul garde
+  // son étiquette, celle d'un autre se poserait sur son visage et semblerait venir de lui.
+  function names(s, { eye, camera, viewport, avoid, answering, serving }) {
     const people = Object.values(s.visitors).filter((v) => v.state !== 'gone'); const have = new Map([...namesEl.children].map((c) => [c.dataset.id, c]));
     const recent = recentThoughts(s);
     for (const v of people) {
@@ -80,11 +88,12 @@ export function createOverlay({ game, renderer, hotsEl, namesEl, onAction }) {
       if (!el) { el = h('span', { class: 'name', dataset: { id: v.id } }, h('b', {}, s.people[v.personId].name), h('i', { class: 'thought', hidden: true })); namesEl.append(el); }
       have.delete(v.id);
       const th = recent.get(v.id); const bubble = el.querySelector('.thought');
-      if (th) { if (bubble.textContent !== th.text) bubble.textContent = th.text; bubble.hidden = false; el.dataset.mood = th.cause === 'POSITIVE' ? 'good' : 'bad'; } else if (!bubble.hidden) { bubble.hidden = true; delete el.dataset.mood; }
+      if (th) { if (bubble.textContent !== th.text) bubble.textContent = th.text; bubble.hidden = false; el.dataset.mood = GOOD.includes(th.cause) ? 'good' : 'bad'; } else if (!bubble.hidden) { bubble.hidden = true; delete el.dataset.mood; }
+      el.dataset.farewell = String(Boolean(th) && farewell(s, th));
       el.dataset.state = v.state === 'use' ? 'use' : v.state === 'queued' || v.state === 'counter_wait' || v.state === 'wait_decision' ? 'wait' : '';
       const an = renderer.anchorOf(v.id) ?? v; const sc = spotOf(an, v.state === 'wait_decision' && v.askPlayer ? ASKING_Y : an.y ?? HEAD_Y, eye, camera, viewport);
       const far = eye && (Math.hypot(an.x - eye.x, an.z - eye.z) > FP_NAME_RANGE || !lineOfSight(plan, eye, an));
-      el.hidden = !sc.visible || Boolean(far) || v.id === answering || !clearOf(sc, sizeOf(el, th?.text ?? ''), avoid);
+      el.hidden = !sc.visible || Boolean(far) || v.id === answering || Boolean(serving && v.id !== serving) || !clearOf(sc, sizeOf(el, th?.text ?? ''), avoid);
       el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -100%)`;
     }
     for (const el of have.values()) el.remove();
@@ -92,7 +101,7 @@ export function createOverlay({ game, renderer, hotsEl, namesEl, onAction }) {
 
   return {
     // avoid : panneaux du HUD à contourner (ui/hudlayout.js). Renvoie l'objectif en cours.
-    // answering : client à qui le joueur répond (cercle ouvert) ; son nom est déjà dans le titre du cercle.
-    update(s, { eye = null, camera = null, viewport = null, avoid = [], answering = null } = {}) { const o = game.objective(); if (!eye) hots(s, o, viewport, avoid); names(s, { eye, camera, viewport, avoid, answering }); return o; },
+    // answering : client à qui le joueur répond (cercle ouvert) ; son nom est déjà dans le titre du cercle. serving : client servi au comptoir.
+    update(s, { eye = null, camera = null, viewport = null, avoid = [], answering = null, serving = null } = {}) { const o = game.objective(); if (!eye) hots(s, o, viewport, avoid); names(s, { eye, camera, viewport, avoid, answering, serving }); return o; },
   };
 }

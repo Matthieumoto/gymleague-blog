@@ -1,6 +1,6 @@
 // J1b : robot joueur en première personne, de l'état après Q03 jusqu'à la fin de Q08. Il marche (stepPlayer le long de
 // playerPath, sans téléportation), sert depuis l'arrière du comptoir, décroche au bureau, répond aux décisions en rejoignant
-// le client, clôture au PC. Oracles : 4 ventes et 386 € à la clôture du premier soir, caisse égale au registre, chaque pensée
+// le client, baisse le rideau en façade, clôture au PC. Oracles : 4 ventes et 386 € à la clôture du premier soir, caisse égale au registre, chaque pensée
 // émise présente dans le flux game.thoughtsSince(). Les décisions ne gèlent plus le temps : il tourne à ×1 pendant qu'il marche.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -27,6 +27,11 @@ test('robot joueur : Q04 à Q08 à pied, 4 ventes, 386 € à la clôture, caiss
   g.setSpeed('fast');
   r.jouer((s) => Boolean(s.quests.done.Q08) || (r.comparison && !r.comparison.comparison?.improved));
   for (const q of ['Q04', 'Q05', 'Q06', 'Q07', 'Q08']) assert.ok(g.state.quests.done[q], `${q} faite`);
+  // Dès le jour 2, on essaie avant de signer, et chaque soirée se finit par le rideau.
+  const apres = r.served.filter((x) => x.day > 1);
+  assert.ok(apres.some((x) => x.type === 'trial') && apres.some((x) => x.type === 'sell'), 'des essais, puis des signatures');
+  assert.ok(apres.every((x) => (x.type === 'sell') === x.returning), 'aucune vente à la première rencontre');
+  for (const d of g.state.closedDays) assert.ok(r.journal.some((j) => j.quoi === 'action' && j.id === 'curtain_down' && j.day === d), `rideau baissé le jour ${d}`);
   assert.equal(r.comparison?.ok, true); assert.equal(g.state.quests.flags.firstRecovery, true);
   assert.equal(g.cashCheck(), true, 'caisse = registre à la fin');
   assert.ok(g.state.quests.flags.ticketHung, 'ticket accroché au bureau');

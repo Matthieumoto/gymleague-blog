@@ -5,6 +5,7 @@ import { CFG } from '../data/config.js';
 import { CALLS } from '../data/calls.js';
 import { NEED_LABEL, SIGNAL_TEXT, DECISION_CHOICES, fmt } from '../data/texts.js';
 import { PHONE_POINT, isDecision, arrivedAtCounter } from './places.js';
+import { curtainView } from './evening.js';
 
 const CHOICE_ORDER = Object.freeze(['rotate', 'wait', 'defer']);
 const minutes = (sec) => Math.round(Math.max(0, sec) / 6) / 10;          // en minutes, au dixième
@@ -43,11 +44,17 @@ function unhappySignals(state) {
   }).sort((a, b) => b.minutes - a.minutes || byId(a, b));
 }
 
-// Liste ordonnée : appel, décisions (les plus pressées d'abord), comptoir (ordre de la file), mécontents (les plus longs d'abord).
+// Plus personne n'est attendu et la salle est vide : le joueur peut baisser le rideau.
+function curtainSignals(state) {
+  const { ready, message, target } = curtainView(state);
+  return ready ? [{ kind: 'curtain', id: target.id, label: message, x: target.x, z: target.z }] : [];
+}
+
+// Liste ordonnée : appel, décisions (les plus pressées d'abord), comptoir (ordre de la file), mécontents (les plus longs d'abord), rideau.
 // call { id, callId, name, label, minutes } ; decision { personId, name, need, label, secondsLeft (de jeu), realSecondsLeft } ;
-// counter { personId, name, returning, label, minutes } ; unhappy { personId, name, need, label, minutes } ; toutes { kind, id, x, z }.
+// counter { personId, name, returning, label, minutes } ; unhappy { personId, name, need, label, minutes } ; curtain { label } ; toutes { kind, id, x, z }.
 export function signalsOf(state) {
-  return Object.freeze([...callSignals(state), ...decisionSignals(state), ...counterSignals(state), ...unhappySignals(state)].map(Object.freeze));
+  return Object.freeze([...callSignals(state), ...decisionSignals(state), ...counterSignals(state), ...unhappySignals(state), ...curtainSignals(state)].map(Object.freeze));
 }
 
 // Choix en cercle d'une décision posée au joueur, ou null dès que le client n'attend plus (le cercle se ferme alors).

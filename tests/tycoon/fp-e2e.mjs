@@ -3,10 +3,12 @@
 //    navigateur sans écran), la raison exacte est notée et la suite continue en capture simulée ; GL_REQUIRE_LOCK=1 : échec.
 // 2. Marche au clavier réel (W maintenue), mur non traversé ; regard à la souris réelle (le cap change) ; E réel sur le PC, une
 //    fenêtre déplacée à la souris, un tour au clavier, puis Échap pour se lever.
-// 3. État préparé (juste après Q03, avance de développement jusqu'au jour 2), puis Q07 et Q08 jouées en première personne :
+// 3. Soirées : fin du premier soir au rideau (E réel maintenu en façade, lames qui descendent), clôture, puis un jour 2 entier : un
+//    client envoyé essayer, son retour et sa raison, la signature, un autre qui repart en disant pourquoi, le rideau, la clôture.
+// 4. État préparé (juste après Q03, avance de développement jusqu'au jour 2), puis Q07 et Q08 jouées en première personne :
 //    téléphone (touche T), PC (E, icônes, Dock et fenêtres du bureau), achat, pose en main (fantôme refusé puis valide, clic réel), essai
 //    gratuit, deuxième visite (avance de développement), comparaison. La caisse reste égale au registre.
-// 4. Aperçu « drap et chiffon » (?apercu=drap) : maintien de E (anneau), drap qui tombe, chiffon, banc propre ; rien n'est
+// 5. Aperçu « drap et chiffon » (?apercu=drap) : maintien de E (anneau), drap qui tombe, chiffon, banc propre ; rien n'est
 //    sauvegardé, ni caisse ni quêtes ne bougent.
 // Captures 1280 × 720 dans GL_SHOTS_DIR (dossier temporaire par défaut), rapport JSON, code de sortie 1 au moindre écart.
 //   GL_PORT=8164 GL_SHOTS_DIR=/chemin node tests/tycoon/fp-e2e.mjs      (GL_HEADLESS=1 : sans écran)
@@ -38,7 +40,7 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(`exception : ${e.message}`));
 page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(`${m.type()} : ${m.text()}`); });
 
-const report = { headless: HEADLESS, capture: null, marche: null, regard: null, toucheE: null, pc: null, q07: {}, q08: {}, drap: {}, captures: [], ecarts: [] };
+const report = { headless: HEADLESS, capture: null, marche: null, regard: null, toucheE: null, pc: null, soirees: {}, q07: {}, q08: {}, drap: {}, captures: [], ecarts: [] };
 const miss = (x) => report.ecarts.push(x);
 const pause = (ms) => page.waitForTimeout(ms);
 const fp = (name, ...args) => page.evaluate(([n, a]) => window.__tycoon.fp[n](...a), [name, args]);
@@ -196,6 +198,89 @@ const prepare = ({ day, buy }) => page.evaluate(async ({ day, buy }) => {
 }, { day, buy });
 const quest = () => game((g) => ({ quest: g.objective()?.quest ?? null, step: g.objective()?.step ?? null, done: Object.keys(g.state.quests.done), day: g.state.day, cashOk: g.cashCheck(), flags: { reviewRead: Boolean(g.state.quests.flags.reviewRead) } }));
 
+// --- soirées ---
+// Avance le temps par la façade jusqu'à 'counter' (nouveau client au comptoir), 'back' (retour d'essai), 'left' (départ expliqué) ou
+// 'curtain' (le rideau peut se baisser). Sauf pour 'counter', les autres clients sont servis, la fuite et les décisions réglées.
+function playUntil(g, stop) {
+  const s = g.state; const waiting = (state) => g.atCounter().find((v) => v.state === state && (state === 'counter_wait' || v.counterWait > 0));
+  const hits = { counter: () => waiting('counter_wait'), back: () => waiting('counter_return'), left: () => Object.values(s.visitors).find((v) => v.state === 'leaving' && s.day > 1 && g.visitReason(v.id)?.kind === 'leave'), curtain: () => g.curtain().ready };
+  const serve = (v) => { const o = g.counterInfo(v.id).offer; if (stop !== 'counter' && !(stop === 'back' && o === 'sign')) g.serve(v.id, { type: o === 'try_first' ? 'trial' : 'sell', payment: 'card' }); };
+  g.setSpeed('fast');
+  for (let k = 0; k < 20000 && !hits[stop]() && s.phase !== 'closed'; k += 1) {
+    for (const v of g.atCounter()) serve(v);
+    if (s.quests.flags.leakStarted && !s.quests.flags.leakFixed) for (const id of ['leak_close', 'leak_clean', 'leak_open']) g.interact(id);
+    const w = g.waitingDecision(); if (w) g.intervene(w.id, w.decisionInfo?.canRotate ? 'rotate' : 'wait');
+    g.advance(0.25);
+  }
+  g.setSpeed('normal'); const hit = hits[stop](); return hit ? hit.id ?? true : null;
+}
+const COUNTER = { x: 2.75, z: 2.4, top: { x: 3.6, y: 1.05, z: 2.4 } };
+// E réel derrière le comptoir : { dit, boutons, attendu (phrase de la simulation) } du panneau ouvert, ou null.
+async function openCounter() {
+  await lookFrom(COUNTER.x, COUNTER.z, COUNTER.top); await resume(); await pause(200); await page.keyboard.press('KeyE');
+  if (!await until(() => page.locator('#sheet [role=dialog]').isVisible(), 3000)) return null;
+  const said = await page.locator('#sheet .talk-said p').allTextContents(); const buttons = await page.locator('#sheet .actions button').allTextContents();
+  return { dit: said[0], boutons: buttons, attendu: await game((g) => g.counterInfo(g.atCounter()[0].id).line) };
+}
+const clickPanel = async (label) => { await page.locator('#sheet .actions button', { hasText: label }).click(); await pause(150); await resume(); };
+// Rideau : la carte et la flèche le disent, l'invite demande de maintenir ; E réel tenu jusqu'au bout, puis les lames descendent.
+async function lowerCurtain(label) {
+  await playUntilReady(); await fp('teleport', 6.5, 6, Math.PI, -0.12); await resume(); await until(() => page.evaluate(() => /Baisse le rideau/.test(document.getElementById('objective').textContent)), 4000); await noLockFlash();
+  const out = { carte: (await page.locator('#objective').textContent()).trim(), fleche: await until(async () => (await mode()).guide?.id === 'curtain_down', 3000) }; await capture(`rideau-disponible-${label}`);
+  const c = await game((g) => { const t = g.curtain().target; return { x: t.x, y: t.y, z: t.z, sx: t.stand.x, sz: t.stand.z }; });
+  await lookFrom(c.sx, c.sz, c); await pause(250); out.invite = (await mode()).prompt; const before = await game((g) => g.state.phase);
+  await page.keyboard.down('KeyE'); await pause(450); out.anneau = await page.evaluate(() => { const r = document.querySelector('.fp-hold'); return r && !r.hidden ? Number(r.getAttribute('aria-valuenow')) : null; }); out.pendant = await game((g) => g.state.phase) === before; await capture(`rideau-maintenu-${label}`);
+  out.baisse = Boolean(await until(() => game((g) => g.state.phase === 'closed'), 4000)); await page.keyboard.up('KeyE');
+  await fp('teleport', 7.6, 3.2, Math.PI + 0.45, 0); await pause(400); await capture(`rideau-descend-${label}`); await pause(3500); await capture(`rideau-baisse-${label}`);
+  if (!/Baisse le rideau/.test(out.carte) || !out.fleche || out.invite !== 'Baisser le rideau (maintenir)' || !(out.anneau > 5 && out.anneau < 90) || !out.pendant || !out.baisse) miss(`rideau, ${label} : ${JSON.stringify(out)}`);
+  return out;
+}
+const playUntilReady = () => game(playUntil, 'curtain');
+// Clôture au PC, dans Aujourd'hui, puis le jour suivant : le PC se referme et le joueur se lève.
+async function closeAtPc({ next }) {
+  const seat = await sitAtPc(); if (!seat.seated) miss(`clôture : pas assis au PC ${JSON.stringify(seat)}`);
+  await openApp('today'); await pcButton('today', 'Clôturer la caisse').click(); await pause(1100);
+  const out = await game((g) => ({ caisse: g.state.cashCents, clos: [...g.state.closedDays], juste: g.cashCheck() }));
+  if (!next) { await standUp(); return out; }
+  await pcButton('today', 'Passer au jour suivant').click(); await until(async () => (await mode()).seat === 'standing', 4000); await resume(); out.jour = await game((g) => g.state.day);
+  return out;
+}
+async function eveningsPhase() {
+  await openGame('local=1'); realLock = realLock && await tryRealLock(); await prepare({ day: 1, buy: null }); const r = report.soirees; await resume();
+  // Premier soir : quatre ventes (façade), la fuite réglée, puis le rideau à la main. Soldes figés : 386 € à la clôture.
+  r.rideau1 = await lowerCurtain('j1'); await game((g) => { g.interact('ticket'); }); r.cloture1 = await closeAtPc({ next: false });
+  if (r.cloture1.caisse !== 38600 || !r.cloture1.juste) miss(`clôture du premier soir : ${JSON.stringify(r.cloture1)}`);
+  await game((g) => { g.interact('ticket'); }); const seat = await sitAtPc(); if (seat.seated) { await openApp('today'); await pcButton('today', 'Passer au jour suivant').click(); await until(async () => (await mode()).seat === 'standing', 4000); } await resume();
+  if (await game((g) => g.state.day) !== 2) miss('jour 2 non commencé'); await fp('teleport', 6.5, 7, Math.PI, -0.05); await pause(2500); await noLockFlash(); await capture('rideau-releve-j2');
+  // Jour 2 : essai demandé, envoyé dans la salle.
+  await game(playUntil, 'counter'); r.essai = await openCounter(); await capture('comptoir-essayer'); const avant = await game((g) => Object.keys(g.state.contracts).length);
+  if (!r.essai || r.essai.dit !== r.essai.attendu || r.essai.boutons[0] !== 'L’envoyer essayer' || r.essai.boutons.some((b) => /Encaisser/.test(b))) miss(`essayer d'abord : ${JSON.stringify(r.essai)}`);
+  if (r.essai) await clickPanel('L’envoyer essayer');
+  // Départ expliqué et retour signé, dans l'ordre où ils arrivent.
+  for (let k = 0; k < 12 && (!r.depart || !r.retour); k += 1) {
+    const left = r.depart ? null : await game((g) => Object.values(g.state.visitors).find((v) => v.state === 'leaving' && g.visitReason(v.id)?.kind === 'leave')?.id ?? null);
+    if (left) { r.depart = await seeDeparture(left); continue; }
+    const id = await game(playUntil, r.depart ? 'back' : 'left'); if (!id) break;
+    if (r.depart) { r.retour = await openCounter(); await capture('comptoir-retour-signe'); if (r.retour) await clickPanel('Encaisser'); }
+  }
+  if (!r.depart) miss('jour 2 : aucun départ expliqué'); r.signe = await game((g, n) => Object.keys(g.state.contracts).length > n, avant);
+  if (!r.retour || r.retour.dit !== r.retour.attendu || r.retour.boutons[0] !== 'Encaisser et donner le badge' || !r.signe) miss(`retour signé : ${JSON.stringify({ ...r.retour, signe: r.signe })}`);
+  r.rideau2 = await lowerCurtain('j2'); r.cloture2 = await closeAtPc({ next: true }); if (JSON.stringify(r.cloture2.clos) !== '[1,2]' || !r.cloture2.juste || r.cloture2.jour !== 3) miss(`clôture du jour 2 : ${JSON.stringify(r.cloture2)}`);
+}
+// Deux images : la page montre alors l'état que la façade vient d'avancer d'un coup.
+const frames = () => page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+// Client qui s'en va sans signer : la raison de sa visite, en bulle au-dessus de lui (à l'écran) et en une ligne en haut.
+async function seeDeparture(id) {
+  await game((g) => { g.pause('e2e'); }); await resume(); await frames(); const at = await page.evaluate((v) => { const T = window.__tycoon; const a = T.renderer.anchorOf(v) ?? T.game.state.visitors[v]; return a ? { x: a.x, z: a.z } : null; }, id);
+  if (!at) { await game((g) => { g.resume('e2e'); }); return null; }
+  const spot = await page.evaluate((p) => { const g = window.__tycoon.game; const { x, z } = p; const grid = g.playerGrid(); const free = (a, b) => { const i = Math.floor(a / grid.cell); const j = Math.floor(b / grid.cell); return i >= 0 && j >= 0 && i < grid.cols && j < grid.rows && !grid.blocked[j * grid.cols + i]; }; for (const d of [3, 2.5, 3.5, 2]) for (let k = 0; k < 16; k += 1) { const a = (k * Math.PI) / 8; if (free(x + Math.sin(a) * d, z + Math.cos(a) * d)) return { x: x + Math.sin(a) * d, z: z + Math.cos(a) * d }; } return null; }, at);
+  if (spot) await lookFrom(spot.x, spot.z, { ...at, y: 1.5 }); await noLockFlash(); await until(() => page.evaluate(() => document.querySelector('.fp-flash:not([hidden])')?.dataset.tone === 'leave'), 4000);
+  const out = await page.evaluate((v) => { const g = window.__tycoon.game; const n = document.querySelector(`.name[data-id="${v}"]`); const b = n?.querySelector('.thought'); const f = document.querySelector('.fp-flash'); const r = b?.getBoundingClientRect(); const seen = Boolean(r) && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; return { attendu: g.visitReason(v).text, prenom: g.state.people[g.state.visits[v].personId].name, bulle: n && !n.hidden && !b.hidden && seen ? b.textContent : null, message: f && !f.hidden && f.dataset.tone === 'leave' ? f.textContent.trim() : null }; }, id);
+  await capture('depart-explique'); await game((g) => { g.resume('e2e'); });
+  if (out.bulle !== out.attendu || !out.message?.startsWith(out.prenom)) miss(`départ expliqué : ${JSON.stringify(out)}`);
+  return out;
+}
+
 async function answerPhoneWithT() {
   await fp('teleport', 1.6, 0.6, 0, 0); await resume(); await pause(150);
   await page.keyboard.press('KeyT');
@@ -333,6 +418,7 @@ try {
   await walkPhase();
   await lookPhase();
   await ePhase();
+  await eveningsPhase();
   await questsPhase();
   await drapePhase();
 } catch (e) {

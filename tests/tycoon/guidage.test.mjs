@@ -58,7 +58,8 @@ test('cible de l’étape : Q01 à Q08, chaque étape a sa cible (ou aucune), pr
   etape('Q05', 'leak'); assert.equal(cible('Q05', 'leak'), null, 'pas encore de fuite');
   s.quests.flags.leakStarted = true;
   for (const [id, flag] of [['leak_close', 'leakClosed'], ['leak_clean', 'leakCleaned'], ['leak_open', 'leakFixed']]) { action(cible('Q05', 'leak'), id); s.quests.flags[flag] = true; }
-  etape('Q06', 'close'); assert.equal(cible('Q06', 'close'), null, 'étape sans lieu');
+  s.schedule = []; s.t = 18 * 3600 + 45 * 60;   // salle vide, plus personne attendu : le rideau peut se baisser
+  etape('Q06', 'close'); action(cible('Q06', 'close'), 'curtain_down');
   etape('Q06', 'pc'); pc(cible('Q06', 'pc'));
   etape('Q06', 'ticket'); s.quests.flags.ticketFound = true; action(cible('Q06', 'ticket'), 'ticket');
   for (const step of ['next', 'review', 'buy']) { etape('Q07', step); pc(cible('Q07', step)); }

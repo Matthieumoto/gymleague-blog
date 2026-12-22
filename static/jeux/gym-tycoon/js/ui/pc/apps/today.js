@@ -17,7 +17,8 @@ export function createToday({ game, say, openApp, leave, redraw, timers }) {
     if (canCloseCash(s)) return btn('Clôturer la caisse', close, { kind: 'goal-btn', big: true, key: 'close-cash' });
     if (fresh) return btn('Caisse clôturée', null, { kind: 'solid', big: true, key: 'close-cash', busy: true });
     if (s.closedDays.includes(s.day)) return btn('Passer au jour suivant', next, { kind: 'goal-btn', big: true, key: 'next-day' });
-    return note(s.phase === 'closing' ? 'Les portes sont fermées : laisse sortir les derniers clients.' : 'La caisse se clôture quand tous les clients sont sortis.');
+    const curtain = game.curtain(); if (curtain.ready) return note(curtain.message);
+    return note(s.phase === 'closing' ? 'Les portes sont fermées : laisse sortir les derniers clients.' : 'La caisse se clôture quand tous les clients sont sortis et le rideau baissé.');
   }
   // Sans réponse avant la fin du dernier jour, le membre part (aucun débit sans son accord).
   function renewals() {

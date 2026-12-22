@@ -3,7 +3,7 @@
 // (des lieux), téléphone du bureau, machines posées et clients (à inspecter). La position des clients est fournie par l'appelant (rendu interpolé).
 // Repère : x vers la droite, z s'éloigne de la façade, y vertical. Cap 0 = regard vers +z, cap positif vers +x.
 import { DEFS } from '../data/catalog.js';
-import { HOTSPOTS, WC_HOTSPOTS, ITEM_HEIGHT, DEFAULT_ITEM_HEIGHT, PERSON } from '../data/hotspots.js';
+import { hotspotOf, WC_HOTSPOTS, ITEM_HEIGHT, DEFAULT_ITEM_HEIGHT, PERSON } from '../data/hotspots.js';
 import { INTERACTIONS } from './interactions.js';
 import { WALLS, FURNITURE, COUNTER, PC, PHONE, footprint, rotVec } from './geometry.js';
 
@@ -35,7 +35,8 @@ function wcPoint(it, h) {
 export function actionTarget(state, id) {
   if (!Object.hasOwn(INTERACTIONS, id)) return null;
   const { label } = INTERACTIONS[id];
-  if (Object.hasOwn(HOTSPOTS, id)) return target(id, 'action', label, sphere(HOTSPOTS[id], HOTSPOTS[id].r));
+  const fixed = hotspotOf(id);
+  if (fixed) return target(id, 'action', label, sphere(fixed, fixed.r));
   const onWc = Object.hasOwn(WC_HOTSPOTS, id) ? WC_HOTSPOTS[id] : null;
   const wc = onWc && state.items.find((i) => i.def === 'wc' && !i.stored);
   return wc ? target(id, 'action', label, sphere(wcPoint(wc, onWc), onWc.r)) : null;

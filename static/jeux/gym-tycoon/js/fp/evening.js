@@ -18,6 +18,8 @@ export function neonLevel(t, { still = false } = {}) {
 
 // Heure décimale de la partie, bornée aux heures que la rue sait montrer.
 export const hourOf = (state) => { const h = state?.t / HOUR; return Number.isFinite(h) ? Math.min(HOURS.max, Math.max(HOURS.min, h)) : HOURS.min; };
+// Heure du dehors : celle du jeu ; rideau baissé, la soirée est finie et il fait nuit.
+export const skyHour = (state) => (state?.phase === 'closed' ? HOURS.max : hourOf(state));
 const HOURS_PER_SEC = 1.5;           // le lendemain, le jour revient en deux secondes
 // Heure montrée : suit celle du jeu, sans saut quand on passe au jour suivant. current null : première image.
 export function approachHour(current, target, dt) {

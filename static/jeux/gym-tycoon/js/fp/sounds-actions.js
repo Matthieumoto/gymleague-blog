@@ -68,5 +68,5 @@ export function actionRecipes({ hit, tone, noise, filter, envelope }) {
     tone(v, t, 659.3, 'sine', 0.2).connect(envelope(v, t, 0.09, 0.006, 0.16)).connect(v.out);
     tone(v, t + 0.09, 880, 'sine', 0.26).connect(envelope(v, t + 0.09, 0.09, 0.006, 0.22)).connect(v.out);
   }
-  return { power, shutter, water, door, scrub, paper, thud, refuse, step_done: stepDone };
+  return { power, shutter, shutter_down: shutter, water, door, scrub, paper, thud, refuse, step_done: stepDone };
 }

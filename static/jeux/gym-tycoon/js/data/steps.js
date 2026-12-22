@@ -1,10 +1,12 @@
 // Affichage du tutoriel, en données : pour chaque étape de Q01 à Q08, un titre court, une phrase de détail et sa cible.
 // sim/quests.js garde ses textes et ses conditions : rien ici ne juge une étape. {lieu} vient de la pièce de la cible.
 // Cible : { actions } (points d'action de data/hotspots.js, dans l'ordre des gestes), { place } (pc, phone, counter), avec
-// when facultatif ('waiting' : un client attend au comptoir, 'returned' : la personne est revenue), ou null (aucun lieu).
+// when facultatif ('waiting' : un client attend au comptoir, 'returned' : la personne est revenue, 'empty' : le rideau peut se
+// baisser, game.curtain().ready), ou null (aucun lieu). unless : autres versions de l'étape, chacune avec sa condition (fp/stepnow.js) ;
+// la première vraie remplace titre, détail et cible.
 // Espaces insécables (\u00a0) entre un nombre et son unité. Au PC, app dit quelle application ouvrir (ui/pc/apps/) : pastille orange et bouton de la carte de mission.
 
-const step = (title, detail, target = null) => Object.freeze({ title, detail, target: target && Object.freeze(target) });
+const step = (title, detail, target = null, more = {}) => Object.freeze({ title, detail, target: target && Object.freeze(target), ...more });
 const pc = (app, more = {}) => Object.freeze({ place: 'pc', app, ...more });
 
 export const STEPS = Object.freeze({
@@ -34,28 +36,38 @@ export const STEPS = Object.freeze({
     leak: step('Arrête la fuite des WC', 'Ferme la cabine, nettoie, puis rouvre.', { actions: ['leak_close', 'leak_clean', 'leak_open'] }),
   }),
   Q06: Object.freeze({
-    close: step('Laisse sortir les clients', 'Les entrées ferment à 19\u00a0h.'),
+    close: step('Baisse le rideau', 'Quand le dernier client est sorti.', { actions: ['curtain_down'], when: 'empty' }),
     pc: step('Clôture la caisse', 'Au PC, dans Aujourd’hui.', pc('today')),
     ticket: step('Accroche le vieux ticket', '«\u00a018\u00a0h\u00a012 · repartis avant badge\u00a0»', { actions: ['ticket'] }),
   }),
   Q07: Object.freeze({
     next: step('Passe au jour 2', 'Au PC, dans Aujourd’hui.', pc('today')),
-    review: step('Ouvre le premier avis', 'Il dit ce qui manque dans ta salle.', pc('reviews')),
+    review: step('Ouvre le premier avis', 'Il dit ce qui manque dans ta salle.', pc('reviews'), { unless: Object.freeze([
+      step('Fais essayer un client', 'Son avis arrive le lendemain matin, au PC.', null, { when: 'noReview' })]) }),
     buy: step('Équipe-toi pour la demande', 'Les avis t’aident à choisir.', pc('catalog')),
   }),
   Q08: Object.freeze({
     propose: step('Propose un nouvel essai gratuit', 'Dans Avis, à la personne concernée.', pc('reviews')),
-    recover: step('Compare les deux visites', 'Quand la personne est revenue, dans Avis.', pc('reviews', { when: 'returned' })),
+    recover: step('Compare les deux visites', 'Quand la personne est revenue, dans Avis.', pc('reviews', { when: 'returned' }), { unless: Object.freeze([
+      step('Propose un autre essai', 'Ce retour ne s’est pas mieux passé. Retente, dans Avis.', pc('reviews'), { when: 'retryFailed' })]) }),
   }),
 });
 // Machine en main, quand l'étape demande une pose.
 export const PLACING = 'Vise le sol de la salle, puis clique.';
 export const FREE_DAY = step('Journée libre', 'Accueille, équipe, fidélise.');
+// Fin de soirée, chaque soir, avec ou sans mission (fp/closing.js) : le rideau, la caisse, le jour suivant.
+export const CLOSING_TITLE = 'Fin de soirée';
+export const CLOSING = Object.freeze({
+  curtain: step('Baisse le rideau', 'Plus personne n’est attendu. Commande près de la porte.', { actions: ['curtain_down'] }),
+  early: step('Reste ouvert jusqu’à {heure}', ''),      // salle vide, mais trop tôt : le détail vient de la simulation
+  cash: step('Clôture la caisse', 'Au PC, dans Aujourd’hui.', pc('today')),
+  next: step('Passe au jour suivant', 'Au PC, dans Aujourd’hui.', pc('today')),
+});
 
 // Nom court et icône (fp/icons.js) de chaque cible : étiquette de la balise au-dessus du lieu.
 const beacon = (label, icon) => Object.freeze({ label, icon });
 export const BEACONS = Object.freeze({
-  curtain: beacon('Rideau', 'shutter'), breaker: beacon('Tableau électrique', 'bolt'), trolley: beacon('Chariot', 'trolley'),
+  curtain: beacon('Rideau', 'shutter'), curtain_down: beacon('Rideau', 'shutter'), breaker: beacon('Tableau électrique', 'bolt'), trolley: beacon('Chariot', 'trolley'),
   water: beacon('Vanne d’eau', 'drop'), hours: beacon('Vitrine', 'hours'), ticket: beacon('Mur du bureau', 'ticket'),
   clean_wc: beacon('Cuvette', 'spray'), clean_sink: beacon('Lavabo', 'spray'),
   leak_close: beacon('Cabine WC', 'drop'), leak_clean: beacon('Flaque', 'spray'), leak_open: beacon('Cabine WC', 'drop'),

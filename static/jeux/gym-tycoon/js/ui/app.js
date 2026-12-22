@@ -21,22 +21,25 @@ import { createPreviewControl } from './previewctl.js';
 import { createPlanView } from './planview.js';
 import { createWhoCard } from './whocard.js';
 import { createGuideControl } from './guidectl.js';
+import { createCurtainControl } from './curtainctl.js';
+import { createLeaveNotes } from './leavenotes.js';
 import { createHudLayout, narrowFor } from './hudlayout.js';
 import { createThumbs } from './thumbs.js';
 import { createStill } from './motion.js';
 import { createTell } from './tell.js';
 import { Game } from '../game.js';
-import { CFG, clockStr } from '../data/config.js';
+import { clockStr } from '../data/config.js';
 import { DEFS } from '../data/catalog.js';
 import { relayoutMessage } from '../sim/relayout.js';
 import { bindInput, describeMode, simRuns, MODES } from '../fp/input.js';
 import { INITIAL_VIEW, VIEWS, nextView, wantsCursor, cursorAction, escapeTarget, staysOpen, tabLeaves } from '../fp/view.js';
 import { createObjectiveCard } from '../fp/objective-card.js';
 import { stepText } from '../fp/steps.js';
-import { stepTarget } from '../fp/guide.js';
+import { guideNow } from '../fp/guide.js';
+import { eveningShare, holdText } from '../fp/closing.js';
 import { startPose } from '../fp/start.js';
 import { SOUNDS } from '../fp/audio.js';
-import { phoneSpot } from '../fp/layout.js';
+import { phoneSpot, shutterSpot } from '../fp/layout.js';
 import { CAUSE, createGraphicsWatch } from './graphics-watch.js';
 import { createSync } from '../../../../jeu/js/sync.js';
 import { createAccountApi, newOperationId, loginUrl, registerUrl } from '../../../../jeu/js/account-api.js';
@@ -122,9 +125,10 @@ function run(entry, opening) {
     onSaveError: (m) => tell({ ok: false, message: m }) });
   const { hud, audio } = shell;
   const tell = createTell({ game, hud, audio });
-  // Pendant le tutoriel, le joueur arrive face aux flèches de l'étape en cours ; sinon à l'entrée, face à la salle.
-  const start = startPose({ spawn: game.spawn(), target: stepTarget(st(), { plan }), path: (a, b) => game.playerPath(a, b) });
-  const fp = createFpView({ game, renderer, hud, audio, getSettings: () => shell.settings, start });
+  // Pendant le tutoriel et en fin de soirée, le joueur arrive face aux flèches ; sinon à l'entrée, face à la salle.
+  const start = startPose({ spawn: game.spawn(), target: guideNow(st(), { plan }).target, path: (a, b) => game.playerPath(a, b) });
+  const leaveNotes = createLeaveNotes({ game, hud });      // un client repart sans signer : sa raison, en une ligne
+  const fp = createFpView({ game, renderer, hud, audio, getSettings: () => shell.settings, start, onSaid: leaveNotes.said });
   renderer.present.then(() => thumbs.warm(['marc']));      // l'appel du début
   renderer.onEnter((id, name) => { thumbs.face(id, name); });      // les autres visages quand leur corps est déjà dans la salle : rien d'inutile n'est chargé
   window.addEventListener('pagehide', (e) => { if (!e.persisted) thumbs.dispose(); });
@@ -132,9 +136,15 @@ function run(entry, opening) {
   const seat = createSeatControl({ pc: plan.pc, eyeHeight: plan.player.eyeHeight, still });
   const radial = createRadialControl({ game, hud, onResult: (r, o) => tell(r, o?.type === 'choose' ? 'intervene' : null) });
   const signalsView = createSignalsView({ hud });
-  const phoneAt = phoneSpot(plan);
+  const phoneAt = phoneSpot(plan); const doorAt = shutterSpot(plan);
   const layout = createHudLayout({ els: { card: $('objective'), waiting: hud.waitingEl, status: hud.statusEl, amount: hud.amountEl, flash: hud.flashEl, banner: goal.banner, edges: hud.edgesEl } });
   const guide = createGuideControl({ game, view3d: renderer.guide, beacon: hud.beacon, still });
+  // Rideau du soir : maintenir E ou le clic en visant la commande ; à la fin du geste, une seule commande part et le regard va à la porte,
+  // où les lames descendent. Lâché trop tôt (sauf jeu mis en pause ou réglage « basculer », où l'appui l'arrête exprès), on dit de maintenir.
+  const dropHolds = () => { input.drop('interact'); input.drop('use'); };
+  const curtain = createCurtainControl({ game, hud, onAway: dropHolds,
+    onDone: () => { const r = fp.interact(); dropHolds(); if (!r) return; refuse(r.result, r.target.id); if (r.result.ok && !still()) fp.turnTo(doorAt); },
+    onShort: () => { if (input.state.mode !== MODES.PLAY || shell.settings.holdMode === 'toggle') return; hud.nudgePrompt(); hud.flash(holdText(shell.keyLabel(shell.settings.keys.interact))); } });
   // Pose en main (D9) et aperçu du drap (D10, mode local).
   const place = createPlaceControl({ game, renderer, hud });
   const previewCtl = createPreviewControl({ preview: game.preview, hud, audio, view: game.preview ? renderer.setPreview(game.preview) : null, say: (m, o) => (o?.silent ? hud.announce(m) : hud.flash(m)) });
@@ -169,7 +179,7 @@ function run(entry, opening) {
   // Le temps ne court que si le joueur est aux commandes (simRuns) : jamais sous un voile ni dans le menu pause.
   const followInput = (s) => { if (simRuns(s)) game.resume('fp-pause'); else game.pause('fp-pause'); };
   function pauseInfo() {
-    const s = st(); const o = game.objective(); const t = stepText(o, { plan, point: guide.target?.point });
+    const s = st(); const o = game.objective(); const t = stepText(o, { plan, point: guide.target?.point, closing: guide.closing, spec: guide.spec });
     hud.setPauseInfo({ where: `${s.clubName}, jour ${s.day}, ${clockStr(s.t)}`, mission: t.mission, title: t.title, done: Math.max(0, t.index - 1), total: t.count });
   }
   function onInputChange(v, s, prev) {
@@ -228,6 +238,7 @@ function run(entry, opening) {
   }
   // action : 'interact' (E) ou 'use' (clic gauche), pour les gestes maintenus. Une commande par appui.
   function interactAimed(action = 'interact') {
+    if (curtain.begin(fp.aim()?.id)) return null;      // rideau : la commande part à la fin du geste
     const r = fp.interact(); if (!r) return null;
     const { open } = r.result; if (open && !fp.prompt?.info) audio.play(SOUNDS.CLICK);      // une invite d'information n'ouvre rien
     if (open) OPEN[open]?.(r.result, action); else refuse(r.result, r.target.id);
@@ -237,14 +248,16 @@ function run(entry, opening) {
   const lookRouter = (dx, dy) => { if (radial.open) radial.move(dx, dy); else if (!seat.busy) fp.look(dx, dy); };
   // Écran modal sans curseur (souris capturée) : choix en cercle, pose en main.
   const isModal = () => radial.open || (place.active && isFp());
+  const gesturing = () => curtain.holding || previewCtl.holding || previewCtl.rubbing;      // geste maintenu en cours
   function onAction(action, phase) {
     const free = !radial.open && !seat.busy;
     if (action === 'cancel') { if (radial.open) radial.cancel(); else if (place.active) stopPlacing(); return; }   // clic droit
     if (action === 'plan') { if (free) setView('toggle'); return; }
     if (action === 'phone') { if (free && !place.active) phoneKey(); return; }
-    if (phase === 'end') { previewCtl.end(action); return; }
+    if (phase === 'end') { previewCtl.end(action); curtain.end(); return; }
     if (phase !== 'start') return;
     if (radial.open) radial.confirm(); else if (place.active) commitPlace(); else if (!seat.busy) interactAimed(action);
+    if (!gesturing()) input.drop(action);      // action immédiate : rien n'est tenu (réglage « basculer »)
   }
   // Pose en main (souris capturée) : R pivote, M change l'aimant, Retour arrière (ou Échap) annule ; sinon le cercle prend
   // ses touches.
@@ -307,7 +320,7 @@ function run(entry, opening) {
   // --- boucle ---
   const overlay = createOverlay({ game, renderer, hotsEl: $('hots'), namesEl: $('names'), onAction: (id, e) => { tell(game.interact(id), id); if (e?.detail === 0) planView.land(); } });
   new ResizeObserver(() => renderer.resize()).observe($('stage-wrap')); renderer.resize();
-  const evening = (s) => (s.t - CFG.open.dayStart) / (CFG.open.dayEnd - CFG.open.dayStart);
+  const evening = eveningShare;      // part de la soirée, d'après les heures du jour
   let last = performance.now();
   const graphics = createGraphicsWatch({ renderer, game, forced: opening.forced, note: $('fp-note-quality'), say: (m) => hud.flash(m, { ms: NOTICE_MS }), release: () => document.exitPointerLock?.(), gate: (t, m) => gate(t, m, [btn('Recharger', () => location.reload())], CAUSE), close: () => { if ($('gate').dataset.cause === CAUSE) $('gate').hidden = true; } });
   function loop(now) {
@@ -322,7 +335,8 @@ function run(entry, opening) {
     const signals = game.signals(); const busy = Boolean(sheets.kind) || seat.busy || radial.open;
     const playing = fpShown && input.state.mode === MODES.PLAY && !radial.open;
     if (playing) fp.turn(input.turn, Math.min(0.1, dt));
-    fp.frame(dt, { actions: input.actions, playing, visible: fpShown, quiet: !simRuns(input.state), camera: seat.camera(), signals, aim: !place.active, isGoal: guide.isGoal, gesture: previewCtl.holding || previewCtl.rubbing });
+    fp.frame(dt, { actions: input.actions, playing, visible: fpShown, quiet: !simRuns(input.state), camera: seat.camera(), signals, aim: !place.active, isGoal: guide.isGoal, gesture: gesturing() });
+    curtain.tick(dt, playing ? fp.target?.id : null); leaveNotes.update(now, { busy: busy || veiled });
     framePlacing(fpShown);
     previewCtl.tick(dt, playing ? { aimedId: fp.target?.id ?? null, uv: renderer.previewHit() } : {});
     const box = canvas.getBoundingClientRect(); const viewport = { width: box.width, height: box.height }; const room = layout.measure(now, viewport);
@@ -334,9 +348,9 @@ function run(entry, opening) {
     // Touche T affichée sur la ligne de l'appel seulement quand elle décroche d'ici (bureau ou 2,5 m du téléphone).
     const phoneKeyLabel = fpShown && game.ringing() && game.canPickUpPhone(fp.eye) ? shell.keyLabel(shell.settings.keys.phone) : null;
     signalsView.update({ signals, camera, viewport, now, phoneKey: phoneKeyLabel, edges: room.edges });
-    const objective = overlay.update(s, { eye: fpShown ? fp.body : null, camera, viewport, avoid: room.avoid, answering: radial.visitId });
+    const objective = overlay.update(s, { eye: fpShown ? fp.body : null, camera, viewport, avoid: room.avoid, answering: radial.visitId, serving: sheets.kind === 'counter' ? game.atCounter()[0]?.id : null });
     // Étape ou mission finie : fêtée quand le joueur la voit (ni écran, ni voile devant) ; au PC, c'est lui qui la fête.
-    const point = guide.target?.point ?? null; goal.update(objective, { plan, point, placing: place.active, hold: busy || veiled, skip: pc.covers }); pc.update({ now, clock: clockStr(s.t), objective, point });
+    const point = guide.target?.point ?? null; goal.update(objective, { plan, point, placing: place.active, hold: busy || veiled, skip: pc.covers, closing: guide.closing, spec: guide.spec }); pc.update({ now, clock: clockStr(s.t), objective, point });
     goal.setHidden(Boolean(sheets.kind) || seat.busy || (radial.open && narrowFor(viewport, room.rem)));
     hud.effects.frame((p) => renderer.screenOf(p.x, p.z, p.y));
     if (!fpShown) { planView.frame(); const k = shell.keyLabel(shell.settings.keys.plan); if ($('back-key').textContent !== k) $('back-key').textContent = k; }

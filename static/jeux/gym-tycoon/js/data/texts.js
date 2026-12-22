@@ -35,7 +35,7 @@ export const THOUGHTS = Object.freeze({
   PRICE: ['À ce tarif je pensais avoir plus de postes.', 'Quarante-deux euros pour ça ? Il manque des machines.'],
   RESERVATION: ['Le poste est vide et pourtant il est réservé.', 'On me dit que c’est réservé, mais personne n’y est.'],
   ALT: ['J’ai fait autre chose. La prochaine fois, je veux vraiment {le}.', 'J’ai fait autre chose, faute de mieux. Ça passe, sans plus.'],
-  POSITIVE: ['J’ai pu terminer ma séance sans attendre. Ça fait plaisir.', 'Tout était à sa place. Je reviens demain.', 'Ils ont mis un deuxième banc depuis ma dernière visite.'],
+  POSITIVE: ['J’ai pu terminer ma séance sans attendre. Ça fait plaisir.', 'Tout était à sa place. Je reviens demain.', 'Ils ont mis un deuxième banc depuis ma dernière visite.'],   // conditions : POSITIVE_IF
   SERVICE_KEPT: ['On m’avait promis {le} sans longue attente. C’était vrai.'],
   SERVICE_BROKEN: ['On m’avait promis {le} sans longue attente. J’ai attendu bien plus.'],
   COUNTER: ['Personne à l’accueil. Je repars.', 'J’attends au comptoir depuis un moment. Tant pis.'],
@@ -43,12 +43,90 @@ export const THOUGHTS = Object.freeze({
   WC_LEAK: ['Le sol est trempé devant les WC. Personne n’a épongé ?', 'Une flaque devant les WC. Pas très propre ce soir.'],
 });
 
+// Ce qui doit être vrai pour dire chaque phrase de THOUGHTS.POSITIVE, dans le même ordre (sim/thoughts.js) ; null : toujours vraie.
+export const POSITIVE_IF = Object.freeze(['noWait', null, 'secondBench']);
+
 export const REVIEWS = Object.freeze({
   MISSING: ['J’avais prévu {dur} minutes {sport}. J’ai fait deux fois le tour de la salle, sans trouver {le}.', 'Pas {de}. Dommage, le reste est correct.'],
   FULL: ['{Le} {occupe}. {wait}', 'À l’heure de pointe, trop d’attente pour {le}.'],
   ALT: ['J’ai fait autre chose à la place. La prochaine fois, je voudrais vraiment {le}.', 'Séance correcte, mais je venais pour {le}.'],
   OK: ['Séance terminée sans attendre. Accueil sympa.', 'Rien à redire ce soir.'],
   COMPLIMENT: ['Petite salle mais bien tenue. J’y reviens.'],
+});
+// « On essaie d'abord, on signe après » : ce que dit le client au comptoir, pourquoi il signe, pourquoi il s'en va. La raison est lue
+// dans sa visite (sim/reasons.js) et la tournure choisie par l'identité de la visite : aucun tirage. {minutes} : attente réelle.
+export const minutesText = (n) => `${n}\u00a0minute${n > 1 ? 's' : ''}`;
+export const COUNTER_LINES = Object.freeze({
+  ASK: ['Je viens pour {le}. Je peux essayer avant de m’inscrire ?', 'Bonsoir ! J’aimerais faire une séance avant de me décider.', 'Je cherche une salle avec {un}. Je peux essayer ce soir ?'],
+  AGAIN: ['Me revoilà. Je peux essayer ce soir ?', 'Bonsoir, c’est encore moi. Je retente ma séance ?'],
+  TRY_FIRST: ['Je préfère essayer d’abord.', 'Pas tout de suite : je voudrais faire une séance avant.'],
+  HONEST: ['Merci pour ta franchise. Bonne soirée !', 'Merci de me le dire avant. Bonne soirée !'],
+  BYE: ['D’accord. Bonne soirée !', 'Pas de souci. Bonne soirée !'],
+});
+export const WHY_SIGN = Object.freeze({
+  NO_WAIT: ['J’ai fait toute ma séance sans attendre. Je m’inscris !', 'Séance complète, et personne devant moi. Je prends !'],
+  CLEAN: ['C’est propre et j’ai fini ma séance. Je m’inscris !', 'Des machines propres, une séance entière : je reste.'],
+  WAITED: ['J’ai attendu {le} {minutes}, mais j’ai fini ma séance. Je m’inscris.', 'Il y a eu {minutes} d’attente pour {le}, puis une bonne séance : ça me va.'],
+  ALT: ['Je n’ai pas eu {le}, mais j’ai fait autre chose et ça m’a plu. Je m’inscris.', 'Je venais pour {le}. J’ai fait autrement, et ça me va.'],
+  MISSING: ['Il manque {un}, mais le reste me va. Je m’inscris.', 'J’aurais aimé {un}. Le reste me plaît : je signe.'],
+  SKIPPED: ['Je n’ai pas pu faire tout mon programme, mais le reste me va. Je m’inscris.', 'Tant pis pour {le} ce soir. Le reste me plaît : je signe.'],
+});
+export const WHY_LEAVE = Object.freeze({
+  MISSING: ['Il n’y a pas {de} ici, et je venais pour ça.', 'Je cherche {un}. Sans ça, pas de séance pour moi.'],
+  WAITED: ['J’ai attendu {le} {minutes}. Je n’ai pas pu faire ma séance.', 'Il y a eu {minutes} d’attente pour {le} : c’est trop pour moi.'],
+  FULL: ['Il y avait trop de monde pour {le} ce soir.', 'Je n’ai pas pu avoir {le} ce soir.'],
+  BROKEN: ['{Le} {est} en panne. Je ne peux pas faire ma séance.', 'Je venais pour {le}, mais c’est en panne.'],
+  BLOCKED: ['Je n’ai pas pu atteindre {le} : le passage est bouché.', 'Il y a {un}, mais aucun passage pour y aller.'],
+  TIME: ['Je n’avais plus le temps pour {le}.', 'L’heure a tourné avant que j’arrive à {un}.'],
+  ALT: ['J’ai dû faire autre chose, et je venais pour {le}.', 'Je n’ai pas eu {le}. Ce n’est pas ce que je cherche.'],
+  DIRTY: ['Ce n’était pas assez propre pour moi.', 'Les machines n’étaient pas assez propres pour moi.'],
+  NO_LOCKER: ['Je n’ai pas trouvé de casier pour mon sac.', 'Pas de casier libre : j’ai gardé mon sac avec moi.'],
+  WC_CLOSED: ['Les WC étaient fermés. Ça ne me va pas.', 'Pas de WC ouverts ce soir : je préfère chercher ailleurs.'],
+  PROMISE: ['On m’avait promis {le}, et ça n’a pas marché.', 'Je n’ai pas eu {le} comme prévu.'],
+  PRICE: ['La séance était bien, mais c’est au-dessus de mon budget.', 'Ça me plaît, mais mon budget ne suit pas.'],
+  COUNTER: ['Je voulais m’inscrire, mais je dois filer.', 'Je n’ai plus le temps d’attendre pour m’inscrire.'],
+  DEFERRED: ['D’accord, je reviens demain pour {le}.', 'Entendu, à demain pour {le}.'],
+});
+// Même cause, autre séance (sim/reasons.js caseOf) : la phrase ne contredit pas ce que le joueur vient de voir. 'done' il a fait
+// l'exercice, mais trop attendu, 'extra' il lui manque un exercice en plus, 'rest' il a fait le reste et pas l'exercice pour lequel il venait,
+// 'replaced' le poste n'existe pas ici et son remplacement ({autre}) était pris.
+export const WHY_LEAVE_CASE = Object.freeze({
+  done: Object.freeze({
+    WAITED: ['J’ai attendu {le} {minutes} : c’est trop pour moi.', 'Il y a eu {minutes} d’attente pour {le} : c’est trop pour moi.'],
+    FULL: ['Il y avait trop de monde pour moi ce soir.', 'Trop de monde ce soir. Je préfère chercher ailleurs.'],
+  }),
+  extra: Object.freeze({
+    MISSING: ['Il me manque {un}, et le reste ne me suffit pas.', 'J’ai fait l’essentiel, mais il n’y a pas {de} ici.'],
+    WAITED: ['J’ai attendu {le} {minutes} : c’est trop pour moi.', 'Il y a eu {minutes} d’attente pour {le} : c’est trop pour moi.'],
+    BROKEN: ['J’ai fait l’essentiel, mais {le} {est} en panne.', '{Le} {est} en panne, et le reste ne me suffit pas.'],
+    ALT: ['Je n’ai pas eu {le}, et ça m’a manqué.', 'J’ai fait autre chose, faute d’avoir {le}.'],
+  }),
+  rest: Object.freeze({
+    MISSING: ['J’ai fait le reste, mais je venais pour {le}.', 'Il n’y a pas {de} ici. J’ai fait autre chose, mais je venais pour ça.'],
+    WAITED: ['J’ai attendu {le} {minutes} pour rien, et je venais pour ça.', 'Il y a eu {minutes} d’attente pour {le}. J’ai fait le reste, mais je venais pour ça.'],
+    FULL: ['J’ai fait le reste, mais il y avait trop de monde pour {le}.', 'Je n’ai pas pu avoir {le} ce soir, et je venais pour ça.'],
+    BROKEN: ['J’ai fait le reste, mais {le} {est} en panne.', 'Je venais pour {le}, mais c’est en panne.'],
+  }),
+  replaced: Object.freeze({
+    MISSING: ['Il n’y a pas {de} ici, et {autre} {autreOccupe}.', 'Je cherche {un}, il n’y en a pas. Et {autre} {autreOccupe}.'],
+  }),
+});
+// La même chose en quelques mots, pour le message bref en haut de l'écran : la phrase entière est dans la bulle du client.
+export const LEAVE_SHORT = Object.freeze({
+  MISSING: '{nom} s’en va : pas {de} ici.', WAITED: '{nom} s’en va : {minutes} d’attente pour {le}.', FULL: '{nom} s’en va : trop de monde pour {le}.', BROKEN: '{nom} s’en va : {le} en panne.',
+  BLOCKED: '{nom} s’en va : passage bouché vers {le}.', TIME: '{nom} s’en va : plus le temps pour {le}.', ALT: '{nom} s’en va sans avoir eu {le}.', DIRTY: '{nom} s’en va : pas assez propre.',
+  NO_LOCKER: '{nom} s’en va : pas de casier libre.', WC_CLOSED: '{nom} s’en va : WC fermés.', PROMISE: '{nom} s’en va sans avoir eu {le} comme prévu.', PRICE: '{nom} s’en va : budget trop juste.',
+  COUNTER: '{nom} s’en va : plus le temps d’attendre.', DEFERRED: '{nom} revient demain pour {le}.',
+});
+// Deuxième raison, dite à la suite quand elle a compté aussi.
+export const WHY_ALSO = Object.freeze({
+  NO_LOCKER: ['Et aucun casier pour mon sac.', 'Et je n’ai pas trouvé de casier.'],
+  DIRTY: ['Et ce n’était pas très propre.', 'Et les machines n’étaient pas très propres.'],
+});
+// Le rideau : pourquoi il ne se baisse pas encore, et quand il le peut. {n} : clients présents ; {heure} : heure la plus tôt.
+export const CURTAIN_TEXT = Object.freeze({
+  ready: 'Plus personne n’est attendu : tu peux baisser le rideau.', done: 'Rideau baissé, la soirée est finie.', closed: 'Le rideau est baissé.', waiting: 'La soirée n’a pas encore commencé.',
+  present: 'Un client est encore là.', presentMany: '{n} clients sont encore là.', expected: 'Quelqu’un est encore attendu ce soir.', leak: 'Règle d’abord la fuite devant les WC.', early: 'Encore un peu tôt : le club reste ouvert jusqu’à {heure} au moins.',
 });
 // Signaux de la première personne (ce qui attend le joueur) et choix d'une décision en cercle. {equip} est remplacé.
 export const SIGNAL_TEXT = Object.freeze({

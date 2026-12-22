@@ -6,7 +6,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { facadePiers } from '../fp/layout.js';
 import { DOOR_HEAD } from '../fp/room-plan.js';
-import { NEON_START, approachHour, hourOf, neonLevel } from '../fp/evening.js';
+import { NEON_START, approachHour, hourOf, neonLevel, skyHour } from '../fp/evening.js';
+import { lampsOf, shutterLevel } from '../fp/closing.js';
 import { createMirror } from './mirror.js';
 import { createStreet } from './street.js';
 import { P, std, slab } from './materials.js';
@@ -28,11 +29,9 @@ const SHARP = Object.freeze({ moyen: 0.75 });      // qualité moyenne : à demi
 const EYE = 1.5;                     // m : d'où la salle est photographiée pour le reflet de la vitrine
 const REFLECT_SEC = 20;              // le reflet de la salle dans la vitre est repris de temps en temps
 const HOUR_STEP = 0.004;             // h : en dessous, la lumière du dehors n'est pas recalculée (quinze secondes de jeu)
+const CALM_RATE = 0.8; const CALM_STEP = 0.01;      // 1/s : la salle baisse ses néons en douceur, puis s'arrête net
 const STREET_GAZE = -0.35;           // cosinus : le joueur regarde vers la rue
 const CLUB = '#ff6a13';
-
-// Lames ouvertes selon l'état du début : baissé, à moitié levé, ouvert.
-export const shutterTarget = (state) => { const F = state.quests.flags; return !F.curtain && state.day === 1 ? SHUTTER.down : F.clockRunning || state.day > 1 ? SHUTTER.up : SHUTTER.half; };
 
 // tools : { renderer, scene, pbr, batch, quality, reflections, onError, still }. reflections : false sans carte graphique (plaque claire au
 // lieu du miroir, vitre sans reflet) ; still() : animations réduites.
@@ -57,7 +56,7 @@ export function buildRoom(world, plan, { renderer, scene, pbr, batch, quality, r
   const joinery = [floorTrims, ...walls.map((x) => x.trims), ...wing.trims, facade.leaves.group, shutter.group, sign.back];
   world.updateMatrixWorld(true); for (const g of joinery) batch.add(g);
 
-  let view = 'fp'; let powerT = null; let level = -1; let hour = null; let shownHour = null; let day = 1; let wait = 0; let color = ''; const sky = new THREE.Color(); const fresh = { wanted: false };
+  let view = 'fp'; let powerT = null; let level = -1; let calm = null; let hour = null; let sky = null; let shownSky = null; let day = 1; let wait = 0; let color = ''; const behind = new THREE.Color(); const fresh = { wanted: false };
   function show() {
     const plan3d = view === 'plan'; inside.visible = !plan3d; street.mesh.visible = !plan3d && streetOk; simple.visible = plan3d || !streetOk; facade.model.visible = plan3d; plate.visible = plan3d || !reflections; wing.tops.visible = plan3d; for (const wl of walls) if (wl.solid) wl.solid.visible = plan3d;
   }
@@ -77,18 +76,22 @@ export function buildRoom(world, plan, { renderer, scene, pbr, batch, quality, r
   function dropDeco(wallId, objs) { const wl = walls.find((x) => x.id === wallId); if (wl) wl.deco = wl.deco.filter((o) => !objs.includes(o)); }
 
   // Courant : éteint, puis deux battements et la lumière. Une partie rouverte courant rétabli est allumée tout de suite.
-  function updatePower(on, dt) {
+  // Rideau baissé, la salle se calme (fp/closing.js lampsOf) : néons plus bas, le bureau garde sa lumière.
+  function updatePower(on, low, dt) {
     if (powerT === null) powerT = on ? NEON_START : -1; else if (on) powerT = powerT < 0 ? 0 : Math.min(NEON_START, powerT + dt); else powerT = -1;
-    const next = neonLevel(powerT, { still: still() }); if (next === level) return; level = next; lights.setPower(next); neons.setLevel(next); sign.setPower(next); if (next === 0 || next === 1) fresh.wanted = true;
+    const next = neonLevel(powerT, { still: still() }); const before = calm;
+    calm = calm === null || Math.abs(low - calm) < CALM_STEP ? low : calm + (low - calm) * (1 - Math.exp(-dt * CALM_RATE)); if (next === level && calm === before) return;
+    level = next; lights.setPower(next, calm); neons.setLevel(next * calm); sign.setPower(next); if ((next === 0 || next === 1) && calm === low) fresh.wanted = true;
   }
+  // L'horloge montre l'heure du jeu ; dehors, la nuit tombe avec le rideau.
   function updateHour(state, dt) {
-    hour = approachHour(hour, hourOf(state), dt); if (shownHour !== null && Math.abs(hour - shownHour) < HOUR_STEP) return;
-    shownHour = hour; street.setHour(hour); day = lights.setHour(hour); facade.setDaylight(day); sign.setDusk(day); lights.renew();
+    hour = approachHour(hour, hourOf(state), dt); sky = approachHour(sky, skyHour(state), dt); if (shownSky !== null && Math.abs(sky - shownSky) < HOUR_STEP) return;
+    shownSky = sky; street.setHour(sky); day = lights.setHour(sky); facade.setDaylight(day); sign.setDusk(day); lights.renew();
   }
   // Courant, heure, rideau, porte. Renvoie la couleur du ciel, vue seulement si la rue manque et en vue plan.
   function update(state, dt, { doorOpen = false } = {}) {
-    updatePower(Boolean(state.quests.flags.power), dt); updateHour(state, dt); facade.leaves.update(doorOpen ? 1 : 0, Boolean(state.quests.flags.hours), dt); street.setOpening(0, facade.leaves.open * facade.leaves.half, DOOR_HEAD); shutter.update(shutterTarget(state), dt);
-    return view === 'plan' ? sky.set(0xeceef2) : sky.setHSL(0.6, 0.33, 0.24 + 0.58 * day);
+    updatePower(Boolean(state.quests.flags.power), lampsOf(state), dt); updateHour(state, dt); facade.leaves.update(doorOpen ? 1 : 0, Boolean(state.quests.flags.hours), dt); street.setOpening(0, facade.leaves.open * facade.leaves.half, DOOR_HEAD); shutter.update(SHUTTER[shutterLevel(state)], dt);
+    return view === 'plan' ? behind.set(0xeceef2) : behind.setHSL(0.6, 0.33, 0.24 + 0.58 * day);
   }
   // Après les places de l'image : la rue avance, et la vitre reprend le reflet de la salle quand il a changé.
   function live(dt) {
@@ -97,7 +100,7 @@ export function buildRoom(world, plan, { renderer, scene, pbr, batch, quality, r
   }
   return {
     setView, planWalls, update, live, addDeco, dropDeco, lights, mirror, street, ready, shutter,
-    get hour() { return shownHour; }, get power() { return level; }, get streetOk() { return streetOk; },
+    get hour() { return hour; }, get power() { return level; }, get streetOk() { return streetOk; },
     paintSign(name, next) { if (!sign.paint(name, next)) return; if (next !== color) { color = next; for (const wl of walls) if (wl.stripe) wl.stripe.material = surfaces.panelMaterial('mur-peint', { color: next }); } fresh.wanted = true; },
     // Partie ouverte : si la rue arrive ensuite, compile() prépare ses programmes avant qu'elle ne se montre.
     opened(compile) { rehearse = compile; },

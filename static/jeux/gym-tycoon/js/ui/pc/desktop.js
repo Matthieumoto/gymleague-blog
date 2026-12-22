@@ -4,10 +4,11 @@
 import { h, clear } from '../dom.js';
 import { focusables } from '../../fp/focus.js';
 import { stepText } from '../../fp/steps.js';
+import { stepNow } from '../../fp/stepnow.js';
 import { spokenAmount } from '../../fp/amounts.js';
 import { APPS, APP_BY_ID } from './apps/index.js';
 import { appIcon } from './icons.js';
-import { badgesOf, stepApp } from './notify.js';
+import { badgesOf, pcClosing, stepApp } from './notify.js';
 import { createLauncher } from './launcher.js';
 import { createMenubar } from './menubar.js';
 import { createMission } from './mission.js';
@@ -23,7 +24,7 @@ const setText = (el, v) => { if (el.textContent !== v) el.textContent = v; };
 // say(résultat, action) : retour d'une commande (ui/tell.js) ; startPlacing(machine) ; settingsForm() ; onLeave() : le joueur part
 // (« Se lever », jour suivant, pose) ; onClosed() : le bureau a fini de se refermer ; onStep, onQuest : sons des fêtes ; page() : { width, height, rem } en pixels.
 export function createDesktop({ game, say, face, machine, rid, startPlacing, settingsForm, onLeave, onClosed = NOOP, sound = NOOP, onStep = NOOP, onQuest = NOOP, timers = globalThis, still = () => false, win = globalThis.window, page = () => pageOf(win) }) {
-  const plan = game.plan(); let desk = null; let open = false; let timer = null; let club = ''; let badges = {}; let wanted = null; let opener = null; let day = null;
+  const plan = game.plan(); let desk = null; let open = false; let timer = null; let club = ''; let badges = {}; let wanted = null; let closing = null; let spec = null; let opener = null; let day = null;
   const views = new Map(); const programs = new Map();
 
   const live = h('p', { class: 'sr', role: 'status', 'aria-live': 'polite' }); 
@@ -57,7 +58,7 @@ export function createDesktop({ game, say, face, machine, rid, startPlacing, set
     const same = key?.startsWith('seg:') ? '[aria-selected="true"]' : `[data-key="${key}"]`;
     if (inside) ((key && view.el.querySelector(same)) || view.body).focus?.({ preventScroll: true });
   }
-  function refresh() { if (!open) return; wanted = stepApp(game.state, plan); badges = badgesOf(game, wanted); for (const w of desk.windows) draw(w.id); sync(); }
+  function refresh() { if (!open) return; wanted = stepApp(game.state, plan); closing = pcClosing(game.state, plan); spec = stepNow(game.state)?.spec ?? null; badges = badgesOf(game, wanted); for (const w of desk.windows) draw(w.id); sync(); }
 
   // --- fenêtres ---
   const dockSpot = (id) => dock.button(id)?.getBoundingClientRect?.() ?? null;
@@ -135,9 +136,9 @@ export function createDesktop({ game, say, face, machine, rid, startPlacing, set
     draw: refresh,
     // À chaque image. objective : Game.objective() ; point : lieu de l'étape (« dans la réserve »).
     update({ now, clock, objective, point = null }) {
-      const s = game.state; const app = wanted && open ? APP_BY_ID[wanted] : null; mission.update(objective, { plan, point, shown: open, app: app && { id: app.id, title: app.title } });
+      const s = game.state; const app = wanted && open ? APP_BY_ID[wanted] : null; mission.update(objective, { plan, point, closing, spec, shown: open, app: app && { id: app.id, title: app.title } });
       if (!open) return;
-      const active = activeId(desk); const t = objective && active ? stepText(objective, { plan, point }) : null;
+      const active = activeId(desk); const t = (objective || closing?.app) && active ? stepText(objective, { plan, point, closing, spec }) : null;
       menubar.set({ club: s.clubName, app: active ? APP_BY_ID[active].title : 'Bureau', day: s.day, clock, cashCents: s.cashCents, now, step: t && { title: t.title, index: t.index, count: t.count, open: app?.title ?? null, done: mission.done } });
     },
     dispose() { timers.clearTimeout(timer); win?.removeEventListener?.('resize', onResize); views.forEach((v) => v.dispose()); menubar.dispose(); mission.dispose(); el.remove(); },

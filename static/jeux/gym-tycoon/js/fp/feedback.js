@@ -3,10 +3,11 @@
 // caisse) et un son suffisent ; son message reste lu par les lecteurs d'écran (heard). Un refus, une réponse d'un membre, une
 // action inconnue parlent toujours. Les messages de la simulation ne changent pas : seul leur affichage se décide ici.
 import { SOUNDS } from './audio.js';
+import { LEAVE_SHORT, minutesText, phrase } from '../data/texts.js';
 
 const quiet = (effect = null, sound = null) => Object.freeze({ effect, sound });
 export const SILENT_ACTIONS = Object.freeze({
-  curtain: quiet('halo', SOUNDS.SHUTTER), breaker: quiet('halo', SOUNDS.POWER), water: quiet('halo', SOUNDS.WATER),
+  curtain: quiet('halo', SOUNDS.SHUTTER), curtain_down: quiet('halo', SOUNDS.SHUTTER_DOWN), breaker: quiet('halo', SOUNDS.POWER), water: quiet('halo', SOUNDS.WATER),
   leak_close: quiet('halo', SOUNDS.DOOR), leak_open: quiet('halo', SOUNDS.DOOR), leak_clean: quiet('check', SOUNDS.SCRUB),
   clean_wc: quiet('check', SOUNDS.SCRUB), clean_sink: quiet('check', SOUNDS.SCRUB),
   hours: quiet('check', SOUNDS.PAPER), ticket: quiet('check', SOUNDS.PAPER), trolley: quiet('check', SOUNDS.THUD),
@@ -25,7 +26,7 @@ export const NO_FEEDBACK = make({});
 
 // action : identifiant de l'action (point d'action, 'buy', 'place'…) ; result : { ok, message, code?, noop? } de la façade.
 // written : le refus est déjà écrit (panneau ouvert, invite sous le réticule) : le son suffit. Renvoie { text (à l'écran), heard (lecteurs d'écran), tone:
-// 'refusal' | 'phone' | 'info', effect: 'halo' | 'check' | null, sound }.
+// 'refusal' | 'phone' | 'leave' | 'info', effect: 'halo' | 'check' | null, sound }.
 export function feedbackFor(action, result, { written = false } = {}) {
   if (!result || result.noop) return NO_FEEDBACK;
   const message = result.message || (result.ok ? ADDED[action] : '') || '';
@@ -37,4 +38,10 @@ export function feedbackFor(action, result, { written = false } = {}) {
   const silent = result.ok && Object.hasOwn(SILENT_ACTIONS, action ?? '') ? SILENT_ACTIONS[action] : null;
   if (silent) return make({ heard: message || null, effect: silent.effect, sound: silent.sound });
   return message ? make({ text: written ? null : message }) : NO_FEEDBACK;
+}
+
+// Client qui a essayé et repart sans signer : son prénom et la cause, en une ligne. reason : Game.visitReason(visite).
+export function leaveNote(name, reason) {
+  if (reason?.kind !== 'leave' || !Object.hasOwn(LEAVE_SHORT, reason.cause)) return NO_FEEDBACK;
+  return make({ text: phrase(LEAVE_SHORT[reason.cause], { nom: name, need: reason.need, minutes: minutesText(reason.minutes ?? 0) }), tone: 'leave' });
 }

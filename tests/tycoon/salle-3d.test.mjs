@@ -94,6 +94,15 @@ test('salle : trois états du début, deux battements, puis une partie reprise s
   const doux = await salle(t, { still: () => true }); doux.avance(0.1); doux.state.quests.flags.power = true; let avant = 0; for (let i = 0; i < 120; i += 1) { doux.room.update(doux.state, 1 / 60); assert.ok(doux.room.power >= avant); avant = doux.room.power; }
 });
 
+test('salle, fin de soirée : le rideau descend, la nuit tombe, la salle baisse ses néons ; l’horloge et le bureau n’en savent rien, tout revient au matin', async (t) => {
+  const { room, state, avance, scene } = await salle(t); const { SHUTTER } = await S('ui/room-shutter.js'); const { lampSpots } = await S('fp/room-plan.js'); const spots = lampSpots(await plan());
+  const lampe = (piece) => room.lights.lamps[spots.findIndex((x) => x.room === piece)].intensity;
+  Object.assign(state, { day: 2, t: 66600, phase: 'open' }); state.quests.flags.power = true; avance(2); const [hall, bureau, ambiance, jour] = [lampe('hall'), lampe('office'), scene.environmentIntensity, room.lights.sun.intensity]; assert.equal(room.shutter.open, SHUTTER.up); assert.ok(jour > 0.1);
+  state.phase = 'closed'; avance(12); assert.equal(room.shutter.open, SHUTTER.down); near(room.hour, 18.5, 0.005); near(room.lights.sun.intensity, 0, 0.004); near(lampe('hall'), hall * 0.55, 0.01); near(lampe('office'), bureau, 0.001); assert.ok(scene.environmentIntensity < ambiance * 0.8); assert.equal(room.power, 1, 'les écrans restent allumés');
+  Object.assign(state, { day: 3, t: 63000, phase: 'open' }); avance(12); assert.equal(room.shutter.open, SHUTTER.up); near(lampe('hall'), hall, 0.01); assert.ok(room.lights.sun.intensity > jour);
+  const reprise = await salle(t); Object.assign(reprise.state, { day: 2, t: 67000, phase: 'closed' }); reprise.state.quests.flags.power = true; reprise.room.update(reprise.state, 1 / 60); assert.equal(reprise.room.shutter.open, SHUTTER.down, 'partie rouverte rideau baissé : aucune animation'); near(reprise.room.lights.lamps[spots.findIndex((x) => x.room === 'hall')].intensity, hall * 0.55, 0.01);
+});
+
 test('salle : l’heure du jeu règle le dehors, la porte s’ouvre, l’enseigne et le bandeau prennent la couleur du club', async (t) => {
   const { room, state, avance, nom } = await salle(t); avance(0.1); const jour = room.lights.sun.intensity; state.t = 72000; avance(3); near(room.hour, 20, 0.005); near(room.lights.sun.intensity, 0, 0.004); assert.ok(jour > 0.5); state.t = 61200; avance(0.5); assert.ok(room.hour > 18, 'le jour revient en douceur'); avance(3); near(room.hour, 17, 0.005);
   avance(3, { doorOpen: true }); const [g, d] = nom('vantaux').children; assert.ok(g.position.x < -0.9 && d.position.x > 0.9); const avant = nom('bandeau').material; room.paintSign('Fonte', '#224488'); assert.notEqual(nom('bandeau').material, avant); assert.equal(nom('bandeau').material.color.getHexString(), '224488'); const meme = nom('bandeau').material; room.paintSign('Craie', '#224488'); assert.equal(nom('bandeau').material, meme);

@@ -1,13 +1,13 @@
 // Guidage du tutoriel : où est la cible de l'étape en cours, et la file de chevrons au sol qui y mène. Fonctions pures.
 // Aucune coordonnée ici : les lieux viennent du plan du local (Game.plan()) et des points d'action (data/hotspots.js), le
 // chemin de Game.playerPath (sim/playerpath.js). Le plan peut changer : les flèches suivent.
-import { HOTSPOTS } from '../data/hotspots.js';
-import { STEPS, BEACONS } from '../data/steps.js';
+import { hotspotOf } from '../data/hotspots.js';
+import { BEACONS } from '../data/steps.js';
 import { INTERACTIONS } from '../sim/interactions.js';
-import { objectiveOf } from '../sim/quests.js';
 import { actionTarget } from '../sim/reach.js';
-import { arrivedAtCounter } from '../sim/places.js';
 import { rotVec } from '../sim/geometry.js';
+import { CURTAIN, closingView } from './closing.js';
+import { WHEN, stepNow } from './stepnow.js';
 
 export const GUIDE = Object.freeze({
   pitch: 0.56, first: 1.1, stop: 0.62, max: 16,        // m entre deux chevrons, avant le premier, avant la cible ; nombre affiché
@@ -29,9 +29,9 @@ const inside = (p, b) => p.x > b.x0 && p.x < b.x1 && p.z > b.z0 && p.z < b.z1;
 const make = (id, kind, point, stand) => Object.freeze({ id, kind, ...BEACONS[id], point: Object.freeze(point), stand: Object.freeze({ x: stand.x, z: stand.z }) });
 
 function actionPlace(state, id) {
-  const t = actionTarget(state, id);
+  const t = actionTarget(state, id); const fixed = hotspotOf(id);
   if (!t) return null;
-  if (HOTSPOTS[id]) return make(id, 'action', { ...t.point }, HOTSPOTS[id].stand);
+  if (fixed) return make(id, 'action', { ...t.point }, fixed.stand);
   const [fx, fz] = rotVec(state.items.find((i) => i.def === 'wc' && !i.stored)?.rot ?? 0);
   return make(id, 'action', { ...t.point }, { x: t.point.x + fx * WC_STAND, z: t.point.z + fz * WC_STAND });
 }
@@ -40,10 +40,6 @@ const PLACES = Object.freeze({
   pc: (plan) => make('pc', 'pc', { ...mid(plan.pc), y: plan.pc.y1 }, access(plan, 'pc')),
   phone: (plan) => make('phone', 'phone', { ...mid(plan.phone), y: plan.phone.y1 }, access(plan, 'pc')),      // même bureau
   counter: (plan) => make('counter', 'counter', { ...mid(plan.counter), y: plan.counter.y1 }, access(plan, 'counter')),
-});
-const WHEN = Object.freeze({
-  waiting: (s) => Object.values(s.visitors).some(arrivedAtCounter),
-  returned: (s) => Object.values(s.visits).some((v) => v.retryOf && v.closed),
 });
 
 // Zone d'entraînement : tout ce qui n'est ni pièce du personnel ni comptoir. inTraining : le joueur y est ; trainingCenter : moyenne
@@ -63,13 +59,21 @@ export function trainingCenter(plan) {
 // Cible de l'étape en cours : { id, kind: 'action' | 'pc' | 'phone' | 'counter' | 'zone', label, icon, point { x, y, z }, stand
 // { x, z } }, ou null (étape sans lieu, journée libre). placing : une machine est en main, la cible devient la zone de pose.
 export function stepTarget(state, { plan, placing = false } = {}) {
-  const o = objectiveOf(state); const spec = o && STEPS[o.quest]?.[o.step]?.target;
-  if (!o || !plan) return null;
+  const now = stepNow(state); const spec = now?.spec?.target;
+  if (!now || !plan) return null;
   if (placing) { const c = trainingCenter(plan); return make('zone', 'zone', { ...c, y: 0 }, c); }
   if (!spec) return null;
-  if (spec.actions) { const id = spec.actions.find((a) => INTERACTIONS[a].when(state)); return id ? actionPlace(state, id) : null; }
   if (spec.when && !WHEN[spec.when](state)) return null;
+  if (spec.actions) { const id = spec.actions.find((a) => INTERACTIONS[a].when(state)); return id ? actionPlace(state, id) : null; }
   return PLACES[spec.place](plan);
+}
+// Où mener le joueur maintenant, avec ou sans mission : { target, closing }. Salle vide, le rideau passe devant l'étape en cours, puis la
+// caisse et le jour suivant (fp/closing.js closingView). closing : ce que la carte d'objectif en dit.
+export function guideNow(state, { plan, placing = false } = {}) {
+  const mission = stepTarget(state, { plan, placing });
+  const closing = placing ? null : closingView(state, { key: stepNow(state)?.key, target: mission });
+  if (closing?.id === 'curtain') return { target: actionPlace(state, CURTAIN), closing };
+  return { target: closing?.app ? PLACES.pc(plan) : mission, closing };
 }
 
 // --- Tracé ---------------------------------------------------------------------------------
