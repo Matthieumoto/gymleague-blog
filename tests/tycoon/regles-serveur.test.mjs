@@ -1,8 +1,8 @@
-// Règles serveur 9 à 15 du contrat (docs/jeux/etat-v2.md §4) : la simulation honnête ne produit jamais un état que le serveur refuse.
+// Règles serveur 9 à 15 et 18 du contrat (docs/jeux/etat-v2.md §4) : la simulation honnête ne produit jamais un état que le serveur refuse.
 // Chaque contrôle renvoie la liste des écarts (vide = conforme) ; un auto-test vérifie qu'il voit chaque entorse.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { S, firstEvening, etatApresQ03, clubEquipe } from './helpers.mjs';
+import { S, firstEvening, etatApresQ03, clubEquipe, menage } from './helpers.mjs';
 
 const numero = (id) => Number(/(\d+)$/.exec(id)?.[1] ?? 0);
 
@@ -19,6 +19,8 @@ const SALLE = { x: 12, z: 10 };
 const STATUTS_OBJET = new Set(['ok', 'broken']);
 const DEPART = { bench: 1 };
 const OFFRE_DEMO = 'treadmill_demo';
+// Règle 18 : zones de la salle abandonnée ; true : 0 ou 100 seulement (drap, toile).
+const ZONES = { sheet_counter: true, sheet_mirror: true, sheet_kiosk: true, web_1: true, web_2: true, web_3: true, web_4: true, web_5: true, web_6: true, glass_left: false, glass_right: false, floor_desk: false, floor_entry: false, floor_left: false, floor_right: false };
 const DEMO_SOUS = 16000;        // démonstration seulement si la caisse courante est sous 16 000 (tableau du registre)
 // Règle 14 : champs d'identité d'un contrat et transitions de statut admises (même statut compris).
 const IDENTITE = ['id', 'personId', 'formula', 'priceCents', 'startDay', 'payment'];
@@ -39,6 +41,16 @@ function ecartsCreation(s) {
   if (autres.length || banc?.id !== 'i1' || banc?.def !== 'bench' || banc?.stored !== true) e.push(`objets : ${JSON.stringify(s.items.map((i) => [i.id, i.def, i.stored]))}`);
   if (s.inventory.length) e.push('stock non vide');
   if (s.orders.length) e.push('commandes non vides');
+  if (!s.renov || Object.values(s.renov.zones).some((p) => p !== 0)) e.push(`salle abandonnée : ${JSON.stringify(s.renov)}`);
+  return e;
+}
+
+// Règle 18 : absent, null, ou { v: 1, zones } avec les 15 zones, ni plus ni moins, en entiers de 0 à 100 (drap et toile : 0 ou 100).
+function ecartsRenov(s) {
+  if (s.renov === undefined || s.renov === null) return [];
+  const { v, zones, ...reste } = s.renov; const e = [];
+  if (v !== 1 || Object.keys(reste).length || Object.keys(zones ?? {}).sort().join() !== Object.keys(ZONES).sort().join()) return [`renov : ${JSON.stringify(s.renov)}`];
+  for (const [id, p] of Object.entries(zones)) if (!Number.isInteger(p) || p < 0 || p > 100 || (ZONES[id] && p % 100 !== 0)) e.push(`${id} : ${p}`);
   return e;
 }
 
@@ -141,14 +153,16 @@ function ecartsDemo(s) {
 }
 
 // Ce que le serveur détient déjà (état enregistré) : jour, registre, contrats.
-const enregistre = (s) => ({ day: s.day, n: s.ledger.length, ledger: JSON.stringify(s.ledger), contracts: copie(s.contracts) });
+const enregistre = (s) => ({ renov: copie(s.renov ?? null), day: s.day, n: s.ledger.length, ledger: JSON.stringify(s.ledger), contracts: copie(s.contracts) });
 
-// Règles 1, 13 et 14 entre l'état enregistré `a` et l'état reçu `s` : registre en ajout seul ; aucune nouvelle écriture ni aucun
+// Règles 1, 13, 14 et 18 entre l'état enregistré `a` et l'état reçu `s` : la salle ne se resalit pas, null reste null ; registre en ajout seul ; aucune nouvelle écriture ni aucun
 // nouveau contrat antérieur au jour enregistré ; chaque contrat subsiste (identité, paidPeriods prolongé, terminé intact,
 // transition admise).
 function ecartsSuccession(a, s) {
   const e = [];
   if (s.day < a.day) e.push(`jour ${a.day} → ${s.day}`);
+  if (Boolean(a.renov) !== Boolean(s.renov)) e.push('règle 18 : salle abandonnée apparue ou disparue');
+  else for (const [id, p] of Object.entries(a.renov?.zones ?? {})) if (!(s.renov.zones[id] >= p)) e.push(`règle 18 : ${id} ${p} → ${s.renov.zones[id]}`);
   if (JSON.stringify(s.ledger.slice(0, a.n)) !== a.ledger) e.push('règle 1 : registre déjà enregistré modifié');
   for (const x of s.ledger.slice(a.n)) if (!(x.day >= a.day)) e.push(`règle 13 : ${x.id} daté du jour ${x.day}, état enregistré au jour ${a.day}`);
   for (const [id, c] of Object.entries(s.contracts)) if (!a.contracts[id] && !(c.startDay >= a.day)) e.push(`règle 13 : contrat ${id} commencé le jour ${c.startDay}, état enregistré au jour ${a.day}`);
@@ -175,8 +189,8 @@ function suivreSynchros(cat) {
   const signature = (st) => `${st.day}:${st.ledger.length}:${st.items.length}:${st.inventory.length}:${st.orders.length}`;
   const prendre = (state, ou) => {
     // Lecture seule et synchrone : les contrôles lisent l'état vivant ; seuls les états enregistrés sont copiés (ils survivent à la suite).
-    const s = { day: state.day, ledger: state.ledger, contracts: state.contracts, items: state.items, inventory: state.inventory, orders: state.orders };
-    const ecarts = [...ecartsContrats(s), ...ecartsInscriptions(s), ...ecartsEquipement(s, cat), ...ecartsPeriodes(s), ...ecartsDemo(s),
+    const s = { renov: state.renov, day: state.day, ledger: state.ledger, contracts: state.contracts, items: state.items, inventory: state.inventory, orders: state.orders };
+    const ecarts = [...ecartsRenov(s), ...ecartsContrats(s), ...ecartsInscriptions(s), ...ecartsEquipement(s, cat), ...ecartsPeriodes(s), ...ecartsDemo(s),
       ...(avant ? ecartsSuccession(avant, s) : []), ...(ancien ? ecartsSuccession(ancien, s).map((x) => `depuis J${ancien.day} : ${x}`) : [])];
     for (const x of ecarts) if (r.ecarts.length < 20) r.ecarts.push(`J${state.day} ${Math.round(state.t)} (${ou}) : ${x}`);
     avant = enregistre(s); r.etats += 1; r.jours.add(state.day); t = state.t; jourVu = state.day; sig = signature(state);
@@ -191,7 +205,7 @@ function suivreSynchros(cat) {
 async function ecartsServeur(state) {
   const cat = await S('data/catalog.js');
   const s = copie(state);   // ce que le serveur reçoit : l'état sérialisé
-  return [...ecartsContrats(s), ...ecartsInscriptions(s), ...ecartsEquipement(s, cat), ...ecartsPeriodes(s), ...ecartsDemo(s)];
+  return [...ecartsRenov(s), ...ecartsContrats(s), ...ecartsInscriptions(s), ...ecartsEquipement(s, cat), ...ecartsPeriodes(s), ...ecartsDemo(s)];
 }
 
 test('§4 règle 9 : une partie neuve (Game.fresh, état envoyé à la création) est une création valide', async () => {
@@ -406,6 +420,13 @@ test('§4 règles 13 à 15 : devSkipTo jusqu’à J91, renouvellements « à dem
   assert.ok(tard.length > 0, 'des renouvellements écrits après leur échéance (réponse tardive au PC)');
 });
 
+test('§4 règle 18 : ménage suivi geste par geste, avec des retours en arrière du chiffon, puis trois journées : jamais refusé', async () => {
+  const cat = await S('data/catalog.js'); const { Game } = await S('game.js'); const g = Game.fresh({ dev: true }); const suivi = suivreSynchros(cat); suivi.prendre(g.state, 'création');
+  for (const p of [12.4, 40, 31, 96.9]) for (const id of Object.keys(ZONES)) { g.cleanZone(id, p); suivi.prendre(g.state, `${id} ${p}`); }
+  assert.ok(Object.values(g.state.renov.zones).every((p) => p === 0 || p === 96)); menage(g); suivi.prendre(g.state, 'ménage fini'); assert.equal(g.photoReady(), true);
+  assert.equal(g.devSkipTo(3, { onSync: suivi.observer }).ok, true); assert.deepEqual(suivi.r.ecarts, []);
+});
+
 test('règles serveur : chaque contrôle voit l’entorse qu’il vise', async () => {
   const cat = await S('data/catalog.js'); const { Game } = await S('game.js');
   const { state, day } = await firstEvening(); day.closeDay(state);
@@ -429,6 +450,11 @@ test('règles serveur : chaque contrôle voit l’entorse qu’il vise', async (
     'rotation hors bornes': [(s) => ecartsEquipement(s, cat), (s) => { s.items[0].rot = 4; }],
     'objet hors salle': [(s) => ecartsEquipement(s, cat), (s) => { s.items[0].x = 12.5; }],
     'statut d’objet inconnu': [(s) => ecartsEquipement(s, cat), (s) => { s.items[0].status = 'cassé'; }],
+    'zone en trop': [ecartsRenov, (s) => { s.renov.zones.bureau = 0; }],
+    'zone manquante': [ecartsRenov, (s) => { delete s.renov.zones.web_1; }],
+    'zone à moitié d’entier': [ecartsRenov, (s) => { s.renov.zones.floor_left = 50.5; }],
+    'zone au-delà de 100': [ecartsRenov, (s) => { s.renov.zones.floor_left = 101; }],
+    'drap à moitié retiré': [ecartsRenov, (s) => { s.renov.zones.sheet_mirror = 50; }],
   };
   for (const [nom, [controle, abime]] of Object.entries(entorses)) {
     assert.deepEqual(controle(copie(base)), [], `${nom} : état de base conforme`);
@@ -466,6 +492,9 @@ test('règles serveur : chaque contrôle voit l’entorse qu’il vise', async (
     'contrat terminé rouvert': [(a) => { a.contracts[cid].status = 'ended'; }, (s) => { s.contracts[cid].status = 'active'; }],
     'contrat terminé modifié': [(a) => { a.contracts[cid].status = 'ended'; }, (s) => { s.contracts[cid].status = 'ended'; s.contracts[cid].cancelAt = 40; }],
     'registre réécrit': (s) => { s.ledger[1].cents -= 1; },
+    'zone resalie': [(a) => { a.renov.zones.floor_left = 40; }, (s) => { s.renov.zones.floor_left = 39; }],
+    'salle abandonnée effacée': (s) => { s.renov = null; },
+    'salle abandonnée apparue': [(a) => { a.renov = null; }, (s) => { s.renov = copie(base.renov); }],
   };
   for (const [nom, f] of Object.entries(succ)) {
     const [avantAbime, apresAbime] = Array.isArray(f) ? f : [() => {}, f];

@@ -85,14 +85,15 @@ test('cible dans un meuble : on s’arrête à la case libre la plus proche ; zo
   assert.deepEqual(findPlayerPath(grid, PLAYER_SPAWN, PLAYER_SPAWN), [{ x: PLAYER_SPAWN.x, z: PLAYER_SPAWN.z }], 'déjà arrivé');
 });
 
-test('façade : playerPath contourne le banc de l’aperçu (solide du joueur)', async () => {
-  const { Game } = await S('game.js');
-  const g = Game.fresh({ dev: true, preview: 'drap' }); const box = g.preview.bench.box;
-  const from = { x: 10.6, z: 7.9 }; const to = { x: 10.6, z: 9.6 };
+test('façade : playerPath contourne une machine posée (solide du joueur)', async () => {
+  const { Game } = await S('game.js'); const g = Game.fresh({ dev: true });
+  const it = g.state.items.find((x) => x.def === 'bench'); Object.assign(it, { stored: false, status: 'ok', x: 10.5, z: 8.5, rot: 0 }); g.state.items = [...g.state.items];
+  const from = { x: 10.5, z: 7 }; const to = { x: 10.6, z: 9.7 };
   const path = g.playerPath(from, to);
-  assert.ok(path, 'un chemin autour du banc');
+  assert.ok(path && path.length > 1, 'un chemin autour du banc');
   assert.ok(await cheminLibre(g.playerGrid(), from, path));
-  assert.ok(g.playerGrid().solids.includes(box));
+  const { DEFS } = await S('data/catalog.js'); const { footprint } = await S('sim/geometry.js'); const f = footprint(DEFS.bench, it.x, it.z, it.rot);
+  assert.ok(g.playerSolids().some((b) => b.x0 === f.x0 && b.z0 === f.z0), 'le banc bloque le joueur');
   const { pos } = await suivre(g.playerSolids(), from, path);
   assert.ok(Math.hypot(pos.x - to.x, pos.z - to.z) < 0.02);
   assert.equal(g.playerGrid(), g.playerGrid(), 'grille en cache tant que la disposition ne change pas');

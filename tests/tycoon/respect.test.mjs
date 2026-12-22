@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const donnees = (fichier) => import(new URL(`../../static/jeux/gym-tycoon/js/data/${fichier}`, import.meta.url).href);
-const FICHIERS = Object.freeze(['texts.js', 'calls.js', 'campaign.js', 'people.js']);
+const FICHIERS = Object.freeze(['texts.js', 'calls.js', 'campaign.js', 'people.js', 'steps.js', 'renov.js', 'renov-text.js', 'pieces.js']);
 
 // Mots de moquerie liés au corps, écrits comme on les lit. Comparaison sans accents ni casse, en mots entiers,
 // avec un « s » ou un « x » final facultatif (pluriels). D'abord la liste minimale du contrat, puis des formes voisines.

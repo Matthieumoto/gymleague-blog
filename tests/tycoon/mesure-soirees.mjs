@@ -2,9 +2,11 @@
 // économie, essais, blocages de quêtes, taille de la sauvegarde. Lancé à la main : ce n'est pas un test, rien n'est vérifié ici.
 //   node tests/tycoon/mesure-soirees.mjs                       tout (environ 1 minute sur 10 cœurs)
 //   node tests/tycoon/mesure-soirees.mjs --parties=durees,essais --graines=8 --jours=90 --sortie=/chemin/resultat.json
-// Parties : durees, courte, appels, economie, essais, blocages, taille. Seuls sim/, data/ et game.js sont lus.
+// Parties : durees, courte, appels, economie, essais, blocages, taille ; menage (à demander : le chiffon passé dans les creux, ou jamais).
+// Seuls sim/, data/ et game.js sont lus.
 // Autres options : --profils=bon,moyen ; --lot=lot_cardio ; --service=20 (s réelles par client) ; --gel=8 (dont panneau ouvert,
-// horloge arrêtée) ; --propre=1 (machines nettoyées chaque matin, geste que le jeu n'a pas encore).
+// horloge arrêtée) ; --essuie=1 (le joueur essuie les machines sales et libres dès que personne ne l'appelle, par les vraies commandes) ;
+// --propre=1 (machines propres chaque matin, sans geste : la borne haute de ce que le chiffon peut rapporter).
 //
 // Le joueur simulé est seul. Chaque geste lui prend un temps réel (marche et clic) pendant lequel l'horloge tourne et la file
 // avance : c'est le cas défavorable. Dans le jeu, le panneau du comptoir arrête l'horloge (ui/sheets.js) : --gel=8 le reproduit,
@@ -15,7 +17,7 @@ import { writeFileSync } from 'node:fs';
 import { S } from './helpers.mjs';
 
 const PAS = 1 / 6;                    // s réelle par pas : une seconde de jeu à ×1
-const GESTES = Object.freeze({ comptoir: 12, decision: 8, fuite: 8, rideau: 8 });   // s réelles
+const GESTES = Object.freeze({ comptoir: 12, decision: 8, fuite: 8, rideau: 8, viser: 1.5 });   // s réelles ; viser : rejoindre une pièce et la viser
 const CIBLE_MIN = Object.freeze([13, 16]);
 const MIN_REEL_S = 150;
 const LIMITE_OCTETS = 1048576;        // max_bytes du serveur (includes/games.php)
@@ -59,7 +61,8 @@ function ouvrir({ graine, lot = 'lot_force' }) {
   const g = M.Game.fresh({ seed: graine, dev: true });
   const poser = (def) => { const inv = g.state.inventory.find((i) => i.def === def); const [x, z, rot] = POSE[def] ?? Object.values(placeLibre(g, def)); doit(g.place({ uid: inv.uid, x, z, rot }), def); };
   for (const id of ['curtain', 'breaker']) doit(g.interact(id), id);
-  repondreAuxAppels(g); doit(g.interact('trolley'), 'chariot'); doit(g.buy('bench_kit'), 'kit'); doit(g.place({ itemId: 'i1', x: 3, z: 5, rot: 0 }), 'banc');
+  repondreAuxAppels(g); for (const z of g.renov().zones) doit(g.cleanZone(z.id, 100), z.id);
+  doit(g.interact('trolley'), 'chariot'); doit(g.buy('bench_kit'), 'kit'); doit(g.place({ itemId: 'i1', x: 3, z: 5, rot: 0 }), 'banc');
   for (const o of [lot, 'lockers_mod', 'wc_kit']) doit(g.buy(o), o);
   for (const def of [LOTS[lot], 'lockers', 'wc']) poser(def);
   if (lot === 'lot_hybrid') poser('carry_lane');
@@ -98,17 +101,26 @@ function servir(g, id, joueur) {
   if (joueur.rate && joueur.servis % joueur.rate === 0) { g.serve(id, { type: 'dismiss' }); return; }
   if (g.counterInfo(id).offer === 'try_first' || !g.serve(id, { type: 'sell', payment: 'card' }).ok) g.serve(id, { type: 'trial' });
 }
+// Dans un creux : la machine commencée d'abord, puis la plus sale, une pièce à la fois. Un client qui s'installe entre-temps passe avant.
+function essuyer(g, joueur) {
+  const l = g.state.items.map((it) => ({ id: it.id, vue: g.wipe(it.id) })).filter((x) => x.vue.ok); if (!l.length) return null;
+  const { id, vue } = l.reduce((a, b) => (b.vue.shown - b.vue.dirt > a.vue.shown - a.vue.dirt || (b.vue.shown - b.vue.dirt === a.vue.shown - a.vue.dirt && b.vue.dirt > a.vue.dirt) ? b : a));
+  const { sec } = vue.pieces.find((p) => p.id === vue.next); const duree = sec + GESTES.viser;
+  return { duree, faire: () => { if (g.wipePiece(id, vue.next).ok) { joueur.pieces += 1; joueur.chiffon += duree; } } };
+}
 function prochainGeste(g, sig, joueur) {
   const un = (kind) => sig.find((x) => x.kind === kind); const dec = un('decision'); const client = un('counter');
   if (dec) return { duree: GESTES.decision, faire: () => g.intervene(dec.id, g.decisionView(dec.id)?.choices.some((c) => c.id === 'rotate') ? 'rotate' : 'wait') };
   if (client) return { duree: joueur.service - joueur.gel, gel: joueur.gel, faire: () => servir(g, client.id, joueur) };
   const fuite = g.state.day === 1 && g.interactions().find((a) => a.id.startsWith('leak_'));
   if (fuite) return { duree: GESTES.fuite, faire: () => g.interact(fuite.id) };
-  return un('curtain') ? { duree: GESTES.rideau, faire: () => g.interact('curtain_down') } : null;
+  if (un('curtain')) return { duree: GESTES.rideau, faire: () => g.interact('curtain_down') };
+  return joueur.essuie ? essuyer(g, joueur) : null;
 }
 function jouerSoir(g, joueur) {
   const s = g.state; const debut = s.t; const arrivees = (s.schedule ?? []).map((a) => a.t); const vus = new Set(); const appels = []; const mecontents = new Set();
   let t = 0; let geste = null; let libre = 0; let sansRien = 0; let pic = 0; let presents = 0; let perdusEntree = 0; let perdusRetour = 0; let vide = null; let comptoir = 0; let octets = 0;
+  Object.assign(joueur, { pieces: 0, chiffon: 0 });
   const appel = (cle) => { if (!vus.has(cle)) { vus.add(cle); appels.push(t); } };
   while (s.phase !== 'closed') {
     g.advance(PAS); t += PAS;
@@ -125,7 +137,7 @@ function jouerSoir(g, joueur) {
   const bornes = [0, ...appels, t]; const vs = Object.values(s.visits).filter((v) => v.day === s.day); const notees = vs.filter((v) => v.score !== null);
   return { jour: s.day, min: t / 60, heureFin: s.t, derniere: Math.max(debut, ...arrivees), appels: appels.length, comptoir, ...plusLongTrou(bornes), sansRien, pic, presents, perdusEntree, perdusRetour,
     attenteVide: vide === null ? 0 : t - vide, mecontents: mecontents.size, entrees: notees.length, finies: notees.filter((v) => v.steps.every((x) => x.status !== 'missed')).length, sansCasier: notees.filter((v) => v.noLocker).length,
-    salete: s.items.reduce((a, i) => a + i.dirt, 0) / s.items.length, octets, essais: notees.filter((v) => v.trial).map((v) => unEssai(g, v)) };
+    salete: s.items.reduce((a, i) => a + i.dirt, 0) / s.items.length, pieces: joueur.pieces, chiffon: joueur.chiffon, octets, essais: notees.filter((v) => v.trial).map((v) => unEssai(g, v)) };
 }
 // Plus long moment entre deux appels, et où il tombe : avant le premier appel, après le dernier client, ou entre les deux.
 function plusLongTrou(bornes) {
@@ -136,8 +148,8 @@ function unEssai(g, v) {
   const p = g.state.people[v.personId]; const r = g.visitReason(v.id);
   return { type: p.archetype ?? p.id, jour: v.day, note: Math.round(v.score), veut: Boolean(v.willingToSign), signe: Boolean(v.contractSigned), cause: r?.kind === 'leave' ? r.cause : null, need: r?.need ?? null, aussi: r?.also ?? null, offert: Boolean(v.retryOf) };
 }
-function jouerPartie({ graine, profil, jours, service = GESTES.comptoir, gel = 0, propre = false, lot }) {
-  const g = ouvrir({ graine, lot }); const p = PROFILS[profil]; const s = g.state; const joueur = { service, gel, rate: p.rate, servis: 0, peser: false }; const suite = { i: 0, dates: [], pleins: [] }; const soirs = [];
+function jouerPartie({ graine, profil, jours, service = GESTES.comptoir, gel = 0, propre = false, essuie = false, lot }) {
+  const g = ouvrir({ graine, lot }); const p = PROFILS[profil]; const s = g.state; const joueur = { service, gel, essuie, rate: p.rate, servis: 0, peser: false }; const suite = { i: 0, dates: [], pleins: [] }; const soirs = [];
   while (s.day <= jours) {
     missions(g); if (propre) for (const it of s.items) it.dirt = 0.05;
     if (s.day >= 2) { acheter(g, p, suite); if (p.repond) for (const c of g.pendingRenewals()) g.answerRenewal(c.contractId, 'renew'); }
@@ -146,7 +158,8 @@ function jouerPartie({ graine, profil, jours, service = GESTES.comptoir, gel = 0
     if (joueur.peser) { const o = JSON.parse(g.serialize()); soir.parts = Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Buffer.byteLength(JSON.stringify(v) ?? '')]).sort((a, b) => b[1] - a[1]).slice(0, 5)); }
     soirs.push({ ...soir, caisse: s.cashCents / 100, membres: s.activeMembers }); doit(g.nextDay(), 'jour suivant');
   }
-  return { graine, profil, soirs, achats: suite.dates, pleins: suite.pleins, q08: s.quests.done.Q08 ?? null };
+  const contrats = Object.values(s.contracts);
+  return { graine, profil, essuie, contrats: contrats.length, resilies: contrats.filter((c) => c.status === 'ended').length, soirs, achats: suite.dates, pleins: suite.pleins, q08: s.quests.done.Q08 ?? null };
 }
 
 // ---------- Plus courte journée : tout le monde refusé, vitesses au maximum, rideau dès que possible ----------
@@ -289,6 +302,15 @@ const VUES = Object.freeze({
     titre('Taille de la sauvegarde, en Ko, au plus haut de la soirée (limite 1 024)');
     console.table(Object.keys(PROFILS).filter((p) => parties.some((x) => x.profil === p)).flatMap((profil) => JOURS_TAILLE.map((j) => [j, soirsDe(parties, profil, [j, j])]).filter(([, l]) => l.length).map(([j, l]) => ({ profil, jour: j, moyenne: Math.round(moyenne(l.map((s) => s.octets)) / 1024), max: Math.round(Math.max(...l.map((s) => s.octets)) / 1024), auDessus: l.filter((s) => s.octets > LIMITE_OCTETS).length, parties: l.length, plusGros: Object.entries(l[0].parts).map(([k, v]) => `${k} ${Math.round(v / 1024)}`).join(' ') }))));
   },
+  menage(parties) {
+    titre('Ménage quotidien : jamais (non) ou dans chaque creux (oui), mêmes graines');
+    const essais = (l) => l.flatMap((s) => s.essais.filter((e) => !e.offert)); const profils = Object.keys(PROFILS).filter((p) => parties.some((x) => x.profil === p));
+    console.table(profils.flatMap((profil) => [false, true].map((essuie) => {
+      const p = parties.filter((x) => x.profil === profil && x.essuie === essuie); const soirs = p.flatMap((x) => x.soirs).filter((s) => s.jour >= 2); const e = essais(soirs); const non = e.filter((x) => !x.veut); const caisse = (j) => { const c = soirsDe(p, profil, [j, j]).map((s) => s.caisse); return c.length ? Math.round(moyenne(c)) : '-'; };
+      return { profil, chiffon: essuie ? 'oui' : 'non', ...Object.fromEntries(JOURS_CAISSE.map((j) => [`J${j}`, caisse(j)])), abonnesFin: Math.round(moyenne(p.map((x) => x.soirs.at(-1).membres))), signes: Math.round(moyenne(p.map((x) => x.contrats))), resilies: Math.round(moyenne(p.map((x) => x.resilies))), veulentSigner: part(e, (x) => x.veut), partisPourSale: part(non, (x) => x.cause === 'DIRTY'),
+        salete: rond(moyenne(soirs.map((s) => s.salete)), 2), piecesParSoir: rond(moyenne(soirs.map((s) => s.pieces))), chiffonParSoir: `${Math.round(moyenne(soirs.map((s) => s.chiffon)))} s`, sansRienMoyen: Math.round(moyenne(soirs.map((s) => s.sansRien))), perdusComptoir: somme(soirs.map((s) => s.perdusEntree + s.perdusRetour)), minutes: rond(moyenne(soirs.map((s) => s.min))) };
+    })));
+  },
   courte(l) {
     titre('Plus courte journée : tout refuser, vitesses au maximum, rideau dès que possible (secondes réelles)');
     const ligne = (nom, x) => ({ quoi: nom, journees: x.length, min: rond(Math.min(...x.map((j) => j.s))), mediane: rond(quantile(x.map((j) => j.s), 0.5)), [`sous${MIN_REEL_S}`]: x.filter((j) => j.s < MIN_REEL_S).length });
@@ -309,10 +331,11 @@ async function principal() {
   const n = Number(opt.graines ?? 8); const jours = Number(opt.jours ?? 90); const profils = (opt.profils ?? Object.keys(PROFILS).join(',')).split(','); const graines = [5, 11, 23, 42, 77, 1812, 2024, 31337, 8, 101, 202, 303, 404, 505, 606, 707].slice(0, n); const sortie = {};
   const suivies = parties.filter((p) => ['durees', 'appels', 'economie', 'essais', 'taille'].includes(p));
   if (suivies.length) {
-    sortie.parties = await enParallele(profils.flatMap((profil) => graines.map((graine) => ['partie', { graine, profil, lot: opt.lot, service: Number(opt.service ?? GESTES.comptoir), gel: Number(opt.gel ?? 0), propre: Boolean(opt.propre), jours: suivies.includes('taille') ? Math.max(jours, JOURS_TAILLE.at(-1)) : jours }])));
+    sortie.parties = await enParallele(profils.flatMap((profil) => graines.map((graine) => ['partie', { graine, profil, lot: opt.lot, service: Number(opt.service ?? GESTES.comptoir), gel: Number(opt.gel ?? 0), propre: Boolean(opt.propre), essuie: Boolean(opt.essuie), jours: suivies.includes('taille') ? Math.max(jours, JOURS_TAILLE.at(-1)) : jours }])));
     for (const p of suivies) VUES[p](sortie.parties);
   }
   if (parties.includes('essais')) { const types = ['runner', 'runner_strict', 'bike', 'upper', 'hybrid', 'carry']; sortie.seul = await enParallele(Object.keys(SALLES).flatMap((salle) => types.flatMap((type) => [false, true].map((sale) => ['seul', { type, salle, sale }])))); VUES.seul(sortie.seul); }
+  if (parties.includes('menage')) { sortie.menage = await enParallele(profils.flatMap((profil) => graines.flatMap((graine) => [false, true].map((essuie) => ['partie', { graine, profil, lot: opt.lot, service: Number(opt.service ?? GESTES.comptoir), gel: Number(opt.gel ?? 0), essuie, jours }])))); VUES.menage(sortie.menage); }
   if (parties.includes('courte')) { sortie.courte = (await enParallele([...Array.from({ length: GRAINES_COURTES }, (_, i) => ['courte', { graine: i + 1, jours: JOURS_COURTS }]), ...graines.map((graine) => ['courte', { graine, jours: 5, depuis: 30 }])])).flat(); VUES.courte(sortie.courte); }
   if (parties.includes('blocages')) { sortie.blocages = await enParallele(Object.keys(POLITIQUES).flatMap((politique) => Array.from({ length: 24 }, (_, i) => ['blocage', { graine: i + 1, politique }]))); VUES.blocages(sortie.blocages); }
   if (opt.sortie) writeFileSync(opt.sortie, JSON.stringify(sortie));

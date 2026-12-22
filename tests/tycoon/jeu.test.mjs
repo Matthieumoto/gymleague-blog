@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { S, etatApresQ03, POSE_SOIREE } from './helpers.mjs';
+import { S, etatApresQ03, POSE_SOIREE, menage } from './helpers.mjs';
 
 const G = async () => (await S('game.js')).Game;
 
@@ -12,7 +12,7 @@ async function jouerPremierSoir({ ventes = 4, ordre = 'normal' } = {}) {
   ok(g.interact('curtain'), 'rideau'); ok(g.interact('breaker'), 'courant');
   const call = g.ringing(); assert.ok(call, 'le téléphone sonne');
   assert.equal(g.callView(call).lines[0].startsWith(ordre === 'explorateur' ? 'Tu as déjà trouvé' : 'Tu vois'), true);
-  ok(g.answerCall(call.id, 'equipped'), 'réponse');
+  ok(g.answerCall(call.id, 'equipped'), 'réponse'); menage(g);
   if (ordre !== 'explorateur') ok(g.interact('trolley'), 'chariot');
   ok(g.buy('bench_kit'), 'kit');
   ok(g.place({ itemId: 'i1', x: 3, z: 5, rot: 0 }), 'banc');

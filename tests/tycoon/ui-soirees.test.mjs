@@ -255,7 +255,8 @@ test('comptoir, jour 2 : une promesse refusée s’écrit dans le panneau, le cl
   const banc = (id, name) => coureur({ id, name, steps: [{ need: 'bench', min: 12, required: true }] }); const t = await soir({ people: [banc('ana', 'Ana'), banc('bob', 'Bob')] }); t.jusqua(() => t.g.atCounter().length > 1);
   const p = await panneau(env, t.g); p.sheets.open('counter'); const alerte = () => p.root.querySelector('.talk-refusal'); assert.equal(alerte().hidden, true);
   const reserver = () => { p.root.querySelectorAll('input').find((i) => i.getAttribute('value') === 'reserve').fire('change'); bouton(p.root, 'essayer').click(); };
-  reserver(); assert.equal(t.visite('ana').state, 'to_locker'); assert.equal(alerte().hidden, true); reserver(); assert.equal(t.visite('bob').state, 'counter_wait');
+  reserver(); assert.equal(t.visite('ana').state, 'to_locker'); assert.equal(alerte(), null, 'Bob avance jusqu’au comptoir : pas de panneau');
+  for (let i = 0; i < 40 && p.root.hidden; i += 1) { t.g.advance(0.1); p.sheets.tick(0.1); } assert.equal(alerte().hidden, true); reserver(); assert.equal(t.visite('bob').state, 'counter_wait');
   assert.equal(alerte().hidden, false); assert.match(alerte().textContent, /déjà réservé/); assert.equal(alerte().getAttribute('role'), 'alert');
   bouton(p.root, 'Laisser partir').click(); assert.equal(t.visite('bob').state, 'leaving');
 }));
@@ -318,13 +319,14 @@ test('premier soir, trop tôt pour le rideau : le grand titre le dit, pas « Bai
   const vue = () => stepText(g.objective(), { plan, closing: guideNow(s, { plan }).closing }); assert.equal(vue().title, 'Reste ouvert jusqu’à 18 h 40'); assert.match(vue().detail, /Encore un peu tôt/); assert.deepEqual([vue().index, vue().count], [1, 3]); s.t = H(18, 40); assert.equal(vue().title, 'Baisse le rideau');
 });
 
-test('bulles : seul un adieu sans signature grandit ; un abonné content garde la sienne ; au comptoir, seul le client servi a une étiquette', () => dom(async (env) => {
+test('bulles : seul un adieu sans signature grandit ; un abonné content garde la sienne ; au comptoir, seul le client servi a une bulle, sans son nom (le panneau le donne)', () => dom(async (env) => {
   const { createOverlay } = await S('ui/overlay.js'); const t = await soir({ people: [coureur(), coureur({ id: 'bob', name: 'Bob', arriveIn: 900 })] }); const { g, s } = t; const namesEl = env.doc.createElement('div');
   const o = createOverlay({ game: g, renderer: { anchorOf: () => null, screenOf: () => ({ x: 600, y: 300, visible: true }) }, hotsEl: env.doc.createElement('div'), namesEl, onAction: () => {} }); const nom = (id) => namesEl.children.find((c) => c.dataset.id === id);
   t.jusqua(() => t.visite()?.state === 'leaving', () => { for (const v of g.atCounter()) if (v.personId === 'ana') g.serve(v.id, { type: 'trial' }); }); const ana = t.visite(); o.update(s, {}); assert.equal(nom(ana.id).dataset.farewell, 'true');
   const { say } = await S('sim/thoughts.js'); say(s, ana, { cause: 'POSITIVE', text: 'Tout était à sa place. Je reviens demain.' }); o.update(s, {}); assert.equal(nom(ana.id).dataset.farewell, 'false', 'une autre pensée n’est pas un adieu');
   t.jusqua(() => t.visite('bob')?.state === 'counter_wait'); s.visitors[ana.id] = Object.assign(ana, { state: 'leaving' }); const bob = t.visite('bob');      // elle sort pendant qu'on sert Bob
-  o.update(s, {}); assert.deepEqual([nom(ana.id).hidden, nom(bob.id).hidden], [false, false]); o.update(s, { serving: bob.id }); assert.deepEqual([nom(ana.id).hidden, nom(bob.id).hidden], [true, false]);
+  o.update(s, {}); assert.deepEqual([nom(ana.id).hidden, nom(bob.id).hidden], [false, false]); o.update(s, { serving: bob.id }); assert.deepEqual([nom(ana.id).hidden, nom(bob.id).hidden], [true, true]);
+  say(s, bob, { cause: 'COUNTER', text: 'Enfin quelqu’un.' }); o.update(s, { serving: bob.id }); assert.deepEqual([nom(ana.id).hidden, nom(bob.id).hidden], [true, false], 'il parle : sa bulle');
 }));
 
 test('rideau : lâché trop tôt, on dit de maintenir ; annulé en regardant ailleurs, l’appui suivant repart (réglage « basculer »)', () => dom(async (env) => {

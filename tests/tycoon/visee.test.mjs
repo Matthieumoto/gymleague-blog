@@ -2,12 +2,12 @@
 // Cibles : points d'action du tutoriel disponibles, PC, comptoir, machines posées, clients (position fournie par l'appelant).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { S, etatApresQ03 } from './helpers.mjs';
+import { S, etatApresQ03, salleNettoyee } from './helpers.mjs';
 
 const R = () => S('sim/reach.js');
 const EYE = 1.65;
 const toward = (eye, p) => { const dx = p.x - eye.x; const dy = p.y - eye.y; const dz = p.z - eye.z; const d = Math.hypot(dx, dy, dz); return { x: dx / d, y: dy / d, z: dz / d }; };
-const fresh = async () => { const st = await S('sim/state.js'); return st.createState(); };
+const fresh = async () => { const st = await S('sim/state.js'); return salleNettoyee(st.createState()); };      // salle propre : ni drap ni poussière devant les cibles d'avant
 const eyeAt = (p) => ({ x: p.x, y: EYE, z: p.z });
 function placed(state, def, x, z, rot, id = `t${state.items.length}`) { state.items.push({ id, def, x, z, rot, stored: false, status: 'ok' }); return id; }
 
@@ -96,10 +96,10 @@ test('WC posé : nettoyage et fuite sur la cabine, qui suivent sa pose et sa rot
   const wcId = placed(state, 'wc', 8, 5, 0); const cabin = state.items.find((i) => i.id === wcId);
   const wc = findTarget(state, 'clean_wc'); const sink = findTarget(state, 'clean_sink');
   assert.ok(wc && sink, 'deux cibles de nettoyage');
-  assert.ok(wc.point.z > 5.8 && sink.point.z > 5.8, 'sur la face avant (rot 0 : vers +z)');
+  assert.ok(wc.point.z > 5.8, 'cuvette : sur la face avant (rot 0 : vers +z)'); assert.ok(sink.point.z > 4.2 && sink.point.z < 4.7, 'lavabo : sur la vasque, au fond de la partie ouverte (visee-cabine.test.mjs)');
   const eye = { x: 8, y: EYE, z: 6.9 };
   assert.equal(aimAt(state, eye, toward(eye, wc.point)).id, 'clean_wc');
-  assert.equal(aimAt(state, eye, toward(eye, sink.point)).id, 'clean_sink');
+  const near = { x: 8.46, y: EYE, z: 6.25 }; assert.equal(aimAt(state, near, toward(near, sink.point)).id, 'clean_sink');
   cabin.rot = 2;
   assert.ok(findTarget(state, 'clean_wc').point.z < 4.2, 'rot 2 : face avant vers la façade');
   cabin.rot = 0; state.quests.flags.leakStarted = true;

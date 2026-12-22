@@ -40,7 +40,7 @@ test('§1 : createState produit directement un état v2 (version, compteurs, blo
   const s = st.createState();
   assert.equal(s.v, 2);
   assert.deepEqual(s.seq, { visit: 1, person: 1, review: 1, promise: 1, call: 1, contract: 1 });
-  assert.equal(s.renov, null); assert.deepEqual(s.parcels, []); assert.equal(s.body, null); assert.equal(s.hero, null);
+  assert.deepEqual(s.renov, st.freshRenov()); assert.deepEqual(s.parcels, []); assert.equal(s.body, null); assert.equal(s.hero, null);
 });
 
 test('§1 : serialize n’écrit jamais pendingEvents et la file en mémoire reste bornée à 200', async () => {

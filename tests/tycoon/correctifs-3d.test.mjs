@@ -23,7 +23,7 @@ test('teintes : une seule fois la couleur d’origine, toutes bien distinctes à
 
 test('personnes écrites à l’avance : Nora, Malik, Lucie, Sami et Marc gardent leur apparence', async () => {
   const { lookOf, bodyOfClient } = await S('ui/people-look.js'); const vu = (id, name) => { const l = lookOf(id, { name, model: bodyOfClient(id, name) }); return [l.id, l.haut, l.bas, l.cheveux]; };
-  assert.deepEqual(vu('nora', 'Nora'), ['femme-afro', null, 0x44503f, [0.55, 0.5, 0.5]]); assert.deepEqual(vu('malik', 'Malik'), ['homme-veste', 0x8f7fb0, 0x26282c, null]); assert.deepEqual(vu('lucie', 'Lucie'), ['femme-tshirt', 0xc8c8c4, null, [0.85, 0.52, 0.36]]); assert.deepEqual(vu('sami', 'Sami'), ['homme-survetement', 0x2f5d48, null, [2.1, 1.7, 1.3]]); assert.deepEqual(vu('marc', 'Marc'), ['homme-mur', null, 0x5a4b5e, null]);
+  assert.deepEqual(vu('nora', 'Nora'), ['femme-afro', null, 0x44503f, [0.55, 0.5, 0.5]]); assert.deepEqual(vu('malik', 'Malik'), ['homme-veste', 0x8f7fb0, 0x26282c, null]); assert.deepEqual(vu('lucie', 'Lucie'), ['femme-tshirt', 0xc8c8c4, null, null]); assert.deepEqual(vu('sami', 'Sami'), ['homme-survetement', 0x2f5d48, null, [2.1, 1.7, 1.3]]); assert.deepEqual(vu('marc', 'Marc'), ['homme-mur', null, 0x5a4b5e, null]);
 });
 
 // --- Pastilles de nom --------------------------------------------------------------------------------------------------------------

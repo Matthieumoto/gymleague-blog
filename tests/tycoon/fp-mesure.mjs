@@ -1,4 +1,4 @@
-// Mesure des images par seconde en première personne (J1b) : salle de la soirée (clients présents) et aperçu du drap.
+// Mesure des images par seconde en première personne (J1b) : salle de la soirée (clients présents) et salle abandonnée (draps, poussière, balai en main).
 // Trois rendus : GPU Metal avec écran, GPU Metal sans écran, SwiftShader (rendu logiciel, sans écran). Pour chacun, la
 // cadence plafonnée (synchronisation de l'écran) puis sans plafond (--disable-gpu-vsync --disable-frame-rate-limit).
 // Ce n'est pas un test : un rapport JSON (images par seconde, 95e centile du temps d'image, carte graphique).
@@ -27,7 +27,7 @@ async function prepare(page) {
   return page.evaluate(async () => {
     const base = '/jeux/gym-tycoon/js/';
     const st = await import(`${base}sim/state.js`); const q = await import(`${base}sim/quests.js`); const { Game } = await import(`${base}game.js`);
-    const state = st.createState({ seed: 1812 }); const F = state.quests.flags;
+    const state = st.createState({ seed: 1812 }); const F = state.quests.flags; for (const id of Object.keys(state.renov.zones)) state.renov.zones[id] = 100;      // salle déjà nettoyée
     Object.assign(F, { curtain: true, power: true, chassisOut: true, tutorialShop: 'all' });
     for (const o of ['bench_kit', 'lot_force', 'lockers_mod', 'wc_kit']) st.buyOffer(state, o);
     st.placeItem(state, { itemId: 'i1', x: 3, z: 5, rot: 0 });
@@ -65,12 +65,12 @@ const gpuName = (page) => page.evaluate(() => {
 });
 
 async function scene(page, kind) {
-  await page.goto(`${BASE}?local=1${kind === 'drap' ? '&apercu=drap' : ''}`);
+  await page.goto(`${BASE}?local=1${kind === 'ménage' ? '&apercu=salle' : ''}`);
   await page.waitForFunction(() => window.__tycoon && document.getElementById('gate').hidden, null, { timeout: 30000 });
-  await prepare(page);
+  if (kind !== 'ménage') await prepare(page);
   const fp = (name, ...a) => page.evaluate(([n, x]) => window.__tycoon.fp[n](...x), [name, a]);
-  if (kind === 'drap') await fp('teleport', 10.2, 7.4, 0.26, -0.6);
-  else await fp('teleport', 6, 1.3, 0.25, -0.12);
+  if (kind === 'ménage') { await fp('teleport', 8.2, 2.6, 0, -0.7); await fp('aim'); await fp('keyDown', 'KeyE'); await page.waitForTimeout(800); return 0; }      // le balai en main, la salle devant soi
+  await fp('teleport', 6, 1.3, 0.25, -0.12);
   const visitors = await fillRoom(page);
   await page.waitForTimeout(800);
   return visitors;
@@ -86,7 +86,7 @@ try {
       try {
         const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
         const gpu = await (async () => { await page.goto(`${BASE}?local=1`); return gpuName(page); })();
-        for (const kind of ['soirée', 'drap']) {
+        for (const kind of ['soirée', 'ménage']) {
           const visitors = await scene(page, kind);
           report.push({ rendu: render.nom, plafond: capped ? 'synchronisé' : 'sans plafond', scene: kind, clients: visitors, carte: gpu, ...stats(await sample(page)) });
         }

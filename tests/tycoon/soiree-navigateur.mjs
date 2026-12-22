@@ -1,5 +1,7 @@
 // Robot de jeu : joue la première soirée (Q01 à Q08) dans un vrai navigateur, en mode local sans compte, puis vérifie les
 // renouvellements à demander au PC (application Aujourd'hui) à la première échéance (J31).
+// La salle est d'abord nettoyée (Q01, robot-menage.mjs) : trois draps, un bout de sol, le sol de l'accueil, une toile et une vitre par de vrais
+// gestes, le reste par la façade, la dernière toile à la main ; puis la photo avant / après est enregistrée. Un soir, une machine sale est essuyée.
 // Dès le jour 2, il fait essayer chaque nouveau client, encaisse ceux qui reviennent signer (la raison dite est celle de leur visite)
 // et regarde repartir ceux qui ne signent pas (bulle et message). Chaque soirée finit au rideau : E maintenu en façade les deux
 // premiers soirs, la pastille de la vue plan ensuite ; puis la clôture au PC.
@@ -19,6 +21,7 @@ import { mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { createCleaningRobot } from './robot-menage.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -55,7 +58,7 @@ const state = () => page.evaluate(() => {
   const g = window.__tycoon.game; const s = g.state; const o = g.objective();
   return { day: s.day, t: s.t, phase: s.phase, cash: s.cashCents, quest: o?.quest ?? null, step: o?.step ?? null, text: o?.text ?? null,
     done: Object.keys(s.quests.done), closed: [...s.closedDays], sheet: !document.getElementById('sheet').hidden, hots: document.querySelectorAll('#hots .hot').length,
-    visitors: Object.keys(s.visitors).length, cashOk: g.cashCheck(), view: window.__tycoon.fp.mode().view, pc: window.__tycoon.fp.mode().sheet === 'pc',
+    visitors: Object.keys(s.visitors).length, cashOk: g.cashCheck(), view: window.__tycoon.fp.mode().view, pc: window.__tycoon.fp.mode().sheet === 'pc', serving: window.__tycoon.fp.mode().sheet === 'counter',
     sig: g.signals().filter((x) => x.kind !== 'unhappy').map((x) => ({ kind: x.kind, id: x.id, x: x.x, z: x.z, name: x.name })) };
 });
 // Clique un bouton d'une feuille ouverte, en préférant une réponse précise si elle existe.
@@ -256,7 +259,7 @@ async function pauseAndResume(miss) {
   return { menu: menu.input, demandesDeCapture: asks, voile: veil.input, tempsArrete: veil.paused };
 }
 // --- Lieux de J1b : le robot rejoint chaque signal à pied (téléportation près du lieu), vise et interagit comme le joueur ---
-const lieux = { telephoneE: null, telephoneT: [], tLoin: null, comptoirMauvaisCote: null, comptoir: [], decisions: [], captures: {} };
+const lieux = { telephoneE: null, telephoneT: [], tLoin: null, comptoirMauvaisCote: null, comptoir: [], suivants: [], decisions: [], captures: {} };
 const flashText = () => until(async () => (await fp('mode')).flash, 1500);
 const shotOnce = async (key, label) => { if (!lieux.captures[key]) lieux.captures[key] = path.basename(await capture(label)); };
 
@@ -332,6 +335,18 @@ async function serveCounter(sig) {
   lieux.comptoir.push({ client: sig.name, vise: aimed?.id ?? null, ouvre: r?.result?.open ?? null, ecran: Boolean(opened) });
   if (!opened) findings.add(`comptoir depuis le passage : ${JSON.stringify(lieux.comptoir.at(-1))}`);
 }
+// Client servi, d'autres attendent : le panneau s'efface, le temps court, puis il revient pour la personne arrivée en face, ou l'écran se
+// ferme. Le robot attend, comme le joueur. Le panneau doit parler de la personne en face.
+async function nextAtCounter() {
+  const seen = await until(async () => { const m = await fp('mode'); if (m.sheet !== 'counter') return 'fermé'; return await page.locator('#sheet [role=dialog]').isVisible() ? 'panneau' : null; }, 20000);
+  if (!seen) { findings.add('comptoir : le client suivant n’arrive pas et l’écran reste vide'); return; }
+  if (seen === 'fermé') { lieux.suivants.push('fermé'); return; }
+  const who = await page.evaluate(() => { const g = window.__tycoon.game; const v = g.atDesk(); return { panneau: document.querySelector('#sheet .talk-who strong')?.textContent ?? null, enFace: v ? g.state.people[v.personId].name : null }; });
+  lieux.suivants.push(who.panneau); if (who.panneau !== who.enFace) findings.add(`comptoir, au suivant : ${JSON.stringify(who)}`);
+}
+// Une pastille visible et libre se clique ; sinon, dire laquelle de ces deux choses manque.
+const HOT_CLICK_MS = 8000;           // rendu logiciel, machine chargée : une image peut prendre plus d'une seconde
+const coverOf = (hot) => hot.evaluate((b) => { const r = b.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return top?.closest('.hot') === b ? null : top?.className || top?.id || top?.tagName || 'hors de l’écran'; }, null, { timeout: 2000 }).catch(() => 'disparue');
 
 // Se place face à un client, à l'une des distances données : place libre de la grille du joueur, client visé (portée : 2 m) ou, plus
 // loin, simplement regardé. La façade vient d'avancer le temps d'un coup : la position affichée date de l'image d'avant, d'où l'attente.
@@ -361,13 +376,12 @@ async function answerDecision(sig) {
   const view = await facade((g, id) => g.decisionView(id), sig.id);
   const r = await fp('interact');
   const open = await until(async () => (await fp('mode')).radial, 1500);
-  const labels = await page.evaluate(() => [...document.querySelectorAll('.fp-radial [data-choice]')].map((e) => e.dataset.choice));
+  const labels = await page.evaluate(() => [...document.querySelectorAll('.fp-radial [data-choice]')].map((e) => `${e.dataset.choice}${e.dataset.blocked === 'true' ? ' (grisé)' : ''}`));
   await shotOnce('cercle', 'lieu-main-levee-cercle');
-  const rotate = view?.choices?.some((c) => c.id === 'rotate');
-  const choix = rotate ? 'rotate' : 'wait';
-  const souris = lieux.decisions.length === 0;
-  if (souris) { await fp('look', rotate ? 0 : 40, rotate ? -40 : 0); await pause(60); await fp('click'); }
-  else { const key = rotate ? 'Digit1' : 'Digit2'; await fp('keyDown', key); await fp('keyUp', key); }
+  // Le premier choix possible : « Attendre » peut être grisé quand la personne n'en a plus le temps.
+  const choix = ['rotate', 'wait', 'defer'].find((id) => view?.choices?.some((c) => c.id === id)) ?? 'defer';
+  const souris = lieux.decisions.length === 0; const GESTE = { rotate: [0, -40, 'Digit1'], wait: [40, 0, 'Digit2'], defer: [-40, 0, 'Digit3'] }; const [dx, dy, key] = GESTE[choix];
+  if (souris) { await fp('look', dx, dy); await pause(60); await fp('click'); } else { await fp('keyDown', key); await fp('keyUp', key); }
   const after = await facade((g, id) => ({ state: g.state.visitors[id]?.state ?? 'parti', pending: Boolean(g.decisionView(id)) }), sig.id);
   const closed = !(await fp('mode')).radial;
   const ok = r?.result?.open === 'decision' && Boolean(open) && closed && !after.pending;
@@ -380,7 +394,7 @@ const soirs = { ventes: {}, essais: [], signatures: [], departs: [], rideau: [],
 const shownButtons = () => page.locator('#sheet .actions button').allTextContents();
 // Panneau du comptoir : ce qu'il propose doit être ce que la simulation permet, et la phrase affichée celle du client.
 async function counterSheet() {
-  const c = await facade((g) => { const v = g.atCounter()[0]; if (!v) return null; const i = g.counterInfo(v.id); return { id: v.id, day: g.state.day, name: i.person.name, offer: i.offer, line: i.line, reason: i.reason?.text ?? null }; });
+  const c = await facade((g) => { const v = g.atDesk() ?? g.atCounter()[0]; if (!v) return null; const i = g.counterInfo(v.id); return { id: v.id, day: g.state.day, name: i.person.name, offer: i.offer, line: i.line, reason: i.reason?.text ?? null }; });
   if (!c) return;
   const said = (await page.locator('#sheet .talk-said p').allTextContents())[0]; const labels = await shownButtons(); const sells = labels.some((l) => /Encaisser/.test(l));
   const click = async (label) => { await page.locator('#sheet .actions button', { hasText: label }).first().click({ timeout: 5000 }); };
@@ -431,6 +445,45 @@ async function lowerCurtain() {
   soirs.rideau.push(out); if (!out.ok) findings.add(`rideau, jour ${before.day} : ${JSON.stringify(out)}`);
 }
 
+// --- Ménage : la salle abandonnée à la fin de Q01, puis une machine un soir ---
+const menage = { gestes: [], photo: null, machine: null };
+const robot = createCleaningRobot({ page, hold: () => fp('keyDown', 'KeyE'), release: () => fp('keyUp', 'KeyE') });
+const geste = (g) => { menage.gestes.push(g); if (!g.ok) findings.add(`ménage : ${JSON.stringify(g)}`); };
+const LAST_WEB = 'web_1';
+async function pullSheets() {
+  await ensureView('fp'); await frames(); await capture('salle-abandonnee');
+  for (const id of ['sheet_counter', 'sheet_kiosk', 'sheet_mirror']) geste(await robot.holdOn(id, { during: () => shotOnce(id, `drap-${id}`) }));
+  await until(async () => !(await fp('mode')).clean.quiet, 6000); await shotOnce('miroir', 'miroir-decouvert');
+}
+async function cleanRoom() {
+  await ensureView('fp'); await frames();
+  geste(await robot.rub('floor_entry', [[8.2, 4], [7, 4.2], [9.4, 4.2], [9.4, 3.6]], { during: () => shotOnce('balai', 'balai-en-action') }));
+  geste(await robot.rub('floor_desk', await robot.lines('floor_desk', 0.55), { finish: true }));
+  geste(await robot.holdOn('web_3', { during: () => shotOnce('toile', 'toile') }));
+  geste(await robot.rub('glass_left', await robot.lines('glass_left', 0.32), { finish: true, during: () => shotOnce('vitre', 'vitrine-a-moitie') }));
+  const card = await page.locator('#objective').textContent(); if (!/Reste/.test(card)) findings.add(`ménage : la carte ne dit pas ce qui reste (${card})`);
+  // Rendu logiciel : balayer toute la salle prendrait plusieurs minutes. Le reste passe par la même commande, la dernière zone à la main.
+  await facade((g, keep) => { for (const z of g.renov().zones) if (z.percent < 100 && z.id !== keep) g.cleanZone(z.id, 100); }, LAST_WEB);
+  geste(await robot.holdOn(LAST_WEB)); await shotOnce('propre', 'salle-propre');
+  menage.photo = await robot.photo({ day: 1, during: () => shotOnce('photo', 'photo-avant-apres') }); if (!menage.photo.ok) findings.add(`photo : ${JSON.stringify(menage.photo)}`);
+}
+// Un soir, une machine a servi : elle est sale et libre. Le temps est suspendu le temps du chiffon, aucun client ne vient s'y asseoir.
+const dirtyMachine = (g) => (g.state.day < 2 ? null : g.state.items.find((i) => !i.stored && g.wipe(i.id).ok)?.id ?? null);
+async function wipeOne(id) {
+  await facade((g) => g.pause('robot')); await ensureView('fp'); await frames();
+  menage.machine = await robot.wipeMachine(id, { during: () => shotOnce('machine', 'machine-essuyee') }); await facade((g) => g.resume('robot'));
+  if (!menage.machine.ok) findings.add(`machine : ${JSON.stringify(menage.machine)}`);
+}
+
+// Règle du rendu : tout est compilé pendant le chargement. Programmes des objets de la salle, nommés, absents de la liste connue ; les
+// passants de la rue (rue-gens) arrivent après l'ouverture, exprès. L'écoute est posée avant la page : la liste date d'avant la première image.
+const watchPrograms = () => page.addInitScript(() => { let v; Object.defineProperty(window, '__tycoon', { configurable: true, get: () => v, set: (x) => { v = x; window.__programs = x.renderer.stage.renderer.info.programs.map((p) => p.id); } }); });
+const newPrograms = () => page.evaluate(() => {
+  const { scene, renderer } = window.__tycoon.renderer.stage; const out = new Map();
+  scene.traverse((o) => { for (const m of [o.material].flat()) for (const [, p] of (m && renderer.properties.get(m)?.programs) ?? []) if (!window.__programs.includes(p.id) && !/^rue-gens/.test(m.name)) out.set(p.id, `${o.name || o.parent?.name || o.type} : ${m.type} ${m.name}`.trim()); });
+  return [...out.values()];
+});
+
 async function firstPersonPart() {
   const out = { ok: false, ecarts: [] };
   const miss = (x) => out.ecarts.push(x);
@@ -459,6 +512,8 @@ async function firstPersonPart() {
   out.marche = { depart: 9.5, arrivee: Number(p1.x.toFixed(3)), mur: wall };
   if (!(p1.x > 10)) miss(`marche : position inchangée (${p1.x})`);
   if (p1.x > wall + 1e-6 || p2.x > wall + 1e-6) miss(`mur traversé : x=${p1.x}`);
+  // Flèches montrées, salle vue sous plusieurs angles : rien n'a été compilé. Avant le PC, dont les vignettes ont leur propre éclairage.
+  out.programmes = await newPrograms(); if (out.programmes.length) miss(`compilé en jeu : ${out.programmes.join(' ; ')}`);
   // 3. Entrer au bureau par sa porte (depuis le passage), puis viser l'écran du PC et s'asseoir (la caméra glisse vers l'écran,
   // puis le bureau du PC prend toute la page, le temps s'arrête). Deux fenêtres, puis « Se lever » : le bureau se referme, la
   // caméra revient, puis le voile.
@@ -521,6 +576,9 @@ function checkPlaces(end) {
   if (!lieux.comptoir.length || !lieux.comptoir.every((c) => c.ecran)) ecarts.push('comptoir depuis le passage');
   if (!lieux.decisions.length || !lieux.decisions.every((d) => d.ok)) ecarts.push(`choix en cercle : ${JSON.stringify(lieux.decisions)}`);
   for (const k of ['telephone', 'indicateur', 'comptoir', 'cercle']) if (!lieux.captures[k]) ecarts.push(`capture manquante : ${k}`);
+  if (menage.gestes.length !== 8 || !menage.gestes.every((x) => x.ok)) ecarts.push(`ménage : ${menage.gestes.filter((x) => x.ok).length} geste(s) réussi(s) sur 8`);
+  if (!menage.photo?.ok) ecarts.push('photo avant / après');
+  if (!menage.machine?.ok) ecarts.push(`machine essuyée un soir : ${JSON.stringify(menage.machine)}`);
   // Au PC : les cinq applications des missions ont servi, chaque bouton a marché, et la pastille orange montrait la bonne.
   const used = new Set(pcSteps.map((x) => x.app));
   for (const id of ['catalog', 'stock', 'style', 'today', 'reviews']) if (!used.has(id)) ecarts.push(`PC : application ${id} jamais utilisée`);
@@ -530,6 +588,7 @@ function checkPlaces(end) {
 }
 
 try {
+  await watchPrograms();
   await page.goto(URL_GAME);
   await page.waitForFunction(() => window.__tycoon && document.getElementById('gate').hidden, null, { timeout: 20000 });
   await capture('ouverture');
@@ -570,6 +629,8 @@ try {
       continue;
     }
     lastTitle = ''; sameSheet = 0;
+    if (s.quest === 'Q01' && ['sheets', 'room'].includes(s.step) && !s.sig.length) { branch = 'ménage'; await (s.step === 'sheets' ? pullSheets : cleanRoom)(); continue; }
+    if (s.serving) { branch = 'au suivant'; await nextAtCounter(); continue; }
     // Au PC, le temps est arrêté : enchaîner ce qui s'y fait, puis se lever.
     const move = await facade(nextPcMove, compares);
     if (move && (s.pc || !s.sig.length)) {
@@ -588,15 +649,16 @@ try {
     }
     const parti = await facade(leavingNow, partis);
     if (parti) { branch = 'départ'; partis.push(parti); await watchDeparture(parti); continue; }
+    const sale = menage.machine ? null : await facade(dirtyMachine); if (sale) { branch = 'chiffon'; await wipeOne(sale); continue; }
     if (s.day === 2 && s.visitors > 0 && !soirs.refusRideau) { branch = 'rideau trop tôt'; await curtainRefused(); continue; }
     // Les étiquettes de la vue plan se posent à l'image suivante.
     if (s.view !== 'plan') { await ensureView('plan'); await frames(); continue; }
     if (s.hots > 0) {
       const first = page.locator('#hots .hot').first();
       const label = (await first.textContent()).trim();
-      try { await first.click({ timeout: 2000 }); } catch {
-        // Délai dépassé (machine chargée) : l'étiquette a pu être cliquée quand même, le tour suivant relit l'état.
-        findings.add(`pastille « ${label} » : clic trop lent ou masqué`);
+      try { await first.click({ timeout: HOT_CLICK_MS }); } catch {
+        // L'étiquette a pu être cliquée quand même, le tour suivant relit l'état.
+        const cover = await coverOf(first); findings.add(`pastille « ${label} » : ${cover ? `masquée par ${cover}` : `libre, mais clic plus lent que ${HOT_CLICK_MS / 1000} s`}`);
         await page.locator('#hots .hot').last().click({ timeout: 5000 }).catch(() => {});
       }
       await page.waitForTimeout(80); continue;
@@ -625,7 +687,7 @@ try {
   await standUp();                    // la dernière étape (« Comparer ») se fait au PC
   const renouvellements = await checkRenewals();
   const lieuxOk = checkPlaces(end);
-  const report = { url: URL_GAME, secondes: Math.round((Date.now() - t0) / 1000), fin: end, ventes: soirs.ventes, premierePersonne, lieux, soirs, lieuxOk, pc: pcSteps, renouvellements, constats: [...findings], erreurs: errors.slice(0, 30), captures: SHOTS, etapes: timeline };
+  const report = { url: URL_GAME, secondes: Math.round((Date.now() - t0) / 1000), fin: end, ventes: soirs.ventes, premierePersonne, menage, lieux, soirs, lieuxOk, pc: pcSteps, renouvellements, constats: [...findings], erreurs: errors.slice(0, 30), captures: SHOTS, etapes: timeline };
   console.log(JSON.stringify(report, null, 2));
   process.exitCode = errors.some((e) => e.startsWith('exception')) || !end.cashOk || !renouvellements.ok || !premierePersonne.ok || !lieuxOk ? 1 : 0;
 } finally {

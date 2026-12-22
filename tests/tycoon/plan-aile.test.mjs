@@ -2,7 +2,7 @@
 // (interrupteur au bureau, vanne dans la réserve), file dans la salle, borne de badge, clients au comptoir face au joueur.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { S, scene, etatApresQ03, firstEvening } from './helpers.mjs';
+import { S, scene, etatApresQ03, firstEvening, salleNettoyee } from './helpers.mjs';
 
 const geo = () => S('sim/geometry.js');
 const EVENING = [['bench', 3, 5, 0], ['dumbbell_rack', 8, 6, 0], ['lockers', 11.75, 5, 1], ['wc', 1.5, 8, 0]];
@@ -66,7 +66,7 @@ test('Q01 à Q08 : chaque cible est atteinte à pied depuis l’apparition, puis
   const g = await geo(); const { findPlayerPath } = await S('sim/playerpath.js'); const { stepPlayer } = await S('sim/player.js');
   const { HOTSPOTS } = await S('data/hotspots.js'); const { aimAt, findTarget } = await S('sim/reach.js'); const st = await S('sim/state.js');
   for (const items of [[], asItems(EVENING), asItems([...EVENING, ['treadmill', 9, 2.5, 0], ['treadmill', 9.5, 8, 0]])]) {
-    const grid = g.playerGrid(items); const state = st.createState();
+    const grid = g.playerGrid(items); const state = await salleNettoyee(st.createState());
     state.items = items.map((i) => ({ ...i, dirt: 0, status: 'ok' })); state.quests.flags.ticketFound = true;
     const goals = [...Object.entries(HOTSPOTS).map(([id, h]) => [id, h.stand]), ...['pc', 'counter'].map((id) => [id, g.PLAYER_ACCESS.find((a) => a.id === id)]), ['phone', g.PLAYER_ACCESS.find((a) => a.id === 'pc')]];
     const wc = items.find((i) => i.def === 'wc');

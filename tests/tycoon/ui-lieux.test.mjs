@@ -342,9 +342,11 @@ test('overlay : en première personne, nom et bulle cachés derrière un mur, ra
     const o = createOverlay({ game: g, renderer, hotsEl: env.doc.createElement('div'), namesEl, onAction: () => {} });
     const viewport = { width: 1280, height: 720 };
     const el = (id) => namesEl.children.find((c) => c.dataset.id === id);
-    o.update(g.state, { eye: { x: 6, z: 5 }, camera: { x: 6, y: 1.65, z: 5, yaw: Math.PI / 2, pitch: 0, fov: 75 }, viewport });
-    assert.equal(el('v1').hidden, false, 'client tout proche hors du champ : bulle ramenée au bord');
-    assert.match(el('v1').style.transform, /^translate\(130px, /);
+    const cadre = { eye: { x: 6, z: 5 }, camera: { x: 6, y: 1.65, z: 5, yaw: Math.PI / 2, pitch: 0, fov: 75 }, viewport };
+    o.update(g.state, cadre); assert.equal(el('v1').hidden, true, 'client tout proche hors du champ, muet : son nom ne flotte pas dans le vide');
+    g.state.thoughts.push({ id: 'th1', day: g.state.day, t: g.state.t, personId: 'nora', visitId: 'v1', cause: 'FULL', text: 'Déjà du monde.' });
+    o.update(g.state, cadre); assert.equal(el('v1').hidden, false, 'il parle : bulle ramenée au bord');
+    assert.match(el('v1').style.transform, /^translate\(49px, /, 'au ras du bord, à la vraie largeur de l’étiquette');
     assert.equal(el('v3').hidden, true, 'trop loin');
     o.update(g.state, { eye: { x: 1, z: 1.6 }, camera: { x: 1, y: 1.65, z: 1.6, yaw: 0, pitch: 0, fov: 75 }, viewport });
     assert.equal(el('v2').hidden, true, 'à 1,3 m mais derrière le mur du bureau');

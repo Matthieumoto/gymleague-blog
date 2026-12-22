@@ -8,8 +8,9 @@
 // 4. État préparé (juste après Q03, avance de développement jusqu'au jour 2), puis Q07 et Q08 jouées en première personne :
 //    téléphone (touche T), PC (E, icônes, Dock et fenêtres du bureau), achat, pose en main (fantôme refusé puis valide, clic réel), essai
 //    gratuit, deuxième visite (avance de développement), comparaison. La caisse reste égale au registre.
-// 5. Aperçu « drap et chiffon » (?apercu=drap) : maintien de E (anneau), drap qui tombe, chiffon, banc propre ; rien n'est
-//    sauvegardé, ni caisse ni quêtes ne bougent.
+// 5. Salle abandonnée (?apercu=salle, robot-menage.mjs) : draps à la touche E réelle, balai au clic et à la souris réels, toile, réglage
+//    « Nettoyage assisté » coché dans la pause puis vitre finie sans bouger, photo enregistrée puis rouverte depuis Style, enfin une machine
+//    salie par ses clients, essuyée pièce par pièce. Ni la caisse, ni le hasard ne bougent ; aucun programme de rendu n'est compilé en jeu.
 // Captures 1280 × 720 dans GL_SHOTS_DIR (dossier temporaire par défaut), rapport JSON, code de sortie 1 au moindre écart.
 //   GL_PORT=8164 GL_SHOTS_DIR=/chemin node tests/tycoon/fp-e2e.mjs      (GL_HEADLESS=1 : sans écran)
 import { spawn, execFileSync } from 'node:child_process';
@@ -18,6 +19,7 @@ import { mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { createCleaningRobot } from './robot-menage.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -40,7 +42,7 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(`exception : ${e.message}`));
 page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(`${m.type()} : ${m.text()}`); });
 
-const report = { headless: HEADLESS, capture: null, marche: null, regard: null, toucheE: null, pc: null, soirees: {}, q07: {}, q08: {}, drap: {}, captures: [], ecarts: [] };
+const report = { headless: HEADLESS, capture: null, marche: null, regard: null, toucheE: null, pc: null, soirees: {}, q07: {}, q08: {}, menage: {}, captures: [], ecarts: [] };
 const miss = (x) => report.ecarts.push(x);
 const pause = (ms) => page.waitForTimeout(ms);
 const fp = (name, ...args) => page.evaluate(([n, a]) => window.__tycoon.fp[n](...a), [name, args]);
@@ -178,7 +180,7 @@ const prepare = ({ day, buy }) => page.evaluate(async ({ day, buy }) => {
   const base = '/jeux/gym-tycoon/js/';
   const st = await import(`${base}sim/state.js`); const q = await import(`${base}sim/quests.js`); const { Game } = await import(`${base}game.js`);
   const { scriptedEvents } = await import(`${base}sim/interactions.js`);
-  const state = st.createState({ seed: 1812 }); const F = state.quests.flags;
+  const state = st.createState({ seed: 1812 }); const F = state.quests.flags; for (const id of Object.keys(state.renov.zones)) state.renov.zones[id] = 100;      // salle déjà nettoyée
   Object.assign(F, { curtain: true, power: true, chassisOut: true, tutorialShop: 'all' });
   for (const o of ['bench_kit', 'lot_force', 'lockers_mod', 'wc_kit']) st.buyOffer(state, o);
   st.placeItem(state, { itemId: 'i1', x: 3, z: 5, rot: 0 });
@@ -220,7 +222,7 @@ async function openCounter() {
   await lookFrom(COUNTER.x, COUNTER.z, COUNTER.top); await resume(); await pause(200); await page.keyboard.press('KeyE');
   if (!await until(() => page.locator('#sheet [role=dialog]').isVisible(), 3000)) return null;
   const said = await page.locator('#sheet .talk-said p').allTextContents(); const buttons = await page.locator('#sheet .actions button').allTextContents();
-  return { dit: said[0], boutons: buttons, attendu: await game((g) => g.counterInfo(g.atCounter()[0].id).line) };
+  return { dit: said[0], boutons: buttons, attendu: await game((g) => g.counterInfo((g.atDesk() ?? g.atCounter()[0]).id).line) };
 }
 const clickPanel = async (label) => { await page.locator('#sheet .actions button', { hasText: label }).click(); await pause(150); await resume(); };
 // Rideau : la carte et la flèche le disent, l'invite demande de maintenir ; E réel tenu jusqu'au bout, puis les lames descendent.
@@ -366,49 +368,41 @@ async function questsPhase() {
   if (!end.cashOk) miss('caisse différente du registre');
 }
 
-// --- aperçu « drap et chiffon » ---
-async function drapePhase() {
-  await openGame('local=1&apercu=drap');
-  realLock = realLock && await tryRealLock();
-  await prepare({ day: 1, buy: null });
-  const before = await game((g) => ({ cash: g.state.cashCents, quests: JSON.stringify(g.state.quests), save: JSON.stringify(g.state).includes('preview') }));
-  const b = await game((g) => g.preview.bench);
-  await lookFrom(b.x - 0.4, b.z - 1.5, { x: b.x, y: b.h, z: b.z }); await resume(); await pause(300);
-  const aimed = await fp('aim');
-  report.drap.vise = { id: aimed?.id ?? null, invite: (await mode()).prompt };
-  if (aimed?.id !== 'preview_bench' || !/Retirer le drap/.test((await mode()).prompt ?? '')) miss(`drap visé : ${JSON.stringify(report.drap.vise)}`);
-  await capture('drap-vise');
-  await page.keyboard.down('KeyE'); await pause(600);
-  const ring = await page.evaluate(() => { const r = document.querySelector('.fp-hold'); return r && r.offsetParent ? Number(r.getAttribute('aria-valuenow')) : null; });
-  await capture('drap-anneau');
-  await pause(1250); await page.keyboard.up('KeyE'); await pause(250);
-  await capture('drap-tombe');
-  const uncovered = (await mode()).preview;
-  report.drap.retire = { anneau: ring, ...uncovered };
-  if (!(ring > 20 && ring < 90)) miss(`anneau de maintien : ${ring}`);
-  if (uncovered?.stage !== 'dirty' || uncovered?.tool !== 'cloth') miss(`drap non retiré : ${JSON.stringify(uncovered)}`);
-  // Chiffon : clic gauche maintenu (vrai bouton), la visée balaie le dessus du banc rangée par rangée.
-  await pause(700);
-  const aimAt = (u, v) => lookFrom(b.x, b.z - 1.0, { x: b.x - b.w / 2 + u * b.w, y: b.h, z: b.z - b.d / 2 + v * b.d });
-  await aimAt(0.05, 0.1); await pause(80);
-  await page.mouse.down();
-  for (const v of [0.1, 0.3, 0.5]) { await aimAt(0.02, v); await pause(60); await aimAt(0.98, v); await pause(60); }
-  const half = (await mode()).preview;
-  await capture('banc-moitie');
-  for (let v = 0; v <= 1.0001; v += 0.07) { await aimAt(0, v); await pause(45); await aimAt(1, v); await pause(45); }
-  for (let v = 0; v <= 1.0001 && !(await game((g) => g.preview.done)); v += 0.05) { await aimAt(1, v); await pause(45); await aimAt(0, v); await pause(45); }
-  await pause(200);
-  await capture('banc-propre');
-  // J1c : la coche du HUD remplace la phrase « Banc propre », qui reste lue par les lecteurs d'écran.
-  const propre = await page.evaluate(() => ({ coche: document.querySelector('.fp-clean')?.dataset.done === 'true', lu: document.querySelector('.fp-heard')?.textContent ?? null }));
-  await page.mouse.up();
-  const end = (await mode()).preview;
-  const after = await game((g) => ({ cash: g.state.cashCents, quests: JSON.stringify(g.state.quests), save: JSON.stringify(g.state).includes('preview') }));
-  report.drap.moitie = half; report.drap.fin = { ...end, ...propre };
-  if (!(half?.percent > 15 && half?.percent < 90)) miss(`banc à moitié : ${JSON.stringify(half)}`);
-  if (end?.stage !== 'clean' || end?.percent !== 100) miss(`banc non propre : ${JSON.stringify(end)}`);
-  if (!propre.coche || propre.lu !== 'Banc propre') miss(`fin du nettoyage : ${JSON.stringify(propre)}`);
-  if (after.cash !== before.cash || after.quests !== before.quests || after.save || before.save) miss('l’aperçu a touché la caisse, les quêtes ou la sauvegarde');
+// --- salle abandonnée, photo, machine ---
+const robot = createCleaningRobot({ page, hold: () => page.keyboard.down('KeyE'), release: () => page.keyboard.up('KeyE') });
+const programs = () => page.evaluate(() => window.__tycoon.renderer.stage.renderer.info.programs.map((p) => `${p.id} ${p.name || p.type}`));
+const luck = () => game((g) => ({ cash: g.state.cashCents, rng: JSON.stringify(g.state.rng), ledger: g.state.ledger.length }));
+// Balai au bouton gauche, tête tournée par de vrais mouvements de souris : le pourcentage monte pendant le geste et reste en le lâchant.
+async function sweepByMouse() {
+  await robot.aim({ x: 8.2, z: 2.6 }, { x: 7.2, y: 0, z: 4 }); await resume(); await page.mouse.move(CENTER.x, CENTER.y); await page.mouse.down(); await pause(120); const tool = (await mode()).clean;
+  for (let k = 0; k < 5; k += 1) { await page.mouse.move(CENTER.x + (k % 2 ? 0 : 420), CENTER.y + k * 14, { steps: 14 }); if (k === 2) await capture('balai-souris'); } await page.mouse.up(); await pause(150);
+  const percent = await robot.percent('floor_entry'); return { outil: tool.tool, tenu: tool.holding, percent, ok: tool.tool === 'broom' && tool.holding && percent > 3 && !(await mode()).clean.holding };
+}
+// Réglage « Nettoyage assisté », coché dans le menu pause ; ensuite la vitre se finit la touche tenue, le regard immobile.
+async function assistedGlass() {
+  await page.keyboard.press('Escape'); if ((await mode()).input !== 'pause') await fp('keyDown', 'Escape'); await until(async () => (await mode()).input === 'pause', 2000);
+  const tab = page.getByRole('tab', { name: /Souris|Commandes/ }).first(); if (await tab.count()) await tab.click();
+  const box = page.getByLabel('Nettoyage assisté').first(); await box.scrollIntoViewIfNeeded(); await box.click(); await pause(100); await capture('reglage-assiste'); await page.locator('.fp-resume').click(); await resume();
+  const z = await robot.zone('glass_left'); const seen = await robot.aim(z.stand, { x: 4.2, y: 1.4, z: 0 }); const start = Date.now(); await page.keyboard.down('KeyE'); await pause(3500); await capture('vitre-assistee'); const done = await until(async () => (await robot.percent('glass_left')) === 100, 20000); await page.keyboard.up('KeyE');
+  return { vise: seen.id, regle: await page.evaluate(() => JSON.parse(localStorage.getItem('gl.tycoon.fp.settings.v1') ?? '{}').assist ?? null), secondes: Math.round((Date.now() - start) / 100) / 10, ok: seen.id === 'glass_left' && Boolean(done) };
+}
+// Photo rouverte depuis l'application Style : elle passe devant le PC et le laisse ouvert en se fermant.
+async function photoFromPc() {
+  await sitAtPc(); await openApp('style'); await pcButton('style', 'Photo avant / après').click(); const card = page.locator('.photo-card'); const shown = await card.locator('.photo-img').waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false); await capture('photo-depuis-style');
+  await page.keyboard.press('Escape'); const closed = await card.waitFor({ state: 'hidden', timeout: 3000 }).then(() => true, () => false); const pc = (await mode()).sheet === 'pc'; await standUp(); return { image: shown, echap: closed, pcReste: pc, ok: shown && closed && pc };
+}
+async function renovationPhase() {
+  await openGame('local=1&apercu=salle'); realLock = realLock && await tryRealLock(); await resume(); await until(() => page.evaluate(() => !document.querySelector('.load')), 8000); await noLockFlash(); await capture('salle-abandonnee'); const compiled = await programs(); const before = await luck(); const out = report.menage; const check = (nom, r) => { out[nom] = r; if (!r.ok) miss(`${nom} : ${JSON.stringify(r)}`); };
+  for (const id of ['sheet_counter', 'sheet_kiosk', 'sheet_mirror']) check(id, await robot.holdOn(id, { during: () => capture(id) }));
+  await pause(500); await capture('miroir-heros'); if (!(await mode()).clean.quiet) miss('le miroir se découvre : l’affichage devrait se taire'); await until(async () => !(await mode()).clean.quiet, 5000);
+  check('balai', await sweepByMouse()); check('floor_desk', await robot.rub('floor_desk', await robot.lines('floor_desk', 0.55), { finish: true })); check('web_3', await robot.holdOn('web_3', { during: () => capture('toile') })); check('vitre', await assistedGlass());
+  await game((g) => { for (const z of g.renov().zones) if (z.percent < 100 && z.id !== 'web_1') g.cleanZone(z.id, 100); }); check('web_1', await robot.holdOn('web_1'));
+  out.programmes = (await programs()).filter((p) => !compiled.includes(p) && !/rue-gens/.test(p)); if (out.programmes.length) miss(`compilé pendant le ménage : ${out.programmes.join(' ; ')}`);
+  check('photo', await robot.photo({ day: 1, during: () => capture('photo') })); const after = await luck(); if (JSON.stringify(after) !== JSON.stringify(before)) miss(`le ménage a touché la caisse ou le hasard : ${JSON.stringify([before, after])}`);
+  const q = await quest(); if (!q.done.includes('Q01') || q.step !== 'chassis') miss(`Q01 après le ménage : ${JSON.stringify(q)}`); check('style', await photoFromPc());
+  // Deux soirées plus tard, les machines ont servi : la plus sale s'essuie à la touche E.
+  await prepare({ day: 3, buy: null }); await game((g) => g.pause('e2e')); await pause(1200); const dirty = await game((g) => g.state.items.filter((i) => g.wipe(i.id).ok).sort((a, b) => b.dirt - a.dirt)[0]?.id ?? null);
+  if (!dirty) miss('aucune machine sale au jour 3'); else check('machine', await robot.wipeMachine(dirty, { during: () => capture('machine-essuyee') })); await game((g) => g.resume('e2e'));
 }
 
 const t0 = Date.now();
@@ -420,7 +414,7 @@ try {
   await ePhase();
   await eveningsPhase();
   await questsPhase();
-  await drapePhase();
+  await renovationPhase();
 } catch (e) {
   miss(`exception du test : ${e.message}`);
 } finally {

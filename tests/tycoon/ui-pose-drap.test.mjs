@@ -1,6 +1,6 @@
-// J1b, intégration B (ui/) : pose en main en première personne (D9) et aperçu « drap et chiffon » (D10).
-// Faux rendu, faux HUD, faux son : aucune règle ici, la validité vient de validatePlacement (Game.canPlace) et l'aperçu de
-// game.preview (sim/preview.js). Rien n'est sauvegardé.
+// J1b, intégration B (ui/) : pose en main en première personne (D9), invites de la vue et crochets locaux.
+// Faux rendu, faux HUD, faux son : aucune règle ici, la validité vient de validatePlacement (Game.canPlace). Rien n'est sauvegardé.
+// Le drap et le chiffon de l'ancien aperçu sont passés dans le jeu : drap-geste.test.mjs, menage-*.test.mjs, apercu-salle.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { S, etatApresQ03 } from './helpers.mjs';
@@ -153,133 +153,7 @@ test('placectl : sans point visé valide, le clic dit quoi faire', async () => {
   assert.deepEqual(pc.commit({ x: 6, z: 3 }), { ok: false, message: 'Vise le sol pour poser la machine.' });
 });
 
-// --- Aperçu « drap et chiffon » (D10) ----------------------------------------------------------
-test('previewPrompt : retirer le drap (maintenir), essuyer au chiffon (maintenir), rien quand le banc est propre', async () => {
-  const { previewPrompt } = await S('ui/previewctl.js');
-  assert.deepEqual(previewPrompt('covered'), { text: 'Retirer le drap', hold: true });
-  assert.deepEqual(previewPrompt('dirty'), { text: 'Essuyer le banc au chiffon', hold: true });
-  assert.equal(previewPrompt('clean'), null);
-  assert.equal(previewPrompt(undefined), null);
-});
-
-test('maskToRGBA : texel propre transparent, texel sale gris d’autant plus opaque qu’il est sale ; ligne 0 = v 0', async () => {
-  const { maskToRGBA } = await S('ui/previewctl.js');
-  const data = new Uint8Array(4); data[0] = 0; data[1] = 60; data[2] = 255; data[3] = 128;
-  const out = maskToRGBA({ size: 2, data });
-  assert.equal(out.length, 16);
-  assert.equal(out[3], 0, 'propre : alpha nul');
-  assert.ok(out[7] > 0 && out[11] > out[7], 'plus sale, plus opaque');
-  assert.ok(out[11] <= 240, 'jamais tout à fait opaque');
-  const reuse = new Uint8ClampedArray(16);
-  assert.equal(maskToRGBA({ size: 2, data }, reuse), reuse, 'tampon réutilisé');
-});
-
-test('strokePath : points intermédiaires réguliers entre deux visées, aucun trou au chiffon', async () => {
-  const { strokePath } = await S('ui/previewctl.js');
-  assert.deepEqual(strokePath(null, { u: 0.5, v: 0.5 }, 0.03), [{ u: 0.5, v: 0.5 }]);
-  const pts = strokePath({ u: 0, v: 0 }, { u: 0.3, v: 0 }, 0.1);
-  assert.deepEqual(pts.map((p) => Math.round(p.u * 100) / 100), [0.1, 0.2, 0.3]);
-  assert.equal(strokePath({ u: 0.2, v: 0.2 }, { u: 0.2, v: 0.2 }, 0.03).length, 1, 'immobile : un trait sur place');
-  assert.ok(strokePath({ u: 0, v: 0 }, { u: 1, v: 1 }, 0.001).length <= 64, 'plafond de traits par image');
-});
-
-function previewEnv(preview) {
-  const log = { holds: [], cleans: [], tools: [], says: [], plays: [], loops: [], view: [] };
-  const hud = { setHold: (x) => log.holds.push(x), setClean: (x) => log.cleans.push(x), setTool: (x) => log.tools.push(x) };
-  const loop = { active: true, sets: [], set(i) { this.sets.push(i); }, move() {}, stop() { this.active = false; log.loops.push('stop'); } };
-  const audio = { play: (n, o) => log.plays.push([n, o?.at ?? null]), loop: (n, o) => { log.loops.push(n); loop.active = true; return loop; } };
-  const view = { removeDrape: () => log.view.push('removeDrape'), setMask: (m) => log.view.push(['mask', m.data.length]), sparkle: () => log.view.push('sparkle') };
-  return { log, hud, audio, view, loop, say: (m) => log.says.push(m) };
-}
-async function previewSetup() {
-  const { Game } = await S('game.js');
-  const g = Game.fresh({ dev: true, preview: 'drap' });
-  const { createPreviewControl } = await S('ui/previewctl.js');
-  const env = previewEnv(g.preview);
-  const ctl = createPreviewControl({ preview: g.preview, hud: env.hud, audio: env.audio, view: env.view, say: env.say });
-  return { g, env, ctl, id: g.preview.bench.id };
-}
-
-test('previewctl : maintenir E 1,6 s sur le drap (anneau) le retire ; viser ailleurs annule ; le clic seul ne retire rien', async () => {
-  const { g, env, ctl, id } = await previewSetup();
-  assert.equal(ctl.begin('use', 'covered'), true, 'le clic sur le drap est pris (message)');
-  assert.equal(env.log.says.at(-1), 'Maintiens E pour retirer le drap.');
-  assert.equal(ctl.holding, false);
-  assert.equal(ctl.begin('interact', 'covered'), true);
-  assert.equal(ctl.holding, true);
-  for (let k = 0; k < 8; k += 1) ctl.tick(0.1, { aimedId: id });
-  const ring = env.log.holds.at(-1);
-  assert.equal(ring.label, 'Retirer le drap');
-  assert.ok(Math.abs(ring.progress - 0.5) < 1e-6, `anneau à mi-course (${ring.progress})`);
-  ctl.tick(0.1, { aimedId: 'pc' });
-  assert.deepEqual([ctl.holding, env.log.holds.at(-1), g.preview.stage], [false, null, 'covered'], 'viser ailleurs annule');
-  ctl.begin('interact', 'covered');
-  for (let k = 0; k < 8; k += 1) ctl.tick(0.1, { aimedId: id });
-  ctl.end('interact');
-  assert.deepEqual([ctl.holding, env.log.holds.at(-1), g.preview.stage], [false, null, 'covered'], 'relâcher avant la fin annule');
-  ctl.begin('interact', 'covered');
-  for (let k = 0; k < 17; k += 1) ctl.tick(0.1, { aimedId: id });
-  assert.equal(g.preview.stage, 'dirty', 'drap retiré');
-  assert.deepEqual(env.log.view, ['removeDrape']);
-  assert.deepEqual(env.log.plays.map(([n]) => n), ['sheet_slide']);
-  assert.equal(env.log.tools.at(-1), 'cloth', 'chiffon en main');
-  assert.equal(ctl.tool, 'cloth');
-  assert.equal(env.log.says.at(-1), 'Chiffon en main : maintiens le clic sur le banc.');
-  assert.deepEqual(env.log.cleans.at(-1), { label: 'Banc', percent: 0, done: false }, 'pourcentage affiché dès le drap retiré');
-  assert.equal(env.log.holds.at(-1), null);
-});
-
-test('previewctl : maintenir le clic sur le banc frotte (son en boucle), le masque et le pourcentage suivent ; 100 % → étincelles, carillon', async () => {
-  const { g, env, ctl, id } = await previewSetup();
-  g.preview.removeSheet(); ctl.sync();
-  assert.equal(ctl.tool, 'cloth', 'drap déjà retiré : chiffon en main');
-  assert.equal(ctl.begin('use', 'dirty'), true);
-  assert.equal(ctl.rubbing, true);
-  assert.deepEqual(env.log.loops, ['rub']);
-  ctl.tick(0.016, { aimedId: id, uv: { u: 0.5, v: 0.5 } });
-  ctl.tick(0.016, { aimedId: id, uv: { u: 0.6, v: 0.5 } });
-  assert.ok(g.preview.percent > 0, 'un peu plus propre');
-  assert.ok(env.log.view.some((x) => Array.isArray(x) && x[0] === 'mask' && x[1] === 128 * 128), 'texture renvoyée à chaque trait');
-  const shown = env.log.cleans.at(-1);
-  assert.equal(shown.label, 'Banc');
-  assert.equal(shown.percent, g.preview.percent);
-  assert.ok(env.loop.sets.at(-1) > 0, 'le frottement s’entend quand le chiffon bouge');
-  ctl.tick(0.016, { aimedId: null, uv: null });
-  assert.equal(env.loop.sets.at(-1), 0, 'chiffon hors du banc : silence');
-  ctl.end('use');
-  assert.deepEqual([ctl.rubbing, env.loop.active], [false, false], 'relâcher arrête le frottement');
-  // Balayage complet de la surface : le banc devient propre une seule fois.
-  ctl.begin('use', 'dirty');
-  for (let v = 0; v <= 1.0001 && !g.preview.done; v += 0.04) for (let u = 0; u <= 1.0001; u += 0.04) ctl.tick(0.016, { aimedId: id, uv: { u, v } });
-  assert.equal(g.preview.done, true);
-  assert.equal(env.log.view.filter((x) => x === 'sparkle').length, 1, 'étincelles une fois');
-  assert.deepEqual(env.log.plays.filter(([n]) => n === 'chime').length, 1, 'carillon une fois');
-  assert.equal(env.log.says.at(-1), 'Banc propre');
-  assert.deepEqual(env.log.cleans.at(-1), { label: 'Banc', percent: 100, done: true });
-  assert.equal(ctl.rubbing, false, 'le frottement s’arrête au signal');
-  assert.equal(env.log.tools.at(-1), null, 'chiffon rangé');
-  for (let k = 0; k < 40; k += 1) ctl.tick(0.1, {});
-  assert.equal(env.log.cleans.at(-1), null, '« Banc propre » s’efface après quelques secondes');
-  assert.equal(ctl.begin('use', 'clean'), true);
-  assert.equal(env.log.says.at(-1), 'Banc propre.');
-});
-
-test('previewctl : sans aperçu ou geste inconnu, rien n’est pris ; dispose coupe le son', async () => {
-  const { createPreviewControl } = await S('ui/previewctl.js');
-  const env = previewEnv(null);
-  const none = createPreviewControl({ preview: null, hud: env.hud, audio: env.audio, view: env.view, say: env.say });
-  assert.equal(none.begin('interact', 'covered'), false);
-  none.tick(0.1, {}); none.end('use'); none.sync(); none.dispose();
-  const { g, env: e2, ctl } = await previewSetup();
-  g.preview.removeSheet(); ctl.sync();
-  assert.equal(ctl.begin('plan', 'dirty'), false);
-  ctl.begin('interact', 'dirty');
-  assert.equal(ctl.rubbing, true, 'E maintenu frotte aussi');
-  ctl.dispose();
-  assert.equal(e2.loop.active, false);
-});
-
-// --- Invites de l'aperçu et visée coupée pendant la pose (fpview) ---------------------------------
+// --- Invites du ménage et visée coupée pendant la pose (fpview) ---------------------------------
 async function fpEnv(game) {
   const { createFpView } = await S('ui/fpview.js');
   const { DEFAULT_SETTINGS } = await S('fp/settings.js');
@@ -290,24 +164,22 @@ async function fpEnv(game) {
   return { fp: createFpView({ game, renderer, hud, audio, getSettings: () => DEFAULT_SETTINGS }), log };
 }
 
-test('fpview : invite de l’aperçu selon l’étape (maintenir E) ; aucune visée ni invite pendant une pose', async () => {
+test('fpview : le ménage donne son invite, sinon l’invite ordinaire ; aucune visée ni invite pendant une pose', async () => {
   const { Game } = await S('game.js');
-  const g = Game.fresh({ dev: true, preview: 'drap' });
+  const g = Game.fresh({ dev: true, preview: 'salle' });
   const { fp, log } = await fpEnv(g);
-  const b = g.preview.bench;
-  fp.teleport({ x: b.x, z: b.z - 1, yaw: 0, pitch: Math.atan2(b.h - EYE_Y, 1) });
-  fp.frame(0.016, { actions: {}, playing: true, visible: true });
-  assert.equal(fp.target?.id, 'preview_bench');
-  assert.deepEqual(log.prompts.at(-1), { text: 'Retirer le drap', hold: true });
-  g.preview.removeSheet();
-  fp.frame(0.016, { actions: {}, playing: true, visible: true });
-  assert.deepEqual(log.prompts.at(-1), { text: 'Essuyer le banc au chiffon', hold: true });
-  fp.frame(0.016, { actions: {}, playing: true, visible: true, aim: false });
-  assert.deepEqual([fp.target, log.prompts.at(-1)], [null, null], 'pose en cours : pas de visée');
+  const image = (o = {}) => fp.frame(0.016, { actions: {}, playing: true, visible: true, invite: (t) => (t.kind === 'renov' ? { text: 'Retirer le drap', hold: true } : null), ...o });
+  fp.teleport({ x: 7.6, z: 8.85, yaw: 0, pitch: 0 }); image();
+  assert.equal(fp.target?.id, 'sheet_mirror'); assert.deepEqual(log.prompts.at(-1), { text: 'Retirer le drap', hold: true }); assert.deepEqual(fp.prompt, { text: 'Retirer le drap', hold: true });
+  image({ isGoal: () => true }); assert.equal(log.prompts.at(-1).goal, true, 'touche orange à l’étape des draps');
+  const { sight } = fp; assert.deepEqual(sight().eye, fp.eye); assert.ok(sight().dir.z > 0.99, 'le regard va vers le fond');
+  fp.teleport({ x: 1.625, z: 1.125, yaw: 0, pitch: 0 }); const pc = g.plan().pc; const dx = (pc.x0 + pc.x1) / 2 - 1.625; const dz = pc.z0 - 1.125;
+  fp.teleport({ x: 1.625, z: 1.125, yaw: Math.atan2(dx, dz), pitch: Math.atan2((pc.y0 + pc.y1) / 2 - EYE_Y, Math.hypot(dx, dz)) }); image(); assert.equal(fp.target?.id, 'pc'); assert.ok(log.prompts.at(-1).text, 'l’invite ordinaire garde la main');
+  image({ aim: false }); assert.deepEqual([fp.target, log.prompts.at(-1)], [null, null], 'pose en cours : pas de visée');
 });
 
-// --- Crochets locaux : bouton de la souris tenu (chiffon) et état de la pose et de l'aperçu ---------
-test('fphooks : mouse(down|up) par les écouteurs du jeu ; mode() expose la pose et l’aperçu', async () => {
+// --- Crochets locaux : bouton de la souris tenu, état de la pose et du ménage ---------
+test('fphooks : mouse(down|up) par les écouteurs du jeu ; mode() expose la pose et le ménage', async () => {
   const { createFpHooks } = await S('ui/fphooks.js');
   const before = globalThis.MouseEvent;
   globalThis.MouseEvent = class { constructor(type, init) { this.type = type; Object.assign(this, init); } };
@@ -317,14 +189,14 @@ test('fphooks : mouse(down|up) par les écouteurs du jeu ; mode() expose la pose
     const fp = { body: { x: 1, z: 2, yaw: 0, pitch: 0 }, teleport: () => true, aim: () => null, look() {} };
     const doc = { querySelector: () => null, dispatchEvent: (e) => events.push([e.type, e.button]) };
     const hooks = createFpHooks({ fp, input, interact: () => null, paused: () => false, win: { dispatchEvent() {} }, doc,
-      screens: () => ({ view: 'fp', sheet: null, placing: true, card: false, radial: false, seat: 'standing', place: { x: 6, z: 5.5, rot: 1, tone: 'ok' }, preview: { stage: 'dirty', percent: 12.5, tool: 'cloth' } }) });
+      screens: () => ({ view: 'fp', sheet: null, placing: true, card: false, radial: false, seat: 'standing', place: { x: 6, z: 5.5, rot: 1, tone: 'ok' }, clean: { holding: true, tool: 'cloth', quiet: false, photo: false } }) });
     assert.equal(hooks.mouse('down'), 'play');
     hooks.mouse('up');
     assert.equal(hooks.mouse('sideways'), null, 'bord inconnu');
     assert.deepEqual(events, [['mousedown', 0], ['mouseup', 0]]);
     const m = hooks.mode();
     assert.deepEqual(m.place, { x: 6, z: 5.5, rot: 1, tone: 'ok' });
-    assert.deepEqual(m.preview, { stage: 'dirty', percent: 12.5, tool: 'cloth' });
+    assert.deepEqual(m.clean, { holding: true, tool: 'cloth', quiet: false, photo: false });
   } finally { if (before === undefined) delete globalThis.MouseEvent; else globalThis.MouseEvent = before; }
 });
 

@@ -66,7 +66,7 @@ test('carte d’objectif : mission finie → grande barre, « Ensuite », puis l
   t.c.update(o('Q01', 'call', 3, 3, 'Les clés')); t.c.update(o('Q02', 'chassis', 1, 3, 'Le banc bleu'));
   assert.deepEqual([t.c.banner.hidden, t.el.dataset.out, t.c.banner.querySelector('.fp-done-name').textContent], [false, 'true', 'Les clés']);
   assert.match(t.c.banner.textContent, /Mission terminée/); assert.match(t.c.banner.textContent, /Ensuite : Le banc bleu/);
-  assert.equal(t.c.banner.querySelectorAll('i').length, 6, 'trois disques de chaque côté');
+  assert.equal(t.c.banner.querySelectorAll('i').length, 10, 'cinq disques de chaque côté, un par étape');
   t.c.update(o('Q02', 'kit', 2, 3, 'Le banc bleu')); assert.equal(t.c.phase, 'quest', 'la mission prime sur l’étape');
   t.timers.run(t.CARD.outMs + 1); assert.equal(t.title(), 'Achète le kit du banc', 'la carte cachée porte déjà la suite');
   t.timers.run(t.CARD.bannerMs); assert.deepEqual([t.c.banner.hidden, t.el.dataset.out], [true, 'false']);

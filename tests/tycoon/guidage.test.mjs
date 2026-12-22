@@ -2,7 +2,7 @@
 // chevrons au sol. Fonctions pures : chaque étape de Q01 à Q08 est vérifiée, sans aucune coordonnée écrite en dur.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { S, etatApresQ03, POSE_SOIREE } from './helpers.mjs';
+import { S, etatApresQ03, POSE_SOIREE, menage } from './helpers.mjs';
 
 const G = () => S('fp/guide.js');
 const T = () => S('fp/steps.js');
@@ -28,6 +28,8 @@ test('cible de l’étape : Q01 à Q08, chaque étape a sa cible (ou aucune), pr
   action(cible('Q01', 'breaker'), 'breaker'); g.interact('breaker');
   const tel = cible('Q01', 'call'); assert.deepEqual([tel.id, tel.kind], ['phone', 'phone']); assert.ok(proche(tel.point, centre(plan.phone)));
   g.answerCall(g.ringing().id, 'equipped');
+  for (const n of ['sheet_kiosk', 'sheet_counter', 'sheet_mirror']) { const t = cible('Q01', 'sheets'); assert.deepEqual([t.id, t.kind], [n, 'renov']); ok(g.cleanZone(n, 100)); }
+  assert.equal(cible('Q01', 'room').kind, 'renov'); menage(g);
   action(cible('Q02', 'chassis'), 'trolley'); g.interact('trolley');
   pc(cible('Q02', 'kit')); ok(g.buy('bench_kit'));
   pc(cible('Q02', 'place'));
@@ -83,7 +85,7 @@ test('chaque cible est joignable à pied depuis l’entrée (chemin du joueur)',
   const { Game } = await S('game.js'); const { stepTarget } = await G();
   const g = Game.fresh({ dev: true }); const plan = g.plan(); const from = g.spawn(); const vu = [];
   const verifie = () => { const t = stepTarget(g.state, { plan }); const p = g.playerPath(from, t.stand); assert.ok(p?.length, `${t.id} : chemin`); assert.ok(proche(p.at(-1), t.stand, 0.5), `${t.id} : finit au point d’appui`); vu.push(t.id); };
-  verifie(); g.interact('curtain'); verifie(); g.interact('breaker'); verifie(); g.answerCall(g.ringing().id, 'equipped'); verifie(); g.interact('trolley'); verifie();
+  verifie(); g.interact('curtain'); verifie(); g.interact('breaker'); verifie(); g.answerCall(g.ringing().id, 'equipped'); menage(g); verifie(); g.interact('trolley'); verifie();
   assert.deepEqual(vu, ['curtain', 'breaker', 'phone', 'trolley', 'pc']);
 });
 
@@ -124,7 +126,7 @@ test('changement d’objectif : étape finie, mission finie, plusieurs étapes d
   const deux = objectiveChange(o('Q03', 'lot', 1, 8), o('Q03', 'install', 4, 8));
   assert.deepEqual([deux.type, deux.step, deux.done], ['step', 'wckit', 3], 'plusieurs étapes : la dernière finie');
   const fin = objectiveChange(o('Q01', 'call', 3, 3, 'Les clés'), o('Q02', 'chassis', 1, 3, 'Le banc bleu'));
-  assert.deepEqual([fin.type, fin.title, fin.next, fin.count], ['quest', 'Les clés', 'Le banc bleu', 3]);
+  assert.deepEqual([fin.type, fin.title, fin.next, fin.count], ['quest', 'Les clés', 'Le banc bleu', 5]);
   const derniere = objectiveChange(o('Q08', 'recover', 2, 2, 'La deuxième visite'), null);
   assert.deepEqual([derniere.type, derniere.next], ['quest', null]);
   assert.equal(objectiveChange(null, o('Q09', 'a', 1, 1)), null, 'nouvelle mission après une journée libre');
@@ -231,7 +233,7 @@ test('guidage : flèches et balise vers la cible, rien si le réglage est coupé
 });
 
 test('guidage : dans le passage, contre le mur du bureau, les flèches mènent encore à la porte', async () => {
-  const t = await guidage(); const g = t.g; g.interact('curtain'); g.interact('breaker'); g.answerCall(g.ringing().id, 'equipped'); g.interact('trolley');
+  const t = await guidage(); const g = t.g; g.interact('curtain'); g.interact('breaker'); g.answerCall(g.ringing().id, 'equipped'); menage(g); g.interact('trolley');
   const pc = g.plan().access.find((a) => a.id === 'pc'); const wall = g.plan().rooms.find((r) => r.id === 'passage');
   const pos = { x: wall.x0 + 0.35, z: pc.z + 0.4 };
   assert.ok(Math.hypot(pos.x - pc.x, pos.z - pc.z) < 1.2, 'à vol d’oiseau, la cible est toute proche');
@@ -252,7 +254,7 @@ test('guidage : chemin calculé une fois tant qu’on le suit, au plus quatre fo
 test('guidage : pendant une pose, la cible est la salle ; animations réduites, les chevrons sont là d’un coup', async () => {
   const t = await guidage({ still: true }); const g = t.g; const pos = g.spawn();
   t.image(pos); assert.ok(t.log.slots.length > 0 && t.log.slots.every((s) => s.size === 1));
-  g.interact('curtain'); g.interact('breaker'); g.answerCall(g.ringing().id, 'equipped'); g.interact('trolley'); g.buy('bench_kit');
+  g.interact('curtain'); g.interact('breaker'); g.answerCall(g.ringing().id, 'equipped'); menage(g); g.interact('trolley'); g.buy('bench_kit');
   const bureau = g.plan().access.find((a) => a.id === 'pc'); t.image(bureau, { placing: true }); assert.deepEqual([t.log.target, t.log.arrows], ['zone', true]);
   assert.equal(t.ctl.isGoal({ id: 'zone' }), true); assert.equal(t.ctl.isGoal({ id: 'pc' }), false); assert.equal(t.ctl.isGoal(null), false);
 });

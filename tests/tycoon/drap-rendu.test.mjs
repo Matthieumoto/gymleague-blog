@@ -132,9 +132,9 @@ test('mouvement réduit : rien ne bouge pendant le maintien, le drap s’efface 
   const { drape, camera, run, over, root } = await setup({ reduced: true }); const group = root.children[0]; const steps = drape.cloth.steps;
   assert.equal(drape.grab(camera), true); assert.equal(drape.holding, false);
   run(HOLD, (t) => drape.pull(t / HOLD)); assert.equal(drape.cloth.steps, steps, 'immobile');
-  const mat = group.children[0].material; const v0 = mat.version;
-  drape.finish(HOLD); run(0.1); assert.ok(mat.opacity < 1, 'il s’efface'); assert.equal(mat.version, v0 + 1, 'matière recompilée une fois au début du fondu (sinon l’alpha reste à 1)'); assert.equal(drape.speed, 0, 'sans bruit de glissement continu');
+  const mat = group.children[0].material; const v0 = mat.version; const reste = mat.userData.fade;
+  drape.finish(HOLD); run(0.1); assert.ok(reste.value < 1, 'il s’efface'); assert.equal(mat.version, v0, 'même programme : rien ne se compile en pleine partie'); assert.equal(mat.transparent, false); assert.equal(drape.speed, 0, 'sans bruit de glissement continu');
   let seen = null; for (let k = 0; k < 120 && drape.moving; k += 1) { drape.update(FRAME, camera); if (!group.visible) seen = k; }
   assert.ok(seen !== null && seen < 90, `caché un court instant (${seen} images)`);
-  assert.equal(mat.version, v0 + 2, 'et une fois à la fin'); assert.equal(group.visible, true); assert.equal(mat.opacity, 1); assert.equal(over(), 0);
+  assert.equal(mat.version, v0, 'ni à la fin'); assert.equal(group.visible, true); assert.equal(reste.value, 1); assert.equal(over(), 0);
 });

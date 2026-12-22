@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { S, etatApresQ03 } from './helpers.mjs';
+import { S, etatApresQ03, menage } from './helpers.mjs';
 import { installFakeDocument, fakeTimers, FakeTarget } from './helpers/fake-dom.mjs';
 
 const NB = '\u00a0';
@@ -90,7 +90,7 @@ test('machine en main : chevrons et distance à pied jusqu’à la salle, plus r
   const { guideShown, inTraining } = await S('fp/guide.js'); const { Game } = await S('game.js'); const { createGuideControl } = await S('ui/guidectl.js'); const { stepText } = await S('fp/steps.js');
   const g = Game.fresh({ dev: true }); const plan = g.plan(); const pc = plan.access.find((a) => a.id === 'pc'); assert.deepEqual([inTraining(plan, pc), inTraining(plan, { x: 6, z: 5 })], [false, true]);
   assert.deepEqual({ ...guideShown({ enabled: true, view: 'fp', busy: false, distance: 8 }) }, { arrows: true, beacon: true }); assert.deepEqual({ ...guideShown({ enabled: true, view: 'fp', busy: false, distance: 8, arrived: true }) }, { arrows: false, beacon: false });
-  g.interact('curtain'); g.interact('breaker'); g.answerCall(g.ringing().id, 'equipped'); g.interact('trolley'); g.buy('bench_kit');
+  g.interact('curtain'); g.interact('breaker'); g.answerCall(g.ringing().id, 'equipped'); menage(g); g.interact('trolley'); g.buy('bench_kit');
   const log = { slots: [], target: null, info: null }; const ctl = createGuideControl({ game: g, view3d: { top: { x: 6, z: 5, y: 1 }, setTarget: (t, x) => { log.target = [t.id, x.arrows]; }, draw: (s) => { log.slots = s; }, hide: () => { log.target = null; log.slots = []; } }, beacon: { update: (i) => { log.info = i; } }, still: () => true });
   const image = (pos, now, extra = {}) => ctl.frame(now, { enabled: true, view: 'fp', busy: false, placing: true, pos, camera: { x: pos.x, y: 1.65, z: pos.z, yaw: 0, pitch: 0, fov: 75 }, viewport: { width: 1280, height: 720 }, ...extra });
   image(pc, 0); image(pc, 300); assert.deepEqual(log.target, ['zone', true]); assert.ok(log.slots.length >= 6, `${log.slots.length} chevrons`); assert.ok(log.info.distance > 8, `à pied : ${log.info.distance}`);

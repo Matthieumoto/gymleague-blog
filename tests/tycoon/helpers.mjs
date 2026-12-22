@@ -1,6 +1,17 @@
 // Aides communes aux tests de la simulation Gym Tycoon.
 export const S = (p) => import(new URL(`../../static/jeux/gym-tycoon/js/${p}`, import.meta.url).href);
 
+// Ménage de la salle abandonnée (étapes « sheets » et « room » de Q01), zone par zone, par la vraie commande : sur un état, ou par la façade.
+export async function salleNettoyee(state) {
+  const { zonesLeft, cleanZone } = await S('sim/cleaning.js');
+  for (const z of zonesLeft(state)) { const r = cleanZone(state, z.id, 100); if (!r.ok || !r.done) throw new Error(`ménage ${z.id} : ${r.message}`); }
+  return state;
+}
+export function menage(g) {
+  for (const z of g.renov().zones.filter((x) => x.percent < 100)) { const r = g.cleanZone(z.id, 100); if (!r.ok || !r.done) throw new Error(`ménage ${z.id} : ${r.message}`); }
+  return g;
+}
+
 // Première soirée : achats guidés, pose, ouverture, puis une politique de caisse donnée.
 // onSync(state, moment) : appelé après chaque seconde de jeu ('pas') et chaque décision au comptoir ('comptoir') : synchronisations possibles.
 // flags : drapeaux de la partie posés avant l'ouverture (par exemple { fpWalk: true }), aucun par défaut.
@@ -47,7 +58,7 @@ export async function etatApresQ03({ seed = 1812, dev = true } = {}) {
   const { Game } = await S('game.js'); const st = await S('sim/state.js'); const q = await S('sim/quests.js'); const vis = await S('sim/visits.js');
   vis.resetPathCache?.();
   const doit = (r, quoi) => { if (!r?.ok) throw new Error(`etatApresQ03, ${quoi} : ${r?.message ?? ''}`); return r; };
-  const state = st.createState({ seed });
+  const state = await salleNettoyee(st.createState({ seed }));
   const F = state.quests.flags;
   Object.assign(F, { curtain: true, power: true, chassisOut: true, tutorialShop: 'all' });
   for (const o of ['bench_kit', 'lot_force', 'lockers_mod', 'wc_kit']) doit(st.buyOffer(state, o), `achat ${o}`);

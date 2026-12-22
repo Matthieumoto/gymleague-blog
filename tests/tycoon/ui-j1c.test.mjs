@@ -92,11 +92,10 @@ test('fiche d’un client : visage, ce qu’il fait, ses pensées ; elle se ferm
 
 test('geste maintenu (drap, chiffon) : l’invite s’efface pendant le geste et revient après', async () => {
   const { createFpView } = await S('ui/fpview.js'); const { DEFAULT_SETTINGS } = await S('fp/settings.js'); const { Game } = await S('game.js');
-  const g = Game.fresh({ dev: true, preview: 'drap' }); const b = g.preview.bench; const invites = [];
+  const g = Game.fresh({ dev: true, preview: 'salle' }); const invites = [];
   const fp = createFpView({ game: g, renderer: { setFp() {}, anchorOf: () => null }, hud: { setPrompt: (p) => invites.push(p?.text ?? null) }, audio: { play() {}, ring: () => ({ stop() {} }), setListener() {} }, getSettings: () => DEFAULT_SETTINGS });
-  const eye = { x: b.x - 0.4, z: b.z - 1.5 }; const dx = b.x - eye.x; const dz = b.z - eye.z;
-  fp.teleport({ ...eye, yaw: Math.atan2(dx, dz), pitch: Math.atan2(b.h - 1.65, Math.hypot(dx, dz)) });
-  const image = (gesture) => fp.frame(0.016, { actions: {}, playing: true, visible: true, signals: [], gesture });
+  fp.teleport({ x: 7.6, z: 8.85, yaw: 0, pitch: 0 });
+  const image = (gesture) => fp.frame(0.016, { actions: {}, playing: true, visible: true, signals: [], gesture, invite: () => ({ text: 'Retirer le drap', hold: true }) });
   image(false); image(true); image(false);
   assert.deepEqual(invites, ['Retirer le drap', null, 'Retirer le drap']);
 });

@@ -16,8 +16,9 @@ test('formes accordées : chaque équipement a les siennes', async () => {
   assert.equal(needWords('inconnu').le, 'cet équipement', 'référence inconnue : phrase entière quand même'); assert.equal(needWords(undefined).Le, 'Cet équipement');
 });
 
-test('attente : jamais « 1 minutes » ni « 0 minutes »', async () => {
-  const { waitText } = await T(); assert.deepEqual([waitText(0), waitText(1), waitText(8), waitText(NaN)], ['Trop long pour moi.', '1 minute d’attente, c’est trop.', '8 minutes d’attente, c’est trop.', 'Trop long pour moi.']);
+test('attente : un chiffre à partir de trois minutes seulement ; jamais « 1 minutes » ni « 1 minute, c’est trop »', async () => {
+  const { waitText } = await T(); assert.deepEqual([0, 1, 2, NaN].map(waitText), Array(4).fill('Trop long pour moi.'));
+  assert.deepEqual([3, 8].map(waitText), ['3 minutes d’attente, c’est trop.', '8 minutes d’attente, c’est trop.']);
 });
 
 test('pensées et avis : une phrase correcte pour chaque équipement, avec majuscule et point', async () => {

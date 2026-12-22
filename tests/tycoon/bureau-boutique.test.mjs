@@ -2,7 +2,7 @@
 // apport ; pastilles et application de l'étape (ui/pc/notify.js) ; couleurs du club (ui/pc/colors.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { S, etatApresQ03, clubEquipe } from './helpers.mjs';
+import { S, etatApresQ03, clubEquipe, menage } from './helpers.mjs';
 
 const T = () => S('ui/pc/shop.js');
 const etapeQ = (s, quest, step) => { s.quests.active = [quest]; s.quests.step[quest] = step; };
@@ -60,7 +60,7 @@ test('boutique : ordre à l’ouverture (demandées, achetables, trop chères, d
 
 test('boutique : première étape du kit, l’offre demandée passe devant', async () => {
   const { shelf } = await T(); const { Game } = await S('game.js'); const g = Game.fresh({ dev: true }); assert.deepEqual(shelf(g.state), [], 'rien à vendre au départ');
-  g.interact('curtain'); g.interact('breaker'); g.answerCall(g.ringing().id, 'equipped'); g.interact('trolley'); g.buy('bench_kit', 'k'); g.place({ itemId: 'i1', x: 3, z: 5, rot: 0 });
+  g.interact('curtain'); g.interact('breaker'); g.answerCall(g.ringing().id, 'equipped'); menage(g); g.interact('trolley'); g.buy('bench_kit', 'k'); g.place({ itemId: 'i1', x: 3, z: 5, rot: 0 });
   const v = shelf(g.state, { objective: g.objective() }); assert.equal(g.objective().step, 'lot');
   assert.deepEqual(v.slice(0, 3).map((x) => [x.wanted, x.tag]), [[true, 'Au choix'], [true, 'Au choix'], [true, 'Au choix']]); assert.equal(v.at(-1).id, 'bench_kit'); assert.equal(v.at(-1).reason, 'Déjà acheté');
 });

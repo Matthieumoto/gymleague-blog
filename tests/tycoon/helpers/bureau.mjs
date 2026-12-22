@@ -1,6 +1,6 @@
 // Bureau du PC monté sous un faux DOM, avec la vraie façade Game : partagé par les tests du PC (bureau-pc, bureau-relecture).
 import assert from 'node:assert/strict';
-import { S } from '../helpers.mjs';
+import { S, menage } from '../helpers.mjs';
 import { installFakeDocument, fakeTimers } from './fake-dom.mjs';
 
 export const PAGE = { width: 1280, height: 720, rem: 16 };
@@ -30,4 +30,4 @@ export async function bureau(game, fn, { page = PAGE, still = false, open = true
     return await fn(t);
   } finally { env.restore(); }
 }
-export async function kitDemande() { const { Game } = await S('game.js'); const g = Game.fresh({ dev: true }); g.interact('curtain'); g.interact('breaker'); g.answerCall(g.ringing().id, 'equipped'); g.interact('trolley'); return g; }
+export async function kitDemande() { const { Game } = await S('game.js'); const g = Game.fresh({ dev: true }); g.interact('curtain'); g.interact('breaker'); g.answerCall(g.ringing().id, 'equipped'); menage(g); g.interact('trolley'); return g; }

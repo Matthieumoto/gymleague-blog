@@ -1,5 +1,5 @@
-// Parité des montants entre le jeu (js/data/catalog.js, js/data/config.js) et le serveur de l'app (includes/games.php, et
-// includes/games_tycoon.php quand les règles Tycoon y sont rangées : games.php le charge).
+// Parité entre le jeu (js/data/catalog.js, js/data/config.js, js/data/renov.js) et le serveur de l'app (includes/games.php, qui charge
+// includes/games_tycoon.php et includes/games_tycoon_renov.php) : montants, livraisons, zones de la salle abandonnée.
 // Contrat : docs/jeux/etat-v2.md §4. Lancer avec GL_APP_DIR=<dossier du dépôt de l'app> :
 //   GL_APP_DIR=../gymleague-jeux node --test tests/tycoon/parite.test.mjs
 // Sans GL_APP_DIR, ou si includes/games.php manque, les tests de parité échouent : ils ne sont jamais ignorés.
@@ -12,6 +12,7 @@ const donnees = (fichier) => import(new URL(`../../static/jeux/gym-tycoon/js/dat
 const CONTRAT = new URL('../../docs/jeux/etat-v2.md', import.meta.url);
 const GAMES_PHP = join('includes', 'games.php');
 const TYCOON_PHP = join('includes', 'games_tycoon.php');   // facultatif : les règles Tycoon sorties de games.php
+const RENOV_PHP = join('includes', 'games_tycoon_renov.php');
 const FONCTION_REGISTRE = 'gl_games_check_ledger_entry';
 
 // ---------- Lecture du PHP par expressions régulières ----------
@@ -47,6 +48,20 @@ function constanteTableau(code, nom) {
   });
   const doublons = paires.map(([cle]) => cle).filter((cle, i, cles) => cles.indexOf(cle) !== i);
   if (doublons.length > 0) assert.fail(`games.php : ${nom}, clé(s) en double : ${doublons.join(', ')}.`);
+  return Object.fromEntries(paires);
+}
+
+/** `const NOM = ['clé' => true, 'autre' => false];` → { clé: true, autre: false }. Toute autre valeur échoue avec un message clair. */
+function constanteBooleens(analyse, nom) {
+  const m = new RegExp(String.raw`\bconst\s+${nom}\s*=\s*\[([^\]]*)\]\s*;`).exec(analyse.code);
+  if (!m) assert.fail(`games_tycoon_renov.php : constante ${nom} introuvable (attendu : const ${nom} = ['zone' => true, …];).`);
+  const paires = m[1].split(',').map((e) => e.trim()).filter((e) => e !== '').map((entree) => {
+    const p = /^(['"])([a-z0-9_]+)\1\s*=>\s*(true|false)$/.exec(entree);
+    if (!p) assert.fail(`games_tycoon_renov.php : ${nom}, entrée non littérale « ${entree} » (attendu : 'zone' => true ou false).`);
+    return [p[2], p[3] === 'true'];
+  });
+  const doublons = paires.map(([cle]) => cle).filter((cle, i, cles) => cles.indexOf(cle) !== i);
+  if (doublons.length > 0) assert.fail(`games_tycoon_renov.php : ${nom}, clé(s) en double : ${doublons.join(', ')}.`);
   return Object.fromEntries(paires);
 }
 
@@ -156,6 +171,7 @@ function pasModulo(code, branche, type) {
 const offresServeur = (source) => constanteTableau(analyserPhp(source).code, 'GL_TYCOON_OFFERS');
 const reventeServeur = (source) => constanteTableau(analyserPhp(source).code, 'GL_TYCOON_RESALE');
 const livraisonsServeur = (source) => constanteListes(analyserPhp(source), 'GL_TYCOON_OFFER_DELIVERS');
+const zonesServeur = (source) => constanteBooleens(analyserPhp(source), 'GL_TYCOON_RENOV_ZONES');
 const demoServeur = (source) => constanteTexte(analyserPhp(source).code, 'GL_TYCOON_DEMO_OFFER');
 
 function registreServeur(source) {
@@ -180,7 +196,7 @@ function lireGamesPhp() {
   if (!existsSync(fichier)) assert.fail(`Fichier introuvable : ${fichier} (GL_APP_DIR = ${dossier}). Vérifier le chemin du dépôt de l'app.`);
   // Les constantes et la fonction du registre sont cherchées dans games.php puis dans games_tycoon.php s'il existe. Un fichier PHP
   // valide ferme ses commentaires et ses chaînes : mis bout à bout, aucun ne déborde sur le suivant.
-  return [fichier, join(dossier, TYCOON_PHP)].filter(existsSync).map((f) => readFileSync(f, 'utf8')).join('\n');
+  return [fichier, join(dossier, TYCOON_PHP), join(dossier, RENOV_PHP)].filter(existsSync).map((f) => readFileSync(f, 'utf8')).join('\n');
 }
 
 // ---------- Comparaison ----------
@@ -229,6 +245,7 @@ const GL_TYCOON_OFFER_DELIVERS = [
 // const GL_TYCOON_DEMO_OFFER = 'leurre';
 const GL_TYCOON_DEMO_OFFER = 'treadmill_demo'; # offre exclue des exemplaires possédés
 const FONDS = 60000;
+const GL_TYCOON_RENOV_ZONES = ['drap' => true, /* 'leurre' => true, */ 'sol' => false,];
 function gl_games_check_ledger_entry(array $e): void
 {
     $c = $e['cents'];
@@ -249,6 +266,7 @@ test('parité : l\'extraction lit les constantes et les montants, sans se laisse
   assert.deepEqual(registreServeur(PHP_FICTIF), { opening_float: 60000, subscription: 4200, fixed_costs: -1500, consumables_pas: 50 });
   assert.deepEqual(livraisonsServeur(PHP_FICTIF), { bench_kit: [], lot_hybrid: ['kettlebell_rack', 'carry_lane'], treadmill_demo: ['treadmill'], bench_2: ['bench'] });
   assert.equal(demoServeur(PHP_FICTIF), 'treadmill_demo');
+  assert.deepEqual(zonesServeur(PHP_FICTIF), { drap: true, sol: false });
 });
 
 test('parité : offre de démonstration absente ou non littérale, échec qui le dit', () => {
@@ -329,7 +347,27 @@ test(`parité : offre de démonstration, GL_TYCOON_DEMO_OFFER (games.php) = DEMO
   assert.equal(DEMO_OFFER, OFFRE_DEMO_CONTRAT, 'catalog.js DEMO_OFFER');
 });
 
+// Règle 18 : même liste fermée de zones des deux côtés ; true = 0 ou 100 seulement (drap, toile).
+const zonesClient = async () => { const { ZONES, isBinary } = await donnees('renov.js'); return Object.fromEntries(ZONES.map((z) => [z.id, isBinary(z)])); };
+test('parité : zones de la salle abandonnée, ZONES (renov.js) = GL_TYCOON_RENOV_ZONES (games_tycoon_renov.php), dans le même ordre', async () => {
+  const serveur = zonesServeur(lireGamesPhp()); const client = await zonesClient();
+  sansEcart(ecarts(client, serveur, { nomClient: (id) => `renov.js ${id}, 0 ou 100 seulement`, nomServeur: (id) => `games_tycoon_renov.php GL_TYCOON_RENOV_ZONES['${id}']` }), 'Zones différentes entre le jeu et le serveur');
+  assert.deepEqual(Object.keys(serveur), Object.keys(client));
+});
+
+test('parité : zones absentes, en double ou non littérales côté serveur, échec qui le dit', () => {
+  assert.throws(() => zonesServeur(PHP_FICTIF.replace(/const GL_TYCOON_RENOV_ZONES[^;]*;/, '')), /GL_TYCOON_RENOV_ZONES introuvable/);
+  assert.throws(() => zonesServeur(PHP_FICTIF.replace("'sol' => false", "'sol' => 0")), /entrée non littérale « 'sol' => 0 »/);
+  assert.throws(() => zonesServeur(PHP_FICTIF.replace("'sol' => false", "'drap' => false")), /en double : drap/);
+});
+
 // ---------- Contrat ↔ jeu (sans l'app) ----------
+
+test('parité : zones du contrat etat-v2.md §4 règle 18 = ZONES (renov.js)', async () => {
+  const texte = readFileSync(CONTRAT, 'utf8'); const ligne = (debut) => texte.split('\n').find((l) => l.trimStart().startsWith(debut)) ?? assert.fail(`docs/jeux/etat-v2.md : ligne « ${debut} » introuvable (règle 18).`);
+  const noms = (l) => [...l.matchAll(/`([a-z]+_[a-z0-9]+)`/g)].map(([, id]) => id); const client = await zonesClient();
+  assert.deepEqual(noms(ligne('- 0 ou 100 seulement')), Object.keys(client).filter((id) => client[id])); assert.deepEqual(noms(ligne('- entier de 0 à 100')), Object.keys(client).filter((id) => !client[id]));
+});
 
 test('parité : une seule source des livraisons (OFFERS[].delivers) ; la démonstration est la seule offre marquée demo', async () => {
   const cat = await donnees('catalog.js');

@@ -2,7 +2,7 @@
 // visée, pose avec la position du joueur, poses des visiteurs pour l'interpolation. Game.interact(id) reste inchangé.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { S, POSE_SOIREE, etatApresQ03 } from './helpers.mjs';
+import { S, POSE_SOIREE, etatApresQ03, menage } from './helpers.mjs';
 
 const G = async () => (await S('game.js')).Game;
 const stand = async (id) => (await S('data/hotspots.js')).HOTSPOTS[id].stand;
@@ -13,7 +13,7 @@ test('Q01 à Q03 avec E en visant : interactAt depuis chaque point d’appui mè
   const ok = (r, m) => assert.equal(r.ok, true, `${m} : ${r.message ?? ''}`);
   ok(g.interactAt('curtain', await stand('curtain')), 'rideau');
   ok(g.interactAt('breaker', await stand('breaker')), 'courant');
-  ok(g.answerCall(g.ringing().id, 'equipped'), 'appel');
+  ok(g.answerCall(g.ringing().id, 'equipped'), 'appel'); menage(g);
   ok(g.interactAt('trolley', await stand('trolley')), 'chariot');
   ok(g.buy('bench_kit'), 'kit');
   ok(g.place({ itemId: 'i1', x: 3, z: 5, rot: 0 }), 'banc');
