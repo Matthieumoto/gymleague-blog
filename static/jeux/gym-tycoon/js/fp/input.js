@@ -204,6 +204,8 @@ export function bindInput({ target, doc = globalThis.document, win = globalThis.
     openSheet: () => dispatch({ type: 'openSheet' }),
     closeSheet: () => dispatch({ type: 'closeSheet' }),
     pause: () => dispatch({ type: 'pauseKey' }),
+    // Geste fini de lui-même, ou action immédiate : avec le réglage « basculer », l'appui suivant recommence au lieu de relâcher.
+    drop: (action) => { holds[action] = false; },
     // Capture simulée, réservée aux crochets de test du mode local (navigateur sans tête : aucune vraie capture possible).
     emulateLock: () => dispatch({ type: 'lockAcquired' }),
     dispose: () => { listeners.splice(0).forEach(([node, type, fn]) => node.removeEventListener(type, fn)); releaseAll(); },

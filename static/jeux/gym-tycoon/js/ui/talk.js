@@ -6,14 +6,19 @@ import { icon } from '../fp/icons.js';
 import { plainFace } from '../fp/face.js';
 import { trapTab } from '../fp/focus.js';
 import { CFG, eur } from '../data/config.js';
-import { NEED_SHORT, NEED_LABEL } from '../data/texts.js';
+import { NEED_SHORT, NEED_LABEL, needWords } from '../data/texts.js';
 
 const NB = '\u00a0';
 const BILLS = Object.freeze([5000, 6000, 10000]);
 const PROMISES = Object.freeze([['', 'Aucune'], ['reserve', 'Réserver le banc'], ['alt', 'Une alternative']]);
 const PAYMENTS = Object.freeze([['card', 'Carte'], ['cash', 'Espèces']]);
-const COVER = Object.freeze({ exact: ['check', 'disponible', 'yes'], missing: ['cross', 'absent', 'no'] });
-const ALTERNATIVE = Object.freeze(['rotate', 'alternative', 'other']);
+// Poste demandé : là, absent, ou absent mais remplaçable (« absent, tapis possible »), accordé (« poulie absente »).
+const plural = (need) => (needWords(need).est === 'sont' ? 's' : '');
+const absent = (need) => `absent${needWords(need).pris.startsWith('prise') ? 'e' : ''}${plural(need)}`;
+const short = (need) => NEED_SHORT[need] ?? need;
+const replaced = (l) => { const other = l.how.split(':')[1]; return `${absent(l.need)}, ${short(other)} possible${plural(other)}`; };
+const COVER = Object.freeze({ exact: ['check', (l) => `disponible${plural(l.need)}`, 'yes'], missing: ['cross', (l) => absent(l.need), 'no'] });
+const REPLACED = Object.freeze(['rotate', replaced, 'other']);
 const NEW_DRAFT = Object.freeze({ promise: '', payment: 'card', given: String(BILLS[0]), change: '' });
 const WAVE_BARS = 7;
 const upper = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -47,30 +52,49 @@ export function createTalk({ game, root, tell, close, redraw, face = plainFace }
     return h('div', { class: 'talk-row' }, h('label', { class: 'talk-label', for: 'talk-change' }, 'À rendre'), h('span', { class: 'talk-money' }, input, h('span', { 'aria-hidden': 'true' }, '€')));
   }
   const needs = (lines) => h('ul', { class: 'talk-needs', 'aria-label': 'Ce que la personne vient faire' }, lines.map((l) => {
-    const [mark, text, tone] = COVER[l.how] ?? ALTERNATIVE;
-    return h('li', { dataset: { tone } }, h('span', { class: 'talk-need-mark', 'aria-hidden': 'true' }, icon(mark)), h('span', {}, `${upper(NEED_SHORT[l.need] ?? l.need)} `), h('span', { class: 'talk-need-how' }, text));
+    const [mark, text, tone] = COVER[l.how] ?? REPLACED;
+    return h('li', { dataset: { tone } }, h('span', { class: 'talk-need-mark', 'aria-hidden': 'true' }, icon(mark)), h('span', {}, `${upper(short(l.need))} `), h('span', { class: 'talk-need-how' }, text(l)));
   }));
   function act(visitId, action) {
     const r = game.serve(visitId, action); const stays = game.atCounter().some((v) => v.id === visitId);
     refusal = !r.ok && stays ? r.message ?? '' : '';
-    tell(r, 'serve', { written: Boolean(refusal) });
+    tell(r, r.ok && r.message ? 'reply' : 'serve', { written: Boolean(refusal) });      // le client répond : ça se lit
     if (!stays) draft = { visit: null, ...NEW_DRAFT };
     if (game.atCounter().length) redraw(); else close();
   }
+  const payRow = (cash) => choice('payment', 'Paiement', PAYMENTS, (m) => { cash.hidden = m !== 'cash'; });
+  const promiseRow = () => choice('promise', 'Promesse', PROMISES);
+  const button = (label, onclick, main = false) => h('button', { type: 'button', class: main ? 'goal-btn' : 'quiet', onclick }, label);
+  // Pourquoi le dernier geste a été refusé (promesse impossible, monnaie fausse) : écrit au-dessus des boutons.
+  function refused() { const el = h('p', { class: 'talk-refusal', role: 'alert' }, refusal); el.hidden = !refusal; return el; }
+
+  // Dès le jour 2, première rencontre (offer 'try_first') : il demande à essayer. L'envoyer, ou lui dire franchement que le poste pour
+  // lequel il vient manque (il ne signerait pas) et le laisser partir. Un poste facultatif absent se lit dans la liste, sans bouton : il
+  // peut signer sans. Aucune vente ici. Le banc ne se promet qu'à qui vient pour lui.
+  function tryFirst(v, info) {
+    const lacks = info.missing.find((m) => m.required); const bench = info.person.steps.some((s) => s.need === 'bench');
+    return [said(info.line), needs(info.coverage.lines), bench ? h('div', { class: 'talk-choices' }, promiseRow()) : null, refused(),
+      h('div', { class: 'actions' }, button('L’envoyer essayer', () => act(v.id, { type: 'trial', promise: draft.promise || undefined }), true),
+        button(lacks ? `Dire qu’il manque ${lacks.label}` : 'Laisser partir', () => act(v.id, { type: 'dismiss' })))];
+  }
+  // Premier soir : vendre, faire essayer ou congédier. Retour d'essai dès le jour 2 : il dit pourquoi il signe, puis on encaisse.
+  function selling(v, info, price) {
+    const p = info.person; const back = info.returning && Boolean(info.line) && game.state.day > 1;
+    const cash = h('div', { class: 'talk-cash' }, choice('given', 'Billet reçu', BILLS.map((c) => [String(c), `${c / 100}${NB}€`])), changeRow());
+    cash.hidden = draft.payment !== 'cash';
+    const sell = () => act(v.id, { type: 'sell', payment: draft.payment, promise: draft.promise || undefined, givenCents: Number(draft.given), changeCents: centsOf(draft.change) });
+    const intro = back ? [said(info.line, `Formule Libre : ${price} par mois.`)]
+      : [said(`${p.name} ${info.returning ? 'revient et veut s’inscrire' : 'vient s’inscrire'}. Formule Libre : ${price} par mois.`), needs(info.coverage.lines)];
+    return [...intro, h('div', { class: 'talk-choices' }, back ? null : promiseRow(), payRow(cash), cash), refused(),
+      h('div', { class: 'actions' }, button('Encaisser et donner le badge', sell, true), info.trialPossible ? button('Proposer un essai', () => act(v.id, { type: 'trial', promise: draft.promise || undefined })) : null,
+        button(back ? 'Laisser partir' : 'Congédier', () => act(v.id, { type: 'dismiss' })))];
+  }
+  const noteOf = (info) => (info.returning ? 'revient de son essai' : (info.person.visits?.length ?? 0) > 1 ? 'de retour' : 'première visite');
   function counter() {
     const v = game.atCounter()[0]; if (!v) { close(); return; }
     if (draft.visit !== v.id) { draft = { visit: v.id, ...NEW_DRAFT }; refusal = ''; }
     const info = game.counterInfo(v.id); const p = info.person; const price = eur(CFG.formulas.libre.priceCents).replace(' ', NB);
-    const cash = h('div', { class: 'talk-cash' }, choice('given', 'Billet reçu', BILLS.map((c) => [String(c), `${c / 100}${NB}€`])), changeRow());
-    cash.hidden = draft.payment !== 'cash';
-    const sell = () => act(v.id, { type: 'sell', payment: draft.payment, promise: draft.promise || undefined, givenCents: Number(draft.given), changeCents: centsOf(draft.change) });
-    const alert = h('p', { class: 'talk-refusal', role: 'alert' }, refusal); alert.hidden = !refusal;
-    panel({ title: `Comptoir · ${p.name}`, person: v.personId, name: p.name, note: info.returning ? 'revient de son essai' : 'première visite', badge: 'bell', wide: true, closable: true },
-      said(info.returning ? `${p.name} revient et veut s’inscrire. Formule Libre : ${price} par mois.` : `${p.name} vient s’inscrire. Formule Libre : ${price} par mois.`), needs(info.coverage.lines),
-      h('div', { class: 'talk-choices' }, choice('promise', 'Promesse', PROMISES), choice('payment', 'Paiement', PAYMENTS, (m) => { cash.hidden = m !== 'cash'; }), cash), alert,
-      h('div', { class: 'actions' }, h('button', { type: 'button', class: 'goal-btn', onclick: sell }, 'Encaisser et donner le badge'),
-        info.trialPossible ? h('button', { type: 'button', class: 'quiet', onclick: () => act(v.id, { type: 'trial', promise: draft.promise || undefined }) }, 'Proposer un essai') : null,
-        h('button', { type: 'button', class: 'quiet', onclick: () => act(v.id, { type: 'dismiss' }) }, 'Congédier')));
+    panel({ title: `Comptoir · ${p.name}`, person: v.personId, name: p.name, note: noteOf(info), badge: 'bell', wide: true, closable: true }, ...(info.offer === 'try_first' ? tryFirst(v, info) : selling(v, info, price)));
   }
 
   // --- appel ---

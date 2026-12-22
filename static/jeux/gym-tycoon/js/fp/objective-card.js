@@ -74,10 +74,10 @@ export function createObjectiveCard({ el, timers = globalThis, onStep = NOOP, on
     get doneTitle() { return doneTitle; },
     // À chaque image : objectif de la simulation (ou null), plan et point de la cible (pour « dans la réserve »), placing (machine en
     // main). hold : un écran ou le voile cache la carte ; la fête attend, image et son ensemble, et s'arrête si elle était en cours.
-    // skip : la fête a lieu ailleurs (au PC).
-    update(objective, { plan = null, point = null, placing = false, hold = false, skip = false } = {}) {
+    // skip : la fête a lieu ailleurs (au PC). closing : fin de soirée (fp/closing.js), avec ou sans mission. spec : fp/stepnow.js.
+    update(objective, { plan = null, point = null, placing = false, hold = false, skip = false, closing = null, spec = null } = {}) {
       const change = objectiveChange(last, objective);
-      last = objective; latest = stepText(objective, { plan, point, placing });
+      last = objective; latest = stepText(objective, { plan, point, placing, closing, spec });
       if (change && (change.type === 'quest' || pending?.type !== 'quest')) pending = change;      // la mission prime sur l'étape
       if (skip) pending = null;
       if (hold || skip) stop(); else if (pending) { const p = pending; pending = null; if (p.type === 'quest') celebrateQuest(p); else celebrateStep(p); }

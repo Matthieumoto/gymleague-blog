@@ -1,5 +1,5 @@
-// Départ du joueur : pendant le tutoriel, il apparaît face aux flèches de l'étape en cours, la balise dans le champ. Cible trop
-// proche du point d'apparition (le rideau, à la première partie) : il recule dans la salle pour voir la file de chevrons. Fonction
+// Départ du joueur : pendant le tutoriel et en fin de soirée, il apparaît face aux flèches, la balise dans le champ. Cible trop
+// proche du point d'apparition (le rideau, à lever ou à baisser) : il recule dans la salle pour voir la file de chevrons. Fonction
 // pure, sans coordonnée : tout vient de la cible (fp/guide.js) et du chemin du joueur (sim/playerpath.js).
 import { pathTrack } from './guide.js';
 
@@ -26,7 +26,7 @@ function backSpot(spawn, { point, stand }, path) {
   return null;
 }
 
-// spawn : { x, z, yaw } ; target : fp/guide.js stepTarget, ou null ; path(de, à) → points ou null. Renvoie { x, z, yaw, pitch }.
+// spawn : { x, z, yaw } ; target : fp/guide.js guideNow().target, ou null ; path(de, à) → points ou null. Renvoie { x, z, yaw, pitch }.
 export function startPose({ spawn, target = null, path }) {
   const still = Object.freeze({ x: spawn.x, z: spawn.z, yaw: finite(spawn.yaw) ? spawn.yaw : 0, pitch: 0 });
   const direct = target && path(spawn, target.stand); if (!direct?.length) return still;

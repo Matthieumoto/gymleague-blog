@@ -1,5 +1,8 @@
 // Robot de jeu : joue la première soirée (Q01 à Q08) dans un vrai navigateur, en mode local sans compte, puis vérifie les
 // renouvellements à demander au PC (application Aujourd'hui) à la première échéance (J31).
+// Dès le jour 2, il fait essayer chaque nouveau client, encaisse ceux qui reviennent signer (la raison dite est celle de leur visite)
+// et regarde repartir ceux qui ne signent pas (bulle et message). Chaque soirée finit au rideau : E maintenu en façade les deux
+// premiers soirs, la pastille de la vue plan ensuite ; puis la clôture au PC.
 // Aucune feuille ne s'ouvre seule (J1b) : le robot suit les signaux (game.signals()) et rejoint chaque lieu par les crochets
 // locaux (window.__tycoon.fp) : téléportation près du lieu, puis visée et interaction réelles. Téléphone : E en le visant,
 // puis touche T ; comptoir : depuis le passage ; main levée : choix en cercle (souris, puis touches 1/2/3).
@@ -9,6 +12,7 @@
 // Une capture par étape, les captures des lieux en 1280 × 720, les erreurs de la console, le temps réel et un rapport final.
 //   node tests/tycoon/soiree-navigateur.mjs            (captures dans le dossier temporaire du système)
 //   GL_SHOTS_DIR=/chemin GL_PORT=8099 node tests/tycoon/soiree-navigateur.mjs
+//   GL_GPU=1 : rendu par la carte graphique (macOS), plus rapide que le rendu logiciel par défaut ; GL_DEADLINE_MS : temps réel accordé.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { mkdirSync, mkdtempSync } from 'node:fs';
@@ -25,11 +29,13 @@ const SHOTS = process.env.GL_SHOTS_DIR ?? mkdtempSync(path.join(tmpdir(), 'tycoo
 mkdirSync(SHOTS, { recursive: true });
 const URL_GAME = `http://127.0.0.1:${PORT}/jeux/gym-tycoon/?local=1`;
 const STEP_LIMIT = 4000;
-const DEADLINE_MS = Number(process.env.GL_DEADLINE_MS ?? 240000);
+const LAST_DAY = 7;                  // un essai raté à la pointe se propose à nouveau : quelques jours de marge
+const DEADLINE_MS = Number(process.env.GL_DEADLINE_MS ?? 600000);      // deux ou trois soirées entières, essais et retours compris
 
 const server = spawn('php', ['-S', `127.0.0.1:${PORT}`, '-t', STATIC], { stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 700));
-const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const RENDER = process.env.GL_GPU === '1' ? ['--use-angle=metal'] : ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+const browser = await chromium.launch({ args: RENDER });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(`exception : ${e.message}`));
@@ -48,7 +54,7 @@ const capture = async (label) => {
 const state = () => page.evaluate(() => {
   const g = window.__tycoon.game; const s = g.state; const o = g.objective();
   return { day: s.day, t: s.t, phase: s.phase, cash: s.cashCents, quest: o?.quest ?? null, step: o?.step ?? null, text: o?.text ?? null,
-    done: Object.keys(s.quests.done), sheet: !document.getElementById('sheet').hidden, hots: document.querySelectorAll('#hots .hot').length,
+    done: Object.keys(s.quests.done), closed: [...s.closedDays], sheet: !document.getElementById('sheet').hidden, hots: document.querySelectorAll('#hots .hot').length,
     visitors: Object.keys(s.visitors).length, cashOk: g.cashCheck(), view: window.__tycoon.fp.mode().view, pc: window.__tycoon.fp.mode().sheet === 'pc',
     sig: g.signals().filter((x) => x.kind !== 'unhappy').map((x) => ({ kind: x.kind, id: x.id, x: x.x, z: x.z, name: x.name })) };
 });
@@ -70,7 +76,8 @@ const facade = (fn, arg) => page.evaluate(([src, a]) => (0, eval)(`(${src})`)(wi
 // Ce que ferait le joueur au PC pour l'étape en cours : { app, key } (bouton d'une fenêtre), { app, offer } (carte du catalogue),
 // { app, place, at } (« Placer », puis pose en main) ou null si rien n'est à faire. Avis : key 'orange', le bouton que l'étape
 // met en avant (le premier avis, puis la personne concernée, puis « Comparer »). libre : utile, mais l'étape demande autre chose.
-function nextPcMove(g) {
+// compares : retours déjà comparés ; un retour qui n'a rien amélioré se propose à nouveau.
+function nextPcMove(g, compares) {
   const s = g.state; const F = s.quests.flags; const inv = (def) => s.inventory.find((x) => x.def === def); const o = g.objective();
   const review = s.day >= 2 && s.reviews.some((x) => x.visitId);
   if (F.chassisOut && !s.scenario.bought_bench_kit) return { app: 'catalog', offer: 'bench_kit' };
@@ -80,11 +87,15 @@ function nextPcMove(g) {
   if (s.scenario.lot && !s.scenario.bought_wc_kit) return { app: 'catalog', offer: 'wc_kit' };
   for (const [def, x, z, rot] of [['dumbbell_rack', 8, 6, 0], ['lockers', 11.75, 5, 1], ['wc', 1.5, 8, 0], ['treadmill', 9, 2.5, 0]]) if (inv(def)) return { app: 'stock', place: inv(def).uid, at: [x, z, rot], libre: def === 'treadmill' };
   if (o?.quest === 'Q03' && o.step === 'paint') return { app: 'style', key: 'save' };
-  if (s.phase === 'closed' && !s.closedDays.includes(s.day)) return { app: 'today', key: 'close-cash' };
+  const retours = o?.quest === 'Q08' && o.step === 'recover' ? Object.values(s.visits).filter((v) => v.retryOf && v.closed) : [];
+  if (s.phase === 'closed' && !s.closedDays.includes(s.day)) return { app: 'today', key: 'close-cash' };      // rideau baissé : la caisse passe devant la mission
+  if (review && retours.length > compares) return { app: 'reviews', key: 'orange' };
   if (review && o?.quest === 'Q07' && o.step === 'review') return { app: 'reviews', key: 'orange' };
   if (o?.quest === 'Q07' && o.step === 'buy') return { app: 'catalog', offer: 'treadmill_refurb' };
   if (review && o?.quest === 'Q08' && o.step === 'propose') return { app: 'reviews', key: 'orange' };
-  if (review && o?.quest === 'Q08' && Object.values(s.visits).some((v) => v.retryOf && v.closed)) return { app: 'reviews', key: 'orange' };
+  const invite = retours.length ? s.reviews.find((x) => x.visitId === retours[0].retryOf) : null;
+  const prevu = invite && [...(s.callbacks ?? []), ...(s.schedule ?? []).map((a) => a.callback)].some((c) => c?.retryOf === invite.visitId) || Object.values(s.visitors).some((v) => v.retryOf);
+  if (invite && !prevu) return { app: 'reviews', key: `trial:${invite.id}` };      // comparé sans mieux : la mission repropose un essai
   if (s.phase === 'closed' && s.closedDays.includes(s.day) && !g.ringing() && !g.interactions().length) return { app: 'today', key: 'next-day' };
   return null;
 }
@@ -322,25 +333,29 @@ async function serveCounter(sig) {
   if (!opened) findings.add(`comptoir depuis le passage : ${JSON.stringify(lieux.comptoir.at(-1))}`);
 }
 
-// Main levée : se placer face au client (place libre de la grille du joueur, client visé), E ouvre le choix en cercle sans
-// libérer la souris ; la première fois la souris choisit le secteur et le clic valide, ensuite les touches 1 et 2.
-async function answerDecision(sig) {
-  await ensureView('fp');
-  // La façade vient d'avancer le temps d'un coup : la position affichée du client date de l'image d'avant. Deux images d'attente.
-  await frames();
-  const spot = await page.evaluate((id) => {
+// Se place face à un client, à l'une des distances données : place libre de la grille du joueur, client visé (portée : 2 m) ou, plus
+// loin, simplement regardé. La façade vient d'avancer le temps d'un coup : la position affichée date de l'image d'avant, d'où l'attente.
+async function faceVisitor(visit, distances, { aim = true } = {}) {
+  await ensureView('fp'); await frames();
+  return page.evaluate(([id, reach, aimed]) => {
     const T = window.__tycoon; const g = T.game; const grid = g.playerGrid(); const an = T.renderer.anchorOf(id) ?? g.state.visitors[id];
     if (!an) return null;
     const free = (x, z) => { const i = Math.floor(x / grid.cell); const j = Math.floor(z / grid.cell); return i >= 0 && j >= 0 && i < grid.cols && j < grid.rows && !grid.blocked[j * grid.cols + i]; };
-    for (const d of [1.5, 1.2, 0.9]) for (let k = 0; k < 16; k += 1) {
+    for (const d of reach) for (let k = 0; k < 16; k += 1) {
       const a = (k * Math.PI) / 8; const x = an.x + Math.sin(a) * d; const z = an.z + Math.cos(a) * d;
       if (!free(x, z)) continue;
       const dx = an.x - x; const dz = an.z - z;
       T.fp.teleport(x, z, Math.atan2(dx, dz), Math.atan2(1.45 - 1.65, Math.hypot(dx, dz)));
-      if (T.fp.aim()?.id === id) return { x, z, d };
+      if (!aimed || T.fp.aim()?.id === id) return { x, z, d };
     }
     return null;
-  }, sig.id);
+  }, [visit, distances, aim]);
+}
+
+// Main levée : face au client, E ouvre le choix en cercle sans libérer la souris ; la première fois la souris choisit le secteur et le
+// clic valide, ensuite les touches 1 et 2.
+async function answerDecision(sig) {
+  const spot = await faceVisitor(sig.id, [1.5, 1.2, 0.9]);
   if (!spot) { findings.add(`main levée de ${sig.name} : aucune place pour la viser`); return; }
   await pause(200);
   const view = await facade((g, id) => g.decisionView(id), sig.id);
@@ -358,6 +373,62 @@ async function answerDecision(sig) {
   const ok = r?.result?.open === 'decision' && Boolean(open) && closed && !after.pending;
   lieux.decisions.push({ client: sig.name, distance: spot.d, choix, par: souris ? 'souris' : 'touche', options: labels, ok });
   if (!ok) findings.add(`choix en cercle pour ${sig.name} : ${JSON.stringify({ r: r?.result, open, closed, after })}`);
+}
+
+// --- Soirées : comptoir où l'on essaie d'abord, départ expliqué, rideau ---
+const soirs = { ventes: {}, essais: [], signatures: [], departs: [], rideau: [], refusRideau: null };
+const shownButtons = () => page.locator('#sheet .actions button').allTextContents();
+// Panneau du comptoir : ce qu'il propose doit être ce que la simulation permet, et la phrase affichée celle du client.
+async function counterSheet() {
+  const c = await facade((g) => { const v = g.atCounter()[0]; if (!v) return null; const i = g.counterInfo(v.id); return { id: v.id, day: g.state.day, name: i.person.name, offer: i.offer, line: i.line, reason: i.reason?.text ?? null }; });
+  if (!c) return;
+  const said = (await page.locator('#sheet .talk-said p').allTextContents())[0]; const labels = await shownButtons(); const sells = labels.some((l) => /Encaisser/.test(l));
+  const click = async (label) => { await page.locator('#sheet .actions button', { hasText: label }).first().click({ timeout: 5000 }); };
+  if (c.offer === 'try_first') {
+    const ok = !sells && labels[0] === 'L’envoyer essayer' && labels.length === 2 && said === c.line;
+    await shotOnce('essai', 'comptoir-essayer-dabord'); await click('L’envoyer essayer');
+    soirs.essais.push({ jour: c.day, client: c.name, dit: said, boutons: labels, ok }); if (!ok) findings.add(`comptoir, essayer d'abord : ${JSON.stringify(soirs.essais.at(-1))}`);
+    return;
+  }
+  if (c.day > 1) await shotOnce('retour', 'comptoir-retour-signe');
+  const avant = await facade((g) => Object.keys(g.state.contracts).length); await click('Encaisser'); const signe = await facade((g) => Object.keys(g.state.contracts).length) === avant + 1;
+  if (signe) soirs.ventes[c.day] = (soirs.ventes[c.day] ?? 0) + 1;
+  if (c.offer === 'sign' && c.day > 1) { const ok = signe && Boolean(c.reason) && said === c.reason; soirs.signatures.push({ jour: c.day, client: c.name, raison: said, ok }); if (!ok) findings.add(`comptoir, retour : ${JSON.stringify(soirs.signatures.at(-1))}`); }
+}
+// Un client qui a essayé s'en va sans signer : sa raison en bulle au-dessus de lui, et une ligne en haut de l'écran. Temps suspendu : il traverse la salle.
+const leavingNow = (g, seen) => (g.state.day < 2 ? [] : Object.values(g.state.visitors)).find((v) => v.state === 'leaving' && !seen.includes(v.id) && g.visitReason(v.id)?.kind === 'leave')?.id ?? null;
+async function watchDeparture(id) {
+  await facade((g) => g.pause('robot')); const why = await facade((g, v) => ({ name: g.state.people[g.state.visits[v].personId].name, ...g.visitReason(v) }), id);
+  const note = await until(() => page.evaluate(() => { const f = document.querySelector('.fp-flash'); return f && !f.hidden && f.dataset.tone === 'leave' ? f.textContent.trim() : null; }), 5000);
+  const spot = await faceVisitor(id, [3, 2.5, 3.5, 2], { aim: false }); await frames(); await pause(120);
+  const bubble = await page.evaluate((v) => { const n = document.querySelector(`.name[data-id="${v}"]`); const b = n?.querySelector('.thought'); const r = b?.getBoundingClientRect(); const seen = Boolean(r) && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; return n && !n.hidden && !b.hidden && seen ? b.textContent : null; }, id);
+  await shotOnce('depart', 'depart-explique'); await facade((g) => g.resume('robot'));
+  const ok = Boolean(spot) && bubble === why.text && Boolean(note?.startsWith(why.name));
+  soirs.departs.push({ client: why.name, cause: why.cause, bulle: bubble, message: note, ok }); if (!ok) findings.add(`départ expliqué : ${JSON.stringify({ ...soirs.departs.at(-1), attendu: why.text })}`);
+}
+const curtainNow = () => facade((g) => { const c = g.curtain(); return { ready: c.ready, code: c.code, message: c.message, phase: g.state.phase, day: g.state.day, target: { ...c.target, stand: { ...c.target.stand } } }; });
+async function aimCurtain() { await ensureView('fp'); const c = await curtainNow(); await lookFrom(c.target.stand.x, c.target.stand.z, c.target); await frames(); await pause(150); await fp('aim'); await frames(); return { ...c, prompt: (await fp('mode')).prompt }; }
+const holdRing = () => page.evaluate(() => { const r = document.querySelector('.fp-hold'); return r && !r.hidden ? Number(r.getAttribute('aria-valuenow')) : null; });
+// Tant qu'un client est là ou attendu, l'invite dit pourquoi et E ne fait rien.
+async function curtainRefused() {
+  await facade((g) => g.pause('robot')); const c = await aimCurtain(); await shotOnce('rideau-refus', 'rideau-pas-encore'); await fp('keyDown', 'KeyE'); await pause(300); const ring = await holdRing(); await fp('keyUp', 'KeyE'); const after = await curtainNow(); await facade((g) => g.resume('robot'));
+  const ok = !c.ready && c.prompt === c.message.replace(/\.$/, '') && ring === null && after.phase === c.phase; soirs.refusRideau = { code: c.code, invite: c.prompt, anneau: ring, ok };
+  if (!ok) findings.add(`rideau pas encore prêt : ${JSON.stringify(soirs.refusRideau)}`);
+}
+// Salle vide : la carte et la flèche mènent au rideau. E relâché trop tôt ne fait rien ; tenu jusqu'au bout, le rideau descend.
+async function lowerCurtain() {
+  const card = () => page.locator('#objective').textContent(); const before = await curtainNow(); const byPlan = before.day > 2; const out = { jour: before.day, par: byPlan ? 'vue plan' : 'E maintenu' };
+  if (byPlan) {
+    await ensureView('plan'); await frames(); await page.locator('#hots .hot', { hasText: 'Baisser le rideau' }).click({ timeout: 8000 });
+  } else {
+    await ensureView('fp'); await fp('teleport', 6.5, 6, Math.PI, -0.12); await pause(500); out.carte = await card(); out.fleche = (await fp('mode')).guide?.id ?? null; await shotOnce(`rideau-pret-${before.day}`, `rideau-disponible-j${before.day}`);
+    out.invite = (await aimCurtain()).prompt; await fp('keyDown', 'KeyE'); out.anneau = await until(holdRing, 4000, 30); await fp('keyUp', 'KeyE'); await pause(200); out.relache = (await curtainNow()).phase !== 'closed';
+    await fp('keyDown', 'KeyE');
+  }
+  out.ferme = Boolean(await until(async () => (await curtainNow()).phase === 'closed', 15000)); if (!byPlan) await fp('keyUp', 'KeyE');
+  if (!byPlan) { await fp('teleport', 7.6, 3.2, Math.PI + 0.45, 0); await pause(2500); await shotOnce(`rideau-bas-${before.day}`, `rideau-baisse-j${before.day}`); }
+  out.ok = out.ferme && (byPlan || (/Baisse le rideau/.test(out.carte) && out.fleche === 'curtain_down' && out.invite === 'Baisser le rideau (maintenir)' && out.anneau !== null && out.relache));
+  soirs.rideau.push(out); if (!out.ok) findings.add(`rideau, jour ${before.day} : ${JSON.stringify(out)}`);
 }
 
 async function firstPersonPart() {
@@ -430,12 +501,18 @@ async function firstPersonPart() {
   return out;
 }
 
-// Bilan des lieux : Q08 finie, 4 ventes au comptoir, téléphone décroché par E puis par T, au moins une main levée tranchée par
-// le cercle (souris), le refus côté salle, et les cinq captures des lieux.
-function checkPlaces(end, sold) {
+// Bilan des lieux : Q08 finie, 4 ventes au comptoir le premier soir, téléphone décroché par E puis par T, au moins une main levée
+// tranchée par le cercle (souris), le refus côté salle, et les cinq captures des lieux. Puis les soirées : rideau baissé chaque soir
+// par le joueur ; au jour 2, des essais, au moins une signature et un départ expliqués.
+function checkPlaces(end) {
   const ecarts = [];
   if (!end.done.includes('Q08')) ecarts.push(`Q08 non terminée (${end.quest}/${end.step}, J${end.day})`);
-  if (sold !== 4) ecarts.push(`${sold} vente(s) au comptoir, 4 attendues`);
+  if (soirs.ventes[1] !== 4) ecarts.push(`${soirs.ventes[1] ?? 0} vente(s) au comptoir le premier soir, 4 attendues`);
+  for (const [quoi, liste] of [['essai', soirs.essais], ['signature', soirs.signatures], ['départ expliqué', soirs.departs]]) if (!liste.length || !liste.every((x) => x.ok)) ecarts.push(`${quoi} : ${liste.length} vu(s), ${liste.filter((x) => !x.ok).length} en écart`);
+  if (!soirs.signatures.some((x) => x.jour === 2) || !soirs.essais.some((x) => x.jour === 2)) ecarts.push('jour 2 : essai puis signature attendus');
+  if (!soirs.refusRideau?.ok) ecarts.push('rideau visé trop tôt');
+  for (const d of end.closed) if (!soirs.rideau.some((x) => x.jour === d && x.ok)) ecarts.push(`rideau du jour ${d} non baissé par le joueur`);
+  if (!end.closed.includes(2)) ecarts.push('jour 2 non clôturé');
   if (!lieux.telephoneE?.ok) ecarts.push('téléphone : E en le visant');
   if (!lieux.tLoin?.ok || !lieux.telephoneT.length || !lieux.telephoneT.every(Boolean)) ecarts.push(`touche T : ${JSON.stringify({ loin: lieux.tLoin?.ok, bureau: lieux.telephoneT })}`);
   if (!lieux.comptoirMauvaisCote?.ok) ecarts.push('comptoir côté salle');
@@ -458,7 +535,8 @@ try {
   await capture('ouverture');
   const premierePersonne = await firstPersonPart();
   let last = '';
-  let sold = 0;
+  let compares = 0;
+  const partis = [];
   let stalls = 0;
   let branch = '';
   let sameSheet = 0;
@@ -473,7 +551,7 @@ try {
       last = key;
       timeline.push({ sec: Math.round((Date.now() - t0) / 1000), day: s.day, clock: s.t, quest: s.quest, step: s.step, text: s.text, cash: s.cash, file: path.basename(await capture(`${s.quest ?? 'libre'}-${s.step ?? ''}`)) });
     }
-    if (s.done.includes('Q08') || s.day >= 4) break;
+    if (s.done.includes('Q08') || s.day >= LAST_DAY) break;
     if (s.sheet) {
       branch = 'feuille';
       const title = (await page.locator('#sheet [role=dialog]').first().textContent().catch(() => '')) ?? '';
@@ -483,11 +561,8 @@ try {
         await page.locator('#sheet .actions button').last().click({ timeout: 5000 }).catch(() => {});
         sameSheet = 0; continue;
       }
-      if (/Comptoir/.test(title)) {
-        const sell = sold < 4;
-        const r = await clickSheet(sell ? ['Encaisser'] : ['Proposer un essai', 'Congédier']);
-        if (sell && r === 'Encaisser') sold += 1;
-      } else {
+      if (/Comptoir/.test(title)) await counterSheet();
+      else {
         branch = `feuille:${title.slice(0, 40)}`;
         const got = await clickSheet(['Lui faire faire un autre exercice', 'équipé', 'Continuer', 'Fermer', 'OK']);
         if (!got) findings.add(`feuille sans bouton : ${title.slice(0, 80)}`);
@@ -496,20 +571,24 @@ try {
     }
     lastTitle = ''; sameSheet = 0;
     // Au PC, le temps est arrêté : enchaîner ce qui s'y fait, puis se lever.
-    const move = await facade(nextPcMove);
+    const move = await facade(nextPcMove, compares);
     if (move && (s.pc || !s.sig.length)) {
       branch = `pc:${move.app}`; const ok = await doPcMove(move); pcFails = ok ? 0 : pcFails + 1;
+      if (ok && s.quest === 'Q08' && s.step === 'recover' && move.key === 'orange') { compares += 1; await comparisonWindow(); }
       if (pcFails >= 3) { findings.add(`PC : trois échecs de suite (${JSON.stringify(move)})`); break; }
       continue;
     }
     if (s.pc) { await standUp(); continue; }
     // Un signal appelle le joueur (aucune feuille ne s'ouvre seule) : appel, puis main levée, puis comptoir.
-    const sig = s.sig.find((x) => x.kind === 'call') ?? s.sig.find((x) => x.kind === 'decision') ?? s.sig.find((x) => x.kind === 'counter');
+    const sig = ['call', 'decision', 'counter', 'curtain'].map((k) => s.sig.find((x) => x.kind === k)).find(Boolean);
     if (sig) {
       branch = `lieu:${sig.kind}`;
-      if (sig.kind === 'call') await answerPhone(); else if (sig.kind === 'decision') await answerDecision(sig); else await serveCounter(sig);
+      await { call: answerPhone, decision: answerDecision, counter: serveCounter, curtain: lowerCurtain }[sig.kind](sig);
       continue;
     }
+    const parti = await facade(leavingNow, partis);
+    if (parti) { branch = 'départ'; partis.push(parti); await watchDeparture(parti); continue; }
+    if (s.day === 2 && s.visitors > 0 && !soirs.refusRideau) { branch = 'rideau trop tôt'; await curtainRefused(); continue; }
     // Les étiquettes de la vue plan se posent à l'image suivante.
     if (s.view !== 'plan') { await ensureView('plan'); await frames(); continue; }
     if (s.hots > 0) {
@@ -523,12 +602,16 @@ try {
       await page.waitForTimeout(80); continue;
     }
     branch = 'attente';
-    // Avance le temps jusqu'au prochain signal (un appel, une main levée ou un client au comptoir attend le joueur).
-    const moved = await facade((g) => {
-      const t = g.state.t; g.setSpeed('fast');
-      for (let k = 0; k < 40 && !g.signals().some((x) => x.kind !== 'unhappy'); k += 1) g.advance(0.25);
-      return g.state.t !== t || g.signals().some((x) => x.kind !== 'unhappy');
-    });
+    // Avance le temps jusqu'au prochain signal (un appel, une main levée, un client au comptoir ou le rideau attend le joueur), à la fuite
+    // du premier soir ou au prochain client qui repart en disant pourquoi. Puis deux images : les étiquettes suivent alors la salle.
+    const moved = await facade((g, seen) => {
+      const t = g.state.t; g.setSpeed('fast'); const signal = () => g.signals().some((x) => x.kind !== 'unhappy');
+      const leaves = () => g.state.day > 1 && Object.values(g.state.visitors).some((v) => v.state === 'leaving' && !seen.includes(v.id) && g.visitReason(v.id)?.kind === 'leave');
+      const leak = () => g.interactions().some((a) => a.id.startsWith('leak_')); const stop = () => signal() || leaves() || leak();
+      for (let k = 0; k < 40 && !stop(); k += 1) g.advance(0.25);
+      return g.state.t !== t || stop();
+    }, partis);
+    await frames();
     stalls = moved ? 0 : stalls + 1;
     if (!moved) await pause(120);
     if (stalls >= 15) {
@@ -539,11 +622,10 @@ try {
   }
   const end = await state();
   await capture('fin');
-  await comparisonWindow();
   await standUp();                    // la dernière étape (« Comparer ») se fait au PC
   const renouvellements = await checkRenewals();
-  const lieuxOk = checkPlaces(end, sold);
-  const report = { url: URL_GAME, secondes: Math.round((Date.now() - t0) / 1000), fin: end, ventes: sold, premierePersonne, lieux, lieuxOk, pc: pcSteps, renouvellements, constats: [...findings], erreurs: errors.slice(0, 30), captures: SHOTS, etapes: timeline };
+  const lieuxOk = checkPlaces(end);
+  const report = { url: URL_GAME, secondes: Math.round((Date.now() - t0) / 1000), fin: end, ventes: soirs.ventes, premierePersonne, lieux, soirs, lieuxOk, pc: pcSteps, renouvellements, constats: [...findings], erreurs: errors.slice(0, 30), captures: SHOTS, etapes: timeline };
   console.log(JSON.stringify(report, null, 2));
   process.exitCode = errors.some((e) => e.startsWith('exception')) || !end.cashOk || !renouvellements.ok || !premierePersonne.ok || !lieuxOk ? 1 : 0;
 } finally {

@@ -7,7 +7,7 @@
 import { nextHold } from './input.js';
 import { DRAPE_HOLD_SEC } from '../sim/renov.js';
 
-export const HOLD_SECONDS = Object.freeze({ sheet: DRAPE_HOLD_SEC });
+export const HOLD_SECONDS = Object.freeze({ sheet: DRAPE_HOLD_SEC, curtain: 1.2 });      // s : drap retiré, rideau baissé
 export const MAX_HOLD_DT = 0.1;     // s : un gel d'image ne termine pas le maintien d'un coup
 export const IDLE_HOLD = Object.freeze({ active: false, target: null, elapsed: 0, duration: 0, progress: 0, event: null });
 

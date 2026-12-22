@@ -2,11 +2,16 @@
 // première visite et le retour (dans la même fenêtre, avec un retour vers la liste).
 import { h } from '../../dom.js';
 import { icon } from '../../../fp/icons.js';
+import { trialPlanned } from '../../../sim/day.js';
+import { retryStage } from '../../../sim/quests.js';
 import { btn, createFaces, empty, note, stars } from '../pieces.js';
 
 // Retour prévu (rappel en attente, puis au programme du jour) ou déjà venu : « Comparer » reste proposé d'un bout à l'autre.
 const planned = (s, visitId) => (s.callbacks ?? []).some((c) => c.retryOf === visitId);
+const lastReturn = (s) => Object.values(s.visits).findLast((v) => v.retryOf && v.closed) ?? null;
 const retried = (s, visitId) => planned(s, visitId) || (s.schedule ?? []).some((a) => a.callback?.retryOf === visitId) || Object.values(s.visits ?? {}).some((v) => v.retryOf === visitId);
+// Personne à inviter : la dernière à qui il a manqué quelque chose, sinon le dernier avis.
+const toInvite = (list) => { const mine = list.filter((r) => r.visitId); return (mine.find((r) => r.need && r.cause !== 'OK') ?? mine[0])?.id ?? null; };
 const LINES = Object.freeze([['Programme', (c) => c.programme], ['Exercices faits', (c) => `${c.done} sur ${c.total}`], ['Attente', (c) => `${Math.round(c.waitSec / 60)}\u00a0min`], ['Note', (c) => String(c.score)]]);
 
 export function createReviews({ game, say, face, redraw }) {
@@ -16,15 +21,16 @@ export function createReviews({ game, say, face, redraw }) {
   function goalOf(list, s) {
     const k = step();
     if (k === 'Q07/review') return list.find((r) => r.visitId && !r.read)?.id ?? null;
-    if (k === 'Q08/propose') { const mine = list.filter((r) => r.visitId); return (mine.find((r) => r.need && r.cause !== 'OK') ?? mine[0])?.id ?? null; }
-    if (k === 'Q08/recover') return list.find((r) => r.visitId && Object.values(s.visits).some((v) => v.retryOf === r.visitId && v.closed))?.id ?? null;
-    return null;
+    if (k === 'Q08/propose') return toInvite(list);
+    if (k !== 'Q08/recover') return null;
+    const back = lastReturn(s); const known = back && list.find((r) => r.visitId === back.retryOf);
+    return known?.id ?? (retryStage(s) === 'failed' ? toInvite(list) : null);      // avis purgé depuis : on invite quelqu'un d'autre
   }
   function buttons(r, s, goal) {
     if (!r.visitId) return [];
-    const back = goal && step() === 'Q08/recover';
+    const back = goal && step() === 'Q08/recover' && retryStage(s) !== 'failed';      // comparé sans mieux : c'est l'essai qu'on repropose
     if (!r.read) return [btn('Ouvrir', () => say(game.readReview(r.id), 'readReview'), { kind: goal ? 'goal-btn' : 'solid', key: `read:${r.id}`, aria: `Ouvrir l’avis de ${s.people[r.personId]?.name ?? 'ce client'}` }), retried(s, r.visitId) ? compareBtn(r, back) : null];
-    return [planned(s, r.visitId) ? h('span', { class: 'pc-set' }, icon('check'), 'Essai prévu') : btn('Proposer un essai gratuit', () => say(game.proposeTrial(r.id), 'proposeTrial'), { kind: goal && !back ? 'goal-btn' : 'quiet', key: `trial:${r.id}` }), retried(s, r.visitId) ? compareBtn(r, back) : null];
+    return [trialPlanned(s, r.personId) ? h('span', { class: 'pc-set' }, icon('check'), 'Essai prévu') : btn('Proposer un essai gratuit', () => say(game.proposeTrial(r.id), 'proposeTrial'), { kind: goal && !back ? 'goal-btn' : 'quiet', key: `trial:${r.id}` }), retried(s, r.visitId) ? compareBtn(r, back) : null];
   }
   const compareBtn = (r, goal) => btn('Comparer', () => { const c = game.compare(r.id); if (c.ok) compared = { ...c.comparison, name: game.state.people[r.personId]?.name ?? '' }; say(c, 'compare'); }, { kind: goal ? 'goal-btn' : 'quiet', key: `compare:${r.id}` });
   function review(r, s, goal) {

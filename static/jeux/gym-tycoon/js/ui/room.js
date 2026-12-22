@@ -4,6 +4,7 @@
 // Vue plan : plafond masqué, murs face à la caméra abaissés, murs intérieurs coupés à mi-hauteur. Première personne : tout en place.
 import * as THREE from 'three';
 import { parquetZones, exteriorWalls, facadeSpans, facadePiers, facadePanels, mullionXs, ceilingFixtures, roomLights, doorLeaf } from '../fp/layout.js';
+import { duskOf, lampsOf, shutterLevel } from '../fp/closing.js';
 import { hoursNotice } from './props.js';
 import { rubberTexture, woodTexture, concreteTexture, ceilingTexture, slatTexture, buildingTexture, frostTexture, std, slab, P } from './materials.js';
 
@@ -16,6 +17,7 @@ const PLAN_LOW = 0.45;               // vue plan : hauteur d'un mur face à la c
 const PLAN_INNER = 1.1;              // vue plan : hauteur des murs intérieurs
 const DECO_MIN_K = 0.6;              // en deçà, les décors d'un mur abaissé sont masqués
 const SHUTTER_H = DOOR_HEAD;         // rideau baissé : toute la hauteur de la porte
+const SHUTTER = Object.freeze({ down: 0, half: 1.1, up: SHUTTER_H });      // m ouverts (fp/closing.js shutterLevel)
 const HOURS_Y = 1.5;                 // horaires collés à hauteur des yeux
 const LEAF_RATE = 4;                 // vitesse de coulissement des vantaux (1/s)
 const SHUTTER_RATE = 1.2;            // vitesse du rideau métallique (1/s)
@@ -226,7 +228,7 @@ export function buildRoom(world, plan) {
   const lampM = buildCeiling(plan, fpOnly);
   const paint = buildSign(world, plan, fpOnly); const shutter = buildShutter(world, plan);
   const lights = buildLights(world, plan);
-  let view = 'fp'; let powerT = -1; let dusk = 0;
+  let view = 'fp'; let powerT = -1; let dusk = 0; let calm = 1;
   const sky = new THREE.Color();
 
   function setView(v) {
@@ -247,20 +249,20 @@ export function buildRoom(world, plan) {
   facade.deco.push(shutter.group, facade.leaves.group);
   // Objet accroché à un mur extérieur (commande, affiche) : masqué en vue plan quand ce mur s'abaisse.
   function addDeco(wallId, objs) { const wl = walls.find((w) => w.id === wallId); if (wl) wl.deco.push(...objs); }
-  // Courant, rideau, porte automatique, lumière du soir. Renvoie la couleur du ciel.
+  // Courant, rideau, porte automatique, lumière du soir (fp/closing.js). Renvoie la couleur du ciel.
   function update(state, dt, { doorOpen = false } = {}) {
     const F = state.quests.flags;
     facade.leaves.update(doorOpen ? 1 : 0, Boolean(F.hours), dt);
     if (F.power && powerT < 0) powerT = 0;
     if (powerT >= 0 && powerT < 1) powerT += dt;
     const on = powerT < 0 ? 0 : powerT < 0.15 ? 1 : powerT < 0.3 ? 0.1 : powerT < 0.45 ? 1 : powerT < 0.6 ? 0.2 : 1;
-    lampM.emissiveIntensity = LAMP_IDLE + on * 2.3;
-    for (const p of lights.points) p.intensity = on * (p.userData.room === 'hall' ? 9 : 2.2);
-    shutter.update(!F.curtain && state.day === 1 ? 0 : F.clockRunning || state.day > 1 ? SHUTTER_H : 1.1, dt);
-    const evening = state.phase === 'closing' || state.phase === 'closed' ? 1 : 0;
-    dusk += (evening - dusk) * Math.min(1, dt * 0.8);
+    // Rideau baissé, la salle se calme : néons plus bas dans la salle, le bureau garde sa lumière.
+    const ease = Math.min(1, dt * 0.8); calm += (lampsOf(state) - calm) * ease; dusk += (duskOf(state) - dusk) * ease;
+    lampM.emissiveIntensity = LAMP_IDLE + on * 2.3 * calm;
+    for (const p of lights.points) p.intensity = on * (p.userData.room === 'hall' ? 9 * calm : 2.2);
+    shutter.update(SHUTTER[shutterLevel(state)], dt);
     facade.film.emissiveIntensity = lerp(FILM_DAY, FILM_DUSK, dusk);
-    lights.key.intensity = lerp(0.45, 1.5, on); lights.hemi.intensity = lerp(0.55, 0.85, on) * lerp(1, 0.8, dusk);
+    lights.key.intensity = lerp(0.45, 1.5, on) * lerp(0.5, 1, calm); lights.hemi.intensity = lerp(0.55, 0.85, on) * lerp(1, 0.8, dusk);
     lights.sun.intensity = lerp(1.3, 0.35, dusk); lights.sun.color.setHSL(lerp(0.09, 0.06, dusk), lerp(0.55, 0.85, dusk), lerp(0.86, 0.66, dusk));
     return sky.setHSL(lerp(0.58, 0.63, dusk), lerp(0.35, 0.3, dusk), lerp(0.82, 0.3, dusk));
   }

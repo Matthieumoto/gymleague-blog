@@ -32,6 +32,9 @@ export function tillSpot(plan) {
   const c = plan.counter;
   return spot(c.x0 + 0.2, c.y1 + ON_TOP, c.z1 - 0.4);
 }
+// Rideau de la porte, au milieu des lames : le regard s'y pose quand elles descendent.
+const SHUTTER_MID = 1.3;
+export const shutterSpot = (plan) => spot((plan.door.x0 + plan.door.x1) / 2, SHUTTER_MID, 0);
 // Écran de la borne de badge : au sommet du meuble, tourné vers l'entrée (−x). Sert au rendu et au bip positionnel.
 export function kioskSpot(plan) {
   const k = byId(plan.furniture, 'kiosk');

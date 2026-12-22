@@ -14,8 +14,9 @@ export function createMission({ timers, onOpen, onStep, onQuest }) {
     // Titre de l'étape qui vient de finir, le temps de sa fête (la barre de menus la coche : une fenêtre peut couvrir la carte).
     get done() { return goal.phase === 'step' ? goal.doneTitle : null; },
     // next : { id, title } de l'application demandée, ou null ; shown : le PC est ouvert (fermé, la fête a lieu dans la salle).
-    update(objective, { plan, point, app: next, shown = true }) {
-      goal.update(objective, { plan, point, skip: !shown });
+    // closing : fin de soirée (fp/closing.js), ou null ; spec : l'étape telle qu'elle se présente ce soir (fp/stepnow.js).
+    update(objective, { plan, point, app: next, shown = true, closing = null, spec = null }) {
+      goal.update(objective, { plan, point, skip: !shown, closing, spec });
       const out = String(goal.phase === 'quest'); if (el.dataset.out !== out) el.dataset.out = out;      // la carte entière laisse la place à la fête
       app = next; const label = next ? `Ouvrir ${next.title}` : ''; if (open.textContent !== label) open.textContent = label;
       if (open.hidden !== !next) open.hidden = !next;

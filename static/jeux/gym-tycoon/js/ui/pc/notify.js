@@ -1,11 +1,18 @@
 // Pastilles des applications du PC et application demandée par l'étape en cours. Fonctions pures, lecture seule.
-import { STEPS } from '../../data/steps.js';
 import { stepTarget } from '../../fp/guide.js';
+import { closingView } from '../../fp/closing.js';
+import { stepNow } from '../../fp/stepnow.js';
 
-// Application à ouvrir pour l'étape en cours ('catalog', 'stock'…), ou null si elle ne se fait pas au PC en ce moment.
+// Application à ouvrir maintenant ('catalog', 'stock'…), ou null si rien ne se fait au PC : la fin de soirée (clôturer, passer au jour
+// suivant) quand elle passe devant, sinon l'étape en cours.
 export function stepApp(state, plan) {
-  if (stepTarget(state, { plan })?.id !== 'pc') return null;
-  const quest = state.quests.active[0]; return STEPS[quest]?.[state.quests.step[quest]]?.target?.app ?? null;
+  const closing = pcClosing(state, plan)?.app; if (closing) return closing;
+  return stepTarget(state, { plan })?.id === 'pc' ? stepNow(state)?.spec?.target?.app ?? null : null;
+}
+// Fin de soirée (fp/closing.js) à dire sur la carte du PC, ou null : une mission qui se fait ici passe avant le rideau, qui est en salle.
+export function pcClosing(state, plan) {
+  const target = stepTarget(state, { plan }); const closing = closingView(state, { key: stepNow(state)?.key, target });
+  return target?.id === 'pc' && !closing?.app ? null : closing;
 }
 const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
 // Une demande d'essai sans visite n'a rien à ouvrir : seuls les avis d'une visite comptent.

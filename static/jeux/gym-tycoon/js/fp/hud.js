@@ -18,7 +18,7 @@ export const CAPTION_MS = 3500;
 export const MAX_CAPTIONS = 3;
 const NOOP = () => {};
 const VEIL_TITLES = Object.freeze({ start: 'Clique pour jouer', resume: 'Clique pour reprendre' });
-const SIGNS = Object.freeze({ refusal: 'cross', phone: 'phone', info: 'info' });
+const SIGNS = Object.freeze({ refusal: 'cross', phone: 'phone', leave: 'exit', info: 'info' });
 
 // Ne réécrit le texte que s'il change (appelé à chaque image sans churn du DOM).
 function setText(el, text) {
@@ -110,7 +110,7 @@ export function createHud({ root, settings, keyLabel = (c) => c, onResume = NOOP
   // Touche pressée sur une invite d'information : elle se secoue, la raison y est déjà écrite. a et b : relance l'animation.
   function nudgePrompt() { promptEl.dataset.nudge = promptEl.dataset.nudge === 'a' ? 'b' : 'a'; }
 
-  // Message bref ; tone : 'refusal' (croix rouge), 'phone' ou 'info' ; ms allonge l'affichage d'un avis important.
+  // Message bref ; tone : 'refusal' (croix rouge), 'phone', 'leave' (un client s'en va) ou 'info' ; ms allonge l'affichage d'un avis important.
   function flash(text, { ms = null, tone = 'info' } = {}) {
     const v = String(text ?? ''); const kind = Object.hasOwn(SIGNS, tone) ? tone : 'info';
     setText(flashText, v);

@@ -7,7 +7,7 @@ import { SURFACES } from './controls.js';
 export const SOUNDS = Object.freeze({ STEP_RUBBER: 'step_rubber', STEP_PARQUET: 'step_parquet', CLICK: 'click', BELL: 'bell', PHONE: 'phone', TILL: 'till',
   PHONE_PICKUP: 'phone_pickup', SHEET_SLIDE: 'sheet_slide', CHIME: 'chime', HAND_RAISE: 'hand_raise', BADGE: 'badge',
   // Retours d'action sans phrase (fp/feedback.js) : recettes dans fp/sounds-actions.js.
-  POWER: 'power', SHUTTER: 'shutter', WATER: 'water', DOOR: 'door', SCRUB: 'scrub', PAPER: 'paper', THUD: 'thud', REFUSE: 'refuse', STEP_DONE: 'step_done' });
+  POWER: 'power', SHUTTER: 'shutter', SHUTTER_DOWN: 'shutter_down', WATER: 'water', DOOR: 'door', SCRUB: 'scrub', PAPER: 'paper', THUD: 'thud', REFUSE: 'refuse', STEP_DONE: 'step_done' });
 // Sons en boucle (audio.loop) : joués tant que le geste dure.
 export const LOOPS = Object.freeze({ RUB: 'rub', SHEET: 'sheet' });
 export const CAPTIONS = Object.freeze({
@@ -15,7 +15,7 @@ export const CAPTIONS = Object.freeze({
   bell: 'Clochette du comptoir', phone: 'Le téléphone sonne', till: 'Tiroir-caisse',
   phone_pickup: 'Tu décroches le téléphone', sheet_slide: 'Le drap glisse', chime: 'Carillon de fin', hand_raise: 'Un client lève la main', badge: 'Un abonné badge',
   rub: 'Frottement du chiffon', sheet: 'Le drap glisse',
-  power: 'Le courant revient', shutter: 'Le rideau se lève', water: 'L’eau coule', door: 'Porte de la cabine', scrub: 'Coup de chiffon',
+  power: 'Le courant revient', shutter: 'Le rideau se lève', shutter_down: 'Le rideau se baisse', water: 'L’eau coule', door: 'Porte de la cabine', scrub: 'Coup de chiffon',
   paper: 'Papier qu’on colle', thud: 'Choc sourd au sol', refuse: 'Refus', step_done: 'Étape finie',
 });
 const MINOR = new Set([SOUNDS.STEP_RUBBER, SOUNDS.STEP_PARQUET, SOUNDS.CLICK, SOUNDS.REFUSE, SOUNDS.STEP_DONE, SOUNDS.BADGE, LOOPS.RUB]);

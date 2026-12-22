@@ -55,6 +55,13 @@ export function turnBy(view, turn, dt) {
   return Object.freeze({ yaw: wrapAngle(view.yaw + turn.x * TURN_RATE.yaw * dt), pitch: clamp(view.pitch + turn.y * TURN_RATE.pitch * dt, -MAX_PITCH, MAX_PITCH) });
 }
 
+// Regard qui glisse vers un but { yaw, pitch } par le plus court côté : null une fois arrivé. rate en 1/s.
+export function glideLook(view, goal, dt, rate) {
+  const k = 1 - Math.exp(-rate * Math.max(0, finiteOr(dt, 0))); const dy = wrapAngle(goal.yaw - view.yaw); const dp = goal.pitch - view.pitch;
+  if (Math.hypot(dy, dp) < 0.01) return null;
+  return Object.freeze({ yaw: wrapAngle(view.yaw + dy * k), pitch: clamp(view.pitch + dp * k, -MAX_PITCH, MAX_PITCH) });
+}
+
 // Angles d'Euler de la caméra Three.js (ordre YXZ) pour ce cap et ce tangage.
 export const cameraEuler = (yaw, pitch) => Object.freeze({ x: pitch, y: -yaw, z: 0, order: 'YXZ' });
 
