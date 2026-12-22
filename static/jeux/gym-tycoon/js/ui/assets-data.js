@@ -1,6 +1,9 @@
 // Modèles 3D, partie pure : fiches des fichiers .glb, tailles des haltères et des kettlebells. Aucun Three.js : testé sous Node.
 // Repère des modèles : mètres, y vertical, origine au centre de l'emprise au sol, avant vers -z.
 
+import { FURNITURE_MODELS } from './assets-mobilier.js';
+import { MACHINE_MODELS } from './assets-machines.js';
+
 // moving : pièces animées, laissées à part quand les pièces fixes sont fusionnées. polished : hauteurs [début, plein] en mètres entre
 // lesquelles la fonte est polie par les mains (attribut « usure », voir pbr-wear.js).
 export const MODELS = Object.freeze({
@@ -8,6 +11,8 @@ export const MODELS = Object.freeze({
   dumbbell: Object.freeze({ moving: Object.freeze([]), merge: false }),
   dumbbell_rack: Object.freeze({ moving: Object.freeze([]), merge: true }),
   kettlebell: Object.freeze({ moving: Object.freeze([]), merge: true, polished: Object.freeze([0.2, 0.268]) }),
+  ...MACHINE_MODELS,
+  ...FURNITURE_MODELS,
 });
 export const isModel = (name) => typeof name === 'string' && Object.hasOwn(MODELS, name);
 export const modelUrl = (base, name) => `${base}models/${name}.glb`;

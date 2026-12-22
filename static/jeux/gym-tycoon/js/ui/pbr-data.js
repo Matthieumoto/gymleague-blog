@@ -2,6 +2,8 @@
 // l'environnement. Aucun Three.js, aucun DOM : testé sous Node. Les matières elles-mêmes sont faites dans pbr.js.
 // Fichiers : assets/textures/<surface>/{color,normal,orm}.webp. orm : R = occlusion, V = rugosité, B = métal.
 
+import { FURNITURE_TINTS, FURNITURE_USE } from './pbr-mobilier.js';
+
 export const MAPS = Object.freeze(['color', 'normal', 'orm']);
 const WHITE = 0xffffff;
 
@@ -38,12 +40,13 @@ export const SURFACES = Object.freeze({
 
 // Teintes d'une même surface : « metal-peint.bleu ». Les noms sont ceux des matières des fichiers .glb.
 export const VARIANTS = Object.freeze({
-  'metal-peint': Object.freeze({ bleu: 0x1f468f, noir: 0x1c1e21, orange: 0xff6a13, fil: 0x6f7278, blanc: 0xe9eaec, anthracite: 0x444b57, gris: 0x55575b, vert: 0x2f9d6a, gomme: 0x1f2022 }),
-  'mur-peint': Object.freeze({ orange: 0xff7a2b }),
+  ...FURNITURE_TINTS,
+  'metal-peint': Object.freeze({ ...FURNITURE_TINTS['metal-peint'], bleu: 0x1f468f, noir: 0x1c1e21, orange: 0xff6a13, fil: 0x6f7278, blanc: 0xe9eaec, anthracite: 0x444b57, gris: 0x55575b, vert: 0x2f9d6a, gomme: 0x1f2022 }),
+  'mur-peint': Object.freeze({ ...FURNITURE_TINTS['mur-peint'], orange: 0xff7a2b }),
 });
 
 // Réglages propres à une variante. « gomme » : plastique ou gomme noire moulée (bouchons de tube, berceaux), mate et sans éclat de métal.
-const VARIANT_USE = Object.freeze({ 'metal-peint.gomme': Object.freeze({ rough: 1.9, relief: 0.6, wear: false }), 'metal-peint.fil': Object.freeze({ rough: 2.2, wear: false }) });
+const VARIANT_USE = Object.freeze({ ...FURNITURE_USE, 'metal-peint.gomme': Object.freeze({ rough: 1.9, relief: 0.6, wear: false }), 'metal-peint.fil': Object.freeze({ rough: 2.2, wear: false }) });
 export const variantUse = (name) => (Object.hasOwn(VARIANT_USE, name) ? VARIANT_USE[name] : Object.freeze({}));
 
 // Surfaces chargées quand la salle rénovée est affichée (les autres : salle abandonnée, rue).

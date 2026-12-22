@@ -1,14 +1,32 @@
 // Le joueur dans le miroir : un personnage du jeu placé sous la caméra, visible seulement dans le reflet (mirror.js, setViewer).
+// Avec people3d, c'est le héros réaliste, dont la silhouette suit le stade (1 à 3) ; sans lui, l'ancienne silhouette simple.
 import * as THREE from 'three';
 import { createPerson, updatePerson } from './people.js';
 import { makeContact } from './contact.js';
+import { VIEWER_LAYER } from './mirror.js';
+import { HERO } from './people-data.js';
 
 const BACK = 0.1;                    // m : le corps est un peu derrière les yeux
 const SHADOW = 0.8;
 const JUMP = 0.5;                    // m : au-delà en une image, c'est une téléportation, pas un pas
+const behind = ({ x, z, yaw }) => ({ x: x - Math.sin(yaw) * BACK, z: z - Math.cos(yaw) * BACK });
+
+// Héros réaliste. Ajouter group à la scène ; la couche du reflet est donnée à la création, le personnage arrive quand il est chargé.
+function realistic(people3d, stade) {
+  let level = stade; const group = new THREE.Group(); group.name = 'joueur-reflet'; const person = people3d.createPerson('joueur', { model: HERO, stade: level, layer: VIEWER_LAYER }); group.add(person);
+  return {
+    group, person,
+    update(pose, dt) { people3d.updatePerson(person, { ...behind(pose), heading: pose.yaw, state: 'walk' }, dt); },
+    // Silhouette du héros selon ses progrès : 1 fort, 2 plus sec, 3 athlétique.
+    // Un stade demandé avant l'arrivée du corps est gardé : c'est le dernier qui compte.
+    setStage(n) { level = n; person.userData.ready.then(() => person.userData.person?.dress({ stade: level })); },
+    dispose() { people3d.disposePerson(person); },
+  };
+}
 
 // personId : apparence tirée de ce nom, comme pour les clients. Ajouter group à la scène, puis mirror.setViewer(group).
-export function createPlayerReflection(renderer, { personId = 'gerant' } = {}) {
+export function createPlayerReflection(renderer, { personId = 'gerant', people3d = null, stade = 1 } = {}) {
+  if (people3d) return realistic(people3d, stade);
   const person = createPerson(personId); const group = new THREE.Group(); group.name = 'joueur-reflet';
   person.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
   const contact = makeContact(renderer, person, { strength: SHADOW }); const shade = contact.create(); group.add(person, shade); let clock = 0;
@@ -16,7 +34,7 @@ export function createPlayerReflection(renderer, { personId = 'gerant' } = {}) {
     group,
     // pose : { x, z, yaw } du joueur dans le repère du jeu, à chaque image.
     update({ x, z, yaw }, dt) {
-      clock += dt; const at = { x: x - Math.sin(yaw) * BACK, z: z - Math.cos(yaw) * BACK };
+      clock += dt; const at = behind({ x, z, yaw });
       if (Math.hypot(at.x - person.position.x, at.z + person.position.z) > JUMP) person.userData.px = null;
       updatePerson(person, { ...at, heading: yaw, state: 'walk' }, dt, clock, null);
       person.rotation.y = -yaw; person.userData.heading = -yaw; shade.position.set(at.x, 0, -at.z); shade.rotation.y = -yaw;

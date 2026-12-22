@@ -87,9 +87,9 @@ export function createPbr(renderer, { quality = 'moyen', base = ASSETS_BASE, onE
     const placed = { color: place(maps.color, use), normal: place(maps.normal, use), orm: place(maps.orm, use) };
     state.textures = Object.entries(placed).filter(([k, t]) => t && t !== maps[k]).map(([, t]) => t);
     material.map = placed.color; material.normalMap = placed.normal; material.aoMap = placed.orm; material.roughnessMap = placed.orm;
-    material.metalnessMap = placed.orm && s.metal > 0 ? placed.orm : null;
+    material.metalnessMap = placed.orm && s.metal > 0 && use.metal === undefined ? placed.orm : null;
     material.color.set(use.color); if (!placed.color) material.color.multiply(new THREE.Color(s.color));
-    material.roughness = (placed.orm ? 1 : s.rough) * use.rough; material.metalness = placed.orm && s.metal > 0 ? 1 : s.metal || (s.flake ?? 0) * (use.wear ? 1 : 0);
+    material.roughness = (placed.orm ? 1 : s.rough) * use.rough; material.metalness = use.metal ?? (placed.orm && s.metal > 0 ? 1 : s.metal || (s.flake ?? 0) * (use.wear ? 1 : 0));
     material.needsUpdate = true;
   }
   const everyMaterial = () => [...materials.values(), ...owned];
@@ -123,8 +123,8 @@ export function createPbr(renderer, { quality = 'moyen', base = ASSETS_BASE, onE
   // Sans repeat ni offset, tous les objets partagent la même matière. Une surface libérée par release() est rechargée.
   function get(name, options = {}) {
     if (name === GLASS) { if (!materials.has(GLASS)) materials.set(GLASS, make(name, GLASS)); return materials.get(GLASS); }
-    surfaceOf(name); const { surface } = parseName(name); const { rough = 1, relief, wear = true } = variantUse(name);
-    const use = { color: new THREE.Color(options.color ?? tintOf(name)).getHex(), repeat: options.repeat, offset: options.offset, turn: options.turn, side: options.side, relief: options.relief ?? relief, shade: options.shade, rough, wear };
+    surfaceOf(name); const { surface } = parseName(name); const { rough = 1, relief, wear = true, metal } = variantUse(name);
+    const use = { color: new THREE.Color(options.color ?? tintOf(name)).getHex(), repeat: options.repeat, offset: options.offset, turn: options.turn, side: options.side, relief: options.relief ?? relief, shade: options.shade, rough, wear, metal };
     const key = JSON.stringify([surface, use]);
     if (!materials.has(key)) materials.set(key, make(name, surface, use));
     ensure(surface);
@@ -140,8 +140,16 @@ export function createPbr(renderer, { quality = 'moyen', base = ASSETS_BASE, onE
     return { material, release() { if (!owned.delete(material)) return; for (const t of states.get(material)?.textures ?? []) t.dispose(); material.dispose(); } };
   }
 
+  // Même finition, sans sa teinte : { material (blanche), color }. Sert à dessiner d'un coup des pièces de teintes différentes, chacune
+  // gardant la sienne (batch.js). Null pour une copie, une matière au motif déplacé ou une matière d'ailleurs.
+  function common(material) {
+    const state = states.get(material); if (!state || owned.has(material) || state.use.shade || state.use.repeat || state.use.offset || state.use.turn) return null;
+    const use = { ...state.use, color: 0xffffff }; const key = JSON.stringify([state.surface, use]); if (!materials.has(key)) materials.set(key, make(parseName(state.name).surface, state.surface, use));
+    return { material: materials.get(key), color: new THREE.Color(state.use.color) };
+  }
+
   return {
-    get, own,
+    get, own, common,
     load: (names) => Promise.all([...new Set(names.filter((n) => n !== GLASS).map((n) => { surfaceOf(n); return parseName(n).surface; }))].map((s) => ensure(s, true))).then(() => undefined),
     // Tout ce qui a été demandé jusqu'ici.
     ready: () => Promise.all([...sets.values()].map((e) => e.ready)).then(() => undefined),

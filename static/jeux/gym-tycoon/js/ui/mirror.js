@@ -17,7 +17,7 @@ const FRAME_DEPTH = 0.016;
 const OVERLAP = 0.0015;              // m : le profilé recouvre le bord de la glace, sans jour entre les deux
 const CLIP_BIAS = 0.003;
 const STILL = Object.freeze({ size: 256, ahead: 0.7, near: 0.05, far: 60 });   // image fixe : pixels par face, recul devant la glace (m)
-const VIEWER_LAYER = 1;              // couche vue seulement par la caméra du reflet : le joueur s'y voit, sans gêner sa propre vue
+export const VIEWER_LAYER = 1;       // couche vue seulement par la caméra du reflet : le joueur s'y voit, sans gêner sa propre vue
 
 // Glace argentée : 92 % de réflexion, dominante vert-gris très légère, voile de poussière et traces de chiffon, liseré poli au bord.
 const SHADER = {
@@ -82,9 +82,11 @@ export function createMirror({ width, height, frame, quality = 'moyen', color = 
       const rect = screenRect(points); const target = reflector.getRenderTarget();
       const far = world.setFromMatrixPosition(reflector.matrixWorld).distanceTo(eye.setFromMatrixPosition(camera.matrixWorld)) > MAX_DISTANCE;
       if (!rect || far) return;
+      // Prise de vue en cube (reflet de la salle dans la vitrine) : le reflet est refait pour elle, puis pour le joueur dès sa prochaine image.
+      const cube = camera.parent?.type === 'CubeCamera';
       // Reflet calculé une image sur n ; toujours recalculé s'il vient d'entrer dans le champ (l'ancienne image serait fausse).
-      const now = renderer.info.render.frame; const fresh = now - lastSeen > q.mirrorEvery + 2; lastSeen = now; turn = fresh ? 0 : (turn + 1) % q.mirrorEvery;
-      if (turn !== 0) return;
+      const now = renderer.info.render.frame; const fresh = now - lastSeen > q.mirrorEvery + 2; lastSeen = cube ? -Infinity : now; if (!cube) turn = fresh ? 0 : (turn + 1) % q.mirrorEvery;
+      if (!cube && turn !== 0) return;
       reflector.getReflectionCamera(camera).layers.enable(VIEWER_LAYER);
       // L'image du reflet est retournée de gauche à droite.
       const x0 = Math.floor((1 - rect.x1) * target.width); const y0 = Math.floor(rect.y0 * target.height);
