@@ -137,12 +137,12 @@ Calendrier simulé avec toutes les règles proposées [Mesuré]. Le « joueur mo
 | Rang | Idée | Plaisir | Jours | Jalon |
 |---|---|---|---|---|
 | 1 | Essayer d'abord, signer ensuite | 4 | 2 à 3 | Avant J2 |
-| 2 | La machine pièce par pièce (banc seul) | 4 | 2 à 3 | Avant J2, puis J3a |
+| 2 | La machine pièce par pièce **(faite, 22/12/2026)** | 4 | 2 à 3 | J3a |
 | 3 | L'enseigne qui se rallume | 4 | 2 à 3, puis 4 à 6 par chantier | J3b, puis J8 |
 | 4 | Le trait à la craie | 3 | 2 à 3 | J6 |
 | 5 | La feuille du soir | 4 | 3 à 4 | Avant J2 |
 | 6 | Le rideau et la pointe de 18 h 12 | 5 | 4 à 5 | Avant J2 |
-| 7 | La photo avant / après *(validée)* | 4 | 4 à 5 | J3a, J3b |
+| 7 | La photo avant / après *(validée)* **(faite, 22/12/2026)** | 4 | 4 à 5 | J3a |
 | 8 | La monnaie rendue | 3 | 3 à 4 | J3c |
 | 9 | À deux, chacun son tour | 3 | 3 à 4 | Avant J2 |
 | 10 | Donner le rythme (coach) | 4 | 4 à 6 | J6, J7 |
@@ -166,7 +166,7 @@ Calendrier simulé avec toutes les règles proposées [Mesuré]. Le « joueur mo
 |---|---|---|
 | 1. Avant J2 | Rideau et pointe, essayer d'abord, feuille du soir, banc pièce par pièce, à deux | 14 à 19 |
 | Pause | Essai avec 5 personnes (§8) | 1 |
-| 2. J3a à J3c | Photo, camion, enseigne, objets oubliés, traces et balai, monnaie, autres machines pièce par pièce | 30 à 38 |
+| 2. J3a à J3c | Photo (faite), camion, enseigne, objets oubliés, traces et balai, monnaie, machines pièce par pièce (faites) | 30 à 38 |
 | 3. J5 et J6 | Musique, série à rythme, trait à la craie, coach | 22 à 29 |
 | 4. J7 et J8 | Carnet, jours spéciaux, Jo, semaines tranquilles, décoration, portique, cinq chantiers | 56 à 77 |
 
@@ -186,7 +186,11 @@ Dans la vague 1, « essayer d'abord » et « rideau » partent ensemble. Sinon l
 - **Limite** : le premier soir garde la vente directe. Les soldes figés ne bougent pas.
 - **Technique** : rien de nouveau à sauvegarder. Suzanne (Q40) et Axial (Q36) lisent ce même calcul.
 
-### 2. La machine pièce par pièce
+### 2. La machine pièce par pièce (faite)
+- **Fait en J3a** : les onze équipements du catalogue, 2 à 4 pièces chacun, 1,5 à 3 s par pièce. Un reflet et une note plus haute par pièce, un accord à la fin. Un client qui s'installe passe avant, les pièces finies restent.
+- **Différent de la fiche** : seule la saleté de la machine (`items[].dirt`) est sauvegardée, pas un pourcentage par pièce. `renov.zones` sert à la salle. Le seuil de 97 % vaut pour les sols et les vitres.
+- **Pas fait** : la lampe torche, le chiffon plus large à la quatrième machine.
+- **Limite mesurée** : au seuil de 0,15, les premières soirées n'offrent presque rien à essuyer (`ETAT.md`).
 - **Le geste** : frotter une machine divisée en trois ou quatre pièces.
 - **On voit, on entend** : chaque pièce finie s'éclaire et joue une note plus haute. La dernière ferme l'accord. À 97 %, le reste s'efface seul.
 - **Pourquoi c'est bon** : quatre petites victoires au lieu d'une longue attente. Personne ne cherche la dernière tache.
@@ -241,7 +245,9 @@ Dans la vague 1, « essayer d'abord » et « rideau » partent ensemble. Sinon l
 - **À changer aussi** : les textes « 17 h à 20 h » et « À 19 h ». Le créneau calme du matin de Q12 devient une récompense à débloquer.
 - **Serveur** : une journée doit dépasser 120 s réelles. La plus courte de mon essai en fait 130, en refusant tout le monde. À garder dans les tests.
 
-### 7. La photo avant / après *(validée)*
+### 7. La photo avant / après *(validée)* (faite)
+- **Fait en J3a** : la carte s'ouvre une fois toute la salle propre, puis reste au PC, dans Style. Un seul point de vue, 1 200 × 1 500 px, nom de la salle et jour, sans adresse. Rien n'est stocké ni envoyé. À la cinquième machine posée, une ligne rappelle qu'elle se refait.
+- **Différent de la fiche** : pas d'appareil que le héros lève, pas de photo par zone ni par chantier.
 - **Le geste** : une zone est finie. Le héros lève l'appareil et déclenche.
 - **On voit, on entend** : l'image en deux moitiés, sale et propre, sous le même angle, avec le nom de la salle et le jour.
 - **Pourquoi c'est bon** : c'est l'instant où l'on est fier. Un jeu de rénovation connu a ajouté l'avant / après après sa sortie [Sourcé, n° 11].

@@ -4,9 +4,11 @@
 Passer Gym Tycoon en vue première personne, réaliste, machines modélisées par script dans Blender, ordinateur d'abord.
 
 ## État (2026-12-22)
-- J0, J1a, J1b, J1c terminés. Rendu réaliste (J2 et l'essentiel de J4) branché dans le vrai jeu.
+- J0, J1a, J1b, J1c, J3a terminés. Rendu réaliste (J2 et l'essentiel de J4) branché dans le vrai jeu.
+- J3a, rénovation : salle abandonnée, draps, toiles, sol, vitrine, machines essuyées pièce par pièce, photo avant / après. Client et serveur partent ensemble (bloc `renov`, règle 18).
+- En cours : J3b-1, intro et histoire (`docs/jeux/J3B-HISTOIRE.md`). Ensuite : livraisons (J3b-2, J3b-3), puis contenu long.
 - Règles de soirée de Matt (« Les deux règles », 22/12) : soirées de 13 à 16 min, essai avant signature dès le jour 2.
-- Oracles de caisse inchangés : 386 €, 344 €, 218 €, 235 €. Dépôt de l'app inchangé depuis J0.
+- Oracles de caisse inchangés : 386 €, 344 €, 218 €, 235 €. Dépôt de l'app : règle 18 ajoutée en J3a.
 - Copies de travail : `/Users/matthieu/Projets/gymleague-blog-jeux` (`feat/tycoon-premiere-personne`), `/Users/matthieu/Projets/gymleague-blog-textures` (`feat/tycoon-textures`), app `/Users/matthieu/Projets/gymleague-jeux`.
 - Rien n'est en ligne.
 
@@ -19,7 +21,10 @@ Passer Gym Tycoon en vue première personne, réaliste, machines modélisées pa
 | J1b | Socle : jouer la soirée (PC, comptoir, téléphone), robot Q04 à Q08 | Fait |
 | J1c | Retours de Matt : affichage, PC façon bureau d'ordinateur, comptoir tourné, flèches au sol, borne, textures réelles | Fait |
 | J2 | Rendu réaliste de la salle, budget de performance | Fait |
-| J3a / J3b / J3c | Rénovation, intro et Q01 à Q03 (premier jalon visible), comptoir physique | J3a : prochain |
+| J3a | Rénovation | Fait |
+| J3b | Intro, histoire, puis livraisons | Contrat prêt, J3b-1 en construction |
+| J3c | Comptoir physique, monnaie à rendre | À faire |
+| Contenu long | Progression sur 30 à 40 h, puis mode sans fin (cible, pas vérifiée) | Étude en cours |
 | J4 à J9 | Machines et personnages (en grande partie faits), son, corps du joueur, campagne, gestion, ouverture test | À faire |
 
 ## Décisions de Matt
@@ -28,6 +33,8 @@ Passer Gym Tycoon en vue première personne, réaliste, machines modélisées pa
 - Ordinateur d'abord ; tactile plus tard. (21/12/2026)
 - Premier jalon visible : socle première personne + rénovation (Q01 à Q03 refaites). (21/12/2026)
 - Soirées de 13 à 16 minutes et essai avant signature. (22/12/2026)
+- Marc est l'ancien gérant ; Dylan, Enzo et le carnet de Louise sont gardés. (22/12/2026)
+- « Me pose pas de question, fais comme il te semble bon » : la session décide du jeu et l'annonce. Beaucoup d'heures de jeu. Accord toujours requis pour la mise en ligne, la base de production et les dépenses. (22/12/2026)
 - Idées gardées : portique contre la fraude, livraison en camion, musique de la salle, photo avant / après. (21/12/2026)
 - Rue 3D à la place de la photo, personnages beaucoup plus réalistes. (22/12/2026)
 - Téléchargements autorisés : addons Three.js r187 (MIT), sons Kenney (CC0), textures Poly Haven et ambientCG (CC0), personnages Quaternius (CC0, en J4).
@@ -46,7 +53,6 @@ Passer Gym Tycoon en vue première personne, réaliste, machines modélisées pa
 | Sujet | Détail |
 |---|---|
 | Purge Bench Clicker | Archives en production, au-delà de 5 par raison |
-| Choix d'histoire avant J3b | Rôle et téléphone de Marc ; nom « carnet de Louise » ; prénoms des deux harceleurs |
 | Borne de débit | Par compte en base (migration additive), avant l'ouverture publique |
 
 ## Points ouverts (J1a)

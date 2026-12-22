@@ -1,6 +1,6 @@
 # Gym Tycoon : contrat de l'état sauvegardé v2
 
-Source unique des règles partagées par la simulation (`static/jeux/gym-tycoon/js/`) et le serveur (`includes/games_tycoon.php` du dépôt de l'app, chargé par `includes/games.php`). Toute règle ajoutée ici est codée **des deux côtés dans le même lot de travail**, avec un test de chaque côté.
+Source unique des règles partagées par la simulation (`static/jeux/gym-tycoon/js/`) et le serveur (`includes/games_tycoon.php` et `includes/games_tycoon_renov.php` du dépôt de l'app, chargés par `includes/games.php`). Toute règle ajoutée ici est codée **des deux côtés dans le même lot de travail**, avec un test de chaque côté.
 
 Mesure qui motive la v2 (graine 5, politique de `devSkipTo`) : l'état v1 pèse 25 Ko à J2, 1,55 Mo à J31, **9,5 Mo à J91**. Le serveur refuse au-delà de 1 Mo. Les deux postes lourds : `visits` (4,5 Mo) et `pendingEvents` (3,5 Mo, jamais vidé par l'interface).
 
@@ -32,16 +32,18 @@ Le serveur refuse tout autre champ en v2.
 
 Bornes de taille (serveur) : `people` ≤ 3 000 entrées, `contracts` ≤ 3 000, `visits` ≤ 3 000, `reviews` ≤ 400, `thoughts` ≤ 400, `calls` ≤ 400, `eventsLog` ≤ 400, `ledger` ≤ 20 000, `items` ≤ 200, `inventory` ≤ 200, `orders` ≤ 200, `closedDays` ≤ 100 000. Texte total ≤ 1 Mo (inchangé).
 
-## 3. Blocs facultatifs (inertes en J0)
+## 3. Blocs facultatifs
 
-| Bloc | Défaut | Jalon qui le remplit | Règle serveur en J0 |
+| Bloc | Défaut | Jalon qui le remplit | Règle serveur |
 |---|---|---|---|
-| `renov` | `null` | J3a (rénovation) | absent ou `null` |
+| `renov` | `null` dans une partie d'avant (salle déjà propre) ; objet, toutes les zones à 0, dans une partie neuve | J3a (rénovation), **en service** | règle 18 du §4 |
 | `parcels` | `[]` | J3b (cartons du matin) | absent ou tableau vide |
 | `body` | `null` | J6 (corps du joueur) | absent ou `null` |
 | `hero` | `null` | J3b (nom du héros) | absent ou `null` |
 
-Chaque jalon qui remplit un bloc ajoute sa règle serveur et son test PHP dans le même commit.
+Chaque jalon qui remplit un bloc ajoute sa règle serveur et son test PHP dans le même commit. `parcels`, `body` et `hero` sont encore inertes.
+
+Forme de `renov` (251 octets) : `{ v: 1, zones: { <identifiant>: <entier de 0 à 100> } }`, 15 zones, liste fermée dans `data/renov.js` (`ZONES`). `createState()` le crée (`freshRenov()`), la migration et les parties d'avant gardent `null`. Règles du jeu : `sim/cleaning.js`.
 
 ## 4. Registre de caisse
 
@@ -67,7 +69,7 @@ Règles d'écriture (serveur, `gl_games_assert_tycoon_delta($old, $new, $elapsed
 5. Retour de v2 à v1 refusé : **422** `downgrade`.
 6. Passage de v1 à v2 : l'ancien état est archivé dans `game_save_history` avec la raison `before_migrate`, puis `schema_version` vaut 2.
 7. **Écritures v2 uniquement.** Une écriture en v1 est refusée (**422** `migrate_required`) : le client v2 migre toujours au chargement. Une ligne encore en v1 passe en v2 à sa première écriture (archive `before_migrate`). Le client v2 et le serveur v2 se déploient ensemble.
-9. **Création** : une nouvelle partie est forcément une partie neuve : jour 1, registre réduit à `opening_float`, `contracts` vide, `items` réduit au banc de départ rangé (`i1`, `bench`, `stored: true`), `inventory` et `orders` vides.
+9. **Création** : une nouvelle partie est forcément une partie neuve : jour 1, registre réduit à `opening_float`, `contracts` vide, `items` réduit au banc de départ rangé (`i1`, `bench`, `stored: true`), `inventory` et `orders` vides, salle à nettoyer (règle 18).
 10. **Contrats** : chaque entrée de `contracts` a la forme `{ id, personId, formula: 'libre', priceCents: 4200, startDay, paidPeriods, status, cancelAt, payment }`, clé = `id`, `1 ≤ startDay ≤ day`, `paidPeriods` liste croissante d'entiers, `status` ∈ `active`, `ask`, `cancelling`, `ended`, `payment` ∈ `card`, `cash`. Une nouvelle écriture `subscription` de période `p` exige un contrat existant dont `paidPeriods[p]` existe, vaut `startDay + 30 × p` et ne dépasse pas le jour de l'écriture ; la période 0 est écrite le jour même de `startDay`.
 11. **Inscriptions par jour** : au plus **20** écritures `subscription` de période 0 par jour, et au plus 20 contrats de même `startDay` (la simulation fait arriver au plus 9 nouveaux visiteurs par jour, plus les retours d'essai ; mesuré : 6 au plus sur 365 jours).
 12. **Équipement possédé** : pour chaque `def`, les exemplaires présents dans `items`, `inventory` et `orders` (hors tapis de démonstration) ne dépassent pas les livraisons des achats du registre (`GL_TYCOON_OFFER_DELIVERS`, miroir de `OFFERS[].delivers`, vérifié par le test de parité) plus le banc de départ, moins les reventes. Un seul tapis de démonstration au plus, et seulement si l'achat `treadmill_demo` existe. Forme d'un objet : `id` texte, `def` connu, `x` dans [0, 12], `z` dans [0, 10], `rot` entier de 0 à 3, `stored` booléen, `status` ∈ `ok`, `broken`.
@@ -78,6 +80,11 @@ Règles d'écriture (serveur, `gl_games_assert_tycoon_delta($old, $new, $elapsed
 15. **Tapis de démonstration** : un objet marqué `demo` (ou d'offre `treadmill_demo`) n'est admis que le jour de l'achat `treadmill_demo` (`day` de l'écriture = `day` de l'état).
 16. **Refus comptés** : la limite de 150 opérations par minute compte aussi les requêtes refusées, et elle est vérifiée avant le décodage et la validation de l'état (`gl_games_rate_gate`, tous les jeux). Le compte des refus est tenu **par session** (sans changement de schéma) ; les opérations acceptées restent comptées par compte, toutes sessions confondues. Limite : un client qui ouvre N sessions obtient N × 150 refus par minute ; une borne par compte en base (migration additive) est à prévoir avant l'ouverture publique.
 17. **Archives bornées** : pour Gym Tycoon, `game_save_history` garde au plus 5 archives par compte et par raison (`before_reset`, `before_migrate`, `before_import`), les plus récentes ; la purge a lieu à chaque insertion. « Recommencer » exige le bail d'écriture (`playSession`). **Bench Clicker n'est pas encore borné** : ses archives sont en production, la purge attend la décision de Matt.
+18. **Salle à nettoyer** (`renov`) : absent, `null`, ou exactement `{ v: 1, zones }` avec les 15 zones, ni plus ni moins (**400** `renov` sinon). Valeur de chaque zone :
+    - 0 ou 100 seulement : `sheet_counter`, `sheet_mirror`, `sheet_kiosk`, `web_1`, `web_2`, `web_3`, `web_4`, `web_5`, `web_6` ;
+    - entier de 0 à 100 : `glass_left`, `glass_right`, `floor_desk`, `floor_entry`, `floor_left`, `floor_right`.
+
+    À la création, l'objet est obligatoire et toutes les zones valent 0 (**400** `new_game`). Ensuite `null` (ou absent) reste `null` et un objet reste un objet (**422** `renov_switch`), et aucune zone ne baisse (**422** `renov_regression`). Une partie v1 passe en v2 avec `null`. Miroir serveur : `GL_TYCOON_RENOV_ZONES`, comparé par le test de parité. Le nettoyage ne donne ni argent ni statistique. Le client et le serveur de J3a se déploient ensemble : un client d'avant crée une partie sans ce bloc, que le serveur refuse.
 
 Limites connues : les offres à usage unique (lots subventionnés, offres du tutoriel, ouverture du catalogue) ne sont contrôlées que par le client ; un client modifié peut racheter un lot à son prix, sans gain d'argent (la revente est inférieure au prix). L'omission des consommables (au plus 0,50 € par visite) n'est pas détectable par le serveur. Sans simulation côté serveur, un client modifié peut encore inventer des inscriptions dans les bornes ci-dessus (20 par jour, jours bornés par le temps réel) : le gain reste du même ordre qu'une partie très réussie et n'ouvre aucun classement.
 
@@ -102,4 +109,4 @@ Cibles testées (non-régression, mesurées après la mise en œuvre) : `devSkip
 
 ## 6. Ce qui reste hors sauvegarde
 
-Position du joueur, objet porté, caméra, réglages graphiques et sonores (ces derniers en `localStorage`, jamais de secret). Le joueur réapparaît à l'entrée ; un objet porté retourne au stock.
+Masque détaillé de la poussière (recréé du pourcentage, d'un seul tenant depuis un bord), pièces finies d'une machine en cours d'essuyage (seule sa saleté `items[].dirt` est gardée), photo avant / après. Le ménage n'émet aucun évènement : `eventSeq` et `eventsLog` ne bougent pas. Page quittée en plein geste : le pourcentage atteint est enregistré avant l'envoi de départ. Position du joueur, objet porté, caméra, réglages graphiques et sonores (ces derniers en `localStorage`, jamais de secret), aide à l'essuyage déjà dite (`wipeSeen`, même endroit). Le joueur réapparaît à l'entrée ; un objet porté retourne au stock.
