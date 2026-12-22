@@ -48,6 +48,13 @@ export function look(view, dx, dy, { sensitivity = 1, invertY = false } = {}) {
   return Object.freeze({ yaw, pitch });
 }
 
+// Regard au clavier : turn { x, y } vaut -1, 0 ou 1 (flèches tenues), dt en secondes réelles. Sans touche : même objet.
+export const TURN_RATE = Object.freeze({ yaw: 2, pitch: 1.2 });      // rad/s
+export function turnBy(view, turn, dt) {
+  if (!(turn?.x || turn?.y) || !(dt > 0)) return view;
+  return Object.freeze({ yaw: wrapAngle(view.yaw + turn.x * TURN_RATE.yaw * dt), pitch: clamp(view.pitch + turn.y * TURN_RATE.pitch * dt, -MAX_PITCH, MAX_PITCH) });
+}
+
 // Angles d'Euler de la caméra Three.js (ordre YXZ) pour ce cap et ce tangage.
 export const cameraEuler = (yaw, pitch) => Object.freeze({ x: pitch, y: -yaw, z: 0, order: 'YXZ' });
 

@@ -207,5 +207,5 @@ export function repairItem(state, itemId) {
   if (it.status !== 'broken') return { ok: false, message: 'Cette machine fonctionne.' };
   it.status = 'ok'; it.wear = 0;
   emit(state, 'ItemRepaired', { item: it.id, def: it.def });
-  return { ok: true, message: `${DEFS[it.def]?.name ?? 'Machine'} réparé(e).` };
+  return { ok: true, message: `${DEFS[it.def]?.name ?? 'Machine'} : réparation faite.` };
 }

@@ -10,7 +10,7 @@ const finite = (v) => typeof v === 'number' && Number.isFinite(v);
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const body = (b) => Object.freeze({ x: b.x, z: b.z, yaw: b.yaw, pitch: b.pitch, stride: b.stride, bob: b.bob });
 
-export const bodyAt = (spawn) => body({ x: spawn.x, z: spawn.z, yaw: finite(spawn.yaw) ? spawn.yaw : 0, pitch: 0, stride: 0, bob: 0 });
+export const bodyAt = (spawn) => body({ x: spawn.x, z: spawn.z, yaw: finite(spawn.yaw) ? spawn.yaw : 0, pitch: finite(spawn.pitch) ? clamp(spawn.pitch, -MAX_PITCH, MAX_PITCH) : 0, stride: 0, bob: 0 });
 export const withLook = (b, { yaw, pitch }) => body({ ...b, yaw, pitch });
 
 // Téléportation (crochets de test) : position et regard ; null si la position est invalide.

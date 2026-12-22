@@ -52,7 +52,7 @@ export function strokePath(from, to, spacing = STROKE_SPACING) {
   return Array.from({ length: n }, (_, k) => ({ u: from.u + (du * (k + 1)) / n, v: from.v + (dv * (k + 1)) / n }));
 }
 
-// preview : game.preview (ou null) ; hud : setHold, setClean, setTool ; audio : play, loop ; say(message, { silent }) (silent : la coche du HUD suffit, le message n'est que lu) ;
+// preview : game.preview (ou null) ; hud : setHold, setClean, setTool ; audio : play, loop ; say(message, { silent }) (silent : l'invite, l'outil en main ou la coche le montrent déjà, le message n'est que lu) ;
 // view : rendu du banc { removeDrape(), setMask(mask), sparkle() } et, si le drap est simulé, grab(), pull(progress), drop(),
 // holding (étoffe en main), bare (lâché, il est tombé tout entier hors du banc) et clothSpeed (m/s, pour le son) ; at : position du son (dessus du banc).
 export function createPreviewControl({ preview, hud, audio, view, say, at = null }) {
@@ -73,7 +73,7 @@ export function createPreviewControl({ preview, hud, audio, view, say, at = null
     hud.setHold(null);
     if (!preview.removeSheet().ok) return;
     view.removeDrape(); if (!finite(view.clothSpeed)) audio.play(SOUNDS.SHEET_SLIDE, { at: where });
-    setTool('cloth'); say(TEXT.cloth); showClean();
+    setTool('cloth'); say(TEXT.cloth, { silent: true }); showClean();
   }
   function finished() {
     stopRub(); setTool(null); cleanFor = CLEAN_SHOW_SEC;
@@ -117,7 +117,7 @@ export function createPreviewControl({ preview, hud, audio, view, say, at = null
     begin(action, stage) {
       if (!preview || (action !== 'interact' && action !== 'use')) return false;
       if (stage === 'covered') {
-        if (action === 'use') { say(TEXT.holdE); return true; }
+        if (action === 'use') { say(TEXT.holdE, { silent: true }); return true; }
         hold = holdSet(hold, true, { target: id, duration: DRAPE_HOLD_SEC });
         view.grab?.();
         hud.setHold({ progress: 0, label: DRAPE_LABEL });
@@ -128,7 +128,7 @@ export function createPreviewControl({ preview, hud, audio, view, say, at = null
         if (!rubbing) { rubbing = true; last = null; rub = audio.loop(LOOPS.RUB, { at: where, intensity: RUB_IDLE }); }
         return true;
       }
-      say(TEXT.already);
+      say(TEXT.already, { silent: true });
       return true;
     },
     // Fin d'un geste (touche ou bouton relâché, ou bascule du réglage « maintenir ou basculer »).

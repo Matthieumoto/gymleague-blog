@@ -15,8 +15,6 @@ const AJAR = 0.62;                   // porte du tableau, ouverte tant que le co
 const SALE_SEC = 5; const DRAWER_SEC = 1.6; const RING_SEC = 0.3; const VALVE_TURN = Math.PI * 3;
 const CHAIR = 0.35;                  // rad : un fauteuil qu'on vient de quitter
 const byId = (list, id) => list.find((e) => e.id === id);
-const OUTSIDE = Object.freeze(['approach', 'leaving', 'gone']);
-const insideOf = (state) => Object.values(state.visitors).filter((v) => !OUTSIDE.includes(v.state)).length;
 const glide = (from, to, dt, rate) => (Math.abs(to - from) < 1e-3 ? to : from + (to - from) * (1 - Math.exp(-rate * dt)));
 
 // Portillon du personnel, ouvert à 90° vers le passage, contre le muret du fond : cadre d'acier, panneau de bois, paumelles.
@@ -80,7 +78,7 @@ export function createFurniture(world, plan, { stage, floor }) {
     // Une image : state de la partie ; hour : heure montrée (room.hour) ; hello : une carte est sur le lecteur ; dt secondes.
     update(state, dt, { hour = 17, hello = false } = {}) {
       const clock = Math.floor(hour * 60) / 60; controls(state, dt); till(state, dt); rigs.get('horloge')?.setClock(clock); lit.get('borne')?.set({ hello });
-      lit.get('ordinateur')?.set({ hour: clock, name: state.paint?.name || state.clubName, color: state.paint?.color ?? '#ff6a13', inside: insideOf(state), visits: state.dayStats?.[state.day]?.entered ?? 0, cash: state.cashCents }); lit.get('telephone')?.set({ hour: clock, ringing: state.calls.some((c) => c.status === 'ringing') });
+      lit.get('ordinateur')?.set({ name: state.clubName, color: state.paint?.color ?? '#ff6a13' }); lit.get('telephone')?.set({ hour: clock, ringing: state.calls.some((c) => c.status === 'ringing') });
     },
     dispose() { for (const o of holder.children) batch.remove(o); for (const s of lit.values()) s.release(); for (const r of rigs.values()) r.dispose(); holder.removeFromParent(); },
   };

@@ -11,6 +11,7 @@ export const WAITING_MAX_LINES = 4;
 export const EDGE_MARGIN = 44;         // px : distance des indicateurs au bord de l'écran
 export const EDGE_GAP = 40;            // px : écart minimal entre deux indicateurs d'un même bord
 export const EDGE_MAX = 6;             // indicateurs affichés au plus
+export const PERSON_NEAR = 2;          // m : personne si proche, aucun repère (son nom reste dans l'écran, ui/overlay.js)
 export const NEAR_DEPTH = 0.05;        // m : en deçà, le point est traité comme derrière la caméra
 export const URGENT_SECONDS = 10;      // s réelles : décision bientôt tranchée d'office (120 s de jeu = 20 s réelles à ×1)
 export const BEHIND_TILT = 0.35;       // derrière : flèche sur le côté du demi-tour, un peu vers le bas
@@ -154,17 +155,19 @@ function spread(items, viewport, margin, gap, lanes) {
   return out.map((i) => Object.freeze(i));
 }
 
-// Indicateurs en bord d'écran pour les signaux hors du champ (les autres ont leur icône dans la scène).
-export function placeIndicators(signals, camera, viewport, { margin = EDGE_MARGIN, gap = EDGE_GAP, max = EDGE_MAX, lanes = null } = {}) {
+// Indicateurs en bord d'écran pour les signaux hors du champ (les autres ont leur icône dans la scène). topMin : hauteur minimale
+// des repères du haut (sous un message affiché).
+const tooNear = (s, camera) => s.kind !== 'call' && Math.hypot(s.x - camera?.x, s.z - camera?.z) < PERSON_NEAR;
+export function placeIndicators(signals, camera, viewport, { margin = EDGE_MARGIN, gap = EDGE_GAP, max = EDGE_MAX, lanes = null, topMin = 0 } = {}) {
   if (!(viewport?.width > 0 && viewport?.height > 0)) return Object.freeze([]);
   const out = [];
   for (const s of sortSignals(signals)) {
     if (out.length >= max) break;
-    if (!finite(s.x) || !finite(s.z)) continue;
+    if (!finite(s.x) || !finite(s.z) || tooNear(s, camera)) continue;
     const p = projectPoint({ x: s.x, z: s.z, y: finite(s.y) ? s.y : SIGNAL_HEIGHTS[s.kind] }, camera, viewport, { margin });
     if (!p || p.onScreen) continue;
     const f = formatSignal(s);
-    out.push({ key: f.key, kind: f.kind, person: f.person, name: f.name || f.short, time: f.time, urgent: f.urgent, x: p.x, y: p.y, angle: p.angle, edge: p.edge, behind: p.behind });
+    out.push({ key: f.key, kind: f.kind, person: f.person, name: f.name || f.short, time: f.time, urgent: f.urgent, x: p.x, y: p.edge === 'top' ? Math.max(p.y, topMin) : p.y, angle: p.angle, edge: p.edge, behind: p.behind });
   }
   return Object.freeze(spread(out, viewport, margin, gap, lanes));
 }

@@ -3,6 +3,7 @@
 // Les dalles des modèles (nœuds « ecran », « ecran_client ») ont des UV de 0 à 1, image à l'endroit avec flipY = false.
 import * as THREE from 'three';
 import { SCREENS, cellOf, clockText, minutes } from './screens-data.js';
+import { drawDesktop } from './pc/miniature.js';
 
 const FONT = '-apple-system, "Helvetica Neue", Arial, sans-serif';
 const INK = Object.freeze({ back: '#0b0d10', soft: '#8d939b', text: '#f4f5f6', accent: '#ff7a2b', good: '#3ddc84', line: '#262a30' });
@@ -27,11 +28,8 @@ const DRAW = {
   caisse(g, w, h, { total = 0 }) { text(g, 'Accueil', w * 0.05, h * 0.14, h * 0.085); ['Abonnement', 'Séance', 'Boisson', 'Serviette', 'Cadenas', 'Badge'].forEach((t, i) => { const x = w * (0.05 + 0.305 * (i % 3)); const y = h * (0.24 + 0.31 * Math.floor(i / 3)); g.fillStyle = i === 0 ? INK.accent : INK.line; g.beginPath(); g.roundRect(x, y, w * 0.285, h * 0.27, h * 0.03); g.fill(); text(g, t, x + w * 0.02, y + h * 0.23, h * 0.062, i === 0 ? '#1d1d1f' : INK.text, 600); }); text(g, 'Total', w * 0.05, h * 0.95, h * 0.07, INK.soft, 500); text(g, euros(total), w * 0.95, h * 0.95, h * 0.085, total ? INK.good : INK.text, 600, 'right'); },
   client(g, w, h, { total = 0 }) { text(g, total ? 'Merci' : 'Bonjour', w / 2, h * 0.45, h * 0.24, INK.text, 600, 'center'); text(g, euros(total), w / 2, h * 0.8, h * 0.2, INK.good, 600, 'center'); },
   terminal(g, w, h, { paid = false }) { if (paid) { text(g, 'Paiement', w / 2, h * 0.42, h * 0.17, INK.good, 600, 'center'); text(g, 'accepté', w / 2, h * 0.68, h * 0.17, INK.good, 600, 'center'); return; } text(g, 'Carte', w / 2, h * 0.4, h * 0.2, INK.text, 600, 'center'); text(g, 'ou sans contact', w / 2, h * 0.68, h * 0.15, INK.soft, 500, 'center'); },
-  ordinateur(g, w, h, { hour = 17, name = 'Ma salle', color = '#d4500b', inside = 13, visits = 27, cash = 18400 }) {
-    g.fillStyle = '#f5f5f7'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.fillRect(0, 0, w * 0.2, h); g.fillStyle = color; g.fillRect(0, 0, w * 0.2, h * 0.018); text(g, name.length > 13 ? `${name.slice(0, 12)}…` : name, w * 0.02, h * 0.1, h * 0.048, '#1d1d1f'); ['Journée', 'Clients', 'Machines', 'Caisse'].forEach((t, i) => text(g, t, w * 0.02, h * (0.21 + i * 0.085), h * 0.042, i ? '#6e6e73' : '#1d1d1f', i ? 500 : 600)); text(g, clockText(hour), w * 0.96, h * 0.1, h * 0.05, '#6e6e73', 500, 'right');
-    [['Dans la salle', String(inside)], ['Venus ce soir', String(visits)], ['Caisse', `${Math.round(cash / 100)} €`]].forEach(([a, b], i) => { const x = w * (0.23 + i * 0.255); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(x, h * 0.17, w * 0.235, h * 0.25, h * 0.025); g.fill(); text(g, a, x + w * 0.015, h * 0.245, h * 0.036, '#6e6e73', 500); text(g, b, x + w * 0.015, h * 0.37, h * 0.085, '#1d1d1f'); });
-    g.fillStyle = '#fff'; g.beginPath(); g.roundRect(w * 0.23, h * 0.47, w * 0.745, h * 0.47, h * 0.025); g.fill(); g.strokeStyle = '#ff7a2b'; g.lineWidth = h * 0.011; g.beginPath(); for (let i = 0; i <= 40; i += 1) { const x = w * (0.25 + 0.7 * (i / 40)); const y = h * (0.86 - 0.3 * Math.exp(-(((i - 26) / 9) ** 2)) - 0.03 * Math.sin(i * 0.9)); if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke();
-  },
+  // Le bureau « Fonte » en petit : en s'asseyant, le joueur voit s'ouvrir ce que l'écran montrait déjà. Sans courant, setPower éteint tout.
+  ordinateur(g, w, h, { name = 'Ma salle', color = '#ff6a13' }) { drawDesktop(g, { name, color, on: true }, w, h); },
   telephone(g, w, h, { hour = 17, ringing = false }) { if (ringing) { g.fillStyle = INK.good; g.fillRect(0, 0, w, h); text(g, 'Appel', w / 2, h * 0.66, h * 0.44, '#06130b', 700, 'center'); return; } text(g, clockText(hour), w / 2, h * 0.65, h * 0.42, INK.text, 600, 'center'); },
 };
 

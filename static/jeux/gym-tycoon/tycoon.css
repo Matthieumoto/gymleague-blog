@@ -1,7 +1,6 @@
-/* Page du jeu : scène, vue plan, écrans de connexion, feuilles du PC, panneau de conversation. Jetons et pièces communes
-   (touches, boutons, segments) : theme.css. Affichage en jeu : js/fp/hud.css ; voile et pause : js/fp/menus.css. */
+/* Page du jeu : scène, vue plan, écrans de connexion, panneau de conversation. Jetons et pièces communes (touches, boutons,
+   segments) : theme.css. Affichage en jeu : js/fp/hud.css ; voile et pause : js/fp/menus.css ; PC : js/ui/pc/pc.css. */
 body { overflow: hidden; }
-.muted { color: var(--encre-2); }
 .stage-wrap { position: relative; height: 100%; overflow: hidden; }
 #stage { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
 .hots, .names { position: absolute; inset: 0; pointer-events: none; }
@@ -37,11 +36,11 @@ body { overflow: hidden; }
 .who .talk-close { position: static; } .who-none { margin-top: .75rem !important; color: var(--encre-2); font-size: .9375rem; }
 .who-th { display: grid; gap: .5rem; margin: .875rem 0 0; padding: 0; list-style: none; } .who-th li { padding: .625rem .875rem; border-radius: var(--r-ligne); background: var(--fond); font-size: .9375rem; line-height: 1.35; }
 
-/* Superpositions : écrans de connexion et feuilles du PC. */
+/* Superpositions : écrans de connexion. */
 .overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 1.25rem; background: var(--voile); -webkit-backdrop-filter: saturate(150%) blur(18px); backdrop-filter: saturate(150%) blur(18px); overflow-y: auto; }
 .card { width: min(100%, 32.5rem); padding: 2.25rem 2rem 1.75rem; border-radius: var(--r-panneau); background: var(--papier); box-shadow: var(--ombre-fenetre); }
 .card h2 { margin: 0 0 .875rem; font-size: 1.75rem; font-weight: 600; line-height: 1.15; letter-spacing: -.02em; } .card h3 { margin: 1.5rem 0 .5rem; font-size: 1rem; font-weight: 600; }
-.card p { margin: 0 0 1.375rem; } .big { font-size: 1.125rem; line-height: 1.5; }
+.card p { margin: 0 0 1.375rem; }
 .actions { display: flex; flex-wrap: wrap; gap: .625rem; margin-top: 1.25rem; } .actions > * { flex: 1 1 10rem; } .actions.col { flex-direction: column; } .actions.col > * { flex: none; }
 
 /* Conversation : panneau bas, la scène reste visible (ui/talk.js). */
@@ -55,26 +54,14 @@ body { overflow: hidden; }
 @keyframes onde { to { transform: scaleY(.55); } }
 .talk-said { padding-right: 2.5rem; } .talk-said p { font-size: 1.3125rem; font-weight: 500; line-height: 1.42; letter-spacing: -.012em; text-wrap: pretty; } .talk-said p + p { margin-top: .375rem; }
 .talk-answer { display: flex; align-items: center; gap: .75rem; min-height: 2.875rem; padding: .375rem 1.25rem .375rem .5625rem; border: 0; border-radius: var(--r-pilule); background: var(--papier); box-shadow: inset 0 0 0 1px var(--filet); font-size: 1.0625rem; font-weight: 500; text-align: left; transition: background var(--presse), transform var(--presse); } .talk-answer > .ic { margin-left: .5rem; }
-.talk .actions.col { gap: .5rem; } .talk-answer:hover { background: var(--fond); } .talk-answer:active { transform: scale(.985); } .talk-answer:focus { box-shadow: inset 0 0 0 2px var(--encre); } .talk-answer:focus .key { background: var(--orange); color: var(--sur-orange); }
+.talk .actions.col { gap: .5rem; } .talk-answer:hover { background: var(--fond); } .talk-answer:active { transform: scale(.985); } .talk-answer:focus { outline: none; box-shadow: inset 0 0 0 2px var(--encre); } .talk-answer:focus .key { background: var(--orange); color: var(--sur-orange); }
 .talk-close { position: absolute; right: 1.125rem; top: 1.125rem; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; padding: 0; border: 0; border-radius: 50%; background: var(--fond); } .talk-close:hover { background: var(--rail); }
 .talk-needs { display: flex; flex-wrap: wrap; gap: .5rem; margin: .75rem 0 0; padding: 0; list-style: none; } .talk-needs li { display: flex; align-items: center; gap: .4375rem; height: 2.125rem; padding: 0 .875rem 0 .5rem; border-radius: var(--r-pilule); background: var(--fond); font-size: .9375rem; font-weight: 500; }
 .talk-need-mark { display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: var(--encre-3); color: #fff; } .talk-need-mark .ic { width: .875rem; height: .875rem; } [data-tone="yes"] > .talk-need-mark { background: var(--vert); } [data-tone="no"] > .talk-need-mark { background: var(--rouge); } .talk-need-how { color: var(--encre-2); font-weight: 400; }
 .talk-choices { display: grid; gap: .5rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--filet-doux); } .talk-cash { display: grid; gap: .5rem; }
 .talk-row { display: grid; grid-template-columns: 7rem 1fr; align-items: center; gap: 1rem; font-weight: 500; } .talk-row .segs { justify-self: start; min-width: 0; }
 .talk-money { display: flex; align-items: center; gap: .75rem; } .talk-change { width: 7rem; height: 2.375rem; padding: 0 .875rem; border: 0; border-radius: var(--r-champ); background: #fff; box-shadow: inset 0 0 0 1px var(--bord-champ); font-weight: 600; }
-.talk .talk-refusal { margin-top: 1rem; color: var(--rouge); font-weight: 600; } .talk .actions .goal-btn { flex: 3 1 14rem; } .talk .actions .quiet { flex: 1 1 8rem; }
-
-/* Feuilles du PC (le bureau « Fonte » les remplacera). */
-.sheet { width: min(100%, 47.5rem); max-height: calc(100vh - 2.5rem); overflow-y: auto; }
-.sheet-screen { width: 100%; max-height: none; overflow: visible; padding: 1.125rem 1.375rem 1.375rem; }
-.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .5rem; } .sheet-head h2 { margin: 0; }
-.tabs { display: flex; flex-wrap: wrap; gap: .125rem; width: fit-content; max-width: 100%; margin: .75rem 0 1.25rem; padding: .1875rem; border-radius: var(--r-pilule); background: var(--fond); }
-.tabs button { min-height: 2.125rem; padding: 0 1rem; border: 0; border-radius: var(--r-pilule); background: transparent; font-size: .9375rem; font-weight: 500; color: var(--encre-2); } .tabs .on { background: #fff; color: var(--encre); box-shadow: 0 0 0 1px rgb(29 29 31 / .06), 0 1px .25rem rgb(0 0 0 / .08); }
-.rows { margin: 0 0 1.25rem; } .rows div { display: flex; justify-content: space-between; gap: 1rem; padding: .75rem 0; border-top: 1px solid var(--filet-doux); } .rows dt { color: var(--encre-2); } .rows dd { margin: 0; font-weight: 600; }
-.list { list-style: none; margin: 0 0 1rem; padding: 0; } .list li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .875rem 0; border-top: 1px solid var(--filet-doux); } .list.tight li { padding: .5rem 0; } .list li.col { flex-direction: column; align-items: stretch; gap: .375rem; } .list li.col p { margin: 0; }
-.right { display: flex; align-items: center; gap: .625rem; flex-wrap: wrap; justify-content: flex-end; } .neg { color: var(--rouge); }
-.field { display: grid; gap: .375rem; margin-bottom: .875rem; font-size: .9375rem; color: var(--encre-2); } .field input { min-height: 2.75rem; padding: .5rem .875rem; border: 1px solid var(--bord-champ); border-radius: var(--r-champ); background: #fff; color: var(--encre); }
-.cmp { width: 100%; border-collapse: collapse; margin-bottom: 1rem; } .cmp th, .cmp td { padding: .625rem .5rem; border-top: 1px solid var(--filet-doux); text-align: left; }
+.talk .talk-refusal { margin-top: 1rem; color: var(--rouge); font-weight: 600; } .talk .actions .goal-btn { flex: 1 1 14rem; } .talk .actions .quiet { flex: 0 1 auto; white-space: nowrap; }
 
 /* Première personne : la scène prend tout l'écran, les commandes et les points d'action appartiennent à la vue plan. */
 body.fp :is(#bar, .view-ctl, #hots, #place-bar) { display: none; }

@@ -15,12 +15,11 @@ async function setup(extra = {}) {
   const { DEFAULT_SETTINGS } = await S('fp/settings.js');
   const root = env.doc.createElement('div');
   const timers = fakeTimers();
-  const log = { stand: 0 };
-  const hud = createHud({ root, settings: DEFAULT_SETTINGS, keyLabel: (c) => c.replace(/^Key/, ''), timers, onStand: () => { log.stand += 1; }, ...extra });
-  return { env, hud, root, timers, log, DEFAULT_SETTINGS, $: (sel) => root.querySelector(sel), done: () => { hud.dispose(); env.restore(); } };
+  const hud = createHud({ root, settings: DEFAULT_SETTINGS, keyLabel: (c) => c.replace(/^Key/, ''), timers, ...extra });
+  return { env, hud, root, timers, DEFAULT_SETTINGS, $: (sel) => root.querySelector(sel), done: () => { hud.dispose(); env.restore(); } };
 }
 
-const SLOTS = ['.fp-radial', '.fp-edges', '.fp-waiting', '.fp-hold', '.fp-clean', '.fp-tool', '.fp-monitor', '.fp-place'];
+const SLOTS = ['.fp-radial', '.fp-edges', '.fp-waiting', '.fp-hold', '.fp-clean', '.fp-tool', '.fp-place'];
 
 test('HUD J1b : emplacements présents, tous masqués au départ, sous le voile et le menu pause', async () => {
   const t = await setup();
@@ -172,31 +171,6 @@ test('HUD J1b : outil en main (chiffon) : icône, texte, réticule changé', asy
   t.done();
 });
 
-test('HUD J1b : cadre d’écran du PC assis : écran où monter les onglets, « Se lever », focus', async () => {
-  const t = await setup();
-  t.hud.show(VIEW.cursor);
-  const m = t.$('.fp-monitor');
-  t.hud.setMonitor({ open: true, title: 'PC du bureau' });
-  assert.equal(m.hidden, false, 'visible avec la souris libre');
-  assert.equal(m.getAttribute('role'), 'dialog');
-  assert.match(m.getAttribute('aria-label'), /PC du bureau/);
-  assert.equal(t.$('.fp-monitor-title').textContent, 'PC du bureau');
-  assert.ok(m.contains(t.hud.monitorScreen) && t.hud.monitorScreen.classList.contains('fp-monitor-screen'));
-  assert.equal(t.env.doc.activeElement, t.hud.monitorScreen, 'focus dans l’écran');
-  const stand = t.$('.fp-monitor-stand');
-  assert.equal(stand.getAttribute('type'), 'button');
-  assert.match(stand.textContent, /Se lever/);
-  stand.click();
-  assert.equal(t.log.stand, 1);
-  t.hud.setMonitor({ open: true, title: 'PC du bureau' });
-  assert.equal(t.log.stand, 1);
-  t.hud.setMonitor({ open: false });
-  assert.equal(m.hidden, true);
-  t.hud.setMonitor(null);
-  assert.equal(m.hidden, true);
-  t.done();
-});
-
 test('HUD J1b : pose en main : message de validatePlacement, ton, hachures ; visible aussi en vue plan', async () => {
   const t = await setup();
   const { ghostLook } = await S('fp/placement.js');
@@ -225,7 +199,7 @@ test('HUD J1b : dispose retire tout, aucun minuteur ; styles des emplacements pr
   assert.equal(t.timers.size, 0);
   t.env.restore();
   const css = readFileSync(new URL('../../static/jeux/gym-tycoon/js/fp/hud.css', import.meta.url), 'utf8');
-  for (const sel of [...SLOTS, '.fp-radial-sector', '.fp-edge', '.fp-sr', '.fp-reticle[data-tool="cloth"]', '.fp-monitor-screen', '.fp-place[data-hatched="true"]']) {
+  for (const sel of [...SLOTS, '.fp-radial-sector', '.fp-edge', '.fp-sr', '.fp-reticle[data-tool="cloth"]', '.fp-place[data-hatched="true"]']) {
     assert.ok(css.includes(sel), `style ${sel}`);
   }
   assert.match(css, /prefers-reduced-motion/);

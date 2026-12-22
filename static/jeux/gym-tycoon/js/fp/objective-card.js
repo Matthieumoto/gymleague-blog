@@ -13,7 +13,7 @@ const setText = (el, v) => { const t = String(v ?? ''); if (el.textContent !== t
 
 // el : élément #objective ; onStep(change), onQuest(change) : une étape, une mission viennent de finir (sons).
 export function createObjectiveCard({ el, timers = globalThis, onStep = NOOP, onQuest = NOOP }) {
-  let last; let latest = null; let painted = ''; let phase = 'idle'; let timer = null; let outTimer = null;
+  let last; let latest = null; let pending = null; let painted = ''; let phase = 'idle'; let doneTitle = ''; let timer = null; let outTimer = null;
 
   const mission = h('p', { class: 'goal-mission' });
   const title = h('span', { class: 'goal-title-text' });
@@ -49,11 +49,12 @@ export function createObjectiveCard({ el, timers = globalThis, onStep = NOOP, on
 
   function celebrateStep(change) {
     if (phase === 'quest') return;          // la mission prime sur l'étape
-    stopTimers(); phase = 'step';
-    paint({ key: `${change.quest}/${change.step}`, mission: mission.textContent, title: stepTitle(change.quest, change.step), detail: '', index: change.done, count: change.count }, { done: true, fresh: 1 });
+    stopTimers(); phase = 'step'; doneTitle = stepTitle(change.quest, change.step);
+    paint({ key: `${change.quest}/${change.step}`, mission: mission.textContent, title: doneTitle, detail: '', index: change.done, count: change.count }, { done: true, fresh: 1 });
     timer = timers.setTimeout(() => { phase = 'idle'; timer = null; paintLatest(); }, CARD.holdMs);
     onStep(change);
   }
+  function stop() { if (phase === 'quest') endQuest(); else if (phase === 'step') { stopTimers(); phase = 'idle'; } }
   function endQuest() { stopTimers(); phase = 'idle'; banner.hidden = true; el.dataset.out = 'false'; paintLatest(); }
   function celebrateQuest(change) {
     stopTimers(); phase = 'quest';
@@ -70,15 +71,18 @@ export function createObjectiveCard({ el, timers = globalThis, onStep = NOOP, on
   return {
     banner,
     get phase() { return phase; },
-    // À chaque image : objectif de la simulation (ou null), plan et point de la cible (pour « dans la réserve »).
-    update(objective, { plan = null, point = null } = {}) {
+    get doneTitle() { return doneTitle; },
+    // À chaque image : objectif de la simulation (ou null), plan et point de la cible (pour « dans la réserve »), placing (machine en
+    // main). hold : un écran ou le voile cache la carte ; la fête attend, image et son ensemble, et s'arrête si elle était en cours.
+    // skip : la fête a lieu ailleurs (au PC).
+    update(objective, { plan = null, point = null, placing = false, hold = false, skip = false } = {}) {
       const change = objectiveChange(last, objective);
-      last = objective; latest = stepText(objective, { plan, point });
-      if (change?.type === 'quest') celebrateQuest(change); else if (change?.type === 'step') celebrateStep(change);
+      last = objective; latest = stepText(objective, { plan, point, placing });
+      if (change && (change.type === 'quest' || pending?.type !== 'quest')) pending = change;      // la mission prime sur l'étape
+      if (skip) pending = null;
+      if (hold || skip) stop(); else if (pending) { const p = pending; pending = null; if (p.type === 'quest') celebrateQuest(p); else celebrateStep(p); }
       if (phase === 'idle') paintLatest();
     },
-    // Un cercle, un appel ou le comptoir s'ouvre : la fête s'arrête tout de suite.
-    cut() { if (phase === 'quest') endQuest(); },
     setHidden(on) { if (el.hidden !== Boolean(on)) el.hidden = Boolean(on); },
     dispose() { stopTimers(); banner.remove(); },
   };

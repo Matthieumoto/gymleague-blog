@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { HOTSPOTS } from '../data/hotspots.js';
 import { bellSpot, tillSpot, phoneSpot, storedSpot, doorLeaf } from '../fp/layout.js';
-import { std, slab, P, screenTexture } from './materials.js';
+import { std, slab, P, createScreen } from './materials.js';
 import { buildKiosk } from './kiosk.js';
 import { createStoredSheet } from './storedsheet.js';
 import { buildTrolleyReal, createFurniture } from './furniture.js';
@@ -43,16 +43,17 @@ function buildGate(g, plan) {
   g.add(slab(x1 - o.width + 0.08, x1, wall.z0 - 0.05, wall.z0 - 0.01, 0.1, o.y1 - 0.08, std(0x2e3035, { roughness: 0.6 })));
 }
 
+// Renvoie l'écran du PC (materials.js createScreen).
 function buildOffice(g, plan) {
   const desk = byId(plan.furniture, 'desk'); const chair = byId(plan.furniture, 'chair'); const pc = plan.pc;
   const wood = std(0xe2d6c2, { roughness: 0.45 }); const metal = std(0x3a3d43, { roughness: 0.4, metalness: 0.6 });
   g.add(slab(desk.x0, desk.x1, desk.z0, desk.z1, desk.y1 - 0.035, desk.y1, wood));
   for (const x of [desk.x0 + 0.02, desk.x1 - 0.05]) g.add(slab(x, x + 0.03, desk.z0 + 0.04, desk.z1 - 0.04, 0, desk.y1 - 0.035, metal));
   g.add(slab(desk.x0 + 0.05, desk.x1 - 0.05, desk.z1 - 0.06, desk.z1 - 0.04, 0.3, desk.y1 - 0.035, metal));
-  // Écran du PC : la face lumineuse regarde la chaise.
-  const cx = (pc.x0 + pc.x1) / 2;
+  // Écran du PC : la face lumineuse regarde la chaise. Elle s'éclaire elle-même : la couleur ne dépend pas des lampes.
+  const screen = createScreen(); const cx = (pc.x0 + pc.x1) / 2;
   g.add(slab(pc.x0, pc.x1, pc.z0, pc.z1, pc.y0, pc.y1, std(0x15161a, { roughness: 0.4 })));
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(pc.x1 - pc.x0 - 0.03, pc.y1 - pc.y0 - 0.03), new THREE.MeshStandardMaterial({ map: screenTexture(), emissive: 0xffffff, emissiveMap: screenTexture(), emissiveIntensity: 0.55, roughness: 0.3 }));
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(pc.x1 - pc.x0 - 0.03, pc.y1 - pc.y0 - 0.03), new THREE.MeshBasicMaterial({ map: screen.map, toneMapped: false }));
   face.position.copy(P(cx, pc.z0 - 0.002, (pc.y0 + pc.y1) / 2)); g.add(face);
   g.add(slab(cx - 0.025, cx + 0.025, pc.z1, pc.z1 + 0.03, desk.y1, pc.y0 + 0.05, metal), slab(cx - 0.11, cx + 0.11, pc.z0 - 0.04, pc.z1 + 0.06, desk.y1, desk.y1 + 0.012, metal));
   g.add(slab(cx - 0.22, cx + 0.22, pc.z0 - 0.42, pc.z0 - 0.28, desk.y1, desk.y1 + 0.018, std(0x2a2c30, { roughness: 0.7 })));      // clavier
@@ -67,6 +68,7 @@ function buildOffice(g, plan) {
   g.add(mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.36, 10), metal, P(ccx, ccz, 0.26)));
   g.add(mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.03, 5), metal, P(ccx, ccz, 0.06)));
   g.add(slab(chair.x0 + 0.03, chair.x0 + 0.06, chair.z0 + 0.1, chair.z1 - 0.12, 0.55, 0.62, metal), slab(chair.x1 - 0.06, chair.x1 - 0.03, chair.z0 + 0.1, chair.z1 - 0.12, 0.55, 0.62, metal));
+  return screen;
 }
 
 // Étagère métallique et cartons de la réserve.
@@ -159,7 +161,7 @@ export function hoursNotice() {
 // realBench : le banc rangé au chariot est-il le vrai modèle ?
 export function buildProps(world, plan, { stage = null, floor = null, realBench = false } = {}) {
   const g = new THREE.Group(); world.add(g); const real = stage ? createFurniture(g, plan, { stage, floor }) : null; const has = (name) => Boolean(real?.groups[name]);
-  if (!has('comptoir')) buildCounter(g, plan); if (!has('bureau')) buildOffice(g, plan); if (!real) buildGate(g, plan);
+  if (!has('comptoir')) buildCounter(g, plan); const screen = has('bureau') ? null : buildOffice(g, plan); if (!real) buildGate(g, plan);
   const { mount, ticket } = buildTicket(); g.add(mount); const facade = []; const left = [mount];
   if (!has('commandes') || !real) { const { breaker, curtain, water } = buildControls(); if (!has('commandes')) { g.add(breaker, water); left.unshift(breaker, water); } if (!real) { g.add(curtain); facade.push(curtain); } }
   if (real) { facade.push(real.curtain); left.push(...HUNG.wall_left.map(real.object).filter(Boolean)); }
@@ -171,6 +173,7 @@ export function buildProps(world, plan, { stage = null, floor = null, realBench 
     update(state, dt = 0, camera = null, { hour, hello } = {}) {
       const F = state.quests.flags; keeper.update(Boolean(F.chassisOut), dt, camera);
       ticket.visible = Boolean(F.ticketHung); kiosk?.update(state); real?.update(state, dt, { hour, hello });
+      screen?.show({ name: state.clubName, color: state.paint?.color ?? '#ff6a13', on: Boolean(F.power) });
     },
     // Un coin en formes simples dont les fichiers sont tous arrivés depuis : tout est à refaire.
     get stale() { return Boolean(real) && Object.entries(furnishing(plan)).some(([name, list]) => !real.groups[name] && list.every((f) => stage.assets.has(f.model))); },

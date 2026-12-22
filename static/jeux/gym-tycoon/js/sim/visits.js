@@ -2,7 +2,7 @@
 // (« 7 minutes d'attente » découle de deux évènements). Pas de téléportation : une impasse est un motif, pas un effacement.
 import { CFG } from '../data/config.js';
 import { DEFS } from '../data/catalog.js';
-import { THOUGHTS, NEED_LABEL, fmt } from '../data/texts.js';
+import { THOUGHTS, phrase } from '../data/texts.js';
 import { nextFloat, pick } from './rng.js';
 import { buildGrid, findPath, accessPoint, layoutVersion, pathLength, queueSpot, OUTSIDE_SPAWN, COUNTER_QUEUE, COUNTER_STAND, KIOSK, BADGE_SPOT, DOOR } from './geometry.js';
 import { emit, breakdownsEnabled } from './state.js';
@@ -28,7 +28,7 @@ function log(state, v, ev, data = {}) { v.timeline.push({ t: Math.round(state.t)
 export function thought(state, v, cause, vars = {}) {
   const p = state.people[v.personId];
   const list = THOUGHTS[cause] ?? THOUGHTS.POSITIVE;
-  const text = fmt(pick(state, list), vars);
+  const text = phrase(pick(state, list), vars);
   const th = { id: `th${state.eventSeq}`, day: state.day, t: Math.round(state.t), personId: p.id, visitId: v.id, cause, text, need: vars.need ?? null };
   p.thoughts = [...(p.thoughts ?? []), th].slice(-PERSON_THOUGHTS);
   state.thoughts.push(th);
@@ -180,7 +180,7 @@ function planNext(state, v) {
   if (usable.length === 0) {
     const cause = diagnose(state, cands, s);
     emit(state, 'StationUnavailable', { visit: v.id, need: s.need, cause });
-    thought(state, v, cause, { equip: NEED_LABEL[s.need] ?? s.need, need: s.need, min: Math.round(v.waitSec / 60) });
+    thought(state, v, cause, { need: s.need, min: Math.round(v.waitSec / 60) });
     log(state, v, 'unavailable', { need: s.need, cause });
     finishStep(state, v, 'missed', cause);
     return planNext(state, v);
@@ -205,7 +205,7 @@ function planNext(state, v) {
     } else if (freeNow) { best = freeNow; } else {
       const cause = reservedAgainst(state, best.it, p.id) ? 'RESERVATION' : 'FULL';
       emit(state, 'QueueAbandoned', { visit: v.id, need: s.need, cause });
-      thought(state, v, cause, { equip: NEED_LABEL[s.need] ?? s.need, need: s.need, min: Math.round(best.wait / 60) });
+      thought(state, v, cause, { need: s.need, min: Math.round(best.wait / 60) });
       log(state, v, 'abandon', { need: s.need, cause });
       finishStep(state, v, 'missed', cause); return planNext(state, v);
     }
@@ -220,7 +220,7 @@ function startUse(state, v) {
   const it = state.items.find((i) => i.id === v.stationId); const s = v.steps[v.stepIdx];
   const left = v.leaveBy - state.t - 150;
   const dur = Math.min(s.min * 60, Math.max(0, left));
-  if (dur < s.min * 60 * 0.4) { thought(state, v, 'FULL', { equip: NEED_LABEL[s.need], need: s.need, min: Math.round(v.waitSec / 60) }); finishStep(state, v, 'missed', 'TIME'); log(state, v, 'no_time'); return planNext(state, v); }
+  if (dur < s.min * 60 * 0.4) { thought(state, v, 'FULL', { need: s.need, min: Math.round(v.waitSec / 60) }); finishStep(state, v, 'missed', 'TIME'); log(state, v, 'no_time'); return planNext(state, v); }
   it.queue = (it.queue ?? []).filter((x) => x !== v.id); it.occ = v.id; it.until = state.t + dur;
   v.timer = dur; v.state = 'use'; log(state, v, 'start', { need: s.need, station: it.id, alt: s.alt ?? null });
   if (s.alt) { emit(state, 'AlternativeAccepted', { visit: v.id, need: s.need, with: s.alt }); }
@@ -281,11 +281,11 @@ export function stepVisitor(state, v, dt) {
       v.waitSec += dt; v.steps[v.stepIdx].waitSec += dt;
       const it = state.items.find((i) => i.id === v.stationId);
       if (!it) { v.state = 'choose'; break; }
-      if (it.status === 'broken') { thought(state, v, 'BROKEN', { equip: NEED_LABEL[v.steps[v.stepIdx].need], need: v.steps[v.stepIdx].need }); finishStep(state, v, 'missed', 'BROKEN'); v.state = 'choose'; break; }
+      if (it.status === 'broken') { thought(state, v, 'BROKEN', { need: v.steps[v.stepIdx].need }); finishStep(state, v, 'missed', 'BROKEN'); v.state = 'choose'; break; }
       if (v.waitSec > p.patienceMin * 60 && !(v.decision === 'wait')) {
         const s = v.steps[v.stepIdx]; const cause = reservedAgainst(state, it, p.id) ? 'RESERVATION' : 'FULL';
         emit(state, 'QueueAbandoned', { visit: v.id, need: s.need, cause });
-        thought(state, v, cause, { equip: NEED_LABEL[s.need], need: s.need, min: Math.round(v.waitSec / 60) });
+        thought(state, v, cause, { need: s.need, min: Math.round(v.waitSec / 60) });
         log(state, v, 'abandon', { need: s.need, cause }); finishStep(state, v, 'missed', cause); v.state = 'choose'; break;
       }
       if (!it.occ && it.queue[0] === v.id && !reservedAgainst(state, it, p.id)) startUse(state, v);
@@ -342,10 +342,10 @@ function passByWc(state, v) {
   if (!w) return;
   if (w.closed) {
     v.service = Math.min(v.service, CFG.wcClosedService);
-    log(state, v, 'wc_closed'); thought(state, v, 'WC_CLOSED', { equip: NEED_LABEL.wc, need: 'wc' });
+    log(state, v, 'wc_closed'); thought(state, v, 'WC_CLOSED', { need: 'wc' });
   } else if (w.leak) {
     v.cleanSamples.push(0);
-    log(state, v, 'wc_leak'); thought(state, v, 'WC_LEAK', { equip: NEED_LABEL.wc, need: 'wc' });
+    log(state, v, 'wc_leak'); thought(state, v, 'WC_LEAK', { need: 'wc' });
   }
 }
 

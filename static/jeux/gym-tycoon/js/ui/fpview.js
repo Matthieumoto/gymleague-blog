@@ -3,7 +3,7 @@
 // sonnerie positionnelle du téléphone, main levée, tiroir-caisse). Aucune règle ici : une interaction est une commande
 // Game.interactAt par geste terminé, jamais par image. La position du joueur reste hors sauvegarde (décision 1 du plan).
 import { bodyAt, stepBody, withLook, teleportBody } from '../fp/frame.js';
-import { look, surfaceAt } from '../fp/controls.js';
+import { look, turnBy, surfaceAt } from '../fp/controls.js';
 import { promptFor, itemStatus } from '../fp/prompts.js';
 import { cueSnapshot, cuesBetween, ringAction } from '../fp/cues.js';
 import { footstepSound, SOUNDS } from '../fp/audio.js';
@@ -16,11 +16,12 @@ const FOOT_Y = 0.05;                 // les pas partent du sol
 const HAND_Y = 1.9;                  // la main levée sonne au-dessus de la tête
 const idsOf = (signals, kind) => signals.filter((x) => x.kind === kind).map((x) => x.id);
 
-export function createFpView({ game, renderer, hud, audio, getSettings }) {
+// start : pose de départ { x, z, yaw, pitch } (fp/start.js), sinon le point d'apparition.
+export function createFpView({ game, renderer, hud, audio, getSettings, start = game.spawn() }) {
   const plan = game.plan(); const PLAYER = plan.player;
   const speeds = Object.freeze({ walkSpeed: PLAYER.walkSpeed, runSpeed: PLAYER.runSpeed });
   const zones = parquetZones(plan); const phone = phoneSpot(plan); const bell = bellSpot(plan); const till = tillSpot(plan); const kiosk = kioskSpot(plan);
-  let body = bodyAt(game.spawn());
+  let body = bodyAt(start);
   let target = null; let cues = null; let ring = null; let shot = null; let promptCtx = {};
   let beep = null;                   // s avant le bip de la borne : il sonne quand la carte touche le lecteur, pas quand le client s'arrête
 
@@ -56,8 +57,9 @@ export function createFpView({ game, renderer, hud, audio, getSettings }) {
   // dt en secondes réelles ; playing : souris capturée et première personne affichée (sinon le corps ne bouge pas) ;
   // quiet : jeu suspendu (menu pause, voile), la sonnerie se tait ; camera : pose imposée (assis au PC), sinon l'œil du corps ;
   // signals : game.signals() de l'image (lu ici sinon) ; aim : false pendant une pose en main (ni visée ni invite) ;
+  // gesture : un geste maintenu est en cours (drap, chiffon), l'invite a fait son travail et s'efface ;
   // isGoal(cible, clients au comptoir) : la cible visée est celle de l'étape en cours (touche orange).
-  function frame(dt, { actions, playing, visible, quiet = false, camera = null, signals = null, aim: aiming = true, isGoal = null }) {
+  function frame(dt, { actions, playing, visible, quiet = false, camera = null, signals = null, aim: aiming = true, isGoal = null, gesture = false }) {
     const s = getSettings(); const list = signals ?? game.signals();
     const r = stepBody(body, { actions, dt, enabled: playing && !camera, headBob: s.headBob, speeds }, step);
     body = r.body;
@@ -71,13 +73,15 @@ export function createFpView({ game, renderer, hud, audio, getSettings }) {
     if (beep !== null && (beep -= dt) <= 0) { beep = null; audio.play(SOUNDS.BADGE, { at: kiosk }); }
     promptCtx = contextOf(list);
     target = visible && !camera && aiming ? aim() : null;
-    const invite = playing && target ? promptOf(target) : null;
-    hud.setPrompt(invite && isGoal?.(target, promptCtx.counterIds) ? { ...invite, goal: true } : invite);
+    const invite = playing && target && !gesture ? promptOf(target) : null;
+    hud.setPrompt(invite && !invite.info && isGoal?.(target, promptCtx.counterIds) ? { ...invite, goal: true } : invite);
   }
 
   return {
     frame,
     look(dx, dy) { const s = getSettings(); body = withLook(body, look(body, dx, dy, { sensitivity: s.sensitivity, invertY: s.invertY })); },
+    // Flèches du clavier (fp/input.js heldTurn) : le regard tourne tant qu'elles sont tenues.
+    turn(turn, dt) { const next = turnBy(body, turn, dt); if (next !== body) body = withLook(body, next); },
     // E ou clic gauche : vise, puis une seule commande. Renvoie { target, result } ou null si rien n'est visé.
     interact() {
       const t = aim(); target = t;

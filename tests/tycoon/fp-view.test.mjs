@@ -68,7 +68,7 @@ test('invites : texte selon la cible visée', async () => {
   assert.equal(promptFor({ kind: 'pc', label: 'PC du bureau' }).text, 'Utiliser le PC du bureau');
   assert.equal(promptFor({ kind: 'counter', label: 'Comptoir' }, { counterBusy: true }).text, 'Servir le client au comptoir');
   assert.equal(promptFor({ kind: 'counter', label: 'Comptoir' }).text, 'Comptoir (personne n’attend)');
-  assert.equal(promptFor({ kind: 'item', label: 'Banc bleu' }).text, 'Voir l’état : Banc bleu');
+  assert.equal(promptFor({ kind: 'item', label: 'Banc bleu' }, { status: { tone: 'free', text: 'Libre' } }).text, 'Banc bleu, libre', 'J1c : l’état se lit dans l’invite, sans touche ni infobulle');
   assert.equal(promptFor({ kind: 'person', label: 'Nora' }).text, 'Voir la fiche de Nora');
   assert.equal(promptFor({ kind: 'person' }).text, 'Voir la fiche du client');
   assert.equal(promptFor({ kind: 'inconnu', label: 'x' }), null);
