@@ -207,8 +207,7 @@ Limite : avec cette salle et ces patiences, les gens repartent avant d'être 60 
 - Robot de la soirée fragile quand la machine est très chargée (clics sur des pastilles mobiles en vue plan). E2e Bench : 1 échec sur 4 passages le 21/12, machine très chargée, code de Bench non modifié ; cas en échec non relevé.
 - Sons synthétisés non écoutés par Matt ; sous-titres coupés par défaut.
 - Au-delà de 6 clients, la file du comptoir longe la façade devant la porte.
-- Limite de débit : refus comptés par session (N sessions = N × 150 refus par minute) ; borne par compte en base à prévoir avant l'ouverture publique.
-- Archives de Bench Clicker non bornées (en production) : purge en attente de la décision de Matt.
+- Limites connues du serveur : notées dans le dépôt privé de l’application (`docs/jeux/LIMITES-SERVEUR.md`).
 - Offres à usage unique (lots, tutoriel) contrôlées côté client seulement ; consommables omis indétectables par le serveur.
 - Clôture mensuelle du registre à faire avant l'ouverture (l'état dépasserait 1 Mo vers J470).
 - Aucun test HTTPS inter-origines réel avant déploiement (CORS testé par en-têtes). Images par seconde mesurées sur Mac seulement (ni ordinateur modeste ni téléphone).

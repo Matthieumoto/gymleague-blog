@@ -52,8 +52,7 @@ Passer Gym Tycoon en vue première personne, réaliste, machines modélisées pa
 ## Décisions en attente de Matt
 | Sujet | Détail |
 |---|---|
-| Purge Bench Clicker | Archives en production, au-delà de 5 par raison |
-| Borne de débit | Par compte en base (migration additive), avant l'ouverture publique |
+| Limites du serveur | Voir le dépôt privé de l’application, `docs/jeux/LIMITES-SERVEUR.md` |
 
 ## Points ouverts (J1a)
 - Sons synthétisés non écoutés par Matt. Sous-titres coupés par défaut.
@@ -63,7 +62,6 @@ Passer Gym Tycoon en vue première personne, réaliste, machines modélisées pa
 - `accessPoint` utilise `def.w` pour la demi-profondeur quand `rot` est impair (signalé, rien ne casse).
 
 ## Limites connues
-- Compte des refus par session.
 - Offres à usage unique contrôlées côté client seulement.
 - Consommables omis indétectables.
 - Clôture mensuelle du registre à faire avant J9.
