@@ -126,7 +126,7 @@ async function lookPhase() {
 }
 const pcTarget = () => game((g) => { const p = g.plan().pc; return { x: (p.x0 + p.x1) / 2, y: (p.y0 + p.y1) / 2, z: p.z0 }; });
 async function sitAtPc() {
-  await lookFrom(1.625, 3.125, await pcTarget()); await resume(); await pause(150);
+  await lookFrom(1.625, 1.125, await pcTarget()); await resume(); await pause(150);
   const aimed = await fp('aim');
   await page.keyboard.press('KeyE');
   const seated = await until(async () => { const m = await mode(); return m.seat === 'seated' && m.sheet === 'pc' ? m : null; }, 4000);
@@ -176,7 +176,7 @@ const monitorButton = (label, row = null) => {
 const quest = () => game((g) => ({ quest: g.objective()?.quest ?? null, step: g.objective()?.step ?? null, done: Object.keys(g.state.quests.done), day: g.state.day, cashOk: g.cashCheck(), flags: { reviewRead: Boolean(g.state.quests.flags.reviewRead) } }));
 
 async function answerPhoneWithT() {
-  await fp('teleport', 1.2, 3.2, 0, 0); await resume(); await pause(150);
+  await fp('teleport', 1.6, 0.6, 0, 0); await resume(); await pause(150);
   await page.keyboard.press('KeyT');
   const opened = await until(() => page.locator('#sheet [role=dialog]').isVisible(), 3000);
   if (opened) await capture('telephone-decroche');
@@ -275,7 +275,7 @@ async function drapePhase() {
   await page.keyboard.down('KeyE'); await pause(600);
   const ring = await page.evaluate(() => { const r = document.querySelector('.fp-hold'); return r && r.offsetParent ? Number(r.getAttribute('aria-valuenow')) : null; });
   await capture('drap-anneau');
-  await pause(750); await page.keyboard.up('KeyE'); await pause(250);
+  await pause(1250); await page.keyboard.up('KeyE'); await pause(250);
   await capture('drap-tombe');
   const uncovered = (await mode()).preview;
   report.drap.retire = { anneau: ring, ...uncovered };

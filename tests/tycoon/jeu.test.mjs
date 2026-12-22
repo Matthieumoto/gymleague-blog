@@ -96,7 +96,9 @@ test('devSkipTo(31) : la première échéance débite chaque abonné actif, le r
   const { Game } = await S('game.js');
   const prod = Game.fresh({ seed: 5 });
   assert.equal(prod.devSkipTo(31).ok, false);
-  const g = Game.fresh({ seed: 5, dev: true });
+  // Graine 1812 (celle du jeu) depuis J1c : avec la graine 5, les trajets du nouveau plan font partir les quatre abonnés du
+  // premier jour avant J31, et il n'y a plus de deuxième période à débiter.
+  const g = Game.fresh({ seed: 1812, dev: true });
   g.state.quests.flags.tutorialShop = 'all';
   for (const o of ['bench_kit', 'lot_force', 'lockers_mod', 'wc_kit']) assert.ok(g.buy(o, `r_${o}`).ok);
   const inv = (d) => g.state.inventory.find((i) => i.def === d).uid;

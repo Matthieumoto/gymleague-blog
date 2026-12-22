@@ -1,10 +1,11 @@
 // Aperçu « drap et chiffon » (D10, ?local=1&apercu=drap) : gestes du joueur sur le banc d'aperçu (game.preview, sim/preview.js).
-// Maintenir E 1,2 s en visant le drap (anneau du HUD, fp/hold.js) le retire ; puis, chiffon en main, maintenir le clic (ou E)
+// Maintenir E en visant le drap (anneau du HUD, fp/hold.js) attrape l'étoffe et la tire (tissu simulé, ui/cloth/) ; au bout de
+// DRAPE_HOLD_SEC, ou relâché passé DRAPE_COMMIT, le drap est retiré ; relâché avant, il retombe où il est. Puis, chiffon en main, maintenir le clic (ou E)
 // en visant le banc frotte la saleté sous le réticule : un trait par point visé (UV du dessus du banc, donné par le rendu),
 // texture renvoyée à chaque trait, pourcentage dans le HUD, son de frottement en boucle ; à 100 % : étincelles, carillon,
 // « Banc propre ». Aucune règle ici (sim/renov.js), rien n'est sauvegardé, rien ne touche aux quêtes ni à la caisse.
 import { IDLE_HOLD, holdSet, holdTick, holdRing } from '../fp/hold.js';
-import { DRAPE_HOLD_SEC } from '../sim/renov.js';
+import { DRAPE_HOLD_SEC, commits } from '../sim/renov.js';
 import { SOUNDS, LOOPS } from '../fp/audio.js';
 
 export const DRAPE_LABEL = 'Retirer le drap';
@@ -14,6 +15,7 @@ export const STROKE_SPACING = 0.03;         // UV entre deux traits d'un même g
 export const MAX_STROKES = 64;              // traits au plus par image (visée qui saute d'un bout à l'autre)
 const RUB_GAIN = 1.6;                       // intensité du frottement par unité d'UV parcourue par seconde
 const RUB_IDLE = 0.25;                      // chiffon immobile sur le banc : frottement léger
+const SHEET_QUIET = 0.08; const SHEET_LOUD = 1.7;          // m/s : tissu presque immobile (inaudible), tissu tiré vivement
 const DUST = Object.freeze({ r: 148, g: 142, b: 132 });   // poussière grise, un peu chaude
 const ALPHA_MIN = 70; const ALPHA_SPAN = 165;              // alpha d'un texel sale : 70 à 235 (jamais opaque)
 const TEXT = Object.freeze({ holdE: 'Maintiens E pour retirer le drap.', cloth: 'Chiffon en main : maintiens le clic sur le banc.', clean: 'Banc propre', already: 'Banc propre.' });
@@ -50,11 +52,11 @@ export function strokePath(from, to, spacing = STROKE_SPACING) {
   return Array.from({ length: n }, (_, k) => ({ u: from.u + (du * (k + 1)) / n, v: from.v + (dv * (k + 1)) / n }));
 }
 
-// preview : game.preview (ou null) ; hud : setHold, setClean, setTool ; audio : play, loop ; say(message, { silent }) (silent : la coche du
-// HUD suffit, le message n'est que lu) ;
-// view : rendu du banc { removeDrape(), setMask(mask), sparkle() } ; at : position du son (dessus du banc).
+// preview : game.preview (ou null) ; hud : setHold, setClean, setTool ; audio : play, loop ; say(message, { silent }) (silent : la coche du HUD suffit, le message n'est que lu) ;
+// view : rendu du banc { removeDrape(), setMask(mask), sparkle() } et, si le drap est simulé, grab(), pull(progress), drop(),
+// holding (étoffe en main), bare (lâché, il est tombé tout entier hors du banc) et clothSpeed (m/s, pour le son) ; at : position du son (dessus du banc).
 export function createPreviewControl({ preview, hud, audio, view, say, at = null }) {
-  let hold = IDLE_HOLD; let rubbing = false; let rub = null; let last = null; let tool = null; let shown = -1; let cleanFor = 0;
+  let hold = IDLE_HOLD; let rubbing = false; let rub = null; let last = null; let tool = null; let shown = -1; let cleanFor = 0; let sheet = null;
   const id = preview?.bench?.id ?? null;
   const where = at ?? (preview ? { x: preview.bench.x, y: preview.bench.h, z: preview.bench.z } : null);
 
@@ -70,7 +72,7 @@ export function createPreviewControl({ preview, hud, audio, view, say, at = null
   function removed() {
     hud.setHold(null);
     if (!preview.removeSheet().ok) return;
-    view.removeDrape(); audio.play(SOUNDS.SHEET_SLIDE, { at: where });
+    view.removeDrape(); if (!finite(view.clothSpeed)) audio.play(SOUNDS.SHEET_SLIDE, { at: where });
     setTool('cloth'); say(TEXT.cloth); showClean();
   }
   function finished() {
@@ -78,9 +80,19 @@ export function createPreviewControl({ preview, hud, audio, view, say, at = null
     view.sparkle(); audio.play(SOUNDS.CHIME, { at: where }); say(TEXT.clean, { silent: true }); showClean();
   }
 
+  // Glissement du drap : son tenu tant que le tissu bouge, réglé sur sa vitesse réelle.
+  function tickSheet() {
+    const v = view?.clothSpeed; if (!finite(v)) return;
+    const level = clamp01((v - SHEET_QUIET) / (SHEET_LOUD - SHEET_QUIET));
+    if (sheet) sheet.set(level); else if (level > 0) sheet = audio.loop(LOOPS.SHEET, { at: where, intensity: level });
+    if (sheet && v === 0) stopSheet();
+  }
+  function stopSheet() { sheet?.stop(); sheet = null; }
+  // Étoffe en main, on peut tourner la tête ou reculer : c'est tirer sur le drap, pas viser ailleurs.
   function tickHold(dt, aimedId) {
-    hold = holdTick(hold, dt, { target: aimedId ?? null });
+    hold = holdTick(hold, dt, { target: view.holding ? id : aimedId ?? null });
     if (hold.event === 'done') { hold = IDLE_HOLD; removed(); return; }
+    if (hold.active) view.pull?.(hold.progress); else view.drop?.();
     const ring = holdRing(hold);
     hud.setHold(ring === null ? null : { progress: ring, label: DRAPE_LABEL });
   }
@@ -107,6 +119,7 @@ export function createPreviewControl({ preview, hud, audio, view, say, at = null
       if (stage === 'covered') {
         if (action === 'use') { say(TEXT.holdE); return true; }
         hold = holdSet(hold, true, { target: id, duration: DRAPE_HOLD_SEC });
+        view.grab?.();
         hud.setHold({ progress: 0, label: DRAPE_LABEL });
         return true;
       }
@@ -121,7 +134,7 @@ export function createPreviewControl({ preview, hud, audio, view, say, at = null
     // Fin d'un geste (touche ou bouton relâché, ou bascule du réglage « maintenir ou basculer »).
     end() {
       if (!preview) return;
-      if (hold.active) { hold = holdSet(hold, false); hud.setHold(null); }
+      if (hold.active) { const done = commits(hold.progress); hold = IDLE_HOLD; if (done) removed(); else { hud.setHold(null); view.drop?.(); } }
       if (rubbing) stopRub();
     },
     // Une image : dt en secondes réelles ; aimedId : cible visée (Game.aim) ; uv : point visé sur le dessus du banc, ou null.
@@ -129,10 +142,12 @@ export function createPreviewControl({ preview, hud, audio, view, say, at = null
       if (!preview) return;
       if (preview.stage === 'dirty' && tool !== 'cloth') sync();
       if (hold.active || hold.event) tickHold(dt, aimedId);
+      else if (preview.stage === 'covered' && view?.bare) removed();   // lâché tôt mais tiré en reculant : le banc est nu, la règle suit
+      tickSheet();
       if (rubbing) tickRub(dt, uv && finite(uv.u) && finite(uv.v) ? uv : null);
       if (cleanFor > 0) { cleanFor -= finite(dt) ? dt : 0; if (cleanFor <= 0) hud.setClean(null); }
     },
     sync,
-    dispose() { stopRub(); hold = IDLE_HOLD; },
+    dispose() { stopRub(); stopSheet(); hold = IDLE_HOLD; },
   };
 }

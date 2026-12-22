@@ -7,7 +7,7 @@ import { look, surfaceAt } from '../fp/controls.js';
 import { promptFor } from '../fp/prompts.js';
 import { cueSnapshot, cuesBetween, ringAction } from '../fp/cues.js';
 import { footstepSound, SOUNDS } from '../fp/audio.js';
-import { parquetZones, phoneSpot, bellSpot, tillSpot } from '../fp/layout.js';
+import { parquetZones, phoneSpot, bellSpot, tillSpot, kioskSpot } from '../fp/layout.js';
 import { viewDir } from '../sim/reach.js';
 import { previewPrompt } from './previewctl.js';
 
@@ -18,7 +18,7 @@ const idsOf = (signals, kind) => signals.filter((x) => x.kind === kind).map((x) 
 export function createFpView({ game, renderer, hud, audio, getSettings }) {
   const plan = game.plan(); const PLAYER = plan.player;
   const speeds = Object.freeze({ walkSpeed: PLAYER.walkSpeed, runSpeed: PLAYER.runSpeed });
-  const zones = parquetZones(plan); const phone = phoneSpot(plan); const bell = bellSpot(plan); const till = tillSpot(plan);
+  const zones = parquetZones(plan); const phone = phoneSpot(plan); const bell = bellSpot(plan); const till = tillSpot(plan); const kiosk = kioskSpot(plan);
   let body = bodyAt(game.spawn());
   let target = null; let cues = null; let ring = null; let shot = null; let promptCtx = {};
 
@@ -41,6 +41,7 @@ export function createFpView({ game, renderer, hud, audio, getSettings }) {
     for (const c of cuesBetween(cues, snap, game.events())) {
       if (c.cue === 'bell') audio.play(SOUNDS.BELL, { at: bell });
       else if (c.cue === 'till') audio.play(SOUNDS.TILL, { at: till });
+      else if (c.cue === 'badge') audio.play(SOUNDS.BADGE, { at: kiosk });
       else if (c.cue === 'hand') { const s = signals.find((x) => x.kind === 'decision' && x.id === c.id); audio.play(SOUNDS.HAND_RAISE, { at: s ? { x: s.x, y: HAND_Y, z: s.z } : null }); }
     }
     const act = ringAction(Boolean(ring), { ringing: snap.ringing, quiet });

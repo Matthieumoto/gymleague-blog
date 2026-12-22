@@ -5,7 +5,8 @@
 
 export const MASK_SIZE = 128;
 export const CLEAN_THRESHOLD = 99;          // % de texels propres à partir duquel l'objet est propre
-export const DRAPE_HOLD_SEC = 1.2;          // durée d'appui sur E pour retirer un drap
+export const DRAPE_HOLD_SEC = 1.6;          // durée d'appui sur E pour retirer un drap
+export const DRAPE_COMMIT = 0.52;           // part de l'appui à partir de laquelle relâcher vaut retrait : avant, le drap retombe sur l'objet ; après, il en glisse
 const DIRT_MIN = 60;                        // saleté minimale d'un texel sale (le plus clair reste visible)
 const DIRT_MAX = 255;
 const OCTAVES = Object.freeze([[4, 0.5], [9, 0.3], [21, 0.2]]);   // [cellules sur la largeur, poids]
@@ -109,5 +110,9 @@ export function holdStep(d, dt, holdSec = DRAPE_HOLD_SEC) {
   const p = d.progress + dt / holdSec;
   return p >= 1 - DONE_EPS ? removeDrape() : drape(true, p);
 }
-// Appui relâché avant la fin : la progression repart de zéro.
-export const releaseHold = (d) => (d.covered && d.progress !== 0 ? drape(true, 0) : d);
+// Appui relâché avant la fin : passé commit, le geste est fait (la main finit seule) ; avant, la progression repart de zéro.
+export const commits = (progress, commit = DRAPE_COMMIT) => progress >= commit - DONE_EPS;
+export function releaseHold(d, commit = DRAPE_COMMIT) {
+  if (!d.covered || d.progress === 0) return d;
+  return commits(d.progress, commit) ? removeDrape() : drape(true, 0);
+}

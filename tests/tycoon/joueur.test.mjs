@@ -43,15 +43,15 @@ test('franchit le portillon, la porte du bureau et celle de la réserve (zones d
   const { stepPlayer, playerSolids } = await P();
   const g = await S('sim/geometry.js');
   const solids = playerSolids(items());
-  let p = walkTo(stepPlayer, solids, g.PLAYER_SPAWN, { x: 3.75, z: 1.1 });
-  p = walkTo(stepPlayer, solids, p, { x: 3.75, z: 3.0 });
-  assert.ok(near(p.x, 3.75, 0.03) && near(p.z, 3.0, 0.03), `dans le passage (${p.x}, ${p.z})`);
-  p = walkTo(stepPlayer, solids, p, { x: 2.6, z: 3.0 });
-  p = walkTo(stepPlayer, solids, p, { x: 1.65, z: 3.0 });
+  let p = walkTo(stepPlayer, solids, g.PLAYER_SPAWN, { x: 4.6, z: 3.7 });
+  p = walkTo(stepPlayer, solids, p, { x: 2.75, z: 3.7 });
+  assert.ok(near(p.x, 2.75, 0.03) && near(p.z, 3.7, 0.03), `dans le passage (${p.x}, ${p.z})`);
+  p = walkTo(stepPlayer, solids, p, { x: 2.75, z: 0.6 });
+  p = walkTo(stepPlayer, solids, p, { x: 1.65, z: 0.6 });
   const office = g.ROOMS.find((r) => r.id === 'office');
   assert.ok(p.x < office.x1 && p.z > office.z0 && p.z < office.z1, `dans le bureau (${p.x}, ${p.z})`);
-  let q = walkTo(stepPlayer, solids, { x: 3.5, z: 6.35 }, { x: 2.4, z: 6.35 });
-  q = walkTo(stepPlayer, solids, q, { x: 1.3, z: 6.35 });
+  let q = walkTo(stepPlayer, solids, { x: 2.75, z: 0.6 }, { x: 2.75, z: 2.7 });
+  q = walkTo(stepPlayer, solids, q, { x: 1.3, z: 2.7 });
   const reserve = g.ROOMS.find((r) => r.id === 'reserve');
   assert.ok(q.x < reserve.x1 && q.z > reserve.z0 && q.z < reserve.z1, `dans la réserve (${q.x}, ${q.z})`);
 });
@@ -65,12 +65,12 @@ test('ne traverse jamais une machine, un mur, le comptoir ni la façade, même a
   assert.ok(bench.z >= 5 + 1.32 / 2 + R - 1e-6, `banc (${bench.z})`);
   const facade = stepPlayer({ x: 6, z: 1.0 }, { x: 0, z: -5 }, solids);
   assert.ok(near(facade.z, R), `façade fermée même devant la porte (${facade.z})`);
-  const back = stepPlayer({ x: 3.5, z: 3.0 }, { x: 0, z: 5 }, solids);
+  const back = stepPlayer({ x: 2.75, z: 3.0 }, { x: 0, z: 5 }, solids);
   assert.ok(back.z <= 4.2 - R + 1e-6, `mur du fond du passage (${back.z})`);
-  const counter = stepPlayer({ x: 2.75, z: 0.9 }, { x: 0, z: 5 }, solids);
-  assert.ok(counter.z <= g.COUNTER.z0 - R + 1e-6, `comptoir (${counter.z})`);
+  const counter = stepPlayer({ x: 5, z: 2.4 }, { x: -5, z: 0 }, solids);
+  assert.ok(counter.x >= g.COUNTER.x1 + R - 1e-6, `comptoir (${counter.x})`);
   const wall = stepPlayer({ x: 1.0, z: 2.6 }, { x: 0, z: -5 }, solids);
-  assert.ok(wall.z >= 2.1 + R - 1e-6, `mur avant du bureau (${wall.z})`);
+  assert.ok(wall.z >= 2.15 + R - 1e-6, `cloison entre la réserve et le bureau (${wall.z})`);
   for (const d of [{ x: 100, z: 37 }, { x: -60, z: 80 }, { x: 5, z: -5 }, { x: -5, z: -0.3 }]) {
     const p = stepPlayer({ x: 6, z: 5 }, d, solids);
     assert.ok(p.x >= R - 1e-6 && p.x <= 12 - R + 1e-6 && p.z >= R - 1e-6 && p.z <= 10 - R + 1e-6, `reste dans la salle ${JSON.stringify(d)}`);
@@ -85,10 +85,10 @@ test('coin rentrant : pousser dans un coin ne fait pas trembler (position stable
   for (let i = 0; i < 80; i += 1) { p = stepPlayer(p, { x: 0.05, z: 0.05 }, solids); last.push(p); }
   const tail = last.slice(-15);
   for (const q of tail) { assert.ok(near(q.x, 12 - PLAYER.radius, 1e-9) && near(q.z, 10 - PLAYER.radius, 1e-9), `(${q.x}, ${q.z})`); }
-  // Coin formé par le mur du passage et le comptoir, côté personnel.
-  let c = { x: 3.0, z: 3.0 };
+  // Coin formé par la façade et le muret de l'accueil, côté personnel.
+  let c = { x: 2.75, z: 0.8 };
   const seen = [];
-  for (let i = 0; i < 80; i += 1) { c = stepPlayer(c, { x: -0.04, z: -0.04 }, solids); seen.push(`${c.x.toFixed(9)}:${c.z.toFixed(9)}`); }
+  for (let i = 0; i < 80; i += 1) { c = stepPlayer(c, { x: 0.04, z: -0.04 }, solids); seen.push(`${c.x.toFixed(9)}:${c.z.toFixed(9)}`); }
   assert.equal(new Set(seen.slice(-15)).size, 1, 'immobile une fois calé');
 });
 

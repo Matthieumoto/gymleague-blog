@@ -108,29 +108,35 @@ test('placectl : R pivote, M change l’aimant (gardé d’une pose à l’autre
   assert.deepEqual(pc.commit({ x: 6, z: 3 }), { ok: false, message: '' }, 'plus de pose : rien');
 });
 
-// JOU-01 : depuis le passage ou le bureau, la visée qui traverse une cloison est refusée ; le fantôme reste au pied du mur.
-test('placectl : pas de pose à travers un mur (passage vers la salle, bureau vers la salle)', async () => {
+// JOU-01 : depuis la réserve ou le bureau, la visée qui traverse un mur plein est refusée ; le fantôme reste au pied du mur.
+// Le passage est ouvert côté comptoir et fermé au fond par un muret (J1c) : par-dessus, on voit la salle et l'on peut y poser.
+test('placectl : pas de pose à travers un mur plein (réserve vers la salle) ; par-dessus un muret, oui', async () => {
   const g = await avecTapis();
   const { createPlaceControl } = await S('ui/placectl.js');
   const env = placeEnv(g);
   const pc = createPlaceControl({ game: g, renderer: env.renderer, hud: env.hud });
   const uid = g.state.inventory.find((i) => i.def === 'treadmill').uid;
-  pc.start({ uid, def: 'treadmill' });
-  const wall = g.plan().walls.find((w) => w.id === 'passage_right');
-  const fromPassage = { eye: { x: 3.5, y: EYE_Y, z: 3.5 }, yaw: Math.PI / 2, pitch: -0.4 };
-  assert.equal(g.canPlace('treadmill', 7.5, 3.5, 0, { player: { x: 3.5, z: 3.5 } }).ok, true, 'le point visé derrière la cloison est valide en soi');
-  const look = pc.frame({ view: 'fp', ...fromPassage, player: { x: 3.5, z: 3.5 } });
+  pc.start({ uid, def: 'kettlebell_rack' });   // un objet qui tient entre la réserve et le banc
+  const wall = g.plan().walls.find((w) => w.id === 'wing_back');
+  const at = { x: 1.6, z: 3 };
+  const fromReserve = { eye: { x: at.x, y: EYE_Y, z: at.z }, yaw: 0, pitch: Math.atan2(-EYE_Y, 3) };
+  assert.equal(g.canPlace('kettlebell_rack', 1.5, 6, 1, { player: at }).ok, true, 'le point visé derrière la cloison est valide en soi');
+  pc.key('rotate');
+  const look = pc.frame({ view: 'fp', ...fromReserve, player: at });
   assert.deepEqual([look.ok, look.tone, look.hatched, look.message], [false, 'refused', true, 'Un mur cache cet endroit. Vise un sol que tu vois.']);
-  assert.ok(pc.state.aim.x <= wall.x0, `fantôme du côté du joueur (${pc.state.aim.x})`);
+  assert.ok(pc.state.aim.z <= wall.z0, `fantôme du côté du joueur (${pc.state.aim.z})`);
   assert.deepEqual([env.log.ghosts.at(-1).ok, env.log.ghosts.at(-1).hatched], [false, true]);
   assert.equal(env.log.looks.at(-1).message, 'Un mur cache cet endroit. Vise un sol que tu vois.');
   const before = g.state.inventory.length;
-  assert.deepEqual(pc.commit({ x: 3.5, z: 3.5 }), { ok: false, message: 'Un mur cache cet endroit. Vise un sol que tu vois.' });
+  assert.deepEqual(pc.commit(at), { ok: false, message: 'Un mur cache cet endroit. Vise un sol que tu vois.' });
   assert.equal(pc.active, true, 'la pose continue');
   assert.equal(g.state.inventory.length, before, 'rien posé');
-  const fromOffice = pc.frame({ view: 'fp', eye: { x: 1.6, y: EYE_Y, z: 3.1 }, yaw: Math.PI / 2, pitch: -0.35, player: { x: 1.6, z: 3.1 } });
-  assert.equal(fromOffice.message, 'Un mur cache cet endroit. Vise un sol que tu vois.', 'depuis le bureau aussi');
-  assert.ok(pc.state.aim.x <= wall.x0, `par la porte du bureau, arrêté à la cloison du passage (${pc.state.aim.x})`);
+  pc.start({ uid, def: 'treadmill' }); const passage = { x: 2.75, z: 3.5 };
+  const low = pc.frame({ view: 'fp', eye: { ...passage, y: EYE_Y }, yaw: Math.atan2(2.75, 3), pitch: -0.35, player: passage });
+  assert.deepEqual([pc.state.hidden, low.ok], [false, true], 'du passage, par-dessus le muret du fond, le sol de la salle se voit');
+  const over = pc.frame({ view: 'fp', eye: { x: 2.75, y: EYE_Y, z: 2.4 }, yaw: Math.PI / 2, pitch: -0.4, player: { x: 2.75, z: 2.4 } });
+  assert.equal(pc.state.hidden, false, 'par-dessus le comptoir, le sol de la salle se voit');
+  assert.ok(over, 'le fantôme suit');
   // Retour dans la salle : la visée voit le sol, la pose est acceptée.
   const ok = pc.frame({ view: 'fp', ...viewTo(6, 3, 6.1, 5.6), player: { x: 6, z: 3 } });
   assert.equal(ok.ok, true);
@@ -194,25 +200,25 @@ async function previewSetup() {
   return { g, env, ctl, id: g.preview.bench.id };
 }
 
-test('previewctl : maintenir E 1,2 s sur le drap (anneau) le retire ; viser ailleurs annule ; le clic seul ne retire rien', async () => {
+test('previewctl : maintenir E 1,6 s sur le drap (anneau) le retire ; viser ailleurs annule ; le clic seul ne retire rien', async () => {
   const { g, env, ctl, id } = await previewSetup();
   assert.equal(ctl.begin('use', 'covered'), true, 'le clic sur le drap est pris (message)');
   assert.equal(env.log.says.at(-1), 'Maintiens E pour retirer le drap.');
   assert.equal(ctl.holding, false);
   assert.equal(ctl.begin('interact', 'covered'), true);
   assert.equal(ctl.holding, true);
-  for (let k = 0; k < 6; k += 1) ctl.tick(0.1, { aimedId: id });
+  for (let k = 0; k < 8; k += 1) ctl.tick(0.1, { aimedId: id });
   const ring = env.log.holds.at(-1);
   assert.equal(ring.label, 'Retirer le drap');
   assert.ok(Math.abs(ring.progress - 0.5) < 1e-6, `anneau à mi-course (${ring.progress})`);
   ctl.tick(0.1, { aimedId: 'pc' });
   assert.deepEqual([ctl.holding, env.log.holds.at(-1), g.preview.stage], [false, null, 'covered'], 'viser ailleurs annule');
   ctl.begin('interact', 'covered');
-  for (let k = 0; k < 6; k += 1) ctl.tick(0.1, { aimedId: id });
+  for (let k = 0; k < 8; k += 1) ctl.tick(0.1, { aimedId: id });
   ctl.end('interact');
   assert.deepEqual([ctl.holding, env.log.holds.at(-1), g.preview.stage], [false, null, 'covered'], 'relâcher avant la fin annule');
   ctl.begin('interact', 'covered');
-  for (let k = 0; k < 13; k += 1) ctl.tick(0.1, { aimedId: id });
+  for (let k = 0; k < 17; k += 1) ctl.tick(0.1, { aimedId: id });
   assert.equal(g.preview.stage, 'dirty', 'drap retiré');
   assert.deepEqual(env.log.view, ['removeDrape']);
   assert.deepEqual(env.log.plays.map(([n]) => n), ['sheet_slide']);

@@ -183,7 +183,7 @@ async function answerPhone() {
   await ensureView('fp');
   const P = await page.evaluate(() => { const p = window.__tycoon.game.plan().phone; return { x: (p.x0 + p.x1) / 2, y: p.y1, z: (p.z0 + p.z1) / 2 }; });
   if (!lieux.telephoneE) {
-    await lookFrom(1.75, 3.15, P); await pause(200);
+    await lookFrom(1.75, 1.1, P); await pause(200);
     const aimed = await fp('aim');
     const r = await fp('interact');
     const ok = aimed?.id === 'phone' && aimed?.prompt === 'Décrocher le téléphone' && r?.result?.open === 'call';
@@ -204,7 +204,7 @@ async function answerPhone() {
     if (!ok) findings.add(`touche T loin du bureau : ${JSON.stringify(lieux.tLoin)}`);
     await shotOnce('indicateur', 'lieu-indicateur-en-attente');
   }
-  await fp('teleport', 1.2, 3.2, 0, 0); await pause(120);
+  await fp('teleport', 1.6, 0.6, 0, 0); await pause(120);
   await fp('keyDown', 'KeyT'); await fp('keyUp', 'KeyT');
   const opened = await until(() => page.locator('#sheet [role=dialog]').isVisible(), 2000);
   lieux.telephoneT.push(Boolean(opened));
@@ -214,16 +214,16 @@ async function answerPhone() {
 // Comptoir : une fois depuis la salle (« Passe derrière le comptoir pour servir. »), puis depuis le passage : E ouvre l'écran.
 async function serveCounter(sig) {
   await ensureView('fp');
-  const top = { x: 2.75, y: 1.05, z: 1.8 };
+  const top = { x: 3.6, y: 1.05, z: 2.4 };
   if (!lieux.comptoirMauvaisCote && lieux.comptoir.length) {
-    await lookFrom(2.0, 0.9, { x: 2.6, y: 1.05, z: 1.6 }); await pause(150);
+    await lookFrom(4.9, 3.1, { x: 3.85, y: 1.0, z: 3.05 }); await pause(150);
     const r = await fp('interact');
     const msg = await flashText();
     const ok = r?.result?.code === 'wrong_side' && msg === 'Passe derrière le comptoir pour servir.' && !(await fp('mode')).sheet;
     lieux.comptoirMauvaisCote = { code: r?.result?.code ?? null, message: msg, ok };
     if (!ok) findings.add(`comptoir côté salle : ${JSON.stringify(lieux.comptoirMauvaisCote)}`);
   }
-  await lookFrom(2.75, 2.85, top); await pause(250);
+  await lookFrom(2.75, 2.4, top); await pause(250);
   const aimed = await fp('aim');
   await shotOnce('comptoir', 'lieu-comptoir-passage');
   const r = await fp('interact');
@@ -298,12 +298,12 @@ async function firstPersonPart() {
   if (p1.x > wall + 1e-6 || p2.x > wall + 1e-6) miss(`mur traversé : x=${p1.x}`);
   // 3. Entrer au bureau par sa porte (depuis le passage), puis viser l'écran du PC et s'asseoir (J1b : la caméra glisse vers
   // l'écran, les onglets s'affichent dans le moniteur, le temps s'arrête). « Se lever » ramène la caméra, puis le voile.
-  await fp('teleport', 3.2, 3.0, -Math.PI / 2, 0);
+  await fp('teleport', 2.75, 0.6, -Math.PI / 2, 0);
   const p3 = await walk('KeyW', (p) => p.x < H.office.x1 - 0.5, 9000);
   out.bureau = { x: Number(p3.x.toFixed(3)), z: Number(p3.z.toFixed(3)) };
   if (!(p3.x < H.office.x1 - 0.3)) miss(`porte du bureau non franchie : ${JSON.stringify(p3)}`);
   const pc = { x: (H.pc.x0 + H.pc.x1) / 2, y: (H.pc.y0 + H.pc.y1) / 2, z: H.pc.z0 };
-  await lookFrom(1.625, 3.125, pc); await pause(250);
+  await lookFrom(1.625, 1.125, pc); await pause(250);
   const aimPc = await fp('aim');
   if (aimPc?.id !== 'pc') miss(`visée du PC : ${JSON.stringify(aimPc)}`);
   const opened = await fp('interact');
@@ -320,7 +320,7 @@ async function firstPersonPart() {
   const stood = await until(async () => { const m = await fp('mode'); return m.seat === 'standing' ? m : null; }, 5000);
   if (!stood || stood.input !== 'cursor' || stood.sheet || await monitor.isVisible()) miss(`« Se lever » : ${JSON.stringify(stood)}`);
   const back = (await fp('mode')).pos;
-  if (Math.hypot(back.x - 1.625, back.z - 3.125) > 1e-6) miss(`le joueur a bougé en s'asseyant : ${JSON.stringify(back)}`);
+  if (Math.hypot(back.x - 1.625, back.z - 1.125) > 1e-6) miss(`le joueur a bougé en s'asseyant : ${JSON.stringify(back)}`);
   // 4. Tab : vue plan, le parcours habituel continue.
   await fp('keyDown', 'Tab'); await fp('keyUp', 'Tab'); await pause(150);
   const plan = await fp('mode'); out.vue = plan.view;

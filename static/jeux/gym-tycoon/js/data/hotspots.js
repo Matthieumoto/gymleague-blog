@@ -7,11 +7,11 @@ const WALL_FACE = 0.03;   // un point posé sur un mur dépasse de 3 cm de sa fa
 
 export const HOTSPOTS = Object.freeze({
   curtain: Object.freeze({ x: 9, y: 1.3, z: WALL_FACE, r: 0.2, stand: Object.freeze({ x: 9, z: 0.65 }) }),          // commande du rideau, façade
-  breaker: Object.freeze({ x: 4.6, y: 1.6, z: WALL_FACE, r: 0.2, stand: Object.freeze({ x: 4.6, z: 0.65 }) }),      // disjoncteur, façade, près de l'accueil
+  breaker: Object.freeze({ x: WALL_FACE, y: 1.5, z: 0.5, r: 0.2, stand: Object.freeze({ x: 0.625, z: 0.625 }) }),   // interrupteur général, mur gauche du bureau, face à sa porte
   hours: Object.freeze({ x: 6, y: 1.5, z: WALL_FACE, r: 0.25, stand: Object.freeze({ x: 6, z: 0.7 }) }),            // vitrine de la porte
-  water: Object.freeze({ x: 12 - WALL_FACE, y: 0.6, z: 1.0, r: 0.2, stand: Object.freeze({ x: 11.4, z: 1.0 }) }),  // vanne, mur de droite
-  trolley: Object.freeze({ x: 1.1, y: 0.6, z: 4.9, r: 0.35, stand: Object.freeze({ x: 1.3, z: 5.9 }) }),          // chariot du châssis, réserve
-  ticket: Object.freeze({ x: WALL_FACE, y: 1.6, z: 2.55, r: 0.15, stand: Object.freeze({ x: 0.6, z: 2.55 }) }),   // mur gauche du bureau
+  water: Object.freeze({ x: WALL_FACE, y: 0.9, z: 2.55, r: 0.2, stand: Object.freeze({ x: 0.625, z: 2.625 }) }),    // vanne, mur gauche de la réserve, face à sa porte
+  trolley: Object.freeze({ x: 1.3, y: 0.6, z: 3.68, r: 0.35, stand: Object.freeze({ x: 1.375, z: 2.625 }) }),      // chariot du châssis, fond de la réserve
+  ticket: Object.freeze({ x: WALL_FACE, y: 1.6, z: 1.15, r: 0.15, stand: Object.freeze({ x: 0.625, z: 0.625 }) }),  // mur gauche du bureau, à côté de la table
 });
 
 // Points posés sur la cabine WC, dans son repère : side vers sa droite, fwd vers sa face avant (rot 0 : +z), y vertical.

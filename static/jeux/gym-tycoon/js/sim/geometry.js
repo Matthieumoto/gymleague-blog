@@ -1,106 +1,21 @@
-// Plan du local (unité = 1 m), grilles de 25 cm (visiteurs et joueur), validation de pose et chemins (A*). Aucun accès au DOM ni à Three.js.
+// Géométrie du local (unité = 1 m) : grilles de 25 cm (visiteurs et joueur), validation de pose et chemins (A*), sur le plan de
+// sim/plan.js. Aucun accès au DOM ni à Three.js.
 // Repère : x vers la droite, z s'éloigne de la façade (z = 0), origine au coin avant gauche, y vertical.
 import { DEFS } from '../data/catalog.js';
 import { CFG } from '../data/config.js';
-import { HOTSPOTS } from '../data/hotspots.js';
+import { ROOM, DOOR, COUNTER, WALLS, FURNITURE, KIOSK, STAFF_ZONES, QUEUE_SPOTS, QUEUE_OVERFLOW, PLAYER_SPAWN, PLAYER_ACCESS } from './plan.js';
 
-export const ROOM = Object.freeze({ w: 12, d: 10, h: 3.8 });
-export const DOOR = Object.freeze({ x0: 5, x1: 7 });
-export const OUTSIDE_SPAWN = Object.freeze({ x: 6, z: -4 });
+// Les coordonnées fixes (murs, pièces, meubles, comptoir, file, points d'appui) vivent dans sim/plan.js ; on les lit d'ici.
+export * from './plan.js';
 const EPS = 1e-6;
+const box = (id, x0, x1, z0, z1) => Object.freeze({ id, x0, x1, z0, z1 });
 
-// --- Plan : l'aile du personnel, à l'avant gauche ---------------------------------------------
-// Comptoir face à l'entrée ; derrière lui le passage du personnel, ouvert sur la salle par un portillon ; à sa gauche le bureau
-// (bureau, chaise, PC), dont la porte donne sur le passage ; derrière le bureau la réserve, dont la porte donne sur la salle.
-// Les murs intérieurs sont des boîtes de WALL_T d'épaisseur ; les cotes ci-dessous sont la seule source des coordonnées.
-export const WALL_T = 0.1;
-const DOOR_TOP = 2.1;                                     // hauteur sous linteau
-const OFFICE_X1 = 2.1; const OFFICE_Z0 = 2.1;             // faces intérieures droite et avant du bureau
-const COUNTER_X0 = OFFICE_X1 + WALL_T; const COUNTER_X1 = 3.3; const COUNTER_Z0 = 1.5; const COUNTER_Z1 = 2.1;
-const GATE_X1 = 4.2;                                       // face intérieure du mur droit du passage
-const WING_Z1 = 4.2;                                       // face intérieure du mur du fond (bureau et passage)
-const RESERVE_X1 = 1.95; const RESERVE_Z0 = WING_Z1 + WALL_T; const RESERVE_Z1 = 7.1;
-const OFFICE_DOOR = Object.freeze({ z0: 2.5, z1: 3.5 }); const RESERVE_DOOR = Object.freeze({ z0: 5.8, z1: 6.9 });
-const box = (id, x0, x1, z0, z1, extra = {}) => Object.freeze({ id, x0, x1, z0, z1, ...extra });
-const wall = (id, x0, x1, z0, z1, y0 = 0) => box(id, x0, x1, z0, z1, { y0, y1: ROOM.h });
-
-export const COUNTER = box('counter', COUNTER_X0, COUNTER_X1, COUNTER_Z0, COUNTER_Z1, { name: 'le comptoir', y0: 0, y1: 1.05 });
-export const ROOMS = Object.freeze([
-  box('passage', COUNTER_X0, GATE_X1, COUNTER_Z1, WING_Z1, { name: 'le passage derrière le comptoir', staffOnly: true }),
-  box('office', 0, OFFICE_X1, OFFICE_Z0, WING_Z1, { name: 'le bureau', staffOnly: true }),
-  box('reserve', 0, RESERVE_X1, RESERVE_Z0, RESERVE_Z1, { name: 'la réserve', staffOnly: true }),
-]);
-const roomById = (id) => ROOMS.find((r) => r.id === id);
-// Pièce du personnel qui contient le point (x, z) : 'passage' | 'office' | 'reserve', ou null (salle, portillon, dehors).
-export function roomAt(p) {
-  if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.z)) return null;
-  return ROOMS.find((r) => p.x >= r.x0 && p.x <= r.x1 && p.z >= r.z0 && p.z <= r.z1)?.id ?? null;
-}
-export const WALLS = Object.freeze([
-  wall('office_front', 0, COUNTER_X0, OFFICE_Z0 - WALL_T, OFFICE_Z0),
-  wall('office_right_a', OFFICE_X1, COUNTER_X0, OFFICE_Z0, OFFICE_DOOR.z0),
-  wall('office_right_b', OFFICE_X1, COUNTER_X0, OFFICE_DOOR.z1, WING_Z1),
-  wall('office_door_top', OFFICE_X1, COUNTER_X0, OFFICE_DOOR.z0, OFFICE_DOOR.z1, DOOR_TOP),
-  wall('passage_right', GATE_X1, GATE_X1 + WALL_T, COUNTER_Z0, WING_Z1),
-  wall('wing_back', 0, GATE_X1 + WALL_T, WING_Z1, RESERVE_Z0),
-  wall('reserve_right_a', RESERVE_X1, RESERVE_X1 + WALL_T, RESERVE_Z0, RESERVE_DOOR.z0),
-  wall('reserve_right_b', RESERVE_X1, RESERVE_X1 + WALL_T, RESERVE_DOOR.z1, RESERVE_Z1 + WALL_T),
-  wall('reserve_door_top', RESERVE_X1, RESERVE_X1 + WALL_T, RESERVE_DOOR.z0, RESERVE_DOOR.z1, DOOR_TOP),
-  wall('reserve_back', 0, RESERVE_X1, RESERVE_Z1, RESERVE_Z1 + WALL_T),
-]);
-export const OPENINGS = Object.freeze([
-  box('staff_gate', COUNTER_X1, GATE_X1, COUNTER_Z0, COUNTER_Z1, { name: 'le portillon du personnel', room: 'passage', width: GATE_X1 - COUNTER_X1, y1: COUNTER.y1 }),
-  box('office_door', OFFICE_X1, COUNTER_X0, OFFICE_DOOR.z0, OFFICE_DOOR.z1, { name: 'la porte du bureau', room: 'office', width: OFFICE_DOOR.z1 - OFFICE_DOOR.z0, y1: DOOR_TOP }),
-  box('reserve_door', RESERVE_X1, RESERVE_X1 + WALL_T, RESERVE_DOOR.z0, RESERVE_DOOR.z1, { name: 'la porte de la réserve', room: 'reserve', width: RESERVE_DOOR.z1 - RESERVE_DOOR.z0, y1: DOOR_TOP }),
-]);
-const STAFF_GATE = OPENINGS.find((o) => o.id === 'staff_gate');
-// Côté personnel du comptoir (D4) : le passage, ou le portillon qui y mène (il est à la même profondeur que le comptoir).
-// On sert depuis là ; devant le comptoir ou devant le portillon, on est côté salle.
-export function behindCounterAt(p) {
-  if (roomAt(p) === 'passage') return true;
-  if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.z)) return false;
-  return p.x >= STAFF_GATE.x0 && p.x <= STAFF_GATE.x1 && p.z >= STAFF_GATE.z0 && p.z <= STAFF_GATE.z1;
-}
-// Meubles fixes : solides pour le joueur, ils cachent ce qui est derrière eux. Le PC est posé sur le bureau, face à la chaise.
-export const FURNITURE = Object.freeze([
-  box('desk', 0.25, 1.55, 3.55, 4.15, { name: 'le bureau', room: 'office', y0: 0, y1: 0.75 }),
-  box('chair', 0.675, 1.125, 3.025, 3.475, { name: 'la chaise', room: 'office', y0: 0, y1: 0.95 }),
-  box('shelves', 0, 0.45, RESERVE_Z0 + 0.1, RESERVE_Z1 - 0.1, { name: 'les étagères', room: 'reserve', y0: 0, y1: 2.0 }),
-]);
-export const PC = box('pc', 0.625, 1.175, 4.03, 4.08, { name: 'le PC du bureau', y0: 0.8, y1: 1.15 });
-// Téléphone fixe posé sur le bureau, à droite du PC : il sonne là (son positionnel) et se décroche là (E ou T).
-export const PHONE = box('phone', 1.22, 1.44, 3.72, 3.92, { name: 'le téléphone du bureau', room: 'office', y0: 0.75, y1: 0.84 });
-// Zones du personnel, murs compris : solides pour les clients, interdites à la pose, ouvertes au joueur.
-export const STAFF_ZONES = Object.freeze([
-  box('staff_gate', COUNTER_X1, GATE_X1 + WALL_T, COUNTER_Z0, COUNTER_Z1, { name: 'le portillon du personnel', staffOnly: true }),
-  box('passage', OFFICE_X1, GATE_X1 + WALL_T, COUNTER_Z1, RESERVE_Z0, { name: roomById('passage').name, staffOnly: true }),
-  box('office', 0, COUNTER_X0, OFFICE_Z0 - WALL_T, RESERVE_Z0, { name: roomById('office').name, staffOnly: true }),
-  box('reserve', 0, RESERVE_X1 + WALL_T, RESERVE_Z0, RESERVE_Z1 + WALL_T, { name: roomById('reserve').name, staffOnly: true }),
-]);
-// Repères de la vue de dessus actuelle (comptoir, bureau avec le PC, réserve) : mêmes objets, aucune coordonnée recopiée.
-export const FIXED = Object.freeze([COUNTER, roomById('office'), roomById('reserve')]);
-export const COUNTER_QUEUE = Object.freeze({ x: 2.8, z: 1.0 });
-export const WAIT_SPOTS = Object.freeze([{ x: 5.0, z: 1.6 }, { x: 4.3, z: 1.2 }, { x: 5.6, z: 2.0 }]);
-// Le joueur apparaît dans la zone de la porte (jamais encombrée), côté accueil, regard vers la salle (cap 0 = +z).
-export const PLAYER_SPAWN = Object.freeze({ x: 5.1, z: 1.0, yaw: 0.55 });
-// Points d'appui que la validation de pose garde atteignables depuis le point d'apparition.
-export const PLAYER_ACCESS = Object.freeze([
-  Object.freeze({ id: 'pc', name: 'au PC du bureau', x: 1.625, z: 3.125 }),
-  Object.freeze({ id: 'counter', name: 'au comptoir (côté personnel)', x: 2.875, z: 2.625 }),
-  Object.freeze({ id: 'breaker', name: 'au disjoncteur', ...HOTSPOTS.breaker.stand }),
-  Object.freeze({ id: 'water', name: 'à l’arrivée d’eau', ...HOTSPOTS.water.stand }),
-  Object.freeze({ id: 'reserve', name: 'à la porte de la réserve', x: 1.375, z: 6.375 }),
-  Object.freeze({ id: 'curtain', name: 'à la commande du rideau', ...HOTSPOTS.curtain.stand }),
-]);
-
-// File au comptoir : la première place est COUNTER_QUEUE, les suivantes serpentent vers le mur de gauche, puis le long de la façade.
-const QUEUE_SPOTS = Object.freeze([COUNTER_QUEUE, ...[[2.05, 0.9], [1.35, 0.9], [0.65, 0.9], [0.65, 1.65], [1.4, 1.65]].map(([x, z]) => Object.freeze({ x, z }))]);
-const OVERFLOW = Object.freeze({ x0: 3.55, z0: 0.45, step: 0.7, perRow: 12, rowStep: 0.6, zMax: ROOM.d - 0.5 });
+// Place dans la file au comptoir : les places de QUEUE_SPOTS, puis des rangées de débordement dans la salle.
 export function queueSpot(i) {
   if (!Number.isInteger(i) || i < 0) throw new RangeError(`Place dans la file invalide : ${i}.`);
   if (i < QUEUE_SPOTS.length) return QUEUE_SPOTS[i];
-  const k = i - QUEUE_SPOTS.length;
-  return Object.freeze({ x: OVERFLOW.x0 + (k % OVERFLOW.perRow) * OVERFLOW.step, z: Math.min(OVERFLOW.zMax, OVERFLOW.z0 + Math.floor(k / OVERFLOW.perRow) * OVERFLOW.rowStep) });
+  const k = i - QUEUE_SPOTS.length; const o = QUEUE_OVERFLOW;
+  return Object.freeze({ x: o.x0 + (k % o.perRow) * o.step, z: Math.min(o.zMax, o.z0 + Math.floor(k / o.perRow) * o.rowStep) });
 }
 
 export const rotVec = (rot) => [[0, 1], [-1, 0], [0, -1], [1, 0]][((rot % 4) + 4) % 4];
@@ -141,8 +56,8 @@ function itemBoxes(items) {
   }
   return out;
 }
-// Solides des chemins des clients (comptoir, zones du personnel, machines) ; pour la pose, sans les zones du personnel.
-function solids(items, { forVisitor = true } = {}) { return [COUNTER, ...(forVisitor ? STAFF_ZONES : []), ...itemBoxes(items)]; }
+// Solides des chemins des clients (comptoir, borne de badge, zones du personnel, machines) ; pour la pose, sans les zones du personnel.
+function solids(items, { forVisitor = true } = {}) { return [COUNTER, KIOSK, ...(forVisitor ? STAFF_ZONES : []), ...itemBoxes(items)]; }
 
 export function layoutVersion(items) {
   let h = 17;
@@ -326,13 +241,20 @@ function roomIssue(def, x, z, rot, fp, items) {
   const s = solids(items).find((b) => overlaps(zone, b));
   return s ? no('zone_blocked', def.id === 'bench' ? `Le débattement de la barre est bloqué par ${s.name}.` : `La zone d’utilisation est obstruée par ${s.name}.`, { with: s.id }) : null;
 }
-// File au comptoir : une pose ne rend injoignable aucune place encore atteinte (une file déjà coupée ne bloque pas les autres poses).
-function queueIssue(items, probeGrid) {
+// File au comptoir : une place est libre si le corps du client n'y touche aucune machine (l'arrivée d'un chemin peut tomber dans
+// une case bloquée, à côté d'une case libre : findPath seul ne suffit pas) et si un chemin y mène depuis la porte.
+const BODY_R = 0.2;
+export const spotHolder = (items, spot) => itemBoxes(items).find((b) => circleHitsBox(spot, BODY_R, b))?.id ?? null;
+const spotFree = (items, grid, spot) => spotHolder(items, spot) === null && Boolean(findPath(grid, DOOR_POINT, spot));
+// Une pose ne prend ni ne rend injoignable aucune place encore libre (une file déjà gênée ne bloque pas les autres poses).
+function queueIssue(items, probeItems, probeGrid) {
   let before = null;
   for (const [i, spot] of QUEUE_SPOTS.entries()) {
-    if (findPath(probeGrid, DOOR_POINT, spot)) continue;
+    if (spotFree(probeItems, probeGrid, spot)) continue;
     before ??= buildGrid(items);
-    if (findPath(before, DOOR_POINT, spot)) return no('queue', `Cette pose couperait la file d’attente du comptoir (place ${i + 1}).`);
+    if (!spotFree(items, before, spot)) continue;
+    const taken = spotHolder(probeItems, spot) !== null;
+    return no('queue', `Cette pose ${taken ? 'gênerait' : 'couperait'} la file d’attente du comptoir (place ${i + 1}).`);
   }
   return null;
 }
@@ -346,7 +268,7 @@ function visitorIssue(probeItems, items = null) {
       return no('unreachable', it.id === '__new' ? `Personne ne pourrait atteindre ${d.name} : aucun chemin jusqu’au poste.` : `Cette pose couperait l’accès à ${d.name}.`, { with: it.id });
     }
   }
-  return items ? queueIssue(items, grid) : null;
+  return items ? queueIssue(items, probeItems, grid) : null;
 }
 // Accès du joueur : une pose ne coupe pas un point d'appui encore atteint depuis le point d'apparition.
 function playerAccessIssue(items, probeItems) {
@@ -385,8 +307,8 @@ export function planIssue(defId, x, z, rot) {
 }
 // Premier poste posé injoignable depuis la porte ({ code: 'unreachable', with }) ou null.
 export const stationIssue = (items) => visitorIssue(items);
-// Places de la file au comptoir atteintes depuis la porte, dans l'ordre de la file.
+// Places de la file au comptoir libres et atteintes depuis la porte, dans l'ordre de la file.
 export function queueReach(items) {
   const grid = buildGrid(items);
-  return QUEUE_SPOTS.map((spot) => Boolean(findPath(grid, DOOR_POINT, spot)));
+  return QUEUE_SPOTS.map((spot) => spotFree(items, grid, spot));
 }

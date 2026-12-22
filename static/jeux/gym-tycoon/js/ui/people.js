@@ -3,6 +3,7 @@
 // Tout vient de l'état du visiteur ; aucune règle ici. Repère local : l'avant de la personne regarde vers -z, comme les machines.
 import * as THREE from 'three';
 import { CFG } from '../data/config.js';
+import { atKiosk } from '../sim/visits.js';
 
 const SKIN = [0xf1c8a4, 0xe0ac84, 0xc58c63, 0x9a6a46, 0x6f4a31];
 const HAIR = [0x1c1410, 0x3a2416, 0x6b4a2a, 0xb98a4b, 0x8a8f96, 0x2b2b2f];
@@ -104,6 +105,7 @@ function applyPose(r, pose, T, phase, seed) {
     case 'curl': { const o = (s(a * 3.2) * 0.5 + 0.5); r.armL.rotation.x = -o * 1.9; r.armR.rotation.x = -(1 - o) * 1.9; break; }
     case 'swing': { const o = (s(a * 3) * 0.5 + 0.5); r.armL.rotation.x = -0.4 - o * 1.2; r.armR.rotation.x = -0.4 - o * 1.2; r.armL.rotation.z = 0.12; r.armR.rotation.z = -0.12; r.body.position.y = -o * 0.07; r.tilt.rotation.x = -0.25 + o * 0.35; break; }
     case 'raise': { const w = s(a * 5); r.armR.rotation.x = -2.85 + w * 0.06; r.armR.rotation.z = -0.3 + w * 0.22; r.armL.rotation.x = 0.06; r.body.position.y = s(a * 1.4) * 0.006; break; }
+    case 'badge': { r.armR.rotation.x = 1.15 + s(a * 6) * 0.03; r.armR.rotation.z = -0.18; r.armL.rotation.x = 0.06; break; }
     case 'wait': { r.armL.rotation.x = 0.06 + s(a * 1.4) * 0.03; r.armR.rotation.x = 0.06 - s(a * 1.4) * 0.03; r.body.position.y = s(a * 1.4) * 0.006; break; }
     default: break;
   }
@@ -132,6 +134,7 @@ export function updatePerson(m, v, dt, T, station) {
     applyPose(r, seat.pose === 'carry' ? 'walk' : seat.pose, T, (ud.phase += 0.12), ud.seed); return;
   }
   // Cap de la marche : celui de la simulation s'il est fourni (scène : rotation.y = −cap), sinon le sens du déplacement.
+  // Immobile, il se tourne vers ce que la simulation lui fait regarder (le joueur au comptoir, l'écran de la borne).
   const walkHeading = Number.isFinite(v.heading) ? -v.heading : Math.atan2(-dx, -dz);
-  if (dist > 0.002) { ud.phase += dist * 4.6; ud.heading = turn(ud.heading, walkHeading, 0.3); m.rotation.y = ud.heading; applyPose(r, 'walk', T, ud.phase, ud.seed); } else { m.rotation.y = ud.heading; applyPose(r, asking ? 'raise' : 'wait', T, 0, ud.seed); }
+  if (dist > 0.002) { ud.phase += dist * 4.6; ud.heading = turn(ud.heading, walkHeading, 0.3); m.rotation.y = ud.heading; applyPose(r, 'walk', T, ud.phase, ud.seed); } else { if (Number.isFinite(v.heading)) ud.heading = turn(ud.heading, walkHeading, Math.min(1, dt * 7)); m.rotation.y = ud.heading; applyPose(r, asking ? 'raise' : atKiosk(v) ? 'badge' : 'wait', T, 0, ud.seed); }
 }

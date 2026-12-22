@@ -6,7 +6,7 @@ export const CALLS = Object.freeze({
     lines: ['Tu vois les traces au sol ? C’est ce qu’il reste des machines. Le loueur est passé hier.', 'J’ai pu sauver le bail et six cents euros. À dix-neuf heures, je veux savoir combien il nous reste.'],
     variants: [{ when: 'chassisOut', lines: ['Tu as déjà trouvé le banc derrière la porte grise ? Parfait, Jo l’avait mis de côté.', 'Le loueur est passé hier. J’ai sauvé le bail et six cents euros. À dix-neuf heures, je veux savoir combien il nous reste.'] }],
     answers: [
-      { id: 'equipped', label: '« Tu m’avais parlé d’une salle équipée. »', reply: ['Oui. J’aurais dû t’appeler hier soir.', 'Regarde derrière la porte grise. Jo a mis un banc de côté.'], set: { hintReserve: true } },
+      { id: 'equipped', label: '« Tu m’avais parlé d’une salle équipée. »', reply: ['Oui. J’aurais dû t’appeler hier soir.', 'Regarde derrière la porte grise, à côté du bureau. Jo a mis un banc de côté.'], set: { hintReserve: true } },
       { id: 'prices', label: '« Envoie-moi les prix. »', reply: ['Le catalogue est sur le PC. Le banc d’abord : il est dans la réserve.'], set: { hintReserve: true, pricesAsked: true } },
     ],
   },

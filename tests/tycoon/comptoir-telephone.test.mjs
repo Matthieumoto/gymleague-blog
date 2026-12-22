@@ -25,41 +25,41 @@ function jusquauComptoir(g, max = 6 * 3600) {
 
 test('roomAt : pièce du personnel où se tient le joueur (passage, bureau, réserve), null dans la salle', async () => {
   const { roomAt } = await geo();
-  assert.equal(roomAt({ x: 2.75, z: 2.7 }), 'passage');
-  assert.equal(roomAt({ x: 1, z: 3 }), 'office');
-  assert.equal(roomAt({ x: 1, z: 5.5 }), 'reserve');
+  assert.equal(roomAt({ x: 2.75, z: 2.4 }), 'passage');
+  assert.equal(roomAt({ x: 1, z: 1 }), 'office');
+  assert.equal(roomAt({ x: 1, z: 3 }), 'reserve');
   assert.equal(roomAt({ x: 6, z: 5 }), null);
-  assert.equal(roomAt({ x: 3.75, z: 1.8 }), null, 'portillon : pas encore derrière le comptoir');
+  assert.equal(roomAt({ x: 3.6, z: 3.7 }), null, 'portillon : pas encore derrière le comptoir');
   assert.equal(roomAt(null), null); assert.equal(roomAt({ x: Number.NaN, z: 3 }), null);
   const g = await etatApresQ03();
-  assert.equal(g.roomAt({ x: 1, z: 3 }), 'office', 'la façade relaie roomAt');
+  assert.equal(g.roomAt({ x: 1, z: 1 }), 'office', 'la façade relaie roomAt');
 });
 
 test('comptoir : refusé côté salle (« wrong_side »), ouvert depuis le passage, trop loin reste « too_far »', async () => {
   const g = await etatApresQ03();
-  assert.deepEqual(g.interactAt('counter', { x: 2.75, z: 0.8 }), WRONG_SIDE);
-  assert.deepEqual(g.interactAt('counter', { x: 2.75, z: 2.7 }), { ok: true, message: '', open: 'counter' });
+  assert.deepEqual(g.interactAt('counter', { x: 4.6, z: 2.4 }), WRONG_SIDE);
+  assert.deepEqual(g.interactAt('counter', { x: 2.75, z: 2.4 }), { ok: true, message: '', open: 'counter' });
   assert.equal(g.interactAt('counter', { x: 9, z: 8 }).code, 'too_far');
-  assert.equal(g.interactAt('counter', { x: 3.75, z: 1.8 }).open, 'counter', 'dans le portillon : côté personnel (J1B-3)');
+  assert.equal(g.interactAt('counter', { x: 3.6, z: 3.7 }).open, 'counter', 'dans le portillon : côté personnel (J1B-3)');
 });
 
-// J1B-3 : le portillon du personnel (à la même profondeur que le comptoir) compte comme côté personnel pour servir.
+// J1B-3 : le portillon du personnel (dans l'alignement du comptoir) compte comme côté personnel pour servir.
 test('portillon du personnel : côté personnel (behindCounterAt), le comptoir s’y sert ; un pas devant, côté salle', async () => {
   const { behindCounterAt, OPENINGS } = await geo();
   const gate = OPENINGS.find((o) => o.id === 'staff_gate');
-  assert.equal(behindCounterAt({ x: 2.75, z: 2.7 }), true, 'passage');
-  assert.equal(behindCounterAt({ x: 3.6, z: 1.8 }), true, 'dans le portillon, collé au comptoir');
-  assert.equal(behindCounterAt({ x: 3.75, z: 2.0 }), true);
+  assert.equal(behindCounterAt({ x: 2.75, z: 2.4 }), true, 'passage');
+  assert.equal(behindCounterAt({ x: 3.6, z: 3.5 }), true, 'dans le portillon, collé au comptoir');
+  assert.equal(behindCounterAt({ x: 3.8, z: 3.7 }), true);
   assert.equal(behindCounterAt({ x: gate.x1, z: gate.z0 }), true, 'bord du portillon');
-  assert.equal(behindCounterAt({ x: 3.6, z: 1.0 }), false, 'devant le portillon : salle');
-  assert.equal(behindCounterAt({ x: 2.75, z: 0.8 }), false, 'devant le comptoir : salle');
-  assert.equal(behindCounterAt({ x: 1, z: 3 }), false, 'bureau');
-  assert.equal(behindCounterAt({ x: 4.6, z: 1.8 }), false, 'à droite du mur du passage');
+  assert.equal(behindCounterAt({ x: 4.4, z: 3.7 }), false, 'devant le portillon : salle');
+  assert.equal(behindCounterAt({ x: 4.6, z: 2.4 }), false, 'devant le comptoir : salle');
+  assert.equal(behindCounterAt({ x: 1, z: 1 }), false, 'bureau');
+  assert.equal(behindCounterAt({ x: 3.6, z: 4.6 }), false, 'derrière le mur du fond de l’aile : salle');
   assert.equal(behindCounterAt(null), false); assert.equal(behindCounterAt({ x: Number.NaN, z: 1.8 }), false);
   const g = await etatApresQ03();
-  assert.equal(g.behindCounter({ x: 3.6, z: 1.8 }), true, 'la façade relaie behindCounterAt');
-  assert.deepEqual(g.interactAt('counter', { x: 3.6, z: 1.8 }), { ok: true, message: '', open: 'counter' }, 'servi depuis le portillon');
-  assert.deepEqual(g.interactAt('counter', { x: 3.6, z: 1.0 }), WRONG_SIDE, 'un pas devant : côté salle');
+  assert.equal(g.behindCounter({ x: 3.6, z: 3.5 }), true, 'la façade relaie behindCounterAt');
+  assert.deepEqual(g.interactAt('counter', { x: 3.6, z: 3.5 }), { ok: true, message: '', open: 'counter' }, 'servi depuis le portillon');
+  assert.deepEqual(g.interactAt('counter', { x: 4.4, z: 3.7 }), WRONG_SIDE, 'un pas devant : côté salle');
 });
 
 test('client qui attend au comptoir : visé depuis le passage, il ouvre le comptoir ; côté salle, « wrong_side »', async () => {
