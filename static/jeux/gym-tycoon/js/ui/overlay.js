@@ -6,17 +6,19 @@ import { HOTSPOTS_2D as HOTSPOTS } from '../data/hotspots.js';
 import { lineOfSight } from '../fp/layout.js';
 import { projectPoint } from '../fp/indicators.js';
 import { icon } from '../fp/icons.js';
-import { beaconSpot } from '../fp/beacon.js';
+import { beaconSpot, clearOf } from '../fp/beacon.js';
 import { BEACONS } from '../data/steps.js';
 
 const STEP_IDS = { curtain: ['curtain'], breaker: ['breaker'], chassis: ['trolley'], water: ['water'], clean: ['clean_wc', 'clean_sink'], hours: ['hours'], ticket: ['ticket'], leak: ['leak_close', 'leak_clean', 'leak_open'] };
 const THOUGHT_SEC = 25;              // une pensée reste affichée environ 25 s de jeu
 const FP_NAME_RANGE = 7;             // m : en première personne, on ne nomme que les clients proches
 const HEAD_Y = 1.85;
+const ASKING_Y = 2.34;               // au-dessus du disque « ! » d'une main levée (ui/people.js)
 export const NEAR_BUBBLE = 2;        // m : en deçà, la bulle reste dans l'écran
 const BUBBLE_TOP = 96;               // px : place d'une bulle au-dessus de son point d'ancrage
 const BUBBLE_SIDE = 130;             // px : demi-largeur d'une bulle et marge
 const BUBBLE_BOTTOM = 44;            // px : marge du bas (sous-titres)
+const NAME_SIZE = Object.freeze({ width: 90, height: 26 });      // px : nom seul, tant qu'il n'est pas mesuré
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 // Point d'ancrage (bas de la bulle) d'un client proche : la projection (fp/indicators.js projectPoint) bornée à l'écran.
@@ -26,7 +28,7 @@ export function bubbleSpot(p, viewport) {
 }
 
 export function createOverlay({ game, renderer, hotsEl, namesEl, onAction }) {
-  const hotEls = new Map(); const plan = game.plan();
+  const hotEls = new Map(); const plan = game.plan(); const sizes = new WeakMap();
 
   // Étiquettes cliquables, hors des panneaux (avoid) et les unes à côté des autres : chacune reste atteignable.
   function hots(s, o, viewport, avoid) {
@@ -35,7 +37,7 @@ export function createOverlay({ game, renderer, hotsEl, namesEl, onAction }) {
     for (const a of acts) {
       let e = hotEls.get(a.id);
       if (!e) {
-        const el = h('button', { type: 'button', class: 'hot', onclick: () => onAction(a.id) }, h('span', { class: 'hot-mark', 'aria-hidden': 'true' }, icon(BEACONS[a.id]?.icon)), h('span', {}, a.label));
+        const el = h('button', { type: 'button', class: 'hot', onclick: (e) => onAction(a.id, e) }, h('span', { class: 'hot-mark', 'aria-hidden': 'true' }, icon(BEACONS[a.id]?.icon)), h('span', {}, a.label));
         hotsEl.append(el); e = { el, size: { width: el.offsetWidth || 220, height: el.offsetHeight || 36 } }; hotEls.set(a.id, e);
       }
       const w = s.items.find((i) => i.def === 'wc' && !i.stored); const pos = HOTSPOTS[a.id] ?? (w ? [w.x, w.z] : [6, 5]);
@@ -54,14 +56,23 @@ export function createOverlay({ game, renderer, hotsEl, namesEl, onAction }) {
   }
 
   // Position à l'écran du nom d'un client : projection habituelle, ou bulle bornée à l'écran si le client est tout près.
-  function spotOf(an, eye, camera, viewport) {
+  function spotOf(an, y, eye, camera, viewport) {
     const near = eye && camera && Math.hypot(an.x - eye.x, an.z - eye.z) < NEAR_BUBBLE;
-    if (near) { const p = bubbleSpot(projectPoint({ x: an.x, z: an.z, y: HEAD_Y }, camera, viewport, { margin: 0 }), viewport); if (p) return { ...p, visible: true }; }
-    return renderer.screenOf(an.x, an.z, HEAD_Y);
+    if (near) { const p = bubbleSpot(projectPoint({ x: an.x, z: an.z, y }, camera, viewport, { margin: 0 }), viewport); if (p) return { ...p, visible: true }; }
+    return renderer.screenOf(an.x, an.z, y);
   }
 
-  // eye : position du joueur en première personne (null en vue plan) ; camera, viewport : pour les bulles toutes proches.
-  function names(s, eye, camera, viewport) {
+  // Taille d'une étiquette, mesurée quand son texte change (jamais à chaque image).
+  function sizeOf(el, text) {
+    const known = sizes.get(el); if (known?.text === text) return known.size;
+    el.hidden = false; const r = el.getBoundingClientRect?.(); const size = r?.width ? { width: r.width, height: r.height } : NAME_SIZE;
+    sizes.set(el, { text, size });
+    return size;
+  }
+
+  // eye : position du joueur en première personne (null en vue plan) ; camera, viewport : pour les bulles toutes proches ; avoid :
+  // panneaux du HUD, un nom qui tombe dessous se masque (il transparaîtrait à travers).
+  function names(s, { eye, camera, viewport, avoid, answering }) {
     const people = Object.values(s.visitors).filter((v) => v.state !== 'gone'); const have = new Map([...namesEl.children].map((c) => [c.dataset.id, c]));
     const recent = recentThoughts(s);
     for (const v of people) {
@@ -71,9 +82,9 @@ export function createOverlay({ game, renderer, hotsEl, namesEl, onAction }) {
       const th = recent.get(v.id); const bubble = el.querySelector('.thought');
       if (th) { if (bubble.textContent !== th.text) bubble.textContent = th.text; bubble.hidden = false; el.dataset.mood = th.cause === 'POSITIVE' ? 'good' : 'bad'; } else if (!bubble.hidden) { bubble.hidden = true; delete el.dataset.mood; }
       el.dataset.state = v.state === 'use' ? 'use' : v.state === 'queued' || v.state === 'counter_wait' || v.state === 'wait_decision' ? 'wait' : '';
-      const an = renderer.anchorOf(v.id) ?? v; const sc = spotOf(an, eye, camera, viewport);
+      const an = renderer.anchorOf(v.id) ?? v; const sc = spotOf(an, v.state === 'wait_decision' && v.askPlayer ? ASKING_Y : HEAD_Y, eye, camera, viewport);
       const far = eye && (Math.hypot(an.x - eye.x, an.z - eye.z) > FP_NAME_RANGE || !lineOfSight(plan, eye, an));
-      el.hidden = !sc.visible || Boolean(far);
+      el.hidden = !sc.visible || Boolean(far) || v.id === answering || !clearOf(sc, sizeOf(el, th?.text ?? ''), avoid);
       el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -100%)`;
     }
     for (const el of have.values()) el.remove();
@@ -81,6 +92,7 @@ export function createOverlay({ game, renderer, hotsEl, namesEl, onAction }) {
 
   return {
     // avoid : panneaux du HUD à contourner (ui/hudlayout.js). Renvoie l'objectif en cours.
-    update(s, { eye = null, camera = null, viewport = null, avoid = [] } = {}) { const o = game.objective(); if (!eye) hots(s, o, viewport, avoid); names(s, eye, camera, viewport); return o; },
+    // answering : client à qui le joueur répond (cercle ouvert) ; son nom est déjà dans le titre du cercle.
+    update(s, { eye = null, camera = null, viewport = null, avoid = [], answering = null } = {}) { const o = game.objective(); if (!eye) hots(s, o, viewport, avoid); names(s, { eye, camera, viewport, avoid, answering }); return o; },
   };
 }

@@ -1,6 +1,6 @@
 // Emplacements du HUD ajoutés en J1b : choix en cercle, indicateurs en bord d'écran, liste « En attente », anneau de maintien,
-// pourcentage de nettoyage, outil en main, consigne de pose et cadre d'écran du PC assis. Construits avec h() (jamais
-// innerHTML), montés par createHud (fp/hud.js) sous le voile et le menu pause. Aucune règle : ils affichent ce qu'on leur donne.
+// pourcentage de nettoyage, outil en main et consigne de pose. Construits avec h() (jamais innerHTML), montés par createHud
+// (fp/hud.js) sous le voile et le menu pause. Aucune règle : ils affichent ce qu'on leur donne. Le PC : ui/pc/desktop.js.
 import { h } from '../ui/dom.js';
 import { icon } from './icons.js';
 import { plainFace } from './face.js';
@@ -8,7 +8,6 @@ import { createRadialView } from './radial.js';
 import { createIndicatorView, createWaitingView, formatSignal } from './indicators.js';
 
 export const TOOLS = Object.freeze({ cloth: Object.freeze({ id: 'cloth', label: 'Chiffon en main' }) });
-const NOOP = () => {};
 const NB = '\u00a0';
 const plainMachine = () => h('span', { class: 'thumb', 'aria-hidden': 'true' });
 const meters = (v) => v.toFixed(2).replace('.', ',');
@@ -25,10 +24,10 @@ function setVar(el, name, value) {
 }
 
 // reticle : élément du réticule (son data-tool change avec l'outil) ; interactLabel() : libellé de la touche d'interaction ;
-// planLabel() : libellé de la touche de la vue plan ; onStand() : bouton « Se lever » du cadre d'écran ; face(personne, nom) et
-// machine(référence) : images rendues par le moteur (ui/thumbs.js), cadres simples par défaut.
-export function createHudSlots({ reticle = null, interactLabel = () => 'E', planLabel = () => 'Tab', onStand = NOOP, face = plainFace, machine = plainMachine } = {}) {
-  let play = false; let plan = false; let radial = null; let holdOn = false; let cleanOn = false; let tool = null; let monitorOn = false; let signals = [];
+// planLabel() : libellé de la touche de la vue plan ; face(personne, nom) et machine(référence) : images rendues par le moteur
+// (ui/thumbs.js), cadres simples par défaut.
+export function createHudSlots({ reticle = null, interactLabel = () => 'E', planLabel = () => 'Tab', face = plainFace, machine = plainMachine } = {}) {
+  let play = false; let plan = false; let radial = null; let holdOn = false; let cleanOn = false; let tool = null; let signals = [];
 
   const radialView = createRadialView({ face });
   const edges = createIndicatorView({ face });
@@ -59,16 +58,9 @@ export function createHudSlots({ reticle = null, interactLabel = () => 'E', plan
   const placeEl = h('div', { class: 'fp-place', role: 'status', 'aria-live': 'polite' }, h('div', { class: 'fp-place-note' }, placeKey, placeSign, placeMsg), placeHint, placeBar);
   let placed = null;
 
-  const screen = h('div', { class: 'fp-monitor-screen', tabindex: '-1' });
-  const monitorTitle = h('span', { class: 'fp-monitor-title' });
-  const standBtn = h('button', { type: 'button', class: 'fp-monitor-stand', onclick: () => onStand() }, 'Se lever', h('kbd', { class: 'key' }, 'Échap'));
-  const monitorEl = h('div', { class: 'fp-monitor', role: 'dialog', 'aria-label': 'Écran du PC' },
-    h('div', { class: 'fp-monitor-bezel' }, h('div', { class: 'fp-monitor-bar' }, monitorTitle, standBtn), screen, h('span', { class: 'fp-monitor-led', 'aria-hidden': 'true' })),
-    h('div', { class: 'fp-monitor-foot', 'aria-hidden': 'true' }));
-
   // Zones annoncées, toujours présentes et visuellement masquées : une zone qui apparaît n'est pas toujours lue.
   const lives = h('div', { class: 'fp-lives' }, radialView.live, waiting.live);
-  const nodes = Object.freeze([edges.el, waiting.el, monitorEl, placeEl, toolEl, cleanEl, holdEl, radialView.el, lives]);
+  const nodes = Object.freeze([edges.el, waiting.el, placeEl, toolEl, cleanEl, holdEl, radialView.el, lives]);
 
   // Le cercle prend le centre de l'écran : anneau de maintien et nettoyage s'effacent tant qu'il est ouvert.
   const paintCenter = () => {
@@ -95,7 +87,7 @@ export function createHudSlots({ reticle = null, interactLabel = () => 'E', plan
     toolEl.hidden = !play || !tool;
   }
 
-  // Le jeu est-il aux commandes (réticule visible) ? Sinon les emplacements de jeu se masquent ; pose et écran du PC restent.
+  // Le jeu est-il aux commandes (réticule visible) ? Sinon les emplacements de jeu se masquent ; la pose reste.
   function setPlay(on) { play = Boolean(on); paint(); }
   // Vue plan affichée ? La liste « En attente » y reste visible.
   function setPlanView(on) { plan = Boolean(on); paint(); }
@@ -161,26 +153,13 @@ export function createHudSlots({ reticle = null, interactLabel = () => 'E', plan
     setText(placeSnap, `Aimant ${Math.round((info.step ?? 0.5) * 100)}${NB}cm`); setText(placePlanKey, planLabel());
   }
 
-  // Cadre d'écran du PC assis : { open, title } ou null. Les onglets du PC se montent dans monitorScreen.
-  function setMonitor(info) {
-    const open = Boolean(info?.open);
-    if (open) {
-      const title = String(info.title ?? 'PC du bureau');
-      setText(monitorTitle, title);
-      monitorEl.setAttribute('aria-label', `Écran : ${title}`);
-    }
-    monitorEl.hidden = !open;
-    if (open && !monitorOn) screen.focus?.();
-    monitorOn = open;
-  }
-
   function refresh() { paint(); }
   function dispose() { radial = null; nodes.forEach((n) => n.remove()); }
 
-  paint(); setPlacement(null); setMonitor(null);
+  paint(); setPlacement(null);
   if (reticle) reticle.dataset.tool = 'none';
   return {
-    nodes, setPlay, refresh, dispose, waitingEl: waiting.el,
-    api: Object.freeze({ setRadial, setRadialTime, setIndicators, setWaiting, setPlanView, setHold, setClean, setTool, setPlacement, setMonitor, monitorScreen: screen }),
+    nodes, setPlay, refresh, dispose, waitingEl: waiting.el, edgesEl: edges.el,
+    api: Object.freeze({ setRadial, setRadialTime, setIndicators, setWaiting, setPlanView, setHold, setClean, setTool, setPlacement }),
   };
 }

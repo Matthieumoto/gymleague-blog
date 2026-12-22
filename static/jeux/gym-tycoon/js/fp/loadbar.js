@@ -21,8 +21,8 @@ export function createLoadBar() {
     if (k === key) return;
     key = k;
     const ranks = Array.from({ length: total }, (_, i) => i);
-    el.replaceChildren(h('i', { class: 'tip' }), ...[...ranks].reverse().map((i) => plate(i, -1, done, fresh)), h('i', { class: 'collar' }), h('i', { class: 'rod' }),
-      h('i', { class: 'collar' }), ...ranks.map((i) => plate(i, 1, done, fresh)), h('i', { class: 'tip' }));
+    el.replaceChildren(h('i', { class: 'end' }), ...[...ranks].reverse().map((i) => plate(i, -1, done, fresh)), h('i', { class: 'collar' }), h('i', { class: 'rod' }),
+      h('i', { class: 'collar' }), ...ranks.map((i) => plate(i, 1, done, fresh)), h('i', { class: 'end' }));
     el.dataset.many = String(total >= MANY);
     el.setAttribute('aria-label', loadbarLabel(done, total));
     el.hidden = total === 0;

@@ -5,7 +5,6 @@ import { icon } from '../fp/icons.js';
 import { DEFS } from '../data/catalog.js';
 import { itemStatus } from '../fp/prompts.js';
 
-const TIP_MS = 3000;
 const TIP_W = 250;
 const SPEEDS = Object.freeze([['normal', '×1'], ['fast', '×2'], ['calm', 'Calme']]);
 const HINT = 'Clique dans la salle pour poser';
@@ -13,7 +12,7 @@ const HINT = 'Clique dans la salle pour poser';
 // $ : élément par identifiant ; isPlan() ; place : ui/placectl.js ; onPerson(id), onCommit(), onCancelPlacing() ; actions du bas :
 // onPc(), onQuit(), onBack().
 export function createPlanView({ game, renderer, canvas, $, place, isPlan, onPerson, onCommit, onCancelPlacing, onPc, onQuit, onBack }) {
-  const tip = $('tip'); let tipTimer = null; let gridOn = false;
+  const tip = $('tip'); let gridOn = false; let landing = false;
   const speeds = SPEEDS.map(([id, label]) => h('button', { type: 'button', 'data-speed': id, 'aria-pressed': 'false', onclick: () => game.setSpeed(id) }, label));
   $('speeds').append(...speeds);
   for (const [id, name] of [['view-in', 'plus'], ['view-out', 'minus'], ['view-left', 'turn-left'], ['view-right', 'turn-right'], ['view-grid', 'grid'], ['quit', 'exit']]) $(id).prepend(icon(name));
@@ -25,12 +24,6 @@ export function createPlanView({ game, renderer, canvas, $, place, isPlan, onPer
     return true;
   }
   const hideTip = () => { tip.hidden = true; };
-  // Première personne : à droite du réticule, quelques secondes.
-  function showItem(itemId) {
-    if (!fillTip(game.state.items.find((i) => i.id === itemId))) return;
-    const r = canvas.getBoundingClientRect(); tip.style.transform = `translate(${r.width / 2 + 24}px, ${r.height / 2 + 24}px)`; tip.hidden = false;
-    clearTimeout(tipTimer); tipTimer = setTimeout(hideTip, TIP_MS);
-  }
   function hover(e) {
     const hit = renderer.pickItem(e.clientX, e.clientY); const it = hit && game.state.items.find((i) => i.id === hit.id);
     if (!it || it.stored || !fillTip(it)) { hideTip(); return; }
@@ -61,7 +54,10 @@ export function createPlanView({ game, renderer, canvas, $, place, isPlan, onPer
 
   const KEYS = { q: () => renderer.rotate(-1), e: () => renderer.rotate(1), g: toggleGrid };
   return {
-    hideTip, showItem, syncMagnet,
+    hideTip, syncMagnet,
+    // Vue ouverte, ou étiquette activée, au clavier : le focus va au premier point d'action, sinon à « Revenir en main ». Posé à l'image
+    // suivante : les étiquettes de la scène naissent dans la boucle.
+    land() { landing = true; },
     // Touche en vue plan : true si elle est prise. Échap passe par l'automate des entrées.
     key(e) {
       const act = place.keyAction(e.code, e.key);
@@ -75,6 +71,9 @@ export function createPlanView({ game, renderer, canvas, $, place, isPlan, onPer
       const msg = $('place-msg'); if (msg.textContent !== text) msg.textContent = text;
       bar.dataset.tone = refused ? 'refused' : 'ok';
     },
-    frame() { for (const b of speeds) { const on = String(game.speed === b.dataset.speed); if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); } },
+    frame() {
+      if (landing) { landing = false; ($('hots').querySelector('.hot') ?? $('back')).focus(); }
+      for (const b of speeds) { const on = String(game.speed === b.dataset.speed); if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); }
+    },
   };
 }

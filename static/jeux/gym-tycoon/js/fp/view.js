@@ -40,3 +40,8 @@ export function escapeTarget({ view, placing = false, sheet = null, sheetClosabl
   if (card) return 'card';
   return view === VIEWS.PLAN ? 'plan' : null;
 }
+// Un écran attend une réponse (appel, décision) : Échap ne le ferme pas, et rien ne doit passer devant lui.
+export const staysOpen = (screens) => wantsCursor(screens) && escapeTarget(screens) === null;
+// La touche de la vue plan (Tab) y ramène en première personne, sauf dès que le joueur navigue au clavier : Tab passe alors d'un
+// bouton à l'autre, comme partout. Maj+Tab commence cette navigation.
+export const tabLeaves = ({ view, shift = false, navigating = false }) => view !== VIEWS.PLAN || (!shift && !navigating);

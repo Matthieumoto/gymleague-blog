@@ -1,9 +1,11 @@
 /* Écrans qui arrêtent le jeu en première personne : voile « Clique pour jouer » et menu pause (fp/hud.js, fp/pause-menu.js). */
 .fp-veil, .fp-pause { position: absolute; inset: 0; pointer-events: auto; background: var(--voile); -webkit-backdrop-filter: saturate(150%) blur(18px); backdrop-filter: saturate(150%) blur(18px); }
 
-/* Voile : toute la surface est cliquable. */
+/* Voile : toute la surface est cliquable. Il paraît avec un léger retard : quand un bouton rend la main et reprend la souris (raccrocher,
+   encaisser, poser), il n'a pas le temps de se voir. */
+.fp-veil { animation: fondre var(--vite) 90ms backwards; }
 .fp-veil-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.75rem; width: 100%; height: 100%; margin: 0; padding: 1.5rem; border: 0; background: transparent; }
-.fp-veil-btn:focus-visible { outline: none; } .fp-veil-btn:focus-visible .fp-veil-title { outline: 3px solid var(--focus); outline-offset: 2px; }
+.fp-veil-btn:focus-visible { outline: none; } .fp-veil-btn:not([data-calm="true"]):focus-visible .fp-veil-title { outline: 3px solid var(--focus); outline-offset: 2px; }
 .fp-veil-club { font-size: 3rem; font-weight: 600; letter-spacing: -.035em; line-height: 1.1; text-align: center; } .fp-veil-club:empty { display: none; }
 .fp-veil-title { display: inline-flex; align-items: center; min-height: 3.5rem; padding: 0 2.25rem; border-radius: var(--r-pilule); background: var(--orange); color: var(--sur-orange); font-size: 1.25rem; font-weight: 600; transition: background var(--presse); }
 .fp-veil-btn:hover .fp-veil-title { background: var(--orange-vif); }
@@ -37,6 +39,7 @@
 .fp-key-row:nth-child(n + 3) { border-top: 1px solid var(--filet-doux); }
 .fp-rebind { min-width: 3.5rem; max-width: 10rem; min-height: 2.125rem; padding: .25rem .875rem; border: 0; border-radius: var(--r-touche); background: var(--papier); box-shadow: inset 0 0 0 1px var(--bord-champ); font-size: .9375rem; font-weight: 600; } .fp-rebind:hover { background: var(--fond); }
 .fp-rebind[aria-pressed="true"] { background: var(--orange); box-shadow: none; font-size: .8125rem; }
+.fp-hud .fp-keys-note, .fp-keys-note { margin: .75rem 0 0; font-size: .9375rem; color: var(--encre-2); }
 .fp-reset-keys { min-height: 2.25rem; margin-top: .75rem; padding: 0 1rem; border: 0; border-radius: var(--r-pilule); background: var(--papier); box-shadow: inset 0 0 0 1px var(--filet); font-size: .9375rem; font-weight: 500; } .fp-reset-keys:hover { background: var(--fond); }
 .fp-menu-msg { min-height: 1.4em; margin: auto 0 0; padding-top: .5rem; font-size: .9375rem; color: var(--encre-2); }
 @media (max-width: 52rem) { .fp-panel { grid-template-columns: 1fr; } .fp-pause-side { border-right: 0; } .fp-keys { grid-template-columns: 1fr; } }

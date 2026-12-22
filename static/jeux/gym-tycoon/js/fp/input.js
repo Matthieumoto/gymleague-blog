@@ -71,6 +71,13 @@ export function heldActions(held, keys) {
   return Object.freeze({ forward: on('forward'), back: on('back'), left: on('left'), right: on('right'), run: on('run') });
 }
 
+// Flèches du clavier : elles tournent la tête (le jeu se joue sans souris), sauf celles qu'un joueur a données à une action.
+const ARROWS = Object.freeze({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] });
+export function heldTurn(held, keys) {
+  const used = Object.values(keys); const on = held.filter((c) => Object.hasOwn(ARROWS, c) && !used.includes(c)).map((c) => ARROWS[c]);
+  return Object.freeze({ x: on.reduce((a, v) => a + v[0], 0), y: on.reduce((a, v) => a + v[1], 0) });
+}
+
 // Geste maintenu (E, clic) : « hold » suit la touche, « toggle » bascule à chaque appui ; « release » relâche tout.
 export function nextHold(active, edge, holdMode) {
   if (edge === 'release') return false;
@@ -190,6 +197,7 @@ export function bindInput({ target, doc = globalThis.document, win = globalThis.
     get state() { return state; },
     get held() { return held; },
     get actions() { return heldActions(held, keys()); },
+    get turn() { return heldTurn(held, keys()); },
     // À appeler depuis un gestionnaire de clic (voile « Clique pour reprendre », bouton Reprendre) : demande la capture.
     click: () => gesture('click'),
     resume: () => gesture('resume'),

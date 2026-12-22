@@ -28,7 +28,7 @@ test('barre chargée : un disque de chaque côté par étape, faits, en cours, �
   assert.deepEqual(states, ['next', 'now', 'done', 'done', 'now', 'next'], 'symétrique, les premiers près du centre');
   assert.deepEqual(b.el.querySelectorAll('.plate').map((n) => n.dataset.new), ['false', 'false', 'true', 'true', 'false', 'false']);
   assert.equal(b.el.getAttribute('role'), 'img'); assert.equal(b.el.getAttribute('aria-label'), '1 étape sur 3 terminée');
-  assert.equal(b.el.dataset.many, 'false'); b.set(6, 8); assert.equal(b.el.dataset.many, 'true'); assert.equal(b.el.getAttribute('aria-label'), '6 étapes sur 8 terminées');
+  assert.equal(b.el.dataset.many, 'false'); assert.equal(b.el.querySelectorAll('.tip').length, 0, '« tip » est l’infobulle des machines'); b.set(6, 8); assert.equal(b.el.dataset.many, 'true'); assert.equal(b.el.getAttribute('aria-label'), '6 étapes sur 8 terminées');
 }));
 
 async function card(env) {
@@ -71,7 +71,7 @@ test('carte d’objectif : mission finie → grande barre, « Ensuite », puis l
   t.timers.run(t.CARD.outMs + 1); assert.equal(t.title(), 'Achète le kit du banc', 'la carte cachée porte déjà la suite');
   t.timers.run(t.CARD.bannerMs); assert.deepEqual([t.c.banner.hidden, t.el.dataset.out], [true, 'false']);
   t.c.update(o('Q03', 'lot', 1, 8, 'Ouvrir à l’heure')); assert.equal(t.c.banner.hidden, false);
-  t.c.cut(); assert.deepEqual([t.c.banner.hidden, t.el.dataset.out, t.title()], [true, 'false', 'Choisis ta spécialité']);
+  t.c.update(o('Q03', 'lot', 1, 8, 'Ouvrir à l’heure'), { hold: true }); assert.deepEqual([t.c.banner.hidden, t.el.dataset.out, t.title()], [true, 'false', 'Choisis ta spécialité']);
   t.c.update(null); assert.equal(t.c.banner.querySelector('.fp-done-next').hidden, true, 'dernière mission : pas de suite');
   t.c.dispose(); assert.equal(t.timers.size, 0);
 }));
@@ -115,14 +115,20 @@ test('balise : nom et distance, rond seul de près, dans l’écran et hors des 
   assert.deepEqual(beaconSpot({ x: 640, y: 300 }, size, vp), { x: 640, y: 300, moved: false });
   const coin = beaconSpot({ x: -50, y: 10 }, size, vp); assert.ok(coin.x >= 100 && coin.y >= 44 && coin.moved);
   const carte = { x0: 20, x1: 388, y0: 20, y1: 180 };
-  const evite = beaconSpot({ x: 300, y: 120 }, size, vp, [carte]); assert.ok(evite.x - 100 > carte.x1, 'poussée à droite de la carte');
-  const pilule = { x0: 1000, x1: 1260, y0: 20, y1: 72 }; const g = beaconSpot({ x: 1100, y: 80 }, size, vp, [pilule]); assert.ok(g.x + 100 < pilule.x0, 'poussée à gauche de l’heure');
+  const libre = (q, r) => q.x + 100 <= r.x0 || q.x - 100 >= r.x1 || q.y <= r.y0 || q.y - 44 >= r.y1;
+  const evite = beaconSpot({ x: 330, y: 60 }, size, vp, [carte]); assert.ok(libre(evite, carte) && evite.moved, 'hors de la carte');
+  const sous = beaconSpot({ x: 150, y: 175 }, size, vp, [carte]); assert.ok(sous.y - 44 > carte.y1 && sous.x === 150, 'juste dessous quand c’est le plus court');
+  const deux = beaconSpot({ x: 150, y: 175 }, size, vp, [carte, { x0: 50, x1: 250, y0: 192, y1: 236 }]); assert.ok(libre(deux, carte) && libre(deux, { x0: 50, x1: 250, y0: 192, y1: 236 }), 'deux étiquettes ne se couvrent pas');
+  const plein = beaconSpot({ x: 640, y: 300 }, size, vp, [{ x0: 0, x1: 1280, y0: 0, y1: 720 }]); assert.deepEqual([plein.x, plein.y], [640, 300], 'aucune place libre : on reste sur la cible');
+  const pilule = { x0: 1000, x1: 1260, y0: 20, y1: 72 }; const g = beaconSpot({ x: 1100, y: 80 }, size, vp, [pilule]); assert.ok(libre(g, pilule), 'hors de l’heure');
   assert.equal(beaconSpot(null, size, vp), null); assert.equal(beaconSpot({ x: 1, y: 1 }, size, { width: 0, height: 0 }), null);
   const v = createBeaconView(); assert.equal(v.el.hidden, true);
   v.update({ label: 'Rideau', icon: 'shutter', distance: 5.2, x: 640, y: 300 }, { viewport: vp });
   assert.deepEqual([v.el.hidden, v.el.querySelector('.fp-beacon-name').textContent, v.el.querySelector('.fp-beacon-far').textContent, v.el.dataset.close], [false, 'Rideau', `5${NB}m`, 'false']);
   assert.match(v.el.style.transform, /translate\(640px, 300px\)/);
   v.update({ label: 'Rideau', icon: 'shutter', distance: 1.6, x: 640, y: 300 }, { viewport: vp }); assert.equal(v.el.querySelector('.fp-beacon-name').hidden, true);
+  assert.equal(v.el.dataset.side, 'none');
+  v.update({ label: 'Rideau', icon: 'shutter', distance: 1.6, x: 0, y: 300, side: 'left' }, { viewport: vp }); assert.deepEqual([v.el.dataset.side, v.el.dataset.close], ['left', 'false'], 'hors du champ : une pointe dit de quel côté tourner, le nom reste');
   v.update(null); assert.equal(v.el.hidden, true);
 }));
 
@@ -148,4 +154,37 @@ test('focus : Tab boucle dans un panneau, depuis le panneau lui-même aussi', ()
   const tab = (shiftKey = false) => { const e = { key: 'Tab', shiftKey, prevented: false, preventDefault() { this.prevented = true; } }; trapTab(panel, e); return e.prevented; };
   panel.focus(); assert.equal(tab(), true); assert.equal(env.doc.activeElement, a);
   assert.equal(tab(true), true); assert.equal(env.doc.activeElement, b); assert.equal(tab(true), false); assert.equal(tab(), true); assert.equal(env.doc.activeElement, a);
+}));
+
+test('place des panneaux : mesurée quatre fois par seconde au plus, repères entre la carte et la liste', async () => {
+  const { createHudLayout, lanesOf, MEASURE_MS } = await S('ui/hudlayout.js'); let reads = 0;
+  const el = (r, hidden = false) => ({ hidden, getBoundingClientRect: () => { reads += 1; return { left: r[0], right: r[1], top: r[2], bottom: r[3], width: r[1] - r[0], height: r[3] - r[2] }; } });
+  const els = { card: el([20, 388, 20, 180]), waiting: el([20, 388, 600, 700]), status: el([1000, 1260, 20, 72]), amount: el([0, 0, 0, 0], true) };
+  const l = createHudLayout({ els, rootSize: () => 16 }); const vp = { width: 1280, height: 720 };
+  const a = l.measure(1000, vp); assert.equal(a.avoid.length, 3, 'un panneau caché ne prend aucune place'); assert.equal(reads, 3);
+  assert.equal(l.measure(1000 + MEASURE_MS - 1, vp), a); assert.equal(reads, 3); assert.notEqual(l.measure(1000 + MEASURE_MS, vp), a);
+  const [top, bottom] = a.edges.lanes.left; assert.ok(top > 180 && bottom < 600 && top < bottom);
+  const goutte = { hidden: false, children: [el([1204, 1268, 540, 604]), el([1140, 1205, 552, 584]), el([0, 0, 0, 0])] };
+  const e = createHudLayout({ els: { ...els, edges: { hidden: false, children: [goutte, { hidden: true, children: [] }] } }, rootSize: () => 16 }).measure(0, vp);
+  assert.deepEqual(e.avoid.at(-1), { x0: 1140, x1: 1268, y0: 540, y1: 604 }, 'la balise évite aussi les repères de bord d’écran'); assert.equal(e.avoid.length, 4);
+  const seul = lanesOf({ card: null, waiting: null, status: null }, vp, 16); assert.ok(seul.left[0] < seul.left[1] && seul.top[0] < seul.top[1]);
+});
+
+test('réponse à une action : effet sur l’objet, son, rien d’écrit ; un refus parle et ne laisse pas traîner l’ancien', () => dom(async () => {
+  const { createTell } = await S('ui/tell.js'); const { Game } = await S('game.js'); const g = Game.fresh({ dev: true });
+  const log = { bursts: [], plays: [], heard: [], flash: [], cleared: 0 };
+  const hud = { effects: { burst: (k, p) => log.bursts.push([k, p]) }, announce: (t) => log.heard.push(t), flash: (t, o) => log.flash.push([t, o.tone]), clearFlash: () => { log.cleared += 1; } };
+  const tell = createTell({ game: g, hud, audio: { play: (s, o) => log.plays.push([s, o.at]) } });
+  const r = tell(g.interact('curtain'), 'curtain'); assert.equal(r.ok, true);
+  assert.equal(log.bursts[0][0], 'halo'); assert.equal(log.plays[0][0], 'shutter'); assert.deepEqual(log.flash, []); assert.equal(log.heard.length, 1); assert.equal(log.cleared, 1);
+  tell({ ok: true, message: '' }, 'place', { point: { x: 3, z: 5 } }); assert.deepEqual([log.bursts[1][0], log.bursts[1][1].x, log.bursts[1][1].y > 0], ['check', 3, true]);
+  tell({ ok: false, message: 'Pas assez en caisse.' }, 'buy'); assert.deepEqual(log.flash, [['Pas assez en caisse.', 'refusal']]);
+}));
+
+test('voile : au premier affichage, pas de contour bleu avant la première touche ; après Échap, il est là', () => dom(async (env) => {
+  const { createHud } = await S('fp/hud.js'); const { DEFAULT_SETTINGS } = await S('fp/settings.js');
+  const hud = createHud({ root: env.doc.body, settings: DEFAULT_SETTINGS, timers: fakeTimers() }); const b = hud.el.querySelector('.fp-veil-btn');
+  hud.show({ reticle: false, veil: 'start', pause: false }); assert.equal(env.doc.activeElement, b, 'Entrée lance le jeu'); assert.equal(b.dataset.calm, 'true');
+  b.fire('keydown', { key: 'Shift' }); assert.equal(b.dataset.calm, 'false');
+  hud.show({ reticle: true, veil: null, pause: false }); hud.show({ reticle: false, veil: 'resume', pause: false }); assert.equal(b.dataset.calm, 'false');
 }));

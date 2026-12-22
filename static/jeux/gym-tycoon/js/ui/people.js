@@ -119,7 +119,7 @@ export function updatePerson(m, v, dt, T, station) {
   const dx = x - ud.px; const dz = z - ud.pz; const dist = Math.hypot(dx, dz); ud.px = x; ud.pz = z;
   reset(r);
   const asking = v.state === 'wait_decision' && Boolean(v.askPlayer);
-  setAlert(m, asking, T, v.timer);
+  setAlert(m, asking && !ud.quiet, T, v.timer);
   const seat = v.state === 'use' && station ? SEATS[station.defId] : null;
   if (seat?.pos) {
     station.group.updateMatrixWorld(true);

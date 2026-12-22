@@ -24,14 +24,14 @@ const make = (o) => Object.freeze({ text: null, heard: null, tone: 'info', effec
 export const NO_FEEDBACK = make({});
 
 // action : identifiant de l'action (point d'action, 'buy', 'place'…) ; result : { ok, message, code?, noop? } de la façade.
-// written : le refus est déjà écrit dans le panneau ouvert. Renvoie { text (à l'écran), heard (lecteurs d'écran), tone:
+// written : le refus est déjà écrit (panneau ouvert, invite sous le réticule) : le son suffit. Renvoie { text (à l'écran), heard (lecteurs d'écran), tone:
 // 'refusal' | 'phone' | 'info', effect: 'halo' | 'check' | null, sound }.
 export function feedbackFor(action, result, { written = false } = {}) {
   if (!result || result.noop) return NO_FEEDBACK;
   const message = result.message || (result.ok ? ADDED[action] : '') || '';
   if (result.ok === false) {
     if (!message) return NO_FEEDBACK;
-    if (PHONE_CODES.includes(result.code)) return make({ text: message, tone: 'phone' });
+    if (PHONE_CODES.includes(result.code) && !written) return make({ text: message, tone: 'phone' });
     return make({ text: written ? null : message, tone: 'refusal', sound: SOUNDS.REFUSE });
   }
   const silent = result.ok && Object.hasOwn(SILENT_ACTIONS, action ?? '') ? SILENT_ACTIONS[action] : null;

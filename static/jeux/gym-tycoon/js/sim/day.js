@@ -1,7 +1,7 @@
 // Journée : horloge, arrivées, fermeture, clôture de caisse (une seule fois), journée suivante, avis du lendemain.
 import { CFG, at } from '../data/config.js';
 import { SCRIPTED, ARCHETYPES, ARCH_ORDER, FIRST_NAMES } from '../data/people.js';
-import { REVIEWS, NEED_LABEL, NEED_SHORT, fmt } from '../data/texts.js';
+import { REVIEWS, NEED_SHORT, phrase } from '../data/texts.js';
 import { nextFloat, nextInt, pick } from './rng.js';
 import { addEntry, emit, deliverOrders, returnDemo } from './state.js';
 import { makePerson, spawnVisit, stepAll, thought } from './visits.js';
@@ -97,7 +97,7 @@ export function closeDay(state) {
   const stats = state.dayStats[state.day];
   addEntry(state, { type: 'fixed_costs', cents: -CFG.fixedCostPerDay, ref: 'club', note: 'Frais fixes de la journée' });
   const visits = stats.entered;
-  if (visits > 0) addEntry(state, { type: 'consumables', cents: -visits * CFG.visitCost, ref: 'visits', note: `${visits} visite(s) à 0,50 €` });
+  if (visits > 0) addEntry(state, { type: 'consumables', cents: -visits * CFG.visitCost, ref: 'visits', note: `${visits} visite${visits > 1 ? 's' : ''} à 0,50\u00a0€` });
   state.closedDays.push(state.day);
   const e = state.ledger.filter((x) => x.day === state.day);
   const sum = (f) => e.filter(f).reduce((a, b) => a + b.cents, 0);
@@ -141,7 +141,7 @@ export function generateReviews(state, day) {
     const key = missed ? (missed.cause === 'FULL' || missed.cause === 'RESERVATION' ? 'FULL' : 'MISSING') : alt ? 'ALT' : 'OK';
     const tpl = (REVIEWS[key] ?? REVIEWS.OK)[state.eventSeq % (REVIEWS[key] ?? REVIEWS.OK).length];
     const dur = (missed ?? alt)?.min ?? 20;
-    const text = fmt(tpl, { equip: NEED_LABEL[need] ?? need, min: Math.round((missed?.waitSec ?? v.waitSec) / 60) || Math.round(v.waitSec / 60), dur, sport: need === 'run' ? 'course' : (NEED_SHORT[need] ?? need) });
+    const text = phrase(tpl, { need, min: Math.round((missed?.waitSec ?? v.waitSec) / 60) || Math.round(v.waitSec / 60), dur });
     const r = { id: nextId(state, 'review'), day: day + 1, forDay: day, personId: p.id, visitId: v.id, rating: Math.max(1, Math.min(5, Math.round(v.score / 20))), text, need, cause, requested: key === 'ALT' ? need === 'run' || (alt?.chosen === 'bike') ? 'run' : null : null };
     if (v.score < 60 || key === 'ALT') negative += 1;
     state.reviews.push(r); emit(state, 'ReviewPosted', { review: r.id, person: p.id, visit: v.id });

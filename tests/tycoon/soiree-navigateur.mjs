@@ -1,9 +1,11 @@
-// Robot de jeu : joue la première soirée (Q01 à Q08) dans un vrai navigateur, en mode local sans compte, puis vérifie la feuille
-// des renouvellements à demander du PC à la première échéance (J31).
+// Robot de jeu : joue la première soirée (Q01 à Q08) dans un vrai navigateur, en mode local sans compte, puis vérifie les
+// renouvellements à demander au PC (application Aujourd'hui) à la première échéance (J31).
 // Aucune feuille ne s'ouvre seule (J1b) : le robot suit les signaux (game.signals()) et rejoint chaque lieu par les crochets
 // locaux (window.__tycoon.fp) : téléportation près du lieu, puis visée et interaction réelles. Téléphone : E en le visant,
 // puis touche T ; comptoir : depuis le passage ; main levée : choix en cercle (souris, puis touches 1/2/3).
-// Il clique les pastilles en vue plan et passe par la façade pour la pose et les feuilles du PC (achats, avis, comparaison).
+// Il clique les pastilles en vue plan. Au PC (J1c) il s'assoit, ouvre l'application par son icône (ou par le Dock si une fenêtre
+// couvre le bureau) et clique les boutons des fenêtres : achats, nom de la salle, clôture, avis, essai, comparaison, jour suivant.
+// « Placer » referme le PC : il pose la machine en main, au réticule. La façade ne sert plus qu'à lire l'état et à avancer l'heure.
 // Une capture par étape, les captures des lieux en 1280 × 720, les erreurs de la console, le temps réel et un rapport final.
 //   node tests/tycoon/soiree-navigateur.mjs            (captures dans le dossier temporaire du système)
 //   GL_SHOTS_DIR=/chemin GL_PORT=8099 node tests/tycoon/soiree-navigateur.mjs
@@ -47,7 +49,7 @@ const state = () => page.evaluate(() => {
   const g = window.__tycoon.game; const s = g.state; const o = g.objective();
   return { day: s.day, t: s.t, phase: s.phase, cash: s.cashCents, quest: o?.quest ?? null, step: o?.step ?? null, text: o?.text ?? null,
     done: Object.keys(s.quests.done), sheet: !document.getElementById('sheet').hidden, hots: document.querySelectorAll('#hots .hot').length,
-    visitors: Object.keys(s.visitors).length, cashOk: g.cashCheck(), view: window.__tycoon.fp.mode().view,
+    visitors: Object.keys(s.visitors).length, cashOk: g.cashCheck(), view: window.__tycoon.fp.mode().view, pc: window.__tycoon.fp.mode().sheet === 'pc',
     sig: g.signals().filter((x) => x.kind !== 'unhappy').map((x) => ({ kind: x.kind, id: x.id, x: x.x, z: x.z, name: x.name })) };
 });
 // Clique un bouton d'une feuille ouverte, en préférant une réponse précise si elle existe.
@@ -62,35 +64,101 @@ const clickSheet = async (prefer = []) => {
   }
   return null;
 };
-// Passe par la façade, comme le ferait la feuille du PC ou la pose à la souris.
+// Lecture ou avance du temps par la façade : fn(game, arg) évaluée dans la page.
 const facade = (fn, arg) => page.evaluate(([src, a]) => (0, eval)(`(${src})`)(window.__tycoon.game, a), [fn.toString(), arg]);
 
-// Ce que ferait le joueur au PC ou à la souris pour l'étape en cours. Renvoie { idle } si rien n'est à faire.
-function nextFacadeAction(g) {
-  const s = g.state; const inv = (def) => s.inventory.find((x) => x.def === def);
-  const review = s.reviews.find((x) => x.visitId);
-  if (s.quests.flags.chassisOut && !s.scenario.bought_bench_kit) return g.buy('bench_kit');
-  if (s.scenario.bought_bench_kit && s.items.find((x) => x.id === 'i1').stored) return g.place({ itemId: 'i1', x: 3, z: 5, rot: 0 });
-  if (s.quests.done.Q02 && s.quests.flags.tutorialShop && !s.scenario.lot) return g.buy('lot_force');
-  if (s.scenario.lot && !s.scenario.bought_lockers_mod) return g.buy('lockers_mod');
-  if (s.scenario.lot && !s.scenario.bought_wc_kit) return g.buy('wc_kit');
-  for (const [def, x, z, rot] of [['dumbbell_rack', 8, 6, 0], ['lockers', 11.75, 5, 1], ['wc', 1.5, 8, 0]]) if (inv(def)) return g.place({ uid: inv(def).uid, x, z, rot });
-  const o = g.objective();
-  if (o && /peins|nom|enseigne|couleur/i.test(o.text)) return g.paint('#ff6a13', s.clubName);
-  if (s.phase === 'closed' && !s.closedDays.includes(s.day)) return g.closeCash();
-  if (s.day >= 2 && review && !review.read) return g.readReview(review.id);
-  if (s.day >= 2 && s.quests.active.includes('Q07') && !s.items.some((x) => x.def === 'treadmill') && !inv('treadmill')) return g.buy('treadmill_refurb');
-  if (inv('treadmill')) return g.place({ uid: inv('treadmill').uid, x: 9, z: 2.5, rot: 0 });
-  if (s.day >= 2 && review && s.quests.active.includes('Q08') && !(s.callbacks ?? []).some((c) => c.retryOf)) return g.proposeTrial(review.id);
-  if (s.day >= 2 && review && s.quests.active.includes('Q08')) { const c = g.compare(review.id); if (c.ok) return c; }
-  if (s.phase === 'closed' && s.closedDays.includes(s.day) && !g.ringing()) return g.nextDay();
-  return { ok: true, idle: true };
+// Ce que ferait le joueur au PC pour l'étape en cours : { app, key } (bouton d'une fenêtre), { app, offer } (carte du catalogue),
+// { app, place, at } (« Placer », puis pose en main) ou null si rien n'est à faire. Avis : key 'orange', le bouton que l'étape
+// met en avant (le premier avis, puis la personne concernée, puis « Comparer »). libre : utile, mais l'étape demande autre chose.
+function nextPcMove(g) {
+  const s = g.state; const F = s.quests.flags; const inv = (def) => s.inventory.find((x) => x.def === def); const o = g.objective();
+  const review = s.day >= 2 && s.reviews.some((x) => x.visitId);
+  if (F.chassisOut && !s.scenario.bought_bench_kit) return { app: 'catalog', offer: 'bench_kit' };
+  if (s.scenario.bought_bench_kit && s.items.find((x) => x.id === 'i1').stored) return { app: 'stock', place: 'i1', at: [3, 5, 0] };
+  if (s.quests.done.Q02 && F.tutorialShop && !s.scenario.lot) return { app: 'catalog', offer: 'lot_force' };
+  if (s.scenario.lot && !s.scenario.bought_lockers_mod) return { app: 'catalog', offer: 'lockers_mod' };
+  if (s.scenario.lot && !s.scenario.bought_wc_kit) return { app: 'catalog', offer: 'wc_kit' };
+  for (const [def, x, z, rot] of [['dumbbell_rack', 8, 6, 0], ['lockers', 11.75, 5, 1], ['wc', 1.5, 8, 0], ['treadmill', 9, 2.5, 0]]) if (inv(def)) return { app: 'stock', place: inv(def).uid, at: [x, z, rot], libre: def === 'treadmill' };
+  if (o?.quest === 'Q03' && o.step === 'paint') return { app: 'style', key: 'save' };
+  if (s.phase === 'closed' && !s.closedDays.includes(s.day)) return { app: 'today', key: 'close-cash' };
+  if (review && o?.quest === 'Q07' && o.step === 'review') return { app: 'reviews', key: 'orange' };
+  if (o?.quest === 'Q07' && o.step === 'buy') return { app: 'catalog', offer: 'treadmill_refurb' };
+  if (review && o?.quest === 'Q08' && o.step === 'propose') return { app: 'reviews', key: 'orange' };
+  if (review && o?.quest === 'Q08' && Object.values(s.visits).some((v) => v.retryOf && v.closed)) return { app: 'reviews', key: 'orange' };
+  if (s.phase === 'closed' && s.closedDays.includes(s.day) && !g.ringing() && !g.interactions().length) return { app: 'today', key: 'next-day' };
+  return null;
 }
 
-// Feuille « Renouvellements à demander » (PC, onglet Aujourd'hui). L'avance de développement mène à la première échéance (J31) ;
+// --- PC : s'asseoir, ouvrir une application, cliquer ---------------------------------------
+const pcSteps = [];
+const pcOpen = () => page.evaluate(() => window.__tycoon.fp.mode().sheet === 'pc');
+async function sitAtPc() {
+  if (await pcOpen()) return true;
+  await ensureView('fp');
+  const pc = await page.evaluate(() => { const p = window.__tycoon.game.plan().pc; return { x: (p.x0 + p.x1) / 2, y: (p.y0 + p.y1) / 2, z: p.z0 }; });
+  await lookFrom(1.625, 1.125, pc); await pause(120); await fp('interact');
+  return Boolean(await until(pcOpen, 6000));
+}
+async function standUp() {
+  if (!await pcOpen()) return;
+  await page.locator('.fp-monitor-stand').click();
+  await until(async () => (await fp('mode')).seat === 'standing' && await page.locator('.fp-monitor').isHidden(), 6000);
+}
+// Icône du bureau tant qu'aucune fenêtre ne la couvre, sinon le Dock, toujours devant.
+async function openApp(id) {
+  const windows = await page.locator('.pc-win:visible').count();
+  await page.locator(`${windows ? '.pc-dock' : '.pc-desk'} [data-app="${id}"]`).click({ timeout: 5000 });
+  await page.locator(`.pc-win[data-app="${id}"][data-active="true"][data-move="none"]`).waitFor({ timeout: 6000 });
+  return windows ? 'dock' : 'icône';
+}
+// Pose en main : se placer autour du point visé jusqu'à ce que le fantôme soit exactement là et vert, puis clic.
+async function placeInHand([x, z, rot]) {
+  await fp('aim');
+  if (!await until(async () => (await fp('mode')).place, 3000)) return { ok: false, raison: 'pose non lancée' };
+  const press = async (code) => { await fp('keyDown', code); await fp('keyUp', code); };
+  for (let k = 0; k < 4 && (await fp('mode')).place?.rot !== rot; k += 1) { await press('KeyR'); await pause(60); }
+  const fine = (v) => Math.abs(v * 2 - Math.round(v * 2)) > 1e-6; const step = fine(x) || fine(z) ? 0.25 : 0.5;
+  if ((await fp('mode')).place?.step !== step) { await press('KeyM'); await pause(60); }
+  const spots = await page.evaluate(([tx, tz]) => {
+    const grid = window.__tycoon.game.playerGrid(); const out = [];
+    const free = (a, b) => { const i = Math.floor(a / grid.cell); const j = Math.floor(b / grid.cell); return i >= 0 && j >= 0 && i < grid.cols && j < grid.rows && !grid.blocked[j * grid.cols + i]; };
+    for (const d of [2.4, 3, 1.9, 3.4]) for (let k = 0; k < 16; k += 1) { const a = (k * Math.PI) / 8; const px = tx + Math.sin(a) * d; const pz = tz + Math.cos(a) * d; if (free(px, pz)) out.push([px, pz]); }
+    return out;
+  }, [x, z]);
+  let seen = null;
+  for (const [px, pz] of spots) {
+    await lookFrom(px, pz, { x, y: 0, z });
+    await frames();
+    seen = (await fp('mode')).place;
+    if (!seen || Math.abs(seen.x - x) > 1e-6 || Math.abs(seen.z - z) > 1e-6 || seen.tone !== 'ok') continue;
+    await fp('click'); await pause(60);
+    if (!(await fp('mode')).place) return { ok: true };
+  }
+  await press('Backspace');
+  return { ok: false, raison: `aucune place pour viser (${JSON.stringify(seen)})` };
+}
+async function doPcMove(m) {
+  const where = `${m.app}:${m.offer ?? m.place ?? m.key}`;
+  if (!await sitAtPc()) { findings.add(`PC : pas assis pour ${where} ${JSON.stringify(await fp('mode'))}`); return false; }
+  const goal = await page.evaluate(() => document.querySelector('.pc-desk .pc-icon[data-goal="true"]')?.dataset.app ?? null);
+  const by = await openApp(m.app); const win = page.locator(`.pc-win[data-app="${m.app}"]`);
+  const button = m.offer ? win.locator(`[data-offer="${m.offer}"] button`) : m.place ? win.locator(`[data-key="place:${m.place}"]`) : m.key === 'orange' ? win.locator('.goal-btn') : win.locator(`[data-key="${m.key}"]`);
+  const label = (await button.first().textContent({ timeout: 4000 }).catch(() => null))?.trim() ?? null;
+  if (!label) { findings.add(`PC : bouton absent pour ${where}`); await standUp(); return false; }
+  await shotOnce(`pc-${m.app}`, `pc-${m.app}`);
+  await button.first().click({ timeout: 5000 });
+  let ok = true;
+  if (m.place) { const r = await placeInHand(m.at); ok = r.ok; if (!ok) findings.add(`pose de ${m.place} : ${r.raison}`); }
+  // « Passer au jour suivant » referme le PC : la caméra se lève avant que le joueur ne reprenne la main.
+  else if (m.key === 'next-day' && !await until(async () => (await fp('mode')).seat === 'standing', 4000)) { ok = false; findings.add('PC : jour suivant, le joueur ne se lève pas'); }
+  pcSteps.push({ app: m.app, bouton: label, par: by, repere: m.libre ? null : goal, ok });
+  return ok;
+}
+
+// « Renouvellements à demander » (PC, application Aujourd'hui), depuis la vue plan. L'avance de développement mène à la première échéance (J31) ;
 // à la clôture de J30, les abonnés dont l'échéance tombe le lendemain hésitent (intention 60, fidélité moyenne : « à demander »).
-// Puis on répond dans la feuille comme le joueur : « Renouveler » pour le premier, « Laisser partir » pour le deuxième.
-// Le jeu reste en pause (« robot ») pendant la vérification : aucune arrivée ne vient ouvrir une autre feuille.
+// Puis on répond dans la fenêtre comme le joueur : « Renouveler » pour le premier, « Laisser partir » pour le deuxième.
+// Le jeu reste en pause (« robot ») pendant la vérification : aucune arrivée ne vient déranger.
 async function checkRenewals() {
   const out = { ok: false, attendus: [], vus: 0, renouvele: null, parti: null };
   const prep = await facade((g) => {
@@ -108,12 +176,13 @@ async function checkRenewals() {
   for (let k = 0; k < 5 && !(await page.locator('#sheet').isHidden()); k += 1) await clickSheet(['Raccrocher', 'Lui demander d’attendre', 'Continuer', 'Fermer', 'OK']);
   await ensureView('plan');
   await page.locator('#pc').click();
-  await page.locator('#sheet [role=tab]', { hasText: 'Aujourd’hui' }).click();
-  const items = page.locator('#sheet ul[aria-label="Renouvellements à demander"] > li');
+  if (!await until(pcOpen, 3000)) findings.add('renouvellements : le PC ne s’ouvre pas depuis la vue plan');
+  await openApp('today');
+  const items = page.locator('.pc-win[data-app="today"] ul[aria-label="Renouvellements à demander"] > li');
   await items.first().waitFor({ timeout: 5000 });
   out.vus = await items.count();
   const [a, b] = prep.pending;
-  const ligne = (id) => page.locator(`#sheet li[data-contract="${id}"]`);
+  const ligne = (id) => page.locator(`.pc-win li[data-contract="${id}"]`);
   const texteA = await ligne(a.contractId).textContent();
   await capture('renouvellements-a-demander');
   await ligne(a.contractId).getByRole('button', { name: 'Renouveler' }).click();
@@ -127,13 +196,14 @@ async function checkRenewals() {
   out.renouvele = apres.a; out.parti = apres.b;
   const ecarts = [];
   if (out.vus !== prep.pending.length) ecarts.push(`${out.vus} ligne(s) affichée(s) pour ${prep.pending.length} attendue(s)`);
-  if (!texteA.includes(`J${a.lastDay}`)) ecarts.push(`dernier jour J${a.lastDay} absent de « ${texteA.trim().slice(0, 80)} »`);
+  if (!texteA.includes(`jour ${a.lastDay}`)) ecarts.push(`dernier jour ${a.lastDay} absent de « ${texteA.trim().slice(0, 80)} »`);
   if (JSON.stringify(apres.a) !== JSON.stringify(['active', 2, 31])) ecarts.push(`« Renouveler » : ${JSON.stringify(apres.a)}`);
   if (JSON.stringify(apres.b) !== JSON.stringify(['ended', false])) ecarts.push(`« Laisser partir » : ${JSON.stringify(apres.b)}`);
   if (apres.restants !== prep.pending.length - 2 || restantsVus !== apres.restants) ecarts.push(`restants : ${apres.restants} attendu(s) ${prep.pending.length - 2}, ${restantsVus} affiché(s)`);
   if (!apres.cashOk) ecarts.push('caisse différente du registre');
   for (const x of ecarts) findings.add(`renouvellements : ${x}`);
-  await page.locator('#sheet button', { hasText: 'Fermer' }).first().click();
+  await page.locator('.fp-monitor-stand').click();
+  if (!await until(async () => page.locator('.fp-monitor').isHidden(), 3000)) findings.add('renouvellements : « Se lever » ne ferme pas le PC en vue plan');
   await facade((g) => g.resume('robot'));
   out.ok = ecarts.length === 0;
   return out;
@@ -149,6 +219,8 @@ async function until(check, maxMs, stepMs = 80) {
   const start = Date.now();
   for (;;) { const v = await check(); if (v) return v; if (Date.now() - start > maxMs) return null; await pause(stepMs); }
 }
+// Deux images : ce que la page affiche suit alors l'état de la partie.
+const frames = () => page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
 const ensureView = async (v) => { if ((await fp('mode')).view !== v) await fp('view', v); };
 // Se place en (x, z) et vise le point (tx, ty, tz) : cap et tangage calculés comme sim/reach.js (yaw 0 = vers +z).
 const lookFrom = (x, z, t) => { const eye = 1.65; const dx = t.x - x; const dz = t.z - z; return fp('teleport', x, z, Math.atan2(dx, dz), Math.atan2(t.y - eye, Math.hypot(dx, dz))); };
@@ -177,6 +249,23 @@ const lieux = { telephoneE: null, telephoneT: [], tLoin: null, comptoirMauvaisCo
 const flashText = () => until(async () => (await fp('mode')).flash, 1500);
 const shotOnce = async (key, label) => { if (!lieux.captures[key]) lieux.captures[key] = path.basename(await capture(label)); };
 
+// Un appel attend une réponse : Échap ne le ferme pas, et le focus reste dans le panneau (les touches 1 et 2 répondent encore).
+async function escapeStays() {
+  const where = () => page.evaluate(() => ({ panneau: Boolean(document.activeElement?.closest('#sheet')), voile: !document.querySelector('.fp-veil').hidden }));
+  await page.keyboard.press('Escape'); await pause(120);
+  const w = await where(); const ok = w.panneau && !w.voile && (await fp('mode')).sheet === 'call';
+  lieux.appelEchap = { ...w, ok }; if (!ok) findings.add(`Échap pendant un appel : ${JSON.stringify(lieux.appelEchap)}`);
+}
+// Fenêtre « Comparer » (Q08) : rien ne couvre son en-tête ; on revient à la liste, puis on la ferme à la souris.
+async function comparisonWindow() {
+  const win = page.locator('.pc-win[data-app="reviews"]'); if (!await win.locator('.pc-compare').count()) return;
+  const libre = await win.locator('.pc-win-close').evaluate((b) => { const r = b.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('button') === b; });
+  const retour = await win.locator('[data-key="back"]').click({ timeout: 2500 }).then(() => win.locator('.pc-review').count(), () => 0);
+  const fermee = await win.locator('.pc-win-close').click({ timeout: 2500 }).then(() => until(async () => (await win.count()) === 0, 2000), () => false);
+  lieux.comparer = { libre, retour, fermee: Boolean(fermee), ok: libre && retour > 0 && Boolean(fermee) };
+  if (!lieux.comparer.ok) findings.add(`fenêtre « Comparer » : ${JSON.stringify(lieux.comparer)}`);
+}
+
 // Téléphone : la première fois E en le visant depuis le bureau ; ensuite la touche T (une fois depuis la salle : message et
 // indicateur du bureau qui clignote, puis depuis le bureau : décroche).
 async function answerPhone() {
@@ -189,7 +278,7 @@ async function answerPhone() {
     const ok = aimed?.id === 'phone' && aimed?.prompt === 'Décrocher le téléphone' && r?.result?.open === 'call';
     lieux.telephoneE = { vise: aimed?.id ?? null, invite: aimed?.prompt ?? null, ouvre: r?.result?.open ?? null, ok };
     if (!ok) findings.add(`téléphone (E) : ${JSON.stringify(lieux.telephoneE)}`);
-    if (await until(() => page.locator('#sheet [role=dialog]').isVisible(), 2000)) await shotOnce('telephone', 'lieu-telephone-decroche');
+    if (await until(() => page.locator('#sheet [role=dialog]').isVisible(), 2000)) { await shotOnce('telephone', 'lieu-telephone-decroche'); await escapeStays(); }
     return;
   }
   if (!lieux.tLoin) {
@@ -211,16 +300,17 @@ async function answerPhone() {
   if (!opened) findings.add(`touche T au bureau : pas d'écran d'appel ${JSON.stringify(await fp('mode'))}`);
 }
 
-// Comptoir : une fois depuis la salle (« Passe derrière le comptoir pour servir. »), puis depuis le passage : E ouvre l'écran.
+// Comptoir : une fois depuis la salle (l'invite dit « Passe derrière le comptoir pour servir » ; E la secoue, sans second message),
+// puis depuis le passage : E ouvre l'écran.
 async function serveCounter(sig) {
   await ensureView('fp');
   const top = { x: 3.6, y: 1.05, z: 2.4 };
   if (!lieux.comptoirMauvaisCote && lieux.comptoir.length) {
     await lookFrom(4.9, 3.1, { x: 3.85, y: 1.0, z: 3.05 }); await pause(150);
-    const r = await fp('interact');
-    const msg = await flashText();
-    const ok = r?.result?.code === 'wrong_side' && msg === 'Passe derrière le comptoir pour servir.' && !(await fp('mode')).sheet;
-    lieux.comptoirMauvaisCote = { code: r?.result?.code ?? null, message: msg, ok };
+    const r = await fp('interact'); await pause(80);
+    const m = await fp('mode'); const invite = await page.evaluate(() => { const p = document.querySelector('.fp-prompt'); return { info: p.dataset.info, secoue: Boolean(p.dataset.nudge), touche: !p.querySelector('.key').hidden }; });
+    const ok = r?.result?.code === 'wrong_side' && m.prompt === 'Passe derrière le comptoir pour servir' && !/Passe derrière/.test(m.flash ?? '') && !m.sheet && invite.info === 'true' && invite.secoue && !invite.touche;
+    lieux.comptoirMauvaisCote = { code: r?.result?.code ?? null, invite: m.prompt, message: m.flash, ...invite, ok };
     if (!ok) findings.add(`comptoir côté salle : ${JSON.stringify(lieux.comptoirMauvaisCote)}`);
   }
   await lookFrom(2.75, 2.4, top); await pause(250);
@@ -236,6 +326,8 @@ async function serveCounter(sig) {
 // libérer la souris ; la première fois la souris choisit le secteur et le clic valide, ensuite les touches 1 et 2.
 async function answerDecision(sig) {
   await ensureView('fp');
+  // La façade vient d'avancer le temps d'un coup : la position affichée du client date de l'image d'avant. Deux images d'attente.
+  await frames();
   const spot = await page.evaluate((id) => {
     const T = window.__tycoon; const g = T.game; const grid = g.playerGrid(); const an = T.renderer.anchorOf(id) ?? g.state.visitors[id];
     if (!an) return null;
@@ -296,8 +388,9 @@ async function firstPersonPart() {
   out.marche = { depart: 9.5, arrivee: Number(p1.x.toFixed(3)), mur: wall };
   if (!(p1.x > 10)) miss(`marche : position inchangée (${p1.x})`);
   if (p1.x > wall + 1e-6 || p2.x > wall + 1e-6) miss(`mur traversé : x=${p1.x}`);
-  // 3. Entrer au bureau par sa porte (depuis le passage), puis viser l'écran du PC et s'asseoir (J1b : la caméra glisse vers
-  // l'écran, les onglets s'affichent dans le moniteur, le temps s'arrête). « Se lever » ramène la caméra, puis le voile.
+  // 3. Entrer au bureau par sa porte (depuis le passage), puis viser l'écran du PC et s'asseoir (la caméra glisse vers l'écran,
+  // puis le bureau du PC prend toute la page, le temps s'arrête). Deux fenêtres, puis « Se lever » : le bureau se referme, la
+  // caméra revient, puis le voile.
   await fp('teleport', 2.75, 0.6, -Math.PI / 2, 0);
   const p3 = await walk('KeyW', (p) => p.x < H.office.x1 - 0.5, 9000);
   out.bureau = { x: Number(p3.x.toFixed(3)), z: Number(p3.z.toFixed(3)) };
@@ -309,13 +402,20 @@ async function firstPersonPart() {
   const opened = await fp('interact');
   const seated = await until(async () => { const m = await fp('mode'); return m.seat === 'seated' && m.sheet === 'pc' ? m : null; }, 5000);
   const monitor = page.locator('.fp-monitor');
-  const screen = { visible: await monitor.isVisible(), title: (await page.locator('.fp-monitor-title').textContent().catch(() => '')) ?? '',
-    tabs: await page.locator('.fp-monitor-screen [role=tablist] [role=tab]').count(), overlay: await page.locator('#sheet').isVisible() };
+  await page.locator('.fp-monitor[data-state="open"]').waitFor({ timeout: 4000 }).catch(() => {});       // fin de l'ouverture
+  const box = await monitor.boundingBox().catch(() => null); const size = page.viewportSize();
+  const screen = { visible: await monitor.isVisible(), pleinePage: Boolean(box) && box.width >= size.width - 1 && box.height >= size.height - 1, icones: await page.locator('.pc-desk [data-app]').count(), dock: await page.locator('.pc-dock [data-app]').count(), overlay: await page.locator('#sheet').isVisible() };
   out.pc = { assis: Boolean(seated), ...screen, tempsArrete: seated?.paused ?? null };
   if (opened?.result?.open !== 'pc' || !seated) miss(`PC : pas assis devant l'écran : ${JSON.stringify(opened?.result)} ${JSON.stringify(await fp('mode'))}`);
-  if (!screen.visible || screen.tabs < 3 || screen.overlay || !/PC du bureau/.test(screen.title)) miss(`écran du PC : ${JSON.stringify(screen)}`);
+  if (!screen.visible || !screen.pleinePage || screen.icones !== 7 || screen.dock !== 7 || screen.overlay) miss(`écran du PC : ${JSON.stringify(screen)}`);
   if (seated && seated.paused !== true) miss('le temps court devant l’écran du PC');
   await capture('lieu-pc-assis');
+  await openApp('settings'); await openApp('money');
+  const pile = await page.evaluate(() => [...document.querySelectorAll('.pc-win')].map((w) => [w.dataset.app, w.dataset.active]));
+  if (JSON.stringify(pile) !== JSON.stringify([['settings', 'false'], ['money', 'true']])) miss(`deux fenêtres : ${JSON.stringify(pile)}`);
+  await capture('lieu-pc-deux-fenetres');
+  for (const id of ['money', 'settings']) await page.locator(`.pc-win[data-app="${id}"] .pc-win-close`).click();
+  if (!await until(async () => (await page.locator('.pc-win').count()) === 0, 2000)) miss('une fenêtre fermée reste à l’écran');
   await page.locator('.fp-monitor-stand').click();
   const stood = await until(async () => { const m = await fp('mode'); return m.seat === 'standing' ? m : null; }, 5000);
   if (!stood || stood.input !== 'cursor' || stood.sheet || await monitor.isVisible()) miss(`« Se lever » : ${JSON.stringify(stood)}`);
@@ -339,9 +439,15 @@ function checkPlaces(end, sold) {
   if (!lieux.telephoneE?.ok) ecarts.push('téléphone : E en le visant');
   if (!lieux.tLoin?.ok || !lieux.telephoneT.length || !lieux.telephoneT.every(Boolean)) ecarts.push(`touche T : ${JSON.stringify({ loin: lieux.tLoin?.ok, bureau: lieux.telephoneT })}`);
   if (!lieux.comptoirMauvaisCote?.ok) ecarts.push('comptoir côté salle');
+  if (!lieux.appelEchap?.ok) ecarts.push('Échap pendant un appel');
+  if (!lieux.comparer?.ok) ecarts.push(`fenêtre « Comparer » : ${JSON.stringify(lieux.comparer ?? null)}`);
   if (!lieux.comptoir.length || !lieux.comptoir.every((c) => c.ecran)) ecarts.push('comptoir depuis le passage');
   if (!lieux.decisions.length || !lieux.decisions.every((d) => d.ok)) ecarts.push(`choix en cercle : ${JSON.stringify(lieux.decisions)}`);
   for (const k of ['telephone', 'indicateur', 'comptoir', 'cercle']) if (!lieux.captures[k]) ecarts.push(`capture manquante : ${k}`);
+  // Au PC : les cinq applications des missions ont servi, chaque bouton a marché, et la pastille orange montrait la bonne.
+  const used = new Set(pcSteps.map((x) => x.app));
+  for (const id of ['catalog', 'stock', 'style', 'today', 'reviews']) if (!used.has(id)) ecarts.push(`PC : application ${id} jamais utilisée`);
+  for (const x of pcSteps.filter((p) => !p.ok || (p.repere && p.repere !== p.app))) ecarts.push(`PC : ${JSON.stringify(x)}`);
   for (const x of ecarts) findings.add(`lieux : ${x}`);
   return ecarts.length === 0;
 }
@@ -356,6 +462,7 @@ try {
   let stalls = 0;
   let branch = '';
   let sameSheet = 0;
+  let pcFails = 0;
   let lastTitle = '';
   for (let i = 0; i < STEP_LIMIT; i += 1) {
     if (Date.now() - t0 > DEADLINE_MS) { findings.add(`temps réel dépassé (${DEADLINE_MS / 1000} s)`); break; }
@@ -388,6 +495,14 @@ try {
       continue;
     }
     lastTitle = ''; sameSheet = 0;
+    // Au PC, le temps est arrêté : enchaîner ce qui s'y fait, puis se lever.
+    const move = await facade(nextPcMove);
+    if (move && (s.pc || !s.sig.length)) {
+      branch = `pc:${move.app}`; const ok = await doPcMove(move); pcFails = ok ? 0 : pcFails + 1;
+      if (pcFails >= 3) { findings.add(`PC : trois échecs de suite (${JSON.stringify(move)})`); break; }
+      continue;
+    }
+    if (s.pc) { await standUp(); continue; }
     // Un signal appelle le joueur (aucune feuille ne s'ouvre seule) : appel, puis main levée, puis comptoir.
     const sig = s.sig.find((x) => x.kind === 'call') ?? s.sig.find((x) => x.kind === 'decision') ?? s.sig.find((x) => x.kind === 'counter');
     if (sig) {
@@ -395,39 +510,40 @@ try {
       if (sig.kind === 'call') await answerPhone(); else if (sig.kind === 'decision') await answerDecision(sig); else await serveCounter(sig);
       continue;
     }
-    if (s.view !== 'plan') { await ensureView('plan'); continue; }
+    // Les étiquettes de la vue plan se posent à l'image suivante.
+    if (s.view !== 'plan') { await ensureView('plan'); await frames(); continue; }
     if (s.hots > 0) {
       const first = page.locator('#hots .hot').first();
       const label = (await first.textContent()).trim();
       try { await first.click({ timeout: 2000 }); } catch {
-        findings.add(`pastille « ${label} » masquée par une autre : clic impossible`);
-        await page.locator('#hots .hot').last().click({ timeout: 5000 });
+        // Délai dépassé (machine chargée) : l'étiquette a pu être cliquée quand même, le tour suivant relit l'état.
+        findings.add(`pastille « ${label} » : clic trop lent ou masqué`);
+        await page.locator('#hots .hot').last().click({ timeout: 5000 }).catch(() => {});
       }
       await page.waitForTimeout(80); continue;
     }
-    const r = await facade(nextFacadeAction);
-    branch = r?.idle ? 'attente' : `facade:${r?.ok}:${(r?.message ?? '').slice(0, 30)}`;
-    if (r?.idle) {
-      // Avance le temps jusqu'au prochain signal (un appel, une main levée ou un client au comptoir attend le joueur).
-      const moved = await facade((g) => {
-        const t = g.state.t; g.setSpeed('fast');
-        for (let k = 0; k < 40 && !g.signals().some((x) => x.kind !== 'unhappy'); k += 1) g.advance(0.25);
-        return g.state.t !== t || g.signals().some((x) => x.kind !== 'unhappy');
-      });
-      stalls = moved ? 0 : stalls + 1;
-      if (stalls >= 15) {
-        const why = await facade((g) => ({ pauses: [...g.pauses], running: g.running, phase: g.state.phase, t: g.state.t, ringing: g.ringing()?.callId ?? null, decision: Boolean(g.waitingDecision()), counter: g.atCounter().length, sheetHidden: document.getElementById('sheet').hidden }));
-        findings.add(`horloge figée : ${JSON.stringify(why)}`);
-        break;
-      }
+    branch = 'attente';
+    // Avance le temps jusqu'au prochain signal (un appel, une main levée ou un client au comptoir attend le joueur).
+    const moved = await facade((g) => {
+      const t = g.state.t; g.setSpeed('fast');
+      for (let k = 0; k < 40 && !g.signals().some((x) => x.kind !== 'unhappy'); k += 1) g.advance(0.25);
+      return g.state.t !== t || g.signals().some((x) => x.kind !== 'unhappy');
+    });
+    stalls = moved ? 0 : stalls + 1;
+    if (!moved) await pause(120);
+    if (stalls >= 15) {
+      const why = await facade((g) => ({ pauses: [...g.pauses], running: g.running, phase: g.state.phase, t: g.state.t, ringing: g.ringing()?.callId ?? null, decision: Boolean(g.waitingDecision()), counter: g.atCounter().length, sheetHidden: document.getElementById('sheet').hidden }));
+      findings.add(`horloge figée : ${JSON.stringify(why)}`);
+      break;
     }
-    else if (r && r.ok === false) timeline.push({ sec: Math.round((Date.now() - t0) / 1000), refus: r.message, quest: s.quest, step: s.step });
   }
   const end = await state();
   await capture('fin');
+  await comparisonWindow();
+  await standUp();                    // la dernière étape (« Comparer ») se fait au PC
   const renouvellements = await checkRenewals();
   const lieuxOk = checkPlaces(end, sold);
-  const report = { url: URL_GAME, secondes: Math.round((Date.now() - t0) / 1000), fin: end, ventes: sold, premierePersonne, lieux, lieuxOk, renouvellements, constats: [...findings], erreurs: errors.slice(0, 30), captures: SHOTS, etapes: timeline };
+  const report = { url: URL_GAME, secondes: Math.round((Date.now() - t0) / 1000), fin: end, ventes: sold, premierePersonne, lieux, lieuxOk, pc: pcSteps, renouvellements, constats: [...findings], erreurs: errors.slice(0, 30), captures: SHOTS, etapes: timeline };
   console.log(JSON.stringify(report, null, 2));
   process.exitCode = errors.some((e) => e.startsWith('exception')) || !end.cashOk || !renouvellements.ok || !premierePersonne.ok || !lieuxOk ? 1 : 0;
 } finally {

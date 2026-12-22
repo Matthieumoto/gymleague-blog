@@ -1,6 +1,7 @@
 // Matières et formes du décor. Matières dessinées une fois dans des canvas (aucun fichier externe, aucune marque) : caoutchouc, parquet,
 // béton, dalles de plafond, lames du rideau, façades d'en face, écran du PC. Aucune règle ici.
 import * as THREE from 'three';
+import { drawDesktop, lookKey } from './pc/miniature.js';
 
 const TEX_SIZE = 256;
 
@@ -89,16 +90,15 @@ export function buildingTexture() {
   return texture(c, { repeat: true });
 }
 
-// Écran du PC : tableau de bord générique (blocs, courbe), sans texte de marque.
-export function screenTexture() {
-  const [c, g] = canvas(256, 160);
-  g.fillStyle = '#14223a'; g.fillRect(0, 0, 256, 160);
-  g.fillStyle = '#1f3b63'; g.fillRect(0, 0, 256, 18);
-  [[10, 28, 110, 54], [130, 28, 116, 54], [10, 92, 236, 58]].forEach(([x, y, w, h]) => { g.fillStyle = '#20314d'; g.fillRect(x, y, w, h); });
-  g.strokeStyle = '#6fb1ff'; g.lineWidth = 2; g.beginPath();
-  [0, 12, 8, 22, 18, 30, 26, 36].forEach((v, i) => { const x = 20 + i * 30; const y = 140 - v; if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke();
-  g.fillStyle = '#e8c170'; g.fillRect(20, 40, 60, 8); g.fillStyle = '#9bb4d6'; g.fillRect(20, 56, 80, 5); g.fillRect(140, 40, 70, 6); g.fillRect(140, 54, 90, 5);
-  return texture(c, { repeat: false });
+// Écran du PC : le bureau « Fonte » en petit (ui/pc/miniature.js), redessiné quand le nom ou la couleur du club change, ou quand le
+// courant revient. show(look) : à chaque image, ne coûte rien si rien n'a changé.
+const SCREEN = Object.freeze({ w: 1024, h: 630 });
+export function createScreen() {
+  const [c, g] = canvas(SCREEN.w, SCREEN.h); const map = texture(c, { repeat: false }); let shown = null;
+  return {
+    map,
+    show(look) { const key = lookKey(look); if (key === shown) return false; shown = key; drawDesktop(g, look, SCREEN.w, SCREEN.h); map.needsUpdate = true; return true; },
+  };
 }
 
 // Film dépoli d'une vitrine : blanc laiteux, plus clair en haut, fines bandes satinées. Opaque : on ne voit pas à travers.

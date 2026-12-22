@@ -19,6 +19,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   invertY: false,
   fov: 75,
   headBob: true,
+  bobChosen: false,        // le joueur a touché lui-même au balancement (voir effectiveSettings)
   reticle: 'medium',
   holdMode: 'hold',
   volume: 0.8,
@@ -43,6 +44,7 @@ const CHECKS = Object.freeze({
   volume: (v) => numberSetting('volume', v),
   invertY: (v) => (typeof v === 'boolean' ? v : DEFAULT_SETTINGS.invertY),
   headBob: (v) => (typeof v === 'boolean' ? v : DEFAULT_SETTINGS.headBob),
+  bobChosen: (v) => v === true,
   captions: (v) => (typeof v === 'boolean' ? v : DEFAULT_SETTINGS.captions),
   guides: (v) => (typeof v === 'boolean' ? v : DEFAULT_SETTINGS.guides),
   reticle: (v) => (RETICLE_SIZES.includes(v) ? v : DEFAULT_SETTINGS.reticle),
@@ -61,8 +63,10 @@ export function sanitizeSettings(input) {
 // Change un réglage (curseur, case, liste). Les touches passent par rebindKey, jamais par ici.
 export function updateSetting(settings, name, value) {
   if (!Object.hasOwn(CHECKS, name) || name === 'keys') return settings;
-  return Object.freeze({ ...settings, [name]: CHECKS[name](value) });
+  return Object.freeze({ ...settings, [name]: CHECKS[name](value), ...(name === 'headBob' ? { bobChosen: true } : {}) });
 }
+// Réglages appliqués : quand le système demande moins de mouvement, la tête ne balance que si le joueur l'a choisi.
+export const effectiveSettings = (settings, { still = false } = {}) => (still && settings.headBob && !settings.bobChosen ? Object.freeze({ ...settings, headBob: false }) : settings);
 
 function readRaw(storage, key) {
   try {

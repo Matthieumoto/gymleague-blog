@@ -1,6 +1,6 @@
 // Interface tête haute de la première personne : réticule, invite, jour, heure et caisse, message bref, sous-titres des sons,
 // voile « Clique pour reprendre » et menu pause, plus les emplacements de fp/hud-slots.js (cercle, indicateurs, « En attente »,
-// maintien, nettoyage, outil, pose, écran du PC), la balise, les effets et la fin de mission. Construite avec h() : jamais
+// maintien, nettoyage, outil, pose), la balise, les effets et la fin de mission. Construite avec h() : jamais
 // innerHTML. Le HUD n'a aucune règle : il affiche ce qu'on lui donne et remonte les gestes par des rappels.
 // Styles : theme.css (charte), js/fp/hud.css (jeu), js/fp/menus.css (voile et pause), liés dans la page.
 import { h } from '../ui/dom.js';
@@ -27,8 +27,8 @@ function setText(el, text) {
 }
 
 // still() : animations réduites demandées par le système ; face, machine : images rendues par le moteur (ui/thumbs.js) ;
-// layers : vues ajoutées sous le voile (fin de mission).
-export function createHud({ root, settings, keyLabel = (c) => c, onResume = NOOP, onSettingChange = NOOP, onRebind, onResetKeys = NOOP, onStand = NOOP, menuActions = [], timers = globalThis, still = () => false, face, machine, layers = [] }) {
+// layers : vues ajoutées sous le voile et sous les messages (fin de mission, bureau du PC).
+export function createHud({ root, settings, keyLabel = (c) => c, onResume = NOOP, onSettingChange = NOOP, onRebind, onResetKeys = NOOP, menuActions = [], timers = globalThis, still = () => false, face, machine, layers = [] }) {
   let current = settings; let label = keyLabel; let view = { reticle: false, veil: null, pause: false };
   let prompt = null; let flashTimer = null; let returnFocus = null;
   const captions = new Map(); // texte → { el, timer }
@@ -37,7 +37,9 @@ export function createHud({ root, settings, keyLabel = (c) => c, onResume = NOOP
   const status = createStatusView({ timers, still });
   const promptKey = h('kbd', { class: 'key' });
   const promptText = h('span', { class: 'fp-prompt-text' });
-  const promptEl = h('div', { class: 'fp-prompt', role: 'status', 'aria-live': 'polite' }, promptKey, promptText);
+  // Invite d'information (rien à faire ici) : un signe prend la place de la touche.
+  const promptSign = h('span', { class: 'fp-sign', 'aria-hidden': 'true' }, icon(SIGNS.info)); promptSign.hidden = true;
+  const promptEl = h('div', { class: 'fp-prompt', role: 'status', 'aria-live': 'polite' }, promptKey, promptSign, promptText); promptEl.dataset.info = 'false';
   const flashSign = h('span', { class: 'fp-sign', 'aria-hidden': 'true' });
   const flashText = h('span', { class: 'fp-flash-text' });
   const flashEl = h('p', { class: 'fp-flash', role: 'status', 'aria-live': 'polite' }, flashSign, flashText);
@@ -49,10 +51,10 @@ export function createHud({ root, settings, keyLabel = (c) => c, onResume = NOOP
   const veilClub = h('strong', { class: 'fp-veil-club' });
   const veilTitle = h('span', { class: 'fp-veil-title' });
   const veilHint = h('span', { class: 'fp-veil-hint' });
-  const veilBtn = h('button', { type: 'button', class: 'fp-veil-btn', onclick: () => onResume() }, veilClub, veilTitle, veilHint);
+  const veilBtn = h('button', { type: 'button', class: 'fp-veil-btn', onclick: () => onResume(), onkeydown: () => { veilBtn.dataset.calm = 'false'; } }, veilClub, veilTitle, veilHint);
   const veil = h('div', { class: 'fp-veil' }, veilBtn);
   const menu = createPauseMenu({ settings: current, keyLabel: label, onResume, onSettingChange, onRebind, onResetKeys, actions: menuActions });
-  const slots = createHudSlots({ reticle, interactLabel: () => label(current.keys.interact), planLabel: () => label(current.keys.plan), onStand, face, machine });
+  const slots = createHudSlots({ reticle, interactLabel: () => label(current.keys.interact), planLabel: () => label(current.keys.plan), face, machine });
   // Ordre d'empilement : effets et balise au fond, emplacements de jeu sous le voile ; messages et sous-titres au-dessus (un
   // téléphone peut sonner), sous le menu pause.
   const container = h('div', { class: 'fp-hud' }, effects.el, beacon.el, reticle, status.el, status.amount, promptEl, ...slots.nodes, ...layers, veil, flashEl, captionList, h('div', { class: 'fp-lives' }, heard, status.live), menu.el);
@@ -67,6 +69,7 @@ export function createHud({ root, settings, keyLabel = (c) => c, onResume = NOOP
     promptEl.hidden = !(prompt && view.reticle);
     if (!prompt) return;
     setText(promptKey, label(current.keys.interact)); promptKey.classList.toggle('goal', prompt.goal);
+    promptKey.hidden = prompt.info; promptSign.hidden = !prompt.info; promptEl.dataset.info = String(prompt.info);
     setText(promptText, prompt.hold && current.holdMode === 'hold' ? `${prompt.text} (maintenir)` : prompt.text);
   }
   const keyList = (codes) => codes.flatMap((c, i) => [i ? ' ' : null, h('kbd', { class: 'key fine' }, c)]);
@@ -86,23 +89,26 @@ export function createHud({ root, settings, keyLabel = (c) => c, onResume = NOOP
 
   // view : { reticle, veil: 'start' | 'resume' | null, pause } (describeMode de input.js).
   // Focus : sur Reprendre à l'ouverture du menu pause (l'élément d'avant est noté), sur le voile quand il paraît, sinon rendu
-  // à l'élément d'avant la pause quand le menu se ferme.
+  // à l'élément d'avant la pause quand le menu se ferme. Premier voile (calm) : le contour de focus attend la première touche.
   function show(next) {
     const before = view;
     view = { reticle: Boolean(next.reticle), veil: next.veil ?? null, pause: Boolean(next.pause) };
     paint();
+    if (view.veil !== before.veil) veilBtn.dataset.calm = String(view.veil === 'start');
     if (view.pause && !before.pause) { returnFocus = container.ownerDocument?.activeElement ?? null; menu.focus(); } else if (view.veil && view.veil !== before.veil) veilBtn.focus();
     else if (before.pause && !view.pause && returnFocus && !menu.el.contains(returnFocus)) returnFocus.focus?.();
     if (!view.pause && before.pause) { menu.cancelCapture(); returnFocus = null; }
   }
 
-  // goal : la cible visée est celle de l'étape en cours (touche orange).
+  // goal : la cible visée est celle de l'étape en cours (touche orange). info : rien à faire ici, l'invite renseigne sans touche.
   function setPrompt(next) {
-    const same = prompt && next && prompt.text === next.text && prompt.hold === Boolean(next.hold) && prompt.goal === Boolean(next.goal);
+    const same = prompt && next && prompt.text === next.text && prompt.hold === Boolean(next.hold) && prompt.goal === Boolean(next.goal) && prompt.info === Boolean(next.info);
     if (same || (!prompt && !next)) return;
-    prompt = next ? { text: String(next.text), hold: Boolean(next.hold), goal: Boolean(next.goal) } : null;
-    paintReticle(); paintPrompt();
+    prompt = next ? { text: String(next.text), hold: Boolean(next.hold), goal: Boolean(next.goal), info: Boolean(next.info) } : null;
+    delete promptEl.dataset.nudge; paintReticle(); paintPrompt();
   }
+  // Touche pressée sur une invite d'information : elle se secoue, la raison y est déjà écrite. a et b : relance l'animation.
+  function nudgePrompt() { promptEl.dataset.nudge = promptEl.dataset.nudge === 'a' ? 'b' : 'a'; }
 
   // Message bref ; tone : 'refusal' (croix rouge), 'phone' ou 'info' ; ms allonge l'affichage d'un avis important.
   function flash(text, { ms = null, tone = 'info' } = {}) {
@@ -160,13 +166,13 @@ export function createHud({ root, settings, keyLabel = (c) => c, onResume = NOOP
   paint();
   flashEl.hidden = true;
   return {
-    el: container, show, setPrompt, flash, clearFlash, caption, setSettings, setKeyLabel, dispose, ...slots.api,
+    el: container, show, setPrompt, nudgePrompt, flash, clearFlash, caption, setSettings, setKeyLabel, dispose, ...slots.api,
     setStatus: status.set, resetCash: status.reset,
     // Message sans texte à l'écran, lu par les lecteurs d'écran.
     announce: (text) => setText(heard, text),
     setClub: (name) => setText(veilClub, name),
     // Colonne de gauche du menu pause : { where, mission, title, done, total }.
     setPauseInfo: menu.setInfo,
-    effects, beacon, waitingEl: slots.waitingEl, statusEl: status.el, amountEl: status.amount,
+    effects, beacon, waitingEl: slots.waitingEl, edgesEl: slots.edgesEl, statusEl: status.el, amountEl: status.amount, flashEl,
   };
 }

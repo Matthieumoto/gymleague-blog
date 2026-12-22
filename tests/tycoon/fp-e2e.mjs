@@ -1,9 +1,10 @@
 // E2e de la première personne (J1b) : un vrai Chromium, avec écran si possible, en mode local sans compte.
 // 1. Capture réelle de la souris par un vrai clic (document.pointerLockElement). Si elle est refusée (écran verrouillé,
 //    navigateur sans écran), la raison exacte est notée et la suite continue en capture simulée ; GL_REQUIRE_LOCK=1 : échec.
-// 2. Marche au clavier réel (W maintenue), mur non traversé ; regard à la souris réelle (le cap change) ; E réel sur le PC.
+// 2. Marche au clavier réel (W maintenue), mur non traversé ; regard à la souris réelle (le cap change) ; E réel sur le PC, une
+//    fenêtre déplacée à la souris, un tour au clavier, puis Échap pour se lever.
 // 3. État préparé (juste après Q03, avance de développement jusqu'au jour 2), puis Q07 et Q08 jouées en première personne :
-//    téléphone (touche T), PC (E, onglets de l'écran), achat, pose en main (fantôme refusé puis valide, clic réel), essai
+//    téléphone (touche T), PC (E, icônes, Dock et fenêtres du bureau), achat, pose en main (fantôme refusé puis valide, clic réel), essai
 //    gratuit, deuxième visite (avance de développement), comparaison. La caisse reste égale au registre.
 // 4. Aperçu « drap et chiffon » (?apercu=drap) : maintien de E (anneau), drap qui tombe, chiffon, banc propre ; rien n'est
 //    sauvegardé, ni caisse ni quêtes ne bougent.
@@ -37,7 +38,7 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(`exception : ${e.message}`));
 page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(`${m.type()} : ${m.text()}`); });
 
-const report = { headless: HEADLESS, capture: null, marche: null, regard: null, toucheE: null, q07: {}, q08: {}, drap: {}, captures: [], ecarts: [] };
+const report = { headless: HEADLESS, capture: null, marche: null, regard: null, toucheE: null, pc: null, q07: {}, q08: {}, drap: {}, captures: [], ecarts: [] };
 const miss = (x) => report.ecarts.push(x);
 const pause = (ms) => page.waitForTimeout(ms);
 const fp = (name, ...args) => page.evaluate(([n, a]) => window.__tycoon.fp[n](...a), [name, args]);
@@ -137,12 +138,37 @@ async function standUp() {
   await until(async () => (await mode()).seat === 'standing', 4000);
   return resume();
 }
+// PC (J1c) : une application s'ouvre par son icône, ou par le Dock quand une fenêtre couvre le bureau.
+async function openApp(id) {
+  const windows = await page.locator('.pc-win:visible').count();
+  await page.locator(`${windows ? '.pc-dock' : '.pc-desk'} .pc-icon[data-app="${id}"]`).click();
+  await page.locator(`.pc-win[data-app="${id}"][data-active="true"][data-move="none"]`).waitFor({ timeout: 4000 });
+}
+const pcButton = (app, label, row = null) => {
+  const win = page.locator(`.pc-win[data-app="${app}"]`); const scope = row ? win.locator('li', { hasText: row }) : win;
+  return scope.locator('button', { hasText: label }).first();
+};
 async function ePhase() {
   const r = await sitAtPc();
   report.toucheE = r;
   if (r.aimed !== 'pc' || !r.seated) miss(`touche E sur le PC : ${JSON.stringify(r)}`);
   if (r.paused !== true) miss('le temps court devant le PC');
-  if (!await standUp()) miss('reprise après « Se lever » impossible');
+  // Le bureau couvre la page ; une fenêtre suit la souris et reste à l'écran.
+  await page.locator('.fp-monitor[data-state="open"]').waitFor({ timeout: 4000 });
+  const full = await page.locator('.fp-monitor').boundingBox();
+  await openApp('money'); const win = page.locator('.pc-win[data-app="money"]'); const from = await win.boundingBox();
+  await page.mouse.move(from.x + 220, from.y + 24); await page.mouse.down(); await page.mouse.move(from.x + 420, from.y + 60, { steps: 6 }); const to = await win.boundingBox();
+  await page.mouse.move(5000, 5000, { steps: 3 }); await page.mouse.up(); const far = await win.boundingBox();
+  // Au clavier : Tab reste dans le PC, Échap se lève même avec une fenêtre ouverte.
+  const inside = []; for (let k = 0; k < 12; k += 1) { await page.keyboard.press('Tab'); inside.push(await page.evaluate(() => Boolean(document.activeElement?.closest('.fp-monitor')))); }
+  await capture('pc-fenetre-deplacee');
+  report.pc = { page: [full.width, full.height], deplacement: [Math.round(to.x - from.x), Math.round(to.y - from.y)], bornee: far.x + far.width <= 1280 && far.y + far.height <= 720, clavier: inside.every(Boolean) };
+  if (full.width < 1279 || full.height < 719) miss(`le PC ne prend pas toute la page : ${JSON.stringify(full)}`);
+  if (Math.abs(to.x - from.x - 200) > 2 || Math.abs(to.y - from.y - 36) > 2 || !report.pc.bornee) miss(`fenêtre déplacée : ${JSON.stringify(report.pc)}`);
+  if (!report.pc.clavier) miss('Tab sort du PC');
+  await page.keyboard.press('Escape');
+  if (!await until(async () => (await mode()).seat === 'standing' && await page.locator('.fp-monitor').isHidden(), 4000)) miss(`Échap ne fait pas se lever : ${JSON.stringify(await mode())}`);
+  if (!await resume()) miss('reprise après Échap impossible');
 }
 
 // --- état préparé : juste après Q03 (comme etatApresQ03 des tests), au jour 2 avec le ticket accroché ---
@@ -168,11 +194,6 @@ const prepare = ({ day, buy }) => page.evaluate(async ({ day, buy }) => {
   if (buy) g.buy(buy, 'e2e-achat');
   return { after03, day: g.state.day, quest: g.objective()?.quest ?? null, step: g.objective()?.step ?? null, ringing: g.ringing()?.callId ?? null };
 }, { day, buy });
-const monitorTab = (label) => page.locator('.fp-monitor-screen [role=tab]', { hasText: label }).click();
-const monitorButton = (label, row = null) => {
-  const scope = row ? page.locator('.fp-monitor-screen li', { hasText: row }) : page.locator('.fp-monitor-screen');
-  return scope.locator('button', { hasText: label }).first();
-};
 const quest = () => game((g) => ({ quest: g.objective()?.quest ?? null, step: g.objective()?.step ?? null, done: Object.keys(g.state.quests.done), day: g.state.day, cashOk: g.cashCheck(), flags: { reviewRead: Boolean(g.state.quests.flags.reviewRead) } }));
 
 async function answerPhoneWithT() {
@@ -188,8 +209,8 @@ async function answerPhoneWithT() {
 }
 
 async function placeTreadmill() {
-  await monitorTab('Stock et salle');
-  await monitorButton('Placer', 'Tapis').click();
+  await openApp('stock');
+  await pcButton('stock', 'Placer', 'Tapis').click();
   const placing = await until(async () => { const m = await mode(); return m.place ? m : null; }, 2000);
   if (!placing) return { ok: false, raison: 'pose non lancée' };
   if (!realLock) await fp('aim');
@@ -217,14 +238,14 @@ async function questsPhase() {
   if (prep.quest !== 'Q07') miss(`quête au jour 2 : ${JSON.stringify(prep)}`);
   // Q07 : Marc appelle (le téléphone sonne au bureau) ; T décroche depuis le bureau.
   if (prep.ringing) report.q07.telephone = await answerPhoneWithT();
-  // Avis puis catalogue, assis au PC (E) ; la pose suit en main.
+  // Avis puis Catalogue, assis au PC (E) ; la pose suit en main.
   const seat = await sitAtPc();
   if (!seat.seated) miss(`Q07 : pas assis au PC ${JSON.stringify(seat)}`);
-  await monitorTab('Avis'); await monitorButton('Ouvrir').click(); await pause(150);
+  await openApp('reviews'); await pcButton('reviews', 'Ouvrir').click(); await pause(150);
   const afterReview = await quest();
   report.q07.avis = afterReview;
   if (!afterReview.flags.reviewRead) miss(`Q07 : avis non lu ${JSON.stringify(afterReview)}`);
-  await monitorTab('Catalogue'); await monitorButton('Acheter', 'Tapis reconditionné').click(); await pause(150);
+  await openApp('catalog'); await pcButton('catalog', 'Acheter', 'Tapis reconditionné').click(); await pause(150);
   const afterBuy = await quest();
   report.q07.achat = afterBuy;
   if (!afterBuy.done.includes('Q07')) miss(`Q07 non terminée après l'achat : ${JSON.stringify(afterBuy)}`);
@@ -234,7 +255,7 @@ async function questsPhase() {
   // Q08 : essai gratuit proposé dans Avis, puis deuxième visite et comparaison.
   const seat2 = await sitAtPc();
   if (!seat2.seated) miss(`Q08 : pas assis au PC ${JSON.stringify(seat2)}`);
-  await monitorTab('Avis'); await monitorButton('Proposer un essai gratuit').click(); await pause(150);
+  await openApp('reviews'); await pcButton('reviews', 'Proposer un essai gratuit').click(); await pause(150);
   report.q08.essai = await quest();
   if (report.q08.essai.step !== 'recover') miss(`Q08 : essai non proposé ${JSON.stringify(report.q08.essai)}`);
   await standUp();
@@ -244,8 +265,8 @@ async function questsPhase() {
     const reached = await game((g, d) => { g.devSkipTo(d); return g.state.day; }, day);
     const s = await sitAtPc();
     if (!s.seated) { miss(`J${reached} : pas assis au PC`); break; }
-    await monitorTab('Avis');
-    const compare = monitorButton('Comparer');
+    await openApp('reviews');
+    const compare = pcButton('reviews', 'Comparer');
     if (await compare.count()) {
       await compare.click(); await pause(250);
       const q = await quest();
@@ -293,14 +314,15 @@ async function drapePhase() {
   for (let v = 0; v <= 1.0001 && !(await game((g) => g.preview.done)); v += 0.05) { await aimAt(1, v); await pause(45); await aimAt(0, v); await pause(45); }
   await pause(200);
   await capture('banc-propre');
-  const flash = await flashText();
+  // J1c : la coche du HUD remplace la phrase « Banc propre », qui reste lue par les lecteurs d'écran.
+  const propre = await page.evaluate(() => ({ coche: document.querySelector('.fp-clean')?.dataset.done === 'true', lu: document.querySelector('.fp-heard')?.textContent ?? null }));
   await page.mouse.up();
   const end = (await mode()).preview;
   const after = await game((g) => ({ cash: g.state.cashCents, quests: JSON.stringify(g.state.quests), save: JSON.stringify(g.state).includes('preview') }));
-  report.drap.moitie = half; report.drap.fin = { ...end, message: flash };
+  report.drap.moitie = half; report.drap.fin = { ...end, ...propre };
   if (!(half?.percent > 15 && half?.percent < 90)) miss(`banc à moitié : ${JSON.stringify(half)}`);
   if (end?.stage !== 'clean' || end?.percent !== 100) miss(`banc non propre : ${JSON.stringify(end)}`);
-  if (flash !== 'Banc propre') miss(`message de fin : ${flash}`);
+  if (!propre.coche || propre.lu !== 'Banc propre') miss(`fin du nettoyage : ${JSON.stringify(propre)}`);
   if (after.cash !== before.cash || after.quests !== before.quests || after.save || before.save) miss('l’aperçu a touché la caisse, les quêtes ou la sauvegarde');
 }
 

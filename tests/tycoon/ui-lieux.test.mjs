@@ -1,5 +1,5 @@
 // J1b, intégration de l'interface (ui/) : s'asseoir au PC, choix en cercle d'une décision, liste « En attente » et
-// indicateurs, feuille du PC montée dans l'écran du moniteur, bulles ramenées dans le champ, signaux sonores, crochets locaux.
+// indicateurs, écrans (PC, comptoir, décision), bulles ramenées dans le champ, signaux sonores, crochets locaux.
 // Faux DOM et faux rendu : aucune règle ici, tout passe par la façade Game.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -149,34 +149,33 @@ test('signalsview : phoneKey ajoute la touche de décroché à l’appel seuleme
   assert.equal(formatSignal(log.waiting[1][0]).text, 'Appel de Marc au bureau', 'hors de portée : sans touche');
 });
 
-// --- Feuilles : PC dans l'écran du moniteur, décision sans pause ------------------------
+// --- Écrans : le PC est un bureau à part (ui/pc/), la décision ne met pas le temps en pause -----
 async function sheetsEnv(game) {
   const env = installFakeDocument();
   const { createSheets } = await S('ui/sheets.js');
   const root = env.doc.createElement('div'); root.hidden = true;
-  const screen = env.doc.createElement('div');
-  const log = { said: [], changes: 0 };
-  const sheets = createSheets({ game, root, say: (r) => { log.said.push(r?.message); return r; }, rid: () => 'op', startPlacing: () => {}, onChange: () => { log.changes += 1; } });
-  return { env, root, screen, sheets, log };
+  const log = { said: [], changes: 0, pc: [] };
+  const pc = { open: () => log.pc.push('open'), close: (o) => log.pc.push(o.instant ? 'close!' : 'close'), draw: () => log.pc.push('draw') };
+  const sheets = createSheets({ game, root, pc, say: (r) => { log.said.push(r?.message); return r; }, onChange: () => { log.changes += 1; } });
+  return { env, root, sheets, log };
 }
 
-test('sheets : le PC assis s’affiche dans l’écran du moniteur (pas de superposition), temps en pause ; fermer vide l’écran', async () => {
+// Le bureau du PC (J1c) remplace les onglets : la feuille #sheet reste vide et cachée, le temps s'arrête, tout revient à la fermeture.
+test('sheets : le PC ouvre son bureau, sans panneau par-dessus, temps en pause ; fermer le referme et rend le temps', async () => {
   const { Game } = await S('game.js');
   const g = Game.fresh({ dev: true });
   const t = await sheetsEnv(g);
   try {
-    t.sheets.open('pc', { into: t.screen });
-    assert.deepEqual([t.sheets.kind, t.sheets.mounted, t.root.hidden, g.paused], ['pc', true, true, true]);
-    assert.ok(t.screen.querySelector('[role="tablist"]'), 'onglets du PC dans l’écran');
-    assert.equal(t.screen.querySelector('[role="dialog"]'), null, 'le moniteur est déjà la boîte de dialogue');
-    const tabs = t.screen.querySelectorAll('[role="tab"]');
-    tabs.find((b) => b.textContent === 'Catalogue').click();
-    assert.ok(t.screen.querySelector('[role="tablist"]'), 'un onglet se redessine dans l’écran');
-    t.sheets.close();
-    assert.deepEqual([t.sheets.kind, t.sheets.mounted, t.screen.children.length, g.paused], [null, false, 0, false]);
     t.sheets.open('pc');
-    assert.deepEqual([t.sheets.mounted, t.root.hidden], [false, false], 'sans écran : superposition habituelle (vue plan)');
+    assert.deepEqual([t.sheets.kind, t.sheets.closable, t.root.hidden, t.root.children.length, g.paused], ['pc', true, true, 0, true]);
+    t.sheets.draw();
     t.sheets.close();
+    assert.deepEqual([t.sheets.kind, t.root.hidden, g.paused], [null, true, false]);
+    t.sheets.open('pc'); t.sheets.close({ instant: true });
+    assert.deepEqual(t.log.pc, ['open', 'draw', 'close', 'open', 'close!'], 'une pose ferme le PC d’un coup');
+    assert.equal(t.log.changes, 4, 'la souris suit chaque ouverture et chaque fermeture');
+    t.sheets.open('counter'); t.sheets.close();
+    assert.equal(t.log.pc.length, 5, 'le comptoir ne touche pas au PC');
   } finally { t.env.restore(); }
 });
 

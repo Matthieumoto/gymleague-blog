@@ -1,5 +1,6 @@
 // Invites de la première personne : texte affiché sous le réticule pour la cible visée (sim/reach.js), et état d'une
-// machine pour l'infobulle. Fonctions pures, aucune règle : la cible et l'état viennent de la simulation.
+// machine (dans l'invite, ou l'infobulle de la vue plan). Fonctions pures, aucune règle : la cible et l'état viennent de la simulation.
+// Rien à faire (machine, téléphone muet, mauvais côté du comptoir) : invite d'information, info: true, sans touche.
 
 const PERSON_FALLBACK = 'du client';
 const WRONG_SIDE = 'Passe derrière le comptoir pour servir';
@@ -7,9 +8,11 @@ const has = (list, id) => Array.isArray(list) && list.includes(id);
 // Côté du comptoir : seul un false explicite dit « côté salle » (sans l'information, on garde l'invite habituelle).
 const wrongSide = (o) => o.behindCounter === false;
 
+const told = (text) => ({ text, info: true });
+
 function personText(t, o) {
   if (has(o.decisionIds, t.id)) return `Répondre ${t.label ? `à ${t.label}` : 'au client'}`;   // la main levée se voit
-  if (has(o.counterIds, t.id)) return wrongSide(o) ? WRONG_SIDE : `Servir ${t.label ?? 'le client'} au comptoir`;
+  if (has(o.counterIds, t.id)) return wrongSide(o) ? told(WRONG_SIDE) : `Servir ${t.label ?? 'le client'} au comptoir`;
   return `Voir la fiche ${t.label ? `de ${t.label}` : PERSON_FALLBACK}`;
 }
 
@@ -17,19 +20,21 @@ const TEXTS = Object.freeze({
   action: (t) => t.label,
   pc: () => 'Utiliser le PC du bureau',
   counter: (t, o) => {
-    if (!o.counterBusy) return 'Comptoir (personne n’attend)';
-    return wrongSide(o) ? WRONG_SIDE : 'Servir le client au comptoir';
+    if (!o.counterBusy) return told('Comptoir (personne n’attend)');
+    return wrongSide(o) ? told(WRONG_SIDE) : 'Servir le client au comptoir';
   },
-  phone: (t, o) => (o.ringing ? 'Décrocher le téléphone' : 'Le téléphone ne sonne pas'),
-  item: (t) => `Voir l’état : ${t.label}`,
+  phone: (t, o) => (o.ringing ? 'Décrocher le téléphone' : told('Le téléphone ne sonne pas')),
+  item: (t, o) => told(o.status ? `${t.label}, ${o.status.text.toLowerCase()}` : t.label),
   person: personText,
 });
 
 // target : { kind, id, label } (aimAt) ou null. opts : counterBusy (quelqu'un attend au comptoir), behindCounter (le joueur
-// est dans le passage), ringing (le téléphone sonne), decisionIds (clients qui lèvent la main), counterIds (clients au comptoir).
+// est dans le passage), ringing (le téléphone sonne), decisionIds (clients qui lèvent la main), counterIds (clients au comptoir),
+// status (itemStatus de la machine visée). Renvoie { text } (la touche agit) ou { text, info: true } (rien à faire).
 export function promptFor(target, opts = {}) {
   const make = target && TEXTS[target.kind];
-  return make ? { text: make(target, opts) } : null;
+  if (!make) return null;
+  const p = make(target, opts); return p?.info ? p : { text: p };
 }
 
 // État d'une machine posée, en une ligne : { tone: 'free' | 'busy' | 'broken', text }.
