@@ -8,11 +8,12 @@ const FACE = Object.freeze({ bas: 96, moyen: 192, haut: 192 });      // pixels p
 const CLIP = Object.freeze({ near: 0.05, far: 60 });
 
 export const GLASS_GLSL = `
-  uniform samplerCube uRoom; uniform vec3 uRoomMin; uniform vec3 uRoomMax; uniform vec3 uRoomEye; uniform float uMirror; uniform float uFilm;
+  uniform samplerCube uRoom; uniform vec3 uRoomMin; uniform vec3 uRoomMax; uniform vec3 uRoomEye; uniform float uMirror; uniform float uFilm; uniform vec3 uOpen;
   float grain( vec2 p ) { return fract( sin( dot( p, vec2( 41.3, 289.1 ) ) ) * 24634.6345 ); }
   float cloud( vec2 p ) { vec2 i = floor( p ); vec2 f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( grain( i ), grain( i + vec2( 1.0, 0.0 ) ), f.x ), mix( grain( i + vec2( 0.0, 1.0 ) ), grain( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }
   vec3 glass( vec3 c, vec3 p ) {
-    if ( uEye.z > -0.02 ) return c; vec3 d = p - uEye; vec3 g = uEye + d * ( -uEye.z / max( d.z, 1e-4 ) ); vec3 v = normalize( d ); float f = 0.085 + 0.915 * pow( 1.0 - clamp( v.z, 0.0, 1.0 ), 5.0 );
+    if ( uEye.z > -0.02 ) return c; vec3 d = p - uEye; vec3 g = uEye + d * ( -uEye.z / max( d.z, 1e-4 ) ); if ( abs( g.x - uOpen.x ) < uOpen.y && g.y < uOpen.z ) return c;      // porte ouverte : rien entre l'œil et la rue
+    vec3 v = normalize( d ); float f = 0.085 + 0.915 * pow( 1.0 - clamp( v.z, 0.0, 1.0 ), 5.0 );
     // Rayon réfléchi vers la salle, prolongé jusqu'au mur qu'il touche.
     vec3 r = vec3( v.xy, -v.z ); vec3 k = ( mix( uRoomMin, uRoomMax, step( vec3( 0.0 ), r ) ) - g ) / ( r + vec3( 1e-5 ) ); vec3 hit = g + r * min( min( k.x, k.y ), k.z ) - uRoomEye;
     vec3 seen = min( textureCube( uRoom, hit ).rgb, vec3( 5.0 ) ) * 0.68 + min( textureCube( uRoom, hit + vec3( 0.035, 0.022, 0.0 ) ).rgb, vec3( 5.0 ) ) * 0.32;      // double vitrage : reflet dédoublé

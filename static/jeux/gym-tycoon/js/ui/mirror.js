@@ -44,7 +44,8 @@ const SHADER = {
 };
 
 // La glace regarde +z local, son centre est à l'origine du groupe. frame : matière du profilé (acier brossé de la bibliothèque).
-export function createMirror({ width, height, frame, quality = 'moyen', color = 0xf3f8f6 } = {}) {
+// definition : { qualité: part de l'écran }, pour un miroir plus net que la table des qualités.
+export function createMirror({ width, height, frame, quality = 'moyen', color = 0xf3f8f6, definition = {} } = {}) {
   const group = new THREE.Group(); group.name = 'miroir';
   const plane = new THREE.PlaneGeometry(width, height);
   const matte = new THREE.Mesh(plane, new THREE.MeshStandardMaterial({ name: 'miroir-coupe', color: 0xe4eae8, roughness: 0.04, metalness: 1 }));
@@ -70,7 +71,7 @@ export function createMirror({ width, height, frame, quality = 'moyen', color = 
   }
 
   function targetSize() {
-    const k = Math.min(q.mirror, MAX_SIDE / Math.max(screen.width, screen.height));
+    const k = Math.min(definition[q.id] ?? q.mirror, MAX_SIDE / Math.max(screen.width, screen.height));
     return [Math.max(64, Math.round(screen.width * k)), Math.max(64, Math.round(screen.height * k))];
   }
 
@@ -87,7 +88,7 @@ export function createMirror({ width, height, frame, quality = 'moyen', color = 
       // Reflet calculé une image sur n ; toujours recalculé s'il vient d'entrer dans le champ (l'ancienne image serait fausse).
       const now = renderer.info.render.frame; const fresh = now - lastSeen > q.mirrorEvery + 2; lastSeen = cube ? -Infinity : now; if (!cube) turn = fresh ? 0 : (turn + 1) % q.mirrorEvery;
       if (!cube && turn !== 0) return;
-      reflector.getReflectionCamera(camera).layers.enable(VIEWER_LAYER);
+      const { layers } = reflector.getReflectionCamera(camera); layers.set(0); layers.enable(VIEWER_LAYER);      // les repères du jeu, sur leur couche, ne se reflètent pas
       // L'image du reflet est retournée de gauche à droite.
       const x0 = Math.floor((1 - rect.x1) * target.width); const y0 = Math.floor(rect.y0 * target.height);
       target.scissor.set(x0, y0, Math.ceil((1 - rect.x0) * target.width) - x0, Math.ceil(rect.y1 * target.height) - y0); target.scissorTest = true;

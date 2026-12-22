@@ -49,9 +49,9 @@ export const VARIANTS = Object.freeze({
 const VARIANT_USE = Object.freeze({ ...FURNITURE_USE, 'metal-peint.gomme': Object.freeze({ rough: 1.9, relief: 0.6, wear: false }), 'metal-peint.fil': Object.freeze({ rough: 2.2, wear: false }) });
 export const variantUse = (name) => (Object.hasOwn(VARIANT_USE, name) ? VARIANT_USE[name] : Object.freeze({}));
 
-// Surfaces chargées quand la salle rénovée est affichée (les autres : salle abandonnée, rue).
+// Surfaces chargées avant d'ouvrir la partie. Les autres (salle abandonnée, brique, drap) arrivent au premier get() ou load().
 export const ROOM_SURFACES = Object.freeze(['cuir-noir', 'caoutchouc', 'mousse-grip', 'tapis-entree', 'acier-brosse', 'chrome-molete', 'fonte', 'metal-peint',
-  'mur-peint', 'parquet', 'dalle-plafond', 'bois-comptoir', 'beton', 'brique']);
+  'mur-peint', 'parquet', 'dalle-plafond', 'bois-comptoir', 'beton']);
 
 // scale : part de la taille d'origine. mirror : part de la définition de l'écran rendue dans le miroir (0 = glace sans second rendu).
 // mirrorEvery : le reflet est recalculé une image sur n.

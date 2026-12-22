@@ -30,7 +30,7 @@ export function createStreet(renderer, { url = STREET_URL, hour = HOURS.min, day
   const shared = {
     uSky: vec(), uSun: vec(), uLamps: vec(), uShops: vec(), uZenith: vec(), uHorizon: vec(), uHaze: vec(), uGain: vec([day, day, day]), uDensity: num(), uLit: num(), uGlow: num(), uEye: vec(), uTime: num(), uUv: num(1), uFull: { value: new THREE.Vector4(1, 1, 1, 1) },
     uLayers: { value: null }, uLight: { value: blank }, uCut: { value: blank }, uSkies: { value: blank }, uDusk: num(), uSkyGain: vec([1, 1, 1]), uFar: num(1.6), uBeam: num(),
-    uRoom: { value: null }, uRoomMin: vec([-3, 0, -5]), uRoomMax: vec([3, 3, 0]), uRoomEye: vec([0, 1.5, -2.5]), uMirror: num(), uReflect: num(1), uGuard: num(1), uFilm: num(0),
+    uRoom: { value: null }, uRoomMin: vec([-3, 0, -5]), uRoomMax: vec([3, 3, 0]), uRoomEye: vec([0, 1.5, -2.5]), uMirror: num(), uReflect: num(1), uGuard: num(1), uFilm: num(0), uOpen: vec(),
   };
   const room = createRoomView(renderer, shared, [group]); room.setQuality(q);
   const make = (name, vertexShader, fragmentShader, own = {}, options = {}) => new THREE.ShaderMaterial({ name, vertexShader, fragmentShader, uniforms: { ...shared, uTurn: { value: new THREE.Matrix3() }, uPlace: { value: new THREE.Matrix4() }, uPaint: vec([1, 1, 1]), uWheel: num(), ...own }, fog: false, lights: false, ...options });
@@ -94,11 +94,14 @@ export function createStreet(renderer, { url = STREET_URL, hour = HOURS.min, day
     setRoom({ scene, box, eye, prepare }) { group.updateWorldMatrix(true, false); room.setRoom({ scene, box, eye, prepare, origin: new THREE.Vector3().setFromMatrixPosition(group.matrixWorld) }); },
     renewReflection() { room.renew(); },
     // Passants proches en vrais corps : people = bibliothèque de people-model.js (people3d.people). À appeler une fois la partie ouverte ;
-    // rend une promesse. Sans cet appel, ou en qualité basse, les silhouettes simples restent seules.
-    setPeople(people) { close?.dispose(); close = createStreetPeople({ people, shared, track, group, ground: PAVEMENT }); return close.ready; },
+    // rend une promesse. Sans cet appel, ou en qualité basse, les silhouettes simples restent seules. compile() : prépare leurs programmes
+    // avant qu'ils ne se montrent.
+    setPeople(people, compile = null) { close?.dispose(); const next = createStreetPeople({ people, shared, track, group, ground: PAVEMENT }); close = next; return next.ready.then(() => compile?.()).then(() => next.start()); },
     get closeWalkers() { return close?.count ?? 0; },
     // Bandes de vigilance dépolies sur la vitre, de 0 (aucune) à 1.
     setFilm(k) { shared.uFilm.value = k; },
+    // Porte vitrée ouverte : milieu (m, repère de la rue), demi-largeur ouverte et hauteur ; à cet endroit la vitre ne reflète plus rien.
+    setOpening(middle, half, top) { shared.uOpen.value.set(middle, half, top); },
     // Clarté générale et teinte : setDay(1) = juste ; setDay(0.5) assombrit toute la rue.
     setDay(k, color = 0xffffff) { const c = new THREE.Color(color); set(shared.uGain, [c.r * k, c.g * k, c.b * k]); },
     setQuality(id) { const next = qualityOf(id).id; if (next === q || !LEVELS[next]) return; q = next; room.setQuality(q); if (!pictures) return; dress(); if (crowd) people(crowd.geometry); paint(); },

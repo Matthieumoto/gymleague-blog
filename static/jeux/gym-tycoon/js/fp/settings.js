@@ -1,11 +1,13 @@
 // Réglages de la première personne : bornés, en liste blanche, lus avec garde depuis un stockage injecté (localStorage).
 // Hors sauvegarde de partie (contrat etat-v2 §6) ; aucune donnée personnelle, aucun secret.
 import { DEFAULT_KEYS, sanitizeKeys } from './keys.js';
+import { QUALITIES } from '../ui/pbr-data.js';
 
 export const SETTINGS_STORAGE_KEY = 'gl.tycoon.fp.settings.v1';
 export const SETTINGS_MAX_CHARS = 4096;
 export const RETICLE_SIZES = Object.freeze(['small', 'medium', 'large']);
 export const HOLD_MODES = Object.freeze(['hold', 'toggle']);
+export const QUALITY_LEVELS = Object.freeze(Object.keys(QUALITIES));      // basse, moyenne, haute (ui/pbr-data.js)
 
 // Bornes et pas des réglages numériques (les curseurs du menu pause les reprennent).
 export const BOUNDS = Object.freeze({
@@ -23,6 +25,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   holdMode: 'hold',
   volume: 0.8,
   captions: false,
+  quality: 'moyen',        // qualité graphique : textures, ombres, miroir, définition
   guides: true,            // flèches au sol vers l'objectif, pendant le tutoriel
   keys: DEFAULT_KEYS,
 });
@@ -45,6 +48,7 @@ const CHECKS = Object.freeze({
   headBob: (v) => (typeof v === 'boolean' ? v : DEFAULT_SETTINGS.headBob),
   captions: (v) => (typeof v === 'boolean' ? v : DEFAULT_SETTINGS.captions),
   guides: (v) => (typeof v === 'boolean' ? v : DEFAULT_SETTINGS.guides),
+  quality: (v) => (QUALITY_LEVELS.includes(v) ? v : DEFAULT_SETTINGS.quality),
   reticle: (v) => (RETICLE_SIZES.includes(v) ? v : DEFAULT_SETTINGS.reticle),
   holdMode: (v) => (HOLD_MODES.includes(v) ? v : DEFAULT_SETTINGS.holdMode),
   keys: (v) => sanitizeKeys(v),

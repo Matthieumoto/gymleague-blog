@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { createPerson, updatePerson } from './people.js';
 import { makeContact } from './contact.js';
+import { createPeopleShade } from './people-shade.js';
 import { VIEWER_LAYER } from './mirror.js';
 import { HERO } from './people-data.js';
 
@@ -13,14 +14,16 @@ const behind = ({ x, z, yaw }) => ({ x: x - Math.sin(yaw) * BACK, z: z - Math.co
 
 // Héros réaliste. Ajouter group à la scène ; la couche du reflet est donnée à la création, le personnage arrive quand il est chargé.
 function realistic(people3d, stade) {
-  let level = stade; const group = new THREE.Group(); group.name = 'joueur-reflet'; const person = people3d.createPerson('joueur', { model: HERO, stade: level, layer: VIEWER_LAYER }); group.add(person);
+  let level = stade; const group = new THREE.Group(); group.name = 'joueur-reflet'; const person = people3d.createPerson('joueur', { model: HERO, stade: level, layer: VIEWER_LAYER, shadow: false });
+  // Son ombre de pieds, à part de celles des clients : sinon le joueur voit deux taches sans pieds sur le sol devant lui.
+  const shade = createPeopleShade(1); shade.mesh.layers.set(VIEWER_LAYER); group.add(person, shade.mesh);
   return {
     group, person,
-    update(pose, dt) { people3d.updatePerson(person, { ...behind(pose), heading: pose.yaw, state: 'walk' }, dt); },
+    update(pose, dt) { people3d.updatePerson(person, { ...behind(pose), heading: pose.yaw, state: 'walk' }, dt); const { bones } = person.userData.person ?? {}; shade.begin(); if (bones) shade.add(bones); shade.end(); },
     // Silhouette du héros selon ses progrès : 1 fort, 2 plus sec, 3 athlétique.
     // Un stade demandé avant l'arrivée du corps est gardé : c'est le dernier qui compte.
     setStage(n) { level = n; person.userData.ready.then(() => person.userData.person?.dress({ stade: level })); },
-    dispose() { people3d.disposePerson(person); },
+    dispose() { people3d.disposePerson(person); shade.mesh.removeFromParent(); shade.dispose(); },
   };
 }
 

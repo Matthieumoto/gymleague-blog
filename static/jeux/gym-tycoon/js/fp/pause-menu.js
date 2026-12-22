@@ -18,6 +18,7 @@ const range = (label, scale, format, note = '') => Object.freeze({ kind: 'range'
 const check = (label, note = '') => Object.freeze({ kind: 'check', label, note });
 const select = (label, options, note = '') => Object.freeze({ kind: 'select', label, options, note });
 const FIELDS = Object.freeze({
+  quality: select('Qualité graphique', [['bas', 'Basse'], ['moyen', 'Moyenne'], ['haut', 'Haute']], 'Baisse-la si le jeu est lent'),
   guides: check('Flèches de guidage', 'Au sol, vers l’objectif, pendant les premières missions'),
   reticle: select('Taille du réticule', [['small', 'Petit'], ['medium', 'Moyen'], ['large', 'Grand']]),
   fov: range('Champ de vision', 1, (v) => `${Math.round(v)}°`),
@@ -29,7 +30,7 @@ const FIELDS = Object.freeze({
   volume: range('Volume', PERCENT, (v) => `${Math.round(v * PERCENT)}\u202f%`),
 });
 export const SETTINGS_TABS = Object.freeze([
-  { id: 'display', label: 'Affichage', items: ['guides', 'reticle', 'fov', 'headBob', 'captions'] },
+  { id: 'display', label: 'Affichage', items: ['quality', 'guides', 'reticle', 'fov', 'headBob', 'captions'] },
   { id: 'mouse', label: 'Souris et gestes', items: ['sensitivity', 'invertY', 'holdMode'] },
   { id: 'sound', label: 'Son', items: ['volume'] },
   { id: 'keys', label: 'Touches', items: [] },

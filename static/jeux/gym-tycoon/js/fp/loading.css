@@ -1,0 +1,9 @@
+/* Écran de chargement (ui/loading.js) : charte du site, clair, une seule barre orange. Jetons : theme.css. */
+.load { position: fixed; inset: 0; z-index: 60; display: grid; align-content: center; justify-items: center; gap: 1.25rem; padding: 1.5rem; background: var(--fond); transition: opacity var(--fete) var(--courbe) var(--vite); }
+.load > * { transition: opacity var(--vite); }
+/* Fini : le texte s'efface d'abord, puis le fond ; il ne se mêle pas à celui du voile de départ. */
+.load[data-done="true"] { opacity: 0; pointer-events: none; } .load[data-done="true"] > * { opacity: 0; }
+.load-title { margin: 0 0 .5rem; font-size: 3rem; font-weight: 600; line-height: 1.1; letter-spacing: -.035em; }
+.load-bar { width: min(22rem, 70vw); height: .375rem; border-radius: var(--r-pilule); overflow: hidden; background: var(--rail); }
+.load-fill { display: block; width: 100%; height: 100%; border-radius: inherit; background: var(--orange); transform: scaleX(var(--k, 0)); transform-origin: left; transition: transform var(--pose) linear; }
+.load-text { margin: 0; font-size: .9375rem; color: var(--encre-2); }

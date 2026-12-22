@@ -1,19 +1,12 @@
 // Petites formes du labo : tout est posé en coordonnées du jeu, avec des UV à l'échelle réelle.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { tileUv, cylinderUv } from '../ui/pbr.js';
+import { tileUv } from '../ui/pbr.js';
+import { P, box, rod } from '../ui/shapes.js';
 
-// Repère du jeu → scène (même convention que ui/materials.js).
-export const P = (x, z, y = 0) => new THREE.Vector3(x, y, -z);
-
+export { P, box, rod };
 const cast = (o) => { o.castShadow = true; o.receiveShadow = true; return o; };
 
-// Boîte de w × h × d mètres centrée en (x, y, z).
-export function box(pbr, name, [w, h, d], [x, y, z], options = {}) {
-  const o = cast(new THREE.Mesh(tileUv(new THREE.BoxGeometry(w, h, d), name, options.uv), pbr.get(name, options.use)));
-  o.position.copy(P(x, z, y));
-  return o;
-}
 // Boîte aux arêtes arrondies (coussin, caisse) : rayon r. Normales lissées, pour que le satiné accroche la lumière.
 export function softBox(w, h, d, r, segments = 5) {
   const a = w / 2 - r; const b = d / 2 - r; const s = new THREE.Shape(); s.moveTo(-a, -b); s.lineTo(a, -b); s.lineTo(a, b); s.lineTo(-a, b); s.closePath();
@@ -22,13 +15,6 @@ export function softBox(w, h, d, r, segments = 5) {
   return g;
 }
 export function soft(pbr, name, size, r, options = {}) { return cast(new THREE.Mesh(tileUv(softBox(...size, r), name, options.uv), pbr.get(name, options.use))); }
-
-// Tube droit de rayon r entre deux points de la scène.
-export function rod(pbr, name, from, to, r) {
-  const len = from.distanceTo(to); const o = cast(new THREE.Mesh(cylinderUv(new THREE.CylinderGeometry(r, r, len, 24), name, r, len), pbr.get(name)));
-  o.position.copy(from).add(to).multiplyScalar(0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
-  return o;
-}
 
 // Étiquettes imprimées : carton blanc, liseré orange, texte noir. Une image et un seul appel de dessin pour toutes.
 // list = [{ text, matrix }], matrix = pose du centre de l'étiquette, face vers +z ; w, h en mètres.

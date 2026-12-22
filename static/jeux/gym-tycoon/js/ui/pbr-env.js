@@ -42,6 +42,11 @@ async function fromSmallRoom(pmrem) {
   return target;
 }
 
+// La petite pièce seule, sans attendre la photo : même taille d'image, donc aucune matière n'est à recompiler quand la photo la remplace.
+export async function standInEnvironment(renderer) {
+  const pmrem = new THREE.PMREMGenerator(renderer); try { const target = await fromSmallRoom(pmrem); return { texture: target.texture, photo: false, dispose: () => target.dispose() }; } finally { pmrem.dispose(); }
+}
+
 // Renvoie { texture, photo, dispose }. texture va dans scene.environment ; photo vaut false si le repli a servi.
 export async function loadEnvironment(renderer, { url = ENV_URL, onError = () => {} } = {}) {
   const pmrem = new THREE.PMREMGenerator(renderer); let target; let photo = true;
