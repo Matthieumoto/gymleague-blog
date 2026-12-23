@@ -12,6 +12,14 @@ Passer Gym Tycoon en vue première personne, réaliste, machines modélisées pa
 - Copies de travail : `/Users/matthieu/Projets/gymleague-blog-jeux` (`feat/tycoon-premiere-personne`), `/Users/matthieu/Projets/gymleague-blog-textures` (`feat/tycoon-textures`), app `/Users/matthieu/Projets/gymleague-jeux`.
 - **En ligne en bêta depuis le 23/12/2026, 1 h 38**, ouverte aux membres : https://gymleague.fr/jeux/gym-tycoon/ (accord de Matt du 22/12). Version : commit `f2ec139`, manifeste `tools/publication/gym-tycoon.json`. Détails et retour arrière : dépôt privé, `docs/jeux/MISE-EN-LIGNE.md`.
 
+## Reprise (arrêt demandé par Matt le 23/12/2026, 15 h 20)
+- En ligne : version `gt-8be5c25d` (blog `a1331e5`), premiers retours de Matt compris. Rien d'autre n'est parti.
+- **En cours, pas en ligne** : séries sur les machines, corps du héros qui change, réputation de la salle. Les trois parties sont écrites (règles et serveur, écran, corps) ; tests de leurs auteurs verts. Il manque la relecture, les corrections, puis mes tests. Fichiers non commités dans les deux copies de travail, sauvegardés sur GitHub : branche `sauvegarde/tycoon-corps-20261223` des deux dépôts.
+- Pour reprendre dans la même session : workflow `wf_ba54ccd6-3d7`, script `scratchpad/scripts-workflow/corps.js`, argument `base: a1331e5` (les trois premières parties sont gardées). Sinon : repartir des branches de sauvegarde et faire relire.
+- À la publication : le serveur d'abord, puis le jeu (méthode dans le dépôt privé, `docs/jeux/MISE-EN-LIGNE.md`). Matt autorise chaque mise à jour testée de Gym Tycoon.
+- Ensuite : sauvegarde longue durée, puis la suite de la progression longue (dépôt privé).
+- Matt doit encore dire : partie reprise avec son compte en ligne, sons, confort de la caméra de l'intro.
+
 ## Plan (détail : `docs/jeux/PLAN-PREMIERE-PERSONNE.md`)
 
 | Jalon | Contenu | État |
