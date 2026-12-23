@@ -14,3 +14,10 @@ export function mirrorGaze(eye, glass) {
   if (!within(eye.x, glass.x0, glass.x1) || !within(eye.y, glass.y0, glass.y1)) return null;
   return { x: eye.x, y: eye.y, z: glass.z + away };
 }
+
+// Le regard tombe-t-il sur la glace, d'aussi loin que ce soit ? look : { eye, dir }, ou null.
+export function seesGlass(look, glass) {
+  if (!look || !glass || !(look.dir.z > 0)) return false;
+  const k = (glass.z - look.eye.z) / look.dir.z;
+  return k > 0 && within(look.eye.x + look.dir.x * k, glass.x0, glass.x1) && within(look.eye.y + look.dir.y * k, glass.y0, glass.y1);
+}

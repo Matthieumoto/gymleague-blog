@@ -1,12 +1,13 @@
-// Écrans ouverts par-dessus la salle : le PC (bureau de ui/pc/desktop.js) et le panneau de conversation (comptoir, appel, décision,
-// ui/talk.js). Un seul à la fois. Toutes les règles restent dans la façade Game. Le PC, le comptoir et l'appel mettent le temps
-// en pause (dialogues, D2) ; la décision non (D3).
+// Écrans ouverts par-dessus la salle : le PC (bureau de ui/pc/desktop.js), le carnet de Louise (ui/notebook.js) et le panneau de conversation
+// (comptoir, appel, décision, ui/talk.js). Un seul à la fois. Toutes les règles restent dans la façade Game. Le PC, le carnet, le comptoir et
+// l'appel mettent le temps en pause (dialogues, D2) ; la décision non (D3).
 import { clear } from './dom.js';
 import { createTalk } from './talk.js';
+import { createNotebook } from './notebook.js';
 
 // Écrans que le joueur peut refermer sans répondre (bouton, Échap). Le comptoir s'ouvre d'un simple E (J1b) : le refermer laisse le
 // client au comptoir, son signal reste dans « En attente ». Les autres attendent une réponse.
-const CLOSABLE = new Set(['pc', 'counter']);
+const CLOSABLE = new Set(['pc', 'counter', 'notebook']);
 // Écrans qui laissent courir le temps : une décision attend à ×1, elle ne gèle plus la salle (D3).
 const NO_PAUSE = new Set(['decision']);
 const NO_PC = Object.freeze({ open() {}, close() {}, draw() {} });
@@ -16,10 +17,11 @@ export const NEXT_CLIENT = Object.freeze({ min: 1, max: 2.5 });
 
 // root : élément #sheet ; say(r, action, opts) montre le résultat d'une commande (ui/tell.js) ; pc : bureau du PC { open, close,
 // draw } ; face(personne, nom) : visage (ui/thumbs.js) ; onChange() est appelé à chaque ouverture ou fermeture (la souris suit
-// l'écran ouvert) ; onDone() quand un bouton du panneau de conversation le referme (geste du joueur : il peut reprendre la souris).
-export function createSheets({ game, root: sheet, say, pc = NO_PC, onChange = () => {}, onDone = () => {}, face }) {
+// l'écran ouvert) ; onDone() quand un bouton du panneau de conversation le referme (geste du joueur : il peut reprendre la souris) ;
+// notebook : { audio, still, settings(), onPlain(simple) } du carnet.
+export function createSheets({ game, root: sheet, say, pc = NO_PC, onChange = () => {}, onDone = () => {}, face, notebook = {} }) {
   const leave = () => { closeSheet(); onDone(); };
-  const talk = createTalk({ game, root: sheet, tell: say, face, close: leave, redraw: () => draw(), next: () => awaitNext() });
+  const talk = createTalk({ game, root: sheet, tell: say, face, close: leave, redraw: () => draw(), next: () => awaitNext() }); const book = createNotebook({ ...notebook, game, root: sheet, close: leave });
   let sheetKind = null; let visitId = null; let waited = null;      // waited : s depuis le client servi, null hors de cette attente
   // visitId : client visé (décision). Une décision déjà tranchée ne s'ouvre pas. coming : le client du comptoir fait ses derniers pas, le
   // panneau l'attend.
@@ -34,6 +36,7 @@ export function createSheets({ game, root: sheet, say, pc = NO_PC, onChange = ()
   // instant : le PC disparaît sans animation (une pose commence).
   function closeSheet({ instant = false } = {}) {
     const was = sheetKind;
+    if (was === 'notebook') book.close();
     sheetKind = null; visitId = null; waited = null; sheet.hidden = true; clear(sheet);
     if (was === 'pc') pc.close({ instant });
     game.resume('sheet'); onChange();
@@ -50,7 +53,7 @@ export function createSheets({ game, root: sheet, say, pc = NO_PC, onChange = ()
   const decisionVisit = (vid) => (vid ? (game.decisionView(vid) ? game.state.visitors[vid] : null) : game.waitingDecision());
   function decisionSheet() { const v = decisionVisit(visitId); if (v) talk.decision(v); else closeSheet(); }
 
-  const VIEWS = { pc: () => pc.draw(), counter: talk.counter, call: talk.call, decision: decisionSheet };
+  const VIEWS = { pc: () => pc.draw(), counter: talk.counter, call: talk.call, decision: decisionSheet, notebook: book.open };
   function draw() { VIEWS[sheetKind]?.(); }
 
   return {
@@ -59,6 +62,8 @@ export function createSheets({ game, root: sheet, say, pc = NO_PC, onChange = ()
     get awaiting() { return waited !== null; },
     get kind() { return sheetKind; },
     get visitId() { return visitId; },
+    // Le carnet, vu du jeu : { hasNew } (une page neuve attend : ruban orange).
+    notebook: book,
     get closable() { return CLOSABLE.has(sheetKind); },
   };
 }

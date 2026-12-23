@@ -65,11 +65,12 @@ export function beginSheet(kit, zone, sheet) {
   };
 }
 
-// Maintien simple, outil sur place : toile d'araignée, cabine WC. zone : zone nettoyée, s'il y en a une ; onDone : le geste est fini ; onTick(dt) : à chaque image tenue.
-function beginStill(kit, { id, zone = null, sec, tool, label, loop, at, normal, onTick = () => {}, onDone }) {
+// Maintien simple, outil sur place : toile d'araignée, cabine WC. zone : zone nettoyée, s'il y en a une ; onDone : le geste est fini ; onTick(dt) : à
+// chaque image tenue ; leave() : le geste s'arrête, fini ou non.
+function beginStill(kit, { id, zone = null, sec, tool, label, loop, at, normal, onTick = () => {}, onDone, leave = null }) {
   let hold = start(id, sec); kit.take(tool); kit.hud.setHold({ progress: 0, label });
   return {
-    zone, sheet: null, loop: kit.audio.loop(loop, { at, intensity: HOLD_SOUND }),
+    zone, sheet: null, leave, loop: kit.audio.loop(loop, { at, intensity: HOLD_SOUND }),
     tick(dt, target) {
       hold = holdTick(hold, dt, { target: target?.id ?? null });
       if (hold.event === 'done') { kit.stop(true); onDone(); return; }
@@ -89,8 +90,10 @@ export function beginPlain(kit, zone) {
     onDone: () => { if (zone.kind === 'web') kit.audio.play(SOUNDS.WEB, { at }); kit.commit(zone, 100, at); },
   });
 }
-// Action de la cabine WC : la commande part à la fin du geste (onDone), comme avant à l'appui. target : cible visée { id, label, point }.
-export function beginAction(kit, target, { tool, sec }, onDone) {
-  const onFloor = tool === 'broom'; const at = onFloor ? { ...target.point, y: 0 } : target.point;
-  return beginStill(kit, { id: target.id, sec, tool, label: target.label, loop: onFloor ? LOOPS.BROOM : LOOPS.RUB, at, normal: onFloor ? UP : facing(at, kit.look()?.eye), onDone });
+// Action de la cabine WC : la commande part à la fin du geste (onDone), comme avant à l'appui. target : cible visée { id, label, point } ; bowl : point
+// de la cuvette quand c'est elle qu'on nettoie, la porte s'ouvre alors le temps du geste.
+export function beginAction(kit, target, { tool, sec }, onDone, bowl = null) {
+  const onFloor = tool === 'broom'; const at = bowl ?? (onFloor ? { ...target.point, y: 0 } : target.point);
+  if (bowl) { kit.openCabin(true); kit.audio.play(SOUNDS.DOOR, { at: target.point }); }
+  return beginStill(kit, { id: target.id, sec, tool, label: target.label, loop: onFloor ? LOOPS.BROOM : LOOPS.RUB, at, normal: onFloor || bowl ? UP : facing(at, kit.look()?.eye), onDone, leave: bowl ? () => kit.openCabin(false) : null });
 }

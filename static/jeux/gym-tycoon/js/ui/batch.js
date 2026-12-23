@@ -73,6 +73,9 @@ export function createBatch(pbr) {
   // k : saleté montrée, de 0 (propre) à 1. Une découpe en cours passe avant, la saleté revient quand la machine est entière.
   function soil(root, k) { const dirt = Math.min(1, Math.max(0, k)); for (const p of roots.get(root) ?? []) { if (p.dirt === dirt) continue; p.dirt = dirt; if (p.id >= 0 && p.lot.mesh && !p.lot.dirty) paint(p); } }
 
+  // Autre teinte pour les pièces d'une matière (nom → THREE.Color), sans rien compiler ; null rend la leur.
+  function recolor(root, colors) { for (const p of roots.get(root) ?? []) { p.own ??= p.color; p.color = colors?.[p.source.material.name] ?? p.own; if (p.id >= 0 && p.lot.mesh && !p.lot.dirty) paint(p); } }
+
   // Réunit des pièces dans un BatchedMesh, posées à leur place actuelle. Pièces identiques à la suite : la carte les répète d'un coup.
   function gather(pieces, shapeFor, material) {
     const used = new Map(); for (const p of pieces) used.set(shapeFor(p), -1); let vertices = 0; let indices = 0; for (const g of used.keys()) { vertices += g.attributes.position.count; indices += g.index.count; }
@@ -99,7 +102,7 @@ export function createBatch(pbr) {
   }
 
   return {
-    group, add, remove, cut, soil,
+    group, add, remove, cut, soil, recolor,
     has: (root) => roots.has(root),
     // Reporte les pièces qui ont bougé ou changé de visibilité depuis la dernière image.
     update() {

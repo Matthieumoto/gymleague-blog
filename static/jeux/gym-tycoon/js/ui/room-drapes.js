@@ -58,6 +58,8 @@ export function createRoomDrapes(world, plan, { camera, dust, coverMirror = () =
         if (!e.fallen || drape.moving) continue; e.unseen = seen(e) ? 0 : e.unseen + dt; if (e.unseen >= UNSEEN_SEC) drop(e);
       }
     },
+    // Le lendemain, plus aucun tas : à appeler sous un noir. Un drap encore en place y reste.
+    clear() { for (const e of [...all.values()]) if (e.fallen) drop(e); },
     // Photo avant / après : les draps en place, ou cachés avec leurs tas.
     show(on) { const was = [...all.values()].map((e) => [e.root, e.root.visible]); for (const [o] of was) o.visible = on; return () => { for (const [o, v] of was) o.visible = v; }; },
     dispose() { for (const e of [...all.values()]) drop(e); },

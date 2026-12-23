@@ -21,7 +21,7 @@ export const machinesPosed = (state) => state.items.filter((i) => !i.stored && !
 export function createRenovation({ game, renderer, shell, still, root = document.body, dropHolds = () => {}, onAction, onFloor, onCard = () => {} }) {
   const { hud, audio } = shell; let due = false; let posed = machinesPosed(game.state); let retold = false;
   const say = (text, { silent = false } = {}) => (silent ? hud.announce(text) : hud.flash(text));
-  const clean = createCleanControl({ game, hud, audio, view: renderer.dirt, tool: renderer.tool, say, getSettings: () => shell.settings, onRoomClean: () => { due = true; }, onStop: dropHolds, onAction, onFloor });
+  const clean = createCleanControl({ game, hud, audio, view: renderer.dirt, tool: renderer.tool, say, getSettings: () => shell.settings, onRoomClean: () => { due = true; }, onStop: dropHolds, onAction, onFloor, openCabin: (on) => renderer.items?.openCabin(on), glass: renderer.glass ?? null });
   const card = createPhotoCard({ root, photo: createPhoto({ renderer, dirt: renderer.dirt }), still, onClose: () => { game.resume(PAUSE); onCard(false); } });
 
   function openPhoto() {
@@ -43,7 +43,8 @@ export function createRenovation({ game, renderer, shell, still, root = document
     get holding() { return clean.holding; }, get tool() { return clean.tool; }, get zone() { return clean.zone; }, get wiping() { return clean.wiping; },
     // Le miroir vient de se découvrir : ni invite, ni carte, ni message.
     get quiet() { return clean.quiet; },
-    get photoOpen() { return card.isOpen; }, closePhoto: () => card.close(),
+    // due : la salle vient d'être finie, la carte de la photo va s'ouvrir.
+    get photoOpen() { return card.isOpen; }, get photoDue() { return due || clean.finishing; }, closePhoto: () => card.close(),
     // Une image, après la visée. idle : aucune fête de mission en cours ; la photo attend qu'elle soit passée et que les mains soient libres.
     frame(dt, { playing, target, sight, idle }) {
       clean.tick(dt, { playing, target, ...sight }); root.classList.toggle(HUSHED, clean.quiet);

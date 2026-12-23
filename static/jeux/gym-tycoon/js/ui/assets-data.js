@@ -7,7 +7,7 @@ import { MACHINE_MODELS } from './assets-machines.js';
 // moving : pièces animées, laissées à part quand les pièces fixes sont fusionnées. polished : hauteurs [début, plein] en mètres entre
 // lesquelles la fonte est polie par les mains (attribut « usure », voir pbr-wear.js).
 export const MODELS = Object.freeze({
-  bench: Object.freeze({ moving: Object.freeze(['barre']), merge: true }),
+  bench: Object.freeze({ moving: Object.freeze(['barre']), merge: true, dress: Object.freeze({ 'cuir-noir': 'cuir-noir.bleu' }) }),
   dumbbell: Object.freeze({ moving: Object.freeze([]), merge: false }),
   dumbbell_rack: Object.freeze({ moving: Object.freeze([]), merge: true }),
   kettlebell: Object.freeze({ moving: Object.freeze([]), merge: true, polished: Object.freeze([0.2, 0.268]) }),

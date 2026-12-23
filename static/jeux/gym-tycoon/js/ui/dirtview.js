@@ -35,7 +35,7 @@ export function createDirtView(world, plan, { stage, camera, dust, coverMirror =
     async prepare(state) { for (const id of ZONES.map((z) => z.id)) lay(id, percentOf(state, id)); dust.walls?.aim(dirtyShare(), { now: true }); await drapes.create(ZONES.filter((z) => z.kind === 'sheet' && percentOf(state, z.id) < 100).map((z) => z.id)); },
     // Programmes prêts : le miroir se reflète une fois, sous son drap, avant l'ouverture. Sinon la première image du geste s'accrocherait.
     rehearse(render) { if (!drapes.has('sheet_mirror')) return; coverMirror(false); const cam = new THREE.PerspectiveCamera(75, 16 / 9, 0.05, 60); cam.position.copy(P(plan.room.w * 0.63, plan.room.d - 3, 1.5)); cam.updateMatrixWorld(); render(cam); coverMirror(true); },
-    // Une image : dt en secondes réelles ; hour : heure montrée par la salle. Une zone finie ailleurs (test, autre commande) suit toute seule.
+    // Une image : dt en secondes réelles ; hour : heure du dehors (room.sky), qui éclaire la crasse des vitres. Une zone finie ailleurs (test, autre commande) suit toute seule.
     sync(state, dt, { hour } = {}) {
       for (const [id, was] of shown) { const p = percentOf(state, id); if (p >= 100 && was < 100) this.finish(id); }
       dust.walls?.update(dt);

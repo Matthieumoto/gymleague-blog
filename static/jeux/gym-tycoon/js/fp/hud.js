@@ -10,12 +10,14 @@ import { createHudSlots } from './hud-slots.js';
 import { createStatusView } from './status.js';
 import { createEffectsView } from './effects.js';
 import { createBeaconView } from './beacon.js';
+import { createSubtitle } from './subtitle.js';
 
 export const FLASH_MS = 2600;
 export const LONG_FLASH_MS = 5000;
 export const LONG_TEXT = 60;                 // signes : au-delà, le message reste plus longtemps
 export const CAPTION_MS = 3500;
 export const MAX_CAPTIONS = 3;
+export const PAGE_MS = 6000;                 // le carnet reste marqué le temps de regarder l'heure
 const NOOP = () => {};
 const VEIL_TITLES = Object.freeze({ start: 'Clique pour jouer', resume: 'Clique pour reprendre' });
 const SIGNS = Object.freeze({ refusal: 'cross', phone: 'phone', leave: 'exit', info: 'info' });
@@ -45,8 +47,13 @@ export function createHud({ root, settings, keyLabel = (c) => c, onResume = NOOP
   const flashEl = h('p', { class: 'fp-flash', role: 'status', 'aria-live': 'polite' }, flashSign, flashText);
   const heard = h('p', { class: 'fp-heard fp-sr', role: 'status', 'aria-live': 'polite' });   // message silencieux à l'écran
   const captionList = h('ul', { class: 'fp-captions', role: 'log', 'aria-live': 'polite', 'aria-label': 'Sous-titres des sons' });
+  // « Tenir F : laisser passer le temps », sous l'heure.
+  const waitBefore = h('span', {}); const waitKey = h('kbd', { class: 'key fine' }); const waitAfter = h('span', {}); const waitEl = h('p', { class: 'fp-wait', role: 'status', 'aria-live': 'polite' }, waitBefore, waitKey, waitAfter); let waitOn = false; waitEl.hidden = true;
+  // Une page de plus dans le carnet : un petit carnet à côté de l'heure, sans un mot (la première fois, un message le dit).
+  const pageEl = h('span', { class: 'fp-page', 'aria-hidden': 'true' }, icon('book')); pageEl.hidden = true; status.el.append(pageEl); let pageTimer = null;
+  function markPage(on = true) { pageEl.hidden = !on; timers.clearTimeout(pageTimer); if (on) pageTimer = timers.setTimeout(() => { pageEl.hidden = true; }, PAGE_MS); }
   const effects = createEffectsView({ timers, still });
-  const beacon = createBeaconView();
+  const beacon = createBeaconView(); const story = createSubtitle({ timers });
 
   const veilClub = h('strong', { class: 'fp-veil-club' });
   const veilTitle = h('span', { class: 'fp-veil-title' });
@@ -57,7 +64,7 @@ export function createHud({ root, settings, keyLabel = (c) => c, onResume = NOOP
   const slots = createHudSlots({ reticle, interactLabel: () => label(current.keys.interact), planLabel: () => label(current.keys.plan), face, machine });
   // Ordre d'empilement : effets et balise au fond, emplacements de jeu sous le voile ; messages et sous-titres au-dessus (un
   // téléphone peut sonner), sous le menu pause.
-  const container = h('div', { class: 'fp-hud' }, effects.el, beacon.el, reticle, status.el, status.amount, promptEl, ...slots.nodes, ...layers, veil, flashEl, captionList, h('div', { class: 'fp-lives' }, heard, status.live), menu.el);
+  const container = h('div', { class: 'fp-hud' }, effects.el, beacon.el, reticle, status.el, status.amount, waitEl, promptEl, ...slots.nodes, ...layers, veil, flashEl, captionList, story.el, h('div', { class: 'fp-lives' }, heard, status.live), menu.el);
   root.append(container);
 
   function paintReticle() {
@@ -85,7 +92,8 @@ export function createHud({ root, settings, keyLabel = (c) => c, onResume = NOOP
     const item = (keys, text) => h('span', { class: 'fp-veil-item' }, h('span', { class: 'fp-veil-keys' }, keys), ' ', text, ' ');
     veilHint.replaceChildren(item(keyList(walk), 'Marcher'), item([h('kbd', { class: 'key fine' }, icon('mouse'), h('span', { class: 'fp-sr' }, 'Souris'))], 'Regarder'), item(keyList([act]), 'Interagir'), item(keyList([pause]), 'Pause'));
   }
-  function paint() { paintReticle(); paintPrompt(); paintVeil(); slots.setPlay(view.reticle); menu.el.hidden = !view.pause; }
+  const paintWait = () => { waitEl.hidden = !waitOn || !view.reticle; };
+  function paint() { paintReticle(); paintWait(); paintPrompt(); paintVeil(); slots.setPlay(view.reticle); menu.el.hidden = !view.pause; }
 
   // view : { reticle, veil: 'start' | 'resume' | null, pause } (describeMode de input.js).
   // Focus : sur Reprendre à l'ouverture du menu pause (l'élément d'avant est noté), sur le voile quand il paraît, sinon rendu
@@ -120,6 +128,9 @@ export function createHud({ root, settings, keyLabel = (c) => c, onResume = NOOP
     flashTimer = timers.setTimeout(() => { flashEl.hidden = true; flashTimer = null; }, ms ?? (v.length > LONG_TEXT ? LONG_FLASH_MS : FLASH_MS));
   }
   function clearFlash() { timers.clearTimeout(flashTimer); flashTimer = null; flashEl.hidden = true; }
+
+  // info : { before, key, after } ou null. Discrète : rien ne clignote, rien ne bouge.
+  function setWait(info) { waitOn = Boolean(info); if (info) { setText(waitBefore, info.before); waitBefore.hidden = !info.before; setText(waitKey, info.key); setText(waitAfter, info.after); } paintWait(); }
 
   function dropCaption(text) {
     const c = captions.get(text);
@@ -158,16 +169,22 @@ export function createHud({ root, settings, keyLabel = (c) => c, onResume = NOOP
   }
 
   function dispose() {
-    clearFlash(); clearCaptions();
-    status.dispose(); effects.dispose(); slots.dispose();
+    clearFlash(); clearCaptions(); timers.clearTimeout(pageTimer);
+    status.dispose(); effects.dispose(); slots.dispose(); story.hide();
     container.remove();
   }
 
   paint();
   flashEl.hidden = true;
   return {
-    el: container, show, setPrompt, nudgePrompt, flash, clearFlash, caption, setSettings, setKeyLabel, dispose, ...slots.api,
+    el: container, show, setWait, markPage,
+    // Le temps passe vite : l'heure grossit un peu.
+    setFast(on) { status.el.dataset.fast = String(Boolean(on)); },
+    // Focus au clavier : le menu pause ou le voile, s'ils sont là.
+    refocus() { if (view.pause) menu.focus(); else if (view.veil) veilBtn.focus(); }, setPrompt, nudgePrompt, flash, clearFlash, caption, setSettings, setKeyLabel, dispose, ...slots.api,
     setStatus: status.set, resetCash: status.reset,
+    // Sous-titre d'histoire (le mot de Marc) : toujours affiché, l'option « Sous-titres des sons » n'y change rien. hideSubtitle : avant l'heure.
+    subtitle: story.show, hideSubtitle: story.hide,
     // Message sans texte à l'écran, lu par les lecteurs d'écran.
     announce: (text) => setText(heard, text),
     setClub: (name) => setText(veilClub, name),

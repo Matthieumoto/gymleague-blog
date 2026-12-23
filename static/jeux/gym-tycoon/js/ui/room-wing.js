@@ -13,7 +13,7 @@ const CAP = 0.04;                    // m : épaisseur du chant de bois d'un mur
 const OVER = 0.02;                   // m : le chant déborde des deux faces
 const FRAME = Object.freeze({ side: 0.05, out: 0.025, top: 0.06, lip: 0.004 });      // lip : le chambranle couvre le chant du mur
 const HANDLE = Object.freeze({ y: 1.02, r: 0.009, len: 0.12, gap: 0.045 });
-const GREY = 0xa3a7ac;                // la « porte grise » des appels de Marc
+const GREY = 0xa3a7ac;                // la « porte grise » de Q02
 const DOOR_NEAR = 0.03;               // m
 const KICK_PLATE = 0.2;              // m : plaque de propreté au bas de la porte de la réserve
 

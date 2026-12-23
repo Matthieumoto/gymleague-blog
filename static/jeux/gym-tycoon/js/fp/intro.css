@@ -1,0 +1,39 @@
+/* L'intro (ui/intro/intro.js) : noir, sous-titres, invites, « Passer », écran d'avant et pause. Le reste de l'interface est caché tant qu'elle dure.
+   Textes toujours affichés, 18 à 26 px, sur un fond sombre à 62 % : lisibles sur la rue comme dans le noir. */
+body.intro-on > *:not(#stage-wrap):not(#intro):not(.load):not(#gate), body.intro-on #stage-wrap > *:not(canvas) { visibility: hidden !important; }
+.intro { position: fixed; inset: 0; z-index: 50; color: #f4f1ea; font-size: clamp(18px, 2.35vh, 26px); line-height: 1.4; touch-action: none; user-select: none; -webkit-user-select: none; cursor: default; }
+.intro-black { position: absolute; inset: 0; background: #020203; }
+.intro[data-phase="done"] { opacity: 0; transition: opacity 650ms ease-out; }
+
+.intro-line { position: absolute; left: 50%; bottom: 11vh; width: max-content; max-width: min(34em, 88vw); margin: 0; padding: .4em .95em .45em; border-radius: .5em; background: rgb(8 9 12 / .62); color: #dcd8cf; text-align: center; text-wrap: balance; transform: translateX(-50%); }
+.intro-line b { margin-right: .6em; font-weight: 600; color: #fff; } .intro-line b:empty { display: none; }
+.intro-line[data-voice="toi"] b { color: #ffc9a3; }
+.intro-line:not([data-voice=""]) { color: #f4f1ea; } .intro-line[data-voice=""] { font-style: italic; }
+
+.intro-ask { position: absolute; left: 50%; top: 58%; display: flex; align-items: center; gap: .7em; margin: 0; padding: .4em 1.1em .4em .5em; border-radius: 980px; background: rgb(8 9 12 / .62); color: #fff; font-weight: 500; white-space: nowrap; transform: translateX(-50%); animation: intro-in 260ms ease-out; }
+.intro-ask[data-gesture="bonnet"] { top: 66%; } .intro-ask[data-gesture="rideau"] { top: auto; bottom: 4.5vh; }      /* sous la main, qui descend avec la lame */
+.intro-ask[hidden] { display: none; }
+.intro-key { position: relative; display: grid; place-items: center; width: 2.1em; height: 2.1em; }
+/* Nom de touche long (« Espace ») : il s'écrit après l'anneau. */
+.intro-key[data-long="true"] { display: flex; gap: .5em; width: auto; padding-left: .35em; } .intro-key[data-long="true"] .intro-ring { position: relative; inset: auto; width: 1.5em; height: 1.5em; }
+.intro-ring { --part: 0; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(#ff7d30 calc(var(--part) * 1turn), rgb(255 255 255 / .22) 0); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - .17em), #000 calc(100% - .16em)); mask: radial-gradient(farthest-side, transparent calc(100% - .17em), #000 calc(100% - .16em)); }
+.intro-key kbd { min-width: 1.45em; padding: 0 .3em; border-radius: .35em; background: #f4f1ea; color: #15161a; font: inherit; font-size: .82em; font-weight: 700; line-height: 1.5; text-align: center; }
+
+.intro-btn { min-height: 2.6em; padding: .35em 1.5em; border: 1px solid rgb(244 241 234 / .42); border-radius: 980px; background: rgb(8 9 12 / .55); color: #f4f1ea; font: inherit; font-weight: 500; cursor: pointer; transition: background 120ms, border-color 120ms; }
+.intro-btn:hover { background: rgb(244 241 234 / .16); border-color: rgb(244 241 234 / .8); } .intro-btn:focus-visible { outline: 3px solid #ff7d30; outline-offset: 3px; }
+.intro-btn kbd { margin-left: .7em; font: inherit; font-size: .85em; color: #b9b4a9; }
+.intro-skip { position: absolute; right: max(28px, env(safe-area-inset-right)); bottom: max(26px, env(safe-area-inset-bottom)); min-height: 2.75rem; padding: .3rem 1.15rem; font-size: 1rem; } .intro-skip[hidden] { display: none; }
+
+/* Écran d'avant et pause : une phrase, deux boutons de même taille. */
+.intro-panel { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 2.2em; padding: 1.5rem; } .intro-panel[hidden] { display: none; }
+.intro-panel p { max-width: 27em; margin: 0; font-size: 1.12em; line-height: 1.45; text-align: center; text-wrap: balance; }
+.intro-choices { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 1em; }
+.intro-panel .intro-beta { padding: .2em 1em; border: 1px solid rgb(255 255 255 / .4); border-radius: 980px; font-size: .86em; font-weight: 600; }
+.intro[data-halted="true"] .intro-panel { background: rgb(2 2 3 / .72); }
+.intro-told { position: absolute; left: 50%; top: 50%; width: min(27em, 88vw); margin: 0; font-size: 1.12em; line-height: 1.5; text-align: center; text-wrap: balance; transform: translate(-50%, -50%); animation: intro-in 600ms ease-out; } .intro-told[hidden] { display: none; }
+
+/* Au doigt : aucune touche à montrer, l'anneau suffit. */
+@media (hover: none) and (pointer: coarse) { .intro-btn kbd, .intro-key kbd { display: none; } .intro-key::after { content: ""; width: .8em; height: .8em; border-radius: 50%; background: #f4f1ea; } }
+@keyframes intro-in { from { opacity: 0; } }
+@media (max-width: 34rem) { .intro-choices { grid-auto-flow: row; } .intro-line { bottom: 16vh; } }
+@media (prefers-reduced-motion: reduce) { .intro-ask, .intro-told { animation: none; } .intro[data-phase="done"], .intro-btn { transition: none; } }

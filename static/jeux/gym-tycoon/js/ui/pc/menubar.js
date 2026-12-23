@@ -6,6 +6,7 @@ import { createCashMeter } from '../../fp/status.js';
 import { logo } from './icons.js';
 
 const setText = (el, v) => { const t = String(v ?? ''); if (el.textContent !== t) el.textContent = t; };
+const upper = (t) => t.charAt(0).toLocaleUpperCase('fr') + t.slice(1);
 const setAttr = (el, name, v) => { if (el.getAttribute(name) !== v) el.setAttribute(name, v); };
 
 export function createMenubar({ onStand, onStep, timers, still, onAmount }) {
@@ -19,10 +20,10 @@ export function createMenubar({ onStand, onStep, timers, still, onAmount }) {
   step.hidden = true; step.dataset.done = 'false';
   return {
     el, stand, step,
-    // step : { title, index, count, open (l'étape se fait au PC : un clic ouvre la bonne application), done (titre de l'étape qui vient
+    // moment : « jour 1, 18 h 23 » (fp/moment.js), écrit avec une majuscule. step : { title, index, count, open (l'étape se fait au PC : un clic ouvre la bonne application), done (titre de l'étape qui vient
     // de finir, le temps de la cocher) } ou null.
-    set({ club: name, app: title, day: d, clock, cashCents, now, step: s }) {
-      setText(club, name); setText(app, title); setText(day, `Jour ${d}, ${clock}`); meter.set(cashCents, now);
+    set({ club: name, app: title, moment, cashCents, now, step: s }) {
+      setText(club, name); setText(app, title); setText(day, upper(moment)); meter.set(cashCents, now);
       step.hidden = !s; if (!s) return;
       const done = Boolean(s.done); if (step.dataset.done !== String(done)) { step.dataset.done = String(done); tick.hidden = !done; }
       setText(stepText, s.done || s.title); setText(stepCount, !done && s.count > 1 ? `${s.index} sur ${s.count}` : '');

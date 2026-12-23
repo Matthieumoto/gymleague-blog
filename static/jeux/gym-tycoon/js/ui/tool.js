@@ -20,6 +20,7 @@ const REF_TAN = Math.tan((37.5 * Math.PI) / 180);      // champ de vision de 75�
 const EASE = Object.freeze({ in: 9, out: 5, touch: 20, draw: 6 }); const LOWER = 0.55;      // 1/s ; m dont l'outil descend quand on le range
 const SWAY = Object.freeze({ hz: 1.35, wide: 0.17 }); const RUB = Object.freeze({ hz: 2.6, r: 0.022 });      // va-et-vient quand la visée ne bouge pas
 const STILL_SPEED = 0.25;            // m/s : au-delà, c'est la souris qui mène le geste
+const GLOOM = 0.15;                  // lumière du ciel de nuit sur le bras, à exposition 1
 const FOLLOW = 0.35;                 // part de l'écart du va-et-vient quand la souris mène
 
 // stage : { people3d, pbr } ; layer : couche vue du joueur seul ; still() : animations réduites.
@@ -76,6 +77,8 @@ export function createTool(world, { stage, layer, still = () => false }) {
       if (aim) { goal.copy(P(aim.x, aim.z, aim.y)); measure(dt); last.copy(goal); if (work < 0.05) touch.copy(goal); else touch.lerp(goal, Math.min(1, dt * EASE.touch)); } else speed = 0;
       work += ((aim ? 1 : 0) - work) * Math.min(1, dt * (aim ? EASE.in : EASE.out)); broom.group.visible = held === 'broom'; rag.group.visible = held === 'cloth'; const on = work * work * (3 - 2 * work); if (held === 'broom') sweep(camera, dt, on); else if (held === 'cloth') wipe(camera, dt, on); else pull(on);
     },
+    // Courant coupé, la nuit : dark de 0 à 1 ; exposure : celle de l'image, pour que le bras garde la même clarté dehors et dedans.
+    night(dark, exposure = 1) { arm?.night((GLOOM * dark) / exposure); },
     setView(v) { view = v; if (v === 'plan') root.visible = false; },
     dispose() { alive = false; arm?.dispose(); broom.dispose(); rag.dispose(); root.removeFromParent(); },
   };

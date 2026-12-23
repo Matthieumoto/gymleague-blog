@@ -4,14 +4,13 @@ import { h } from '../../dom.js';
 import { icon } from '../../../fp/icons.js';
 import { trialPlanned } from '../../../sim/day.js';
 import { retryStage } from '../../../sim/quests.js';
+import { inviteId } from '../../../sim/retry.js';
 import { btn, createFaces, empty, note, stars } from '../pieces.js';
 
 // Retour prévu (rappel en attente, puis au programme du jour) ou déjà venu : « Comparer » reste proposé d'un bout à l'autre.
 const planned = (s, visitId) => (s.callbacks ?? []).some((c) => c.retryOf === visitId);
 const lastReturn = (s) => Object.values(s.visits).findLast((v) => v.retryOf && v.closed) ?? null;
 const retried = (s, visitId) => planned(s, visitId) || (s.schedule ?? []).some((a) => a.callback?.retryOf === visitId) || Object.values(s.visits ?? {}).some((v) => v.retryOf === visitId);
-// Personne à inviter : la dernière à qui il a manqué quelque chose, sinon le dernier avis.
-const toInvite = (list) => { const mine = list.filter((r) => r.visitId); return (mine.find((r) => r.need && r.cause !== 'OK') ?? mine[0])?.id ?? null; };
 const LINES = Object.freeze([['Programme', (c) => c.programme], ['Exercices faits', (c) => `${c.done} sur ${c.total}`], ['Attente', (c) => `${Math.round(c.waitSec / 60)}\u00a0min`], ['Note', (c) => String(c.score)]]);
 
 export function createReviews({ game, say, face, redraw }) {
@@ -21,10 +20,10 @@ export function createReviews({ game, say, face, redraw }) {
   function goalOf(list, s) {
     const k = step();
     if (k === 'Q07/review') return list.find((r) => r.visitId && !r.read)?.id ?? null;
-    if (k === 'Q08/propose') return toInvite(list);
+    if (k === 'Q08/propose') return inviteId(s);
     if (k !== 'Q08/recover') return null;
     const back = lastReturn(s); const known = back && list.find((r) => r.visitId === back.retryOf);
-    return known?.id ?? (retryStage(s) === 'failed' ? toInvite(list) : null);      // avis purgé depuis : on invite quelqu'un d'autre
+    return retryStage(s) === 'failed' ? inviteId(s, { keep: known?.id }) : known?.id ?? null;      // raté : elle encore, si la salle peut mieux faire
   }
   function buttons(r, s, goal) {
     if (!r.visitId) return [];
@@ -44,7 +43,7 @@ export function createReviews({ game, say, face, redraw }) {
     return [h('div', { class: 'pc-return' }, btn('Avis', () => { compared = null; redraw(); }, { key: 'back' })), h('h3', { class: 'pc-compare-title' }, c.name ? `Première visite et retour de ${c.name}` : 'Première visite et retour'),
       h('table', { class: 'pc-compare' }, h('thead', {}, h('tr', {}, h('td', {}), h('th', { scope: 'col' }, 'Première visite'), h('th', { scope: 'col' }, 'Retour'))),
         h('tbody', {}, LINES.map(([label, get]) => h('tr', {}, h('th', { scope: 'row' }, label), cell('first')(get), cell('back')(get))))),
-      note(c.improved ? 'Le retour s’est mieux passé : ta correction a fonctionné.' : 'Pas d’amélioration mesurée. Regarde la cause dans le journal des pensées.')];
+      note(c.improved ? 'Le retour s’est mieux passé : ta correction a fonctionné.' : 'Pas d’amélioration mesurée. Propose un autre essai : la personne viendra dès l’ouverture, avant la pointe.')];
   }
   // L'avis visé par l'étape passe en tête (son bouton orange se voit sans défiler) et y reste : rien ne saute après un clic.
   function ordered(list, goal) {

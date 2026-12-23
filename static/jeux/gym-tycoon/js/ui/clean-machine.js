@@ -1,6 +1,6 @@
 // Ménage, machines du quotidien : essuyer pièce par pièce en tenant la touche. Une commande par pièce finie. Un client qui s'installe passe avant : le
 // geste s'arrête, les pièces finies restent acquises. Aucune règle ici : game.wipe dit ce qui reste, game.wipePiece compte.
-import { REACH_OF } from '../data/renov.js';
+import { REACH_OF, isDirty } from '../data/renov.js';
 import { WIPE_TEXT } from '../data/renov-text.js';
 import { pieceAt, rubStep } from '../fp/rub.js';
 import { LOOPS, SOUNDS } from '../fp/audio.js';
@@ -51,8 +51,8 @@ export function beginMachine(kit, id, half) {
 }
 
 // Invite d'une machine visée : la pièce sous le réticule, ou son état (propre, prise, attendue) ; null : l'invite ordinaire garde la main.
-// look : { eye, dir } ou null ; seuil : saleté sous laquelle il n'y a rien à faire.
-export function machinePrompt(game, target, look, seuil) {
+// look : { eye, dir } ou null.
+export function machinePrompt(game, target, look) {
   const w = game.wipe(target.id); const item = game.state.items.find((i) => i.id === target.id); if (!item || w.code === 'unknown') return null;
   const told = (text) => ({ text: text.replace('{nom}', target.label), info: true });
   if (w.ok) {
@@ -60,7 +60,7 @@ export function machinePrompt(game, target, look, seuil) {
     return piece ? { text: `${WIPE_TEXT.verb[w.tool]} ${piece.name}`, hold: true } : null;
   }
   if (w.code === 'clean') return item.status === 'broken' || item.closed || item.occ ? null : told(WIPE_TEXT.clean);
-  if (item.dirt < seuil) return null;
+  if (!isDirty(item)) return null;
   if (w.code === 'busy') return told(WIPE_TEXT.busy);
   return w.code === 'reserved' ? told(WIPE_TEXT.reserved) : null;
 }

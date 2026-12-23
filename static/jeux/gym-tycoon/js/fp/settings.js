@@ -30,6 +30,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   captions: false,
   quality: 'moyen',        // qualité graphique : textures, ombres, miroir, définition
   guides: true,            // flèches au sol vers l'objectif, pendant le tutoriel
+  plainHand: false,        // carnet : « Écriture simple » à la place de l'écriture à la main (réglage dans le carnet, ui/notebook.js)
   keys: DEFAULT_KEYS,
 });
 
@@ -53,6 +54,7 @@ const CHECKS = Object.freeze({
   wipeSeen: (v) => v === true,
   captions: (v) => (typeof v === 'boolean' ? v : DEFAULT_SETTINGS.captions),
   guides: (v) => (typeof v === 'boolean' ? v : DEFAULT_SETTINGS.guides),
+  plainHand: (v) => v === true,
   quality: (v) => (QUALITY_LEVELS.includes(v) ? v : DEFAULT_SETTINGS.quality),
   reticle: (v) => (RETICLE_SIZES.includes(v) ? v : DEFAULT_SETTINGS.reticle),
   assist: (v) => (typeof v === 'boolean' ? v : DEFAULT_SETTINGS.assist),

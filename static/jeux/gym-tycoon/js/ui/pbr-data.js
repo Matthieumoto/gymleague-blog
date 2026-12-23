@@ -43,10 +43,11 @@ export const VARIANTS = Object.freeze({
   ...FURNITURE_TINTS,
   'metal-peint': Object.freeze({ ...FURNITURE_TINTS['metal-peint'], bleu: 0x1f468f, noir: 0x1c1e21, orange: 0xff6a13, fil: 0x6f7278, blanc: 0xe9eaec, anthracite: 0x444b57, gris: 0x55575b, vert: 0x2f9d6a, gomme: 0x1f2022 }),
   'mur-peint': Object.freeze({ ...FURNITURE_TINTS['mur-peint'], orange: 0xff7a2b }),
+  'cuir-noir': Object.freeze({ bleu: 0x4b7ffa }),      // le banc de Louise, recousu en bleu (data/notebook.js)
 });
 
-// Réglages propres à une variante. « gomme » : plastique ou gomme noire moulée (bouchons de tube, berceaux), mate et sans éclat de métal.
-const VARIANT_USE = Object.freeze({ ...FURNITURE_USE, 'metal-peint.gomme': Object.freeze({ rough: 1.9, relief: 0.6, wear: false }), 'metal-peint.fil': Object.freeze({ rough: 2.2, wear: false }) });
+// Réglages propres à une variante. gain : teinte au-delà de 1, pour colorer une image presque noire (le cuir). « gomme » : plastique ou gomme noire moulée (bouchons de tube, berceaux), mate et sans éclat de métal.
+const VARIANT_USE = Object.freeze({ ...FURNITURE_USE, 'metal-peint.gomme': Object.freeze({ rough: 1.9, relief: 0.6, wear: false }), 'metal-peint.fil': Object.freeze({ rough: 2.2, wear: false }), 'cuir-noir.bleu': Object.freeze({ gain: 4.6 }) });
 export const variantUse = (name) => (Object.hasOwn(VARIANT_USE, name) ? VARIANT_USE[name] : Object.freeze({}));
 
 // Surfaces chargées avant d'ouvrir la partie. Les autres (salle abandonnée, brique, drap) arrivent au premier get() ou load().

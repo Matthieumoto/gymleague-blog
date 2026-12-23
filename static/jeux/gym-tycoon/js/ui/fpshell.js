@@ -48,6 +48,8 @@ export function createFpShell({ root = document.body, onResume, menuActions = []
   return {
     get settings() { return applied(); },
     hud, audio,
+    // Change un réglage hors du menu (« Écriture simple », dans le carnet).
+    set(name, value) { apply(updateSetting(settings, name, value)); },
     // Retient, dans ce navigateur, qu'une chose a été vue une fois (réglage booléen hors du menu).
     remember(name) { apply(updateSetting(settings, name, true)); },
     // Les mêmes réglages ailleurs que dans le menu pause (fenêtre Réglages du PC) ; prefix : identifiants distincts dans la page.

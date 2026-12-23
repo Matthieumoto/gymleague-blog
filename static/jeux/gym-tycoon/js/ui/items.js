@@ -17,7 +17,8 @@ import { P } from './materials.js';
 
 const QUARTER = Math.PI / 2;
 const BUILD_SEC = 1.9;               // durée de la fabrication
-const DOOR_EASE = 5;                 // 1/s : porte de casier
+const DOOR_EASE = 5;                 // 1/s : porte de casier, de cabine
+const CABIN_PARTS = Object.freeze(['porte', 'abattant']); const CABIN_LINGER = 1;      // cabine WC ; s : la cuvette propre se voit un instant avant que la porte se referme
 const NO_LED = Object.freeze(['carry_lane', 'lockers', 'wc']);      // ni libre ni occupé
 const NO_SHADE = Object.freeze(['carry_lane']);                     // un tapis au ras du sol n'a pas d'ombre de contact
 const RETRY = Object.freeze({ first: 10, most: 160 });              // s avant de redemander un fichier manquant ; le délai double à chaque échec
@@ -38,7 +39,7 @@ function createPrint(batch, root, height) {
 // onChange() : une machine est arrivée, partie ou a bougé ; dirtOf(objet) : saleté à montrer, de 0 à 1 (dirtview.js) ; plan : murs et meubles à contourner pour s'installer sur une machine.
 export function createItems(world, { stage, floor, storedAt = () => null, onChange = () => {}, plan = null, dirtOf = shownDirt }) {
   const { assets, batch, screens, pbr } = stage; const group = new THREE.Group(); group.name = 'machines'; world.add(group); const signs = createItemSigns(world);
-  const all = new Map(); const wanted = new Set(); const failed = new Map(); let clock = 0; const prints = new Set(); let primed = false; let signature = ''; const extra = [];
+  const all = new Map(); const wanted = new Set(); const failed = new Map(); let clock = 0; const prints = new Set(); let primed = false; let signature = ''; const cabin = { open: false, for: 0 }; const extra = [];
 
   // Demande les fichiers d'une machine, une fois : dès l'achat, donc bien avant la pose. L'ombre de contact se fait à leur arrivée. Un fichier
   // manquant est redemandé plus tard : une coupure de réseau ne laisse pas la machine en formes simples toute la partie.
@@ -94,6 +95,11 @@ export function createItems(world, { stage, floor, storedAt = () => null, onChan
       e.doors[i] += (to - e.doors[i]) * Math.min(1, dt * DOOR_EASE); e.rig.set(`porte_0${i + 1}`, e.doors[i]);
     }
   }
+  // Cabine WC : ouverte pendant qu'on en nettoie la cuvette.
+  function cabinDoor(e, it, dt) {
+    if (!e.rig || it.def !== 'wc') return; const to = cabin.open || cabin.for > 0 ? 1 : 0; const [door] = e.doors; if (Math.abs(to - door) < 1e-3) return;
+    e.doors[0] = door + (to - door) * Math.min(1, dt * DOOR_EASE); for (const part of CABIN_PARTS) e.rig.set(part, e.doors[0]);
+  }
   const stateOf = (it) => (it.status === 'broken' ? 'broken' : it.closed ? 'closed' : NO_LED.includes(it.def) ? null : it.occ ? 'busy' : 'free');
 
   // Ombres de contact, signaux et côtés libres : refaits seulement quand une machine bouge ou change d'état.
@@ -111,18 +117,20 @@ export function createItems(world, { stage, floor, storedAt = () => null, onChan
     group,
     // Une image : state de la partie, dt secondes.
     sync(state, dt = 0) {
-      clock += dt;      for (const i of state.inventory ?? []) want(i.def); const live = new Set(); let moved = false; let sig = '';
+      clock += dt; cabin.for = Math.max(0, cabin.for - dt); for (const i of state.inventory ?? []) want(i.def); const live = new Set(); let moved = false; let sig = '';
       for (const it of state.items) {
         if (!Object.hasOwn(DEFS, it.def)) continue; live.add(it.id); want(it.def); let e = all.get(it.id);
         if (e && !e.real && assets.has(it.def)) { e = upgrade(e, it); all.set(it.id, e); }
         if (!e) { e = build(it); all.set(it.id, e); } e.it = it;
-        if (put(e, it)) moved = true; if (e.real) batch.soil(e.root, it.stored ? 0 : dirtOf(it)); doors(e, it, state.visitors, dt); sig += `${it.id}${e.sig}${stateOf(it)}${it.leak ? 'f' : ''}${it.dirt > 0.5 ? 's' : ''}|`;
+        if (put(e, it)) moved = true; if (e.real) batch.soil(e.root, it.stored ? 0 : dirtOf(it)); doors(e, it, state.visitors, dt); cabinDoor(e, it, dt); sig += `${it.id}${e.sig}${stateOf(it)}${it.leak ? 'f' : ''}${it.dirt > 0.5 ? 's' : ''}|`;
       }
       for (const [id, e] of all) if (!live.has(id)) { drop(e); all.delete(id); moved = true; }
       for (const p of prints) { p.update(dt, 0); if (p.done) prints.delete(p); }
       if (sig !== signature) { signature = sig; refresh(state.items); } if (moved) onChange(); primed = true;
     },
     station: (id) => all.get(id)?.station ?? null,
+    // Porte de la cabine WC : ouverte le temps d'un geste (ui/cleanctl.js).
+    openCabin(on) { if (cabin.open && !on) cabin.for = CABIN_LINGER; cabin.open = Boolean(on); },
     // Retire du support la charge que son client tient, ou la remet.
     lend(id, taken) { const e = all.get(id); if (e?.real) assets.lend(e.root, taken); },
     // Meubles fixes qui ont, eux aussi, une ombre de contact : [{ name, matrix }].

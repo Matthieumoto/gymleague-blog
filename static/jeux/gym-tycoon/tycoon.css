@@ -39,6 +39,7 @@ body { overflow: hidden; }
 
 /* Superpositions : écrans de connexion. */
 .overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 1.25rem; background: var(--voile); -webkit-backdrop-filter: saturate(150%) blur(18px); backdrop-filter: saturate(150%) blur(18px); overflow-y: auto; }
+#gate { z-index: 60; }      /* devant l'intro et l'écran du lendemain */
 .card { width: min(100%, 32.5rem); padding: 2.25rem 2rem 1.75rem; border-radius: var(--r-panneau); background: var(--papier); box-shadow: var(--ombre-fenetre); }
 .card h2 { margin: 0 0 .875rem; font-size: 1.75rem; font-weight: 600; line-height: 1.15; letter-spacing: -.02em; } .card h3 { margin: 1.5rem 0 .5rem; font-size: 1rem; font-weight: 600; }
 .card p { margin: 0 0 1.375rem; }

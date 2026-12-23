@@ -71,7 +71,7 @@ export function createAssets(pbr, { base = ASSETS_BASE, onError = () => {} } = {
 
   function prepare(name, scene) {
     scene.name = name;
-    for (const mesh of meshesOf(scene)) { const from = mesh.material; mesh.material = pbr.get(from.name, { color: from.color }); from.dispose(); }
+    for (const mesh of meshesOf(scene)) { const from = mesh.material; const other = MODELS[name].dress?.[from.name]; mesh.material = other ? pbr.get(other) : pbr.get(from.name, { color: from.color }); from.dispose(); }
     if (MODELS[name].merge) mergeByMaterial(scene, MODELS[name].moving);
     if (MODELS[name].polished) markPolished(scene, MODELS[name].polished);
     for (const mesh of meshesOf(scene)) { mesh.castShadow = true; mesh.receiveShadow = true; }

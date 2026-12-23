@@ -12,8 +12,8 @@ const VIEW_NAMES = Object.freeze(['fp', 'plan']);
 const PRIMARY = 0;
 const MOUSE_EDGES = Object.freeze({ down: 'mousedown', up: 'mouseup' });
 
-// ctx : { fp, input, interact(), screens() → { view, sheet, placing, card, radial, seat, place?, guide?, clean? }, paused() } ;
-// place : pose en main en cours ({ x, z, rot, tone }) ; guide : cible des flèches ({ id, shown }) ; clean : ménage en cours ({ holding, tool, quiet, photo }).
+// ctx : { fp, input, interact(), screens() → { view, sheet, placing, card, radial, seat, place?, guide?, clean?, story? }, paused() } ;
+// place : pose en main en cours ({ x, z, rot, tone }) ; guide : cible des flèches ({ id, shown }) ; clean : ménage en cours ({ holding, tool, quiet, photo }) ; story : intro et fin de nuit ({ intro, locked, waiting }).
 // setView(vue) impose la première personne ou la vue plan ; onLook(dx, dy) suit le chemin de la souris du jeu (le choix en
 // cercle la reçoit quand il est ouvert), fp.look par défaut.
 export function createFpHooks({ fp, input, interact, screens, paused, setView = null, onLook = null, win = globalThis.window, doc = globalThis.document }) {
@@ -58,7 +58,7 @@ export function createFpHooks({ fp, input, interact, screens, paused, setView = 
       const s = screens();
       return { view: s.view, input: input.state.mode, sheet: s.sheet, placing: s.placing, card: s.card, radial: Boolean(s.radial), seat: s.seat ?? 'standing',
         paused: paused(), pos: pose(), prompt: doc.querySelector('.fp-prompt:not([hidden]) .fp-prompt-text')?.textContent ?? null,
-        flash: doc.querySelector('.fp-flash:not([hidden])')?.textContent ?? null, place: s.place ?? null, guide: s.guide ?? null, clean: s.clean ?? null };
+        flash: doc.querySelector('.fp-flash:not([hidden])')?.textContent ?? null, place: s.place ?? null, guide: s.guide ?? null, clean: s.clean ?? null, story: s.story ?? null };
     },
   });
 }

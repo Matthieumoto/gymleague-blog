@@ -6,6 +6,7 @@ import { focusables } from '../../fp/focus.js';
 import { stepText } from '../../fp/steps.js';
 import { stepNow } from '../../fp/stepnow.js';
 import { spokenAmount } from '../../fp/amounts.js';
+import { momentOf } from '../../fp/moment.js';
 import { APPS, APP_BY_ID } from './apps/index.js';
 import { appIcon } from './icons.js';
 import { badgesOf, pcClosing, stepApp } from './notify.js';
@@ -21,7 +22,7 @@ const ICON_COLS = 2; const NOOP = () => {};
 const pageOf = (win) => ({ width: win.innerWidth, height: win.innerHeight, rem: parseFloat(win.getComputedStyle(win.document.documentElement).fontSize) || 16 });
 const setText = (el, v) => { if (el.textContent !== v) el.textContent = v; };
 
-// say(résultat, action) : retour d'une commande (ui/tell.js) ; startPlacing(machine) ; settingsForm() ; onLeave() : le joueur part
+// say(résultat, action, { written }) : retour d'une commande (ui/tell.js) ; startPlacing(machine) ; settingsForm() ; onLeave() : le joueur part
 // (« Se lever », jour suivant, pose) ; onClosed() : le bureau a fini de se refermer ; onStep, onQuest : sons des fêtes ; page() : { width, height, rem } en pixels.
 export function createDesktop({ game, say, face, machine, rid, startPlacing, settingsForm, onLeave, onClosed = NOOP, sound = NOOP, onStep = NOOP, onQuest = NOOP, openPhoto = NOOP, timers = globalThis, still = () => false, win = globalThis.window, page = () => pageOf(win) }) {
   const plan = game.plan(); let desk = null; let open = false; let timer = null; let club = ''; let badges = {}; let wanted = null; let closing = null; let spec = null; let opener = null; let day = null;
@@ -45,8 +46,8 @@ export function createDesktop({ game, say, face, machine, rid, startPlacing, set
     openPhoto: () => openPhoto(),
     // Le bouton « Placer » : le PC se referme d'un coup et la machine passe en main.
     place: (p) => startPlacing(p),
-    // before(résultat) : ce que l'application retient avant d'être redessinée.
-    say(result, action, { before } = {}) { before?.(result); say(result, action); if (result?.ok === false && result.message) announce(result.message); refresh(); return result; },
+    // before(résultat) : ce que l'application retient avant d'être redessinée ; written : le refus s'écrit déjà dans la fenêtre.
+    say(result, action, { before, written = false } = {}) { before?.(result); say(result, action, { written }); if (result?.ok === false && result.message) announce(result.message); refresh(); return result; },
   };
   const program = (id) => { if (!programs.has(id)) programs.set(id, APP_BY_ID[id].create(tools)); return programs.get(id); };
   // Nouveau dessin d'une fenêtre : défilement gardé, focus rendu au même bouton, sinon au corps de la fenêtre.
@@ -136,11 +137,11 @@ export function createDesktop({ game, say, face, machine, rid, startPlacing, set
     },
     draw: refresh,
     // À chaque image. objective : Game.objective() ; point : lieu de l'étape (« dans la réserve »).
-    update({ now, clock, objective, point = null }) {
+    update({ now, objective, point = null }) {
       const s = game.state; const app = wanted && open ? APP_BY_ID[wanted] : null; mission.update(objective, { plan, point, closing, spec, shown: open, app: app && { id: app.id, title: app.title } });
       if (!open) return;
       const active = activeId(desk); const t = (objective || closing?.app) && active ? stepText(objective, { plan, point, closing, spec }) : null;
-      menubar.set({ club: s.clubName, app: active ? APP_BY_ID[active].title : 'Bureau', day: s.day, clock, cashCents: s.cashCents, now, step: t && { title: t.title, index: t.index, count: t.count, open: app?.title ?? null, done: mission.done } });
+      menubar.set({ club: s.clubName, app: active ? APP_BY_ID[active].title : 'Bureau', moment: momentOf(s).phrase, cashCents: s.cashCents, now, step: t && { title: t.title, index: t.index, count: t.count, open: app?.title ?? null, done: mission.done } });
     },
     dispose() { timers.clearTimeout(timer); win?.removeEventListener?.('resize', onResize); views.forEach((v) => v.dispose()); menubar.dispose(); mission.dispose(); el.remove(); },
   };

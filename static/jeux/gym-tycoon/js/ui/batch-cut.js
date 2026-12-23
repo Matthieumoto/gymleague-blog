@@ -45,8 +45,8 @@ const DIRT = /* glsl */`
     }
     if ( sale > 0.003 ) {
       vec3 face = abs( normalize( cross( dFdx( vLieu ), dFdy( vLieu ) ) ) ); vec2 plan = face.y > 0.6 ? vLieu.xz : face.x > face.z ? vLieu.zy : vLieu.xy;
-      // Une séance se voit déjà : entre 15 et 30 % de saleté, traces de mains et cernes de sueur séchée, plus que la poussière.
-      float usage = smoothstep( 0.02, 0.15, sale ); float sueur = abs( salN( plan * 6.5 + 17.0 ) - 0.52 ); float cerne = usage * ( 1.0 - smoothstep( 0.012, 0.05, sueur ) ) * ( 0.4 + 0.6 * salN( plan * 2.3 ) ); float paume = usage * smoothstep( 0.56, 0.74, salN( plan * vec2( 12.0, 9.0 ) + 7.0 ) ) * ( 0.45 + 0.55 * salN( plan * 90.0 ) ); sale += 0.17 * usage * ( 1.0 - sale );
+      // Une séance se voit déjà : dès 5 % de saleté (data/renov.js DIRT_CLEAN), traces de mains et cernes de sueur séchée, plus que la poussière.
+      float usage = smoothstep( 0.02, 0.07, sale ); float sueur = abs( salN( plan * 6.5 + 17.0 ) - 0.52 ); float cerne = usage * ( 1.0 - smoothstep( 0.012, 0.05, sueur ) ) * ( 0.4 + 0.6 * salN( plan * 2.3 ) ); float paume = usage * smoothstep( 0.56, 0.74, salN( plan * vec2( 12.0, 9.0 ) + 7.0 ) ) * ( 0.45 + 0.55 * salN( plan * 90.0 ) ); sale += 0.17 * usage * ( 1.0 - sale );
       float gros = salN( plan * vec2( 5.0, 7.0 ) ) * 0.5 + salN( plan * 19.0 + 5.0 ) * 0.3 + salN( plan * 53.0 ) * 0.2; float fin = salN( plan * 240.0 ); float craie = smoothstep( 0.6, 0.85, salN( plan * 9.0 + 31.0 ) * 0.65 + salN( plan * 37.0 ) * 0.35 );
       float k = smoothstep( 0.12, 0.95, sale * ( 0.36 + 0.42 * face.y + 0.72 * gros ) ) * ( 0.17 + 0.33 * face.y + 0.1 * fin ) + 0.2 * craie * sale * ( 0.35 + 0.65 * face.y ) + ( 0.17 * cerne + 0.15 * paume ) * ( 0.45 + 0.55 * face.y );
       k = clamp( k, 0.0, 0.7 ); diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 0.27, 0.25, 0.218 ), vec3( 0.40, 0.385, 0.36 ), craie ) * ( 0.86 + 0.28 * fin ), k ); roughnessFactor = mix( roughnessFactor, 0.95, min( 1.0, k * 1.8 ) ); metalnessFactor *= 1.0 - k;

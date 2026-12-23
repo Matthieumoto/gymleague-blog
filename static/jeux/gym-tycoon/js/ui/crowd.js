@@ -9,6 +9,7 @@ import { CFG } from '../data/config.js';
 import { PERSON } from '../data/hotspots.js';
 import { bodyOfClient } from './people-look.js';
 import { setAlert, alertSprite } from './people.js';
+import { createWaitingOutside } from './waiting-outside.js';
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const KMH = 3.6; const POWER = 1.6;  // watts par tour de pédale à la minute, pour l'affichage
@@ -20,12 +21,12 @@ const BODY = Object.freeze({ r: PERSON.radius + 0.07, y0: 0, y1: PERSON.height }
 // stage : objets partagés (stage.js) ; items : machines (items.js) ; layer : couche des repères du jeu, absente du miroir ; onEnter(personne,
 // prénom) : son corps est là, son visage peut être photographié sans fichier de plus.
 export function createCrowd(world, plan, { stage, items, layer = 0, onEnter = () => {} }) {
-  const { people3d } = stage; const group = new THREE.Group(); group.name = 'clients'; world.add(group); const all = new Map(); let clock = 0; let badged = false; let seen = null; let shown = null; const busy = new Map();
+  const { people3d } = stage; const group = new THREE.Group(); group.name = 'clients'; world.add(group); const all = new Map(); let clock = 0; let badged = false; let seen = null; let shown = null; const busy = new Map(); const outside = createWaitingOutside({ people3d, group });
   // Un disque « ! » caché : sa matière est prête avant la première main levée.
   const spare = alertSprite(); spare.visible = false; spare.layers.set(layer); world.add(spare);
 
   function enter(state, v) {
-    const name = state.people[v.personId]?.name; const m = people3d.createPerson(v.personId, { name, model: bodyOfClient(v.personId, name) });
+    const name = state.people[v.personId]?.name; const m = outside.take(v.personId) ?? people3d.createPerson(v.personId, { name, model: bodyOfClient(v.personId, name) });
     Object.assign(m.userData, { vid: v.id, seed: (all.size * 1.7) % 6.28 }); group.add(m); all.set(v.id, m); m.userData.ready?.then(() => { if (all.get(v.id) === m) onEnter(v.personId, name); }); return m;
   }
   // Compteurs du tapis et du vélo : vitesse et cadence de la personne, temps de sa séance.
@@ -86,6 +87,7 @@ export function createCrowd(world, plan, { stage, items, layer = 0, onEnter = ()
       for (const [id, m] of all) if (!live.has(id)) leave(id, m);
       for (const station of [...busy.keys()]) if (!used.has(station)) { busy.delete(station); station.screen.set(IDLE); }
       for (const it of state.items) if (!lent.has(it.id)) items.lend(it.id, null);
+      outside.update(state, dt, clock);
     },
     // Position affichée d'un client (il peut être assis sur une machine) : pastilles de nom, visée, bulles. y : bas de sa pastille, si sa tête est connue.
     anchorOf(vid) { const m = all.get(vid); const v = shown?.visitors[vid]; if (v && hasSkipped(shown)) { const { x, z } = outsideSpot(plan, v, vid); return { x, z }; } const at = m?.userData.hip ?? m?.position; return m ? { x: at.x, z: -at.z, ...(m.userData.top === undefined ? {} : { y: m.userData.top }) } : null; },
@@ -94,6 +96,6 @@ export function createCrowd(world, plan, { stage, items, layer = 0, onEnter = ()
     // Client sous un rayon { o, d } en repère du jeu : identifiant de visite, ou null.
     pick: (o, d) => nearestHit([...all].map(([id, m]) => ({ id, hit: rayCapsule(o, d, { ...BODY, x: m.position.x, z: -m.position.z }) }))),
     get badged() { return badged; }, person: (vid) => all.get(vid)?.userData ?? null, get size() { return all.size; },
-    dispose() { for (const [id, m] of all) leave(id, m); spare.material.map?.dispose(); spare.material.dispose(); spare.removeFromParent(); group.removeFromParent(); },
+    dispose() { outside.dispose(); for (const [id, m] of all) leave(id, m); spare.material.map?.dispose(); spare.material.dispose(); spare.removeFromParent(); group.removeFromParent(); },
   };
 }

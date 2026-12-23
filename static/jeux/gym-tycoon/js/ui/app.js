@@ -4,8 +4,10 @@
 // décroche le téléphone du bureau (E ou T), on répond à une main levée par un choix en cercle (souris capturée, temps qui court).
 // J1c : une action réussie ne dit plus rien, elle montre un effet et joue un son (tell.js) ; des flèches au sol mènent à l'objectif
 // du tutoriel (guidectl.js), et le joueur arrive face à elles (fp/start.js). Tout se joue aussi au clavier seul.
-// En mode local, ?apercu=salle ouvre la salle abandonnée, prête à nettoyer (sim/preview.js). Toutes les règles restent dans la façade Game.
-import { h, clear } from './dom.js';
+// L'intro, la première nuit, le lendemain, le bonnet et la touche qui fait passer le temps vivent dans story.js.
+// En mode local, ?apercu=salle ouvre la salle abandonnée, prête à nettoyer (sim/preview.js) ; ?intro=non coupe l'intro. Toutes les règles restent dans la façade Game.
+import { h } from './dom.js';
+import { btn, closeGate, gate, haltGate, HALTING, reload } from './gate.js';
 import { openScene, testQuality } from './opening.js';
 import { createSheets } from './sheets.js';
 import { createDesktop } from './pc/desktop.js';
@@ -21,6 +23,7 @@ import { createPlanView } from './planview.js';
 import { createWhoCard } from './whocard.js';
 import { createGuideControl } from './guidectl.js';
 import { createRenovation } from './renovation.js';
+import { createStory, opensWithIntro } from './story.js';
 import { bindLeave } from './leave.js';
 import { createCurtainControl } from './curtainctl.js';
 import { createLeaveNotes } from './leavenotes.js';
@@ -31,7 +34,6 @@ import { createThumbs } from './thumbs.js';
 import { createStill } from './motion.js';
 import { createTell } from './tell.js';
 import { Game } from '../game.js';
-import { clockStr } from '../data/config.js';
 import { DEFS } from '../data/catalog.js';
 import { relayoutMessage } from '../sim/relayout.js';
 import { firstArrived } from '../sim/places.js';
@@ -43,6 +45,7 @@ import { guideNow, zoneReached } from '../fp/guide.js';
 import { eveningShare, holdText } from '../fp/closing.js';
 import { startPose } from '../fp/start.js';
 import { SOUNDS } from '../fp/audio.js';
+import { COPY } from '../data/intro.js';
 import { phoneSpot, shutterSpot } from '../fp/layout.js';
 import { CAUSE, createGraphicsWatch } from './graphics-watch.js';
 import { createSync } from '../../../../jeu/js/sync.js';
@@ -54,41 +57,34 @@ const rid = () => newOperationId();
 const NOTICE_MS = 12000;   // avis important au chargement (objets rangés par le nouveau plan du local)
 const HOME_URL = 'https://app.gymleague.fr/mes-jeux.php';
 const SAVE_TEXT = Object.freeze({ saved: 'Enregistré', syncing: 'Enregistrement…', offline: 'Hors ligne : nouvel essai', idle: '' });
-const HANDS_ON = Object.freeze(['renov', 'wipe']);      // gestes tenus du ménage
+const QUIET = Object.freeze(['renov', 'wipe', 'cap', 'notebook']);      // gestes et objets qui ont leur propre bruit
 const typing = (e) => e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement;
 const onControl = () => document.activeElement && document.activeElement !== document.body && document.activeElement.id !== 'stage';
 
-const gate = (title, text, actions = [], cause = '') => {
-  const root = $('gate'); root.hidden = false; root.dataset.cause = cause;
-  clear(root).append(h('div', { class: 'card', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'gt' }, h('h2', { id: 'gt' }, title), h('p', {}, text), actions.length ? h('div', { class: 'actions' }, actions) : null));
-  root.querySelector('a,button')?.focus();
-};
-const btn = (label, onclick, cls = 'goal-btn') => h('button', { type: 'button', class: cls, onclick }, label);
-
 async function boot() {
-  const params = new URLSearchParams(location.search);
-  const local = isDevHost(location.hostname) && params.has('local');
+  const params = new URLSearchParams(location.search); const dev = isDevHost(location.hostname);
+  const local = dev && params.has('local');
   let entry;
   if (local) entry = { game: Game.fresh({ dev: true, preview: params.get('apercu') }), api: null, local: true };
   else {
     gate('Gym Tycoon', 'Connexion à ton compte…');
     // Une sauvegarde illisible ne doit pas bloquer le chargement : écran clair, aucune partie ouverte, donc aucune écriture.
     try { entry = await enter(createAccountApi()); } catch (err) { console.error('Gym Tycoon : partie impossible à ouvrir', err); entry = unreadableScreen(null, err); }
-    if (entry.screen === 'version' || entry.screen === 'unreadable') return gate(entry.title, entry.text, [btn('Recharger', () => location.reload())]);
+    if (entry.screen === 'version' || entry.screen === 'unreadable') return gate(entry.title, entry.text, [reload()]);
     if (entry.screen === 'login') return gate('Connecte-toi pour jouer', 'Ta partie est enregistrée sur ton compte Gym League : tu la retrouves sur n’importe quel ordinateur.', [h('a', { class: 'goal-btn', href: loginUrl('tycoon') }, 'Se connecter'), h('a', { class: 'quiet', href: registerUrl('tycoon') }, 'Créer un compte')]);
     if (entry.screen === 'closed') return gate('Pas encore ouvert', 'Gym Tycoon est en cours de test et n’est pas encore ouvert à tous. Ta connexion est bien prise en compte.', [h('a', { class: 'quiet', href: HOME_URL }, 'Mes jeux')]);
     if (entry.screen) return gate('Impossible de joindre ton compte', 'Le serveur ne répond pas pour l’instant. Ta partie n’est pas perdue.', [btn('Réessayer', () => location.reload())]);
   }
-  $('gate').hidden = true;
-  let opening;
-  try { opening = await openScene({ canvas: $('stage'), game: entry.game, forced: testQuality(params, local) }); } catch (err) {
+  closeGate();
+  let opening; const intro = opensWithIntro(entry.game.state, params, dev);
+  try { opening = await openScene({ canvas: $('stage'), game: entry.game, forced: testQuality(params, local), intro }); } catch (err) {
     console.error('Gym Tycoon : affichage 3D impossible', err);
-    return gate('Affichage 3D impossible', 'Ton navigateur n’a pas pu ouvrir la salle en 3D. Active l’accélération graphique ou essaie un autre navigateur, puis recharge. Ta partie n’est pas perdue.', [btn('Recharger', () => location.reload())]);
+    return gate('Affichage 3D impossible', 'Ton navigateur n’a pas pu ouvrir la salle en 3D. Active l’accélération graphique ou essaie un autre navigateur, puis recharge. Ta partie n’est pas perdue.', [reload()]);
   }
-  run(entry, opening);
+  run(entry, opening, intro);
 }
 
-function run(entry, opening) {
+function run(entry, opening, intro) {
   const game = entry.game; const st = () => game.state; const canvas = $('stage');
   const plan = game.plan(); const { renderer } = opening; const thumbs = createThumbs({ stage: renderer.stage }); const still = createStill();
   let sync = null; let view = INITIAL_VIEW; let selfSync = false; let input = null;
@@ -97,18 +93,12 @@ function run(entry, opening) {
   const isPlan = () => view.view === VIEWS.PLAN; const isFp = () => view.view === VIEWS.FP;
 
   // --- sauvegarde ---
-  function halt(info) {
-    game.pause('halt');
-    gate(info.status === 'conflict' ? 'Partie ouverte ailleurs' : info.status === 'expired' ? 'Session expirée' : 'Enregistrement refusé',
-      info.status === 'conflict' ? 'Cette partie est maintenant jouée sur un autre écran. Recharge pour reprendre depuis ton compte : rien n’est écrasé.' : info.status === 'expired' ? 'Reconnecte-toi pour continuer : ta progression est conservée.' : 'Le serveur a refusé cet enregistrement. Recharge la page pour reprendre depuis ton compte.',
-      [info.status === 'expired' ? h('a', { class: 'goal-btn', href: loginUrl('tycoon') }, 'Se reconnecter') : btn('Recharger', () => location.reload())]);
-  }
   // État de l'enregistrement : toujours écrit pour les lecteurs d'écran, montré seulement s'il y a un problème.
   function showSave(status) { $('save').textContent = SAVE_TEXT[status] ?? ''; $('save').dataset.problem = String(status === 'offline'); }
   if (!entry.local) {
     sync = createSync({ api: entry.api, game: GAME, accountRef: entry.accountRef, playSession: entry.playSession, revision: entry.revision,
       serialize: () => game.serialize(), hints: () => ({}),
-      onStatus: (i) => { showSave(i.status); if (['conflict', 'expired', 'missing', 'rejected'].includes(i.status)) halt(i); } });
+      onStatus: (i) => { showSave(i.status); if (HALTING.includes(i.status)) { game.pause('halt'); document.exitPointerLock?.(); haltGate(i.status); } } });
     const page = bindLeave({ finish: () => renov.end(), flush: () => sync.flushQuick() });
     game.on((kind) => { if (page.leaving) return; if (kind === 'cmd') sync.requestNow(); else if (game.dirty) sync.request(); });
     setInterval(() => sync.request(), 20000);
@@ -121,17 +111,17 @@ function run(entry, opening) {
   const goal = createObjectiveCard({ el: $('objective'), ...cheers });
   // Bureau du PC : posé sous le voile et les messages. « Se lever », le jour suivant et une pose le referment ; la caméra ne revient
   // qu'une fois l'écran refermé.
-  const pc = createDesktop({ game, rid, still, ...cheers, face: thumbs.face, machine: thumbs.machine, say: (r, action) => tell(r, action), sound: () => shell.audio.play(SOUNDS.CLICK), settingsForm: () => shell.settingsForm(),
+  const pc = createDesktop({ game, rid, still, ...cheers, face: thumbs.face, machine: thumbs.machine, say: (r, action, o) => tell(r, action, o), sound: () => shell.audio.play(SOUNDS.CLICK), settingsForm: () => shell.settingsForm(),
     openPhoto: () => renov.openPhoto(), startPlacing: (p) => startPlacing(p), onLeave: () => sheets.close(), onClosed: () => { if (seat.seated) { seat.stand(); syncCursor(); } } });
   const shell = createFpShell({ root: document.body, onResume: () => input.resume(), face: thumbs.face, machine: thumbs.machine, layers: [goal.banner, pc.el], still,
-    menuActions: [{ id: 'plan', label: 'Vue plan', key: 'plan', onClick: (e) => setView('toggle', { keyboard: e?.detail === 0 }) }, { id: 'quit', label: 'Sauvegarder et quitter', foot: true, onClick: quit }],
+    menuActions: [{ id: 'plan', label: 'Vue plan', key: 'plan', onClick: (e) => setView('toggle', { keyboard: e?.detail === 0 }) }, { id: 'intro', label: COPY.replay, onClick: () => story.replay() }, { id: 'quit', label: 'Sauvegarder et quitter', foot: true, onClick: quit }],
     onSaveError: (m) => tell({ ok: false, message: m }) });
   const { hud, audio } = shell;
   const tell = createTell({ game, hud, audio });
   // Pendant le tutoriel et en fin de soirée, le joueur arrive face aux flèches ; sinon à l'entrée, face à la salle.
   const start = startPose({ spawn: game.spawn(), target: guideNow(st(), { plan }).target, path: (a, b) => game.playerPath(a, b) });
   const leaveNotes = createLeaveNotes({ game, hud });      // un client repart sans signer : sa raison, en une ligne
-  const fp = createFpView({ game, renderer, hud, audio, getSettings: () => shell.settings, start, onSaid: leaveNotes.said });
+  const fp = createFpView({ game, renderer, hud, audio, getSettings: () => shell.settings, start, onSaid: leaveNotes.said, onEvents: (list) => story.events(list) });
   renderer.present.then(() => thumbs.warm(['marc']));      // l'appel du début
   renderer.onEnter((id, name) => { thumbs.face(id, name); });      // les autres visages quand leur corps est déjà dans la salle : rien d'inutile n'est chargé
   window.addEventListener('pagehide', (e) => { if (!e.persisted) thumbs.dispose(); });
@@ -159,7 +149,7 @@ function run(entry, opening) {
   const relaid = relayoutMessage(game.relayout);
   if (relaid) hud.flash(relaid, { ms: NOTICE_MS });
 
-  const sheets = createSheets({ game, root: $('sheet'), say: tell, pc, face: thumbs.face, onChange: () => syncCursor(), onDone: () => backToPlay() });
+  const sheets = createSheets({ game, root: $('sheet'), say: tell, pc, face: thumbs.face, onChange: () => syncCursor(), onDone: () => backToPlay(), notebook: { audio, still, settings: () => shell.settings, onPlain: (on) => shell.set('plainHand', on) } });
   const who = createWhoCard({ game, root: $('who'), face: thumbs.face, onClose: () => backToPlay(), onChange: () => syncCursor() });
 
   // --- écrans et souris : tout écran ouvert libère la souris ; Échap ferme celui du dessus ---
@@ -177,9 +167,10 @@ function run(entry, opening) {
     const t = escapeTarget(screens());
     if (t === 'placing') stopPlacing(); else if (t === 'sheet') sheets.close(); else if (t === 'card') who.hide(); else if (t === 'plan') setView('toggle');
   }
-  // keyboard : la vue plan s'ouvre d'une touche sur un bouton ; le focus y va, et Tab passe d'un bouton à l'autre.
-  function setView(type, { keyboard = false } = {}) {
-    const next = nextView(view, type); if (next === view) return;
+  // keyboard : la vue plan s'ouvre d'une touche sur un bouton ; le focus y va, et Tab passe d'un bouton à l'autre. Dans le noir du lendemain, seule
+  // l'histoire change de vue (inDark).
+  function setView(type, { keyboard = false, inDark = false } = {}) {
+    if (story.frozen && !inDark) return; const next = nextView(view, type); if (next === view) return;
     const changed = next.view !== view.view; view = next;
     if (changed) { renderer.setView(view.view); document.body.classList.toggle('fp', isFp()); hud.setPlanView(isPlan()); planView.hideTip(); hud.clearFlash(); renderer.resize(); }
     syncCursor(); navigating = keyboard && isPlan(); if (navigating) planView.land();
@@ -188,7 +179,7 @@ function run(entry, opening) {
   const followInput = (s) => { if (simRuns(s)) game.resume('fp-pause'); else game.pause('fp-pause'); };
   function pauseInfo() {
     const s = st(); const o = game.objective(); const t = stepText(o, { plan, point: guide.target?.point, closing: guide.closing, spec: guide.spec });
-    hud.setPauseInfo({ where: `${s.clubName}, jour ${s.day}, ${clockStr(s.t)}`, mission: t.mission, title: t.title, done: Math.max(0, t.index - 1), total: t.count });
+    hud.setPauseInfo({ where: `${s.clubName}, ${story.moment.phrase}`, mission: t.mission, title: t.title, done: Math.max(0, t.index - 1), total: t.count });
   }
   function onInputChange(v, s, prev) {
     const leaving = !selfSync && prev.sheetOpen && !s.sheetOpen;
@@ -201,7 +192,7 @@ function run(entry, opening) {
     if (s.mode !== MODES.PLAY) { if (radial.open) radial.cancel(); renov.end(); }
     if (prev.mode === MODES.PLAY && s.mode !== MODES.PLAY && place.active && isFp()) stopPlacing();
     followInput(s);
-    if (leaving) { closeTop(); syncCursor(); }
+    if (leaving) { closeTop(); syncCursor(); if (!wantsCursor(screens())) backToPlay({ quiet: true }); }      // Échap a fermé l'écran : le jeu reprend, sans voile si le navigateur rend la souris
   }
 
   // --- PC (D6) : s'asseoir, puis le bureau prend toute la page ; Échap ou « Se lever » le referme, puis ramène la caméra ---
@@ -213,7 +204,7 @@ function run(entry, opening) {
     if (seat.sit(fp.body, { fov: shell.settings.fov, aspect: r.width / Math.max(1, r.height) })) syncCursor();
   }
   function onSeat(event) {
-    if (event === 'seated') sheets.open('pc'); else if (event === 'stood') syncCursor();
+    if (event === 'seated') sheets.open('pc'); else if (event === 'stood') { syncCursor(); backToPlay({ quiet: true }); }      // la souris revient au jeu : pas de voile à chaque sortie du PC
   }
   function standUp() {
     if (!seat.busy) return;
@@ -243,6 +234,7 @@ function run(entry, opening) {
     person: (r) => who.show(r.id),
     // Ménage (J3a) : tenir E ou le clic ; le bruit de l'outil suffit, sans clic d'écran.
     renov: (r) => renov.begin('renov', r.id), wipe: (r) => renov.begin('wipe', r.id),
+    notebook: () => sheets.open('notebook'), cap: () => story.takeCap(),
   };
   // Refus d'une cible visée : quand l'invite en donne déjà la raison, elle se secoue et le son suffit.
   function refuse(result, id) {
@@ -253,12 +245,12 @@ function run(entry, opening) {
   function interactAimed() {
     const aimed = fp.aim(); if (curtain.begin(aimed?.id) || renov.beginAction(aimed)) return null;      // la commande part à la fin du geste
     const r = fp.interact(); if (!r) return null;
-    const { open } = r.result; if (open && !HANDS_ON.includes(open) && !fp.prompt?.info) audio.play(SOUNDS.CLICK);      // une invite d'information n'ouvre rien
+    const { open } = r.result; if (open && !QUIET.includes(open) && !fp.prompt?.info) audio.play(SOUNDS.CLICK);      // une invite d'information n'ouvre rien
     if (open) OPEN[open]?.(r.result); else refuse(r.result, r.target.id);
     return r;
   }
   // Souris : le cercle ouvert la prend (choix du secteur), assis au PC elle ne tourne pas la tête.
-  const lookRouter = (dx, dy) => { if (radial.open) radial.move(dx, dy); else if (!seat.busy) fp.look(dx, dy); };
+  const lookRouter = (dx, dy) => { if (story.frozen) return; if (radial.open) radial.move(dx, dy); else if (!seat.busy) fp.look(dx, dy); };
   // Écran modal sans curseur (souris capturée) : choix en cercle, pose en main.
   const isModal = () => radial.open || (place.active && isFp());
   const gesturing = () => renov.holding || curtain.holding;      // geste maintenu en cours
@@ -266,9 +258,10 @@ function run(entry, opening) {
     const free = !radial.open && !seat.busy;
     if (action === 'cancel') { if (radial.open) radial.cancel(); else if (place.active) stopPlacing(); return; }   // clic droit
     if (action === 'plan') { if (free) setView('toggle'); return; }
-    if (action === 'phone') { if (free && !place.active) phoneKey(); return; }
+    if (action === 'wait') { story.wait(phase); return; }
+    if (action === 'phone') { if (free && !place.active && !story.locked) phoneKey(); return; }
     if (phase === 'end') { curtain.end(); renov.end(); return; }
-    if (phase !== 'start') return;
+    if (phase !== 'start') return; if (story.locked) { input.drop(action); return; }      // la nuit finit : plus rien ne s'ouvre jusqu'au matin
     let done = true;
     if (radial.open) radial.confirm(); else if (place.active) commitPlace(); else if (!seat.busy) done = Boolean(interactAimed());
     // Action immédiate : rien n'est tenu. Appui dans le vide : la touche reste tenue, et le geste part si la poussière passe sous le réticule.
@@ -302,15 +295,16 @@ function run(entry, opening) {
     return r;
   }
   // Fin de pose dans un clic : retour en première personne avec la souris capturée (geste de l'utilisateur).
-  const backToPlay = () => { if (isFp()) input.click(); };
+  const backToPlay = (o) => { if (isFp()) input.click(o); };
   const planView = createPlanView({ game, renderer, canvas, $, place, isPlan, onCommit: commitPlace, onCancelPlacing: () => { stopPlacing(); backToPlay(); },
     // Clic sur un client : sa fiche, ou la feuille de décision s'il lève la main (secours accessible du choix en cercle).
     onPerson: (id) => { if (id && game.decisionView(id)) sheets.open('decision', { visitId: id }); else if (id) who.show(id); else who.hide(); },
-    onPc: () => sheets.open('pc'), onQuit: quit, onBack: () => { setView('toggle'); backToPlay(); } });
+    onPc: () => { if (story.locked) return; const r = game.pcAccess(); if (r.ok) sheets.open('pc'); else tell(r, 'pc'); }, onQuit: quit, onBack: () => { setView('toggle'); backToPlay(); } });
 
   input = bindInput({ target: canvas, getSettings: () => shell.settings, onChange: onInputChange, onAction, onLook: lookRouter,
     onLockError: (m) => hud.flash(m, { tone: 'refusal' }), onKeySeen: shell.onKeySeen, onGesture: () => audio.unlock(), captureKey: (e) => placeKey(e) || radial.key(e.code), isModal });
   hud.show(describeMode(input.state)); followInput(input.state); document.body.classList.add('fp', 'veiled');
+  const story = createStory({ game, renderer, shell, still, input, fp, start, isPlan, toFirst: () => setView('toggle', { inDark: true }), onIntro: guide.hide, pageWaits: () => sheets.notebook.hasNew }); if (intro) story.play();
 
   document.addEventListener('pointerdown', () => { navigating = false; });
   document.addEventListener('keydown', (e) => {
@@ -333,13 +327,14 @@ function run(entry, opening) {
   }
 
   // --- boucle ---
-  const overlay = createOverlay({ game, renderer, hotsEl: $('hots'), namesEl: $('names'), onAction: (id, e) => { tell(game.interact(id), id); if (e?.detail === 0) planView.land(); } });
+  const overlay = createOverlay({ game, renderer, hotsEl: $('hots'), namesEl: $('names'), onAction: (id, e) => { if (story.locked) return; tell(game.interact(id), id); if (e?.detail === 0) planView.land(); } });
   new ResizeObserver(() => renderer.resize()).observe($('stage-wrap')); renderer.resize();
   const evening = eveningShare;      // part de la soirée, d'après les heures du jour
   let last = performance.now();
-  const graphics = createGraphicsWatch({ renderer, game, forced: opening.forced, note: $('fp-note-quality'), say: (m) => hud.flash(m, { ms: NOTICE_MS }), release: () => document.exitPointerLock?.(), gate: (t, m) => gate(t, m, [btn('Recharger', () => location.reload())], CAUSE), close: () => { if ($('gate').dataset.cause === CAUSE) $('gate').hidden = true; } });
+  const graphics = createGraphicsWatch({ renderer, game, forced: opening.forced, note: $('fp-note-quality'), say: (m) => hud.flash(m, { ms: NOTICE_MS }), release: () => document.exitPointerLock?.(), gate: (t, m) => gate(t, m, [reload()], CAUSE), close: () => closeGate(CAUSE) });
   function loop(now) {
-    const dt = (now - last) / 1000; last = now; graphics.frame(dt, { playing: input.state.mode === MODES.PLAY, quality: shell.settings.quality });
+    const dt = (now - last) / 1000; last = now; graphics.frame(dt, { playing: input.state.mode === MODES.PLAY && !story.intro, quality: shell.settings.quality });
+    if (story.introFrame(dt)) { renderer.sync(st(), { poses: game.visitorPoses(), k: game.interpolation() }); renderer.draw(); requestAnimationFrame(loop); return; }
     game.advance(dt);
     const s = st(); const fpShown = isFp();
     // Aucune feuille ne s'ouvre seule (D1) ; une feuille devenue sans objet se ferme.
@@ -351,31 +346,32 @@ function run(entry, opening) {
     const signals = game.signals(); const busy = Boolean(sheets.kind) || seat.busy || radial.open || renov.photoOpen;
     const playing = fpShown && input.state.mode === MODES.PLAY && !radial.open;
     if (playing) fp.turn(input.turn, Math.min(0.1, dt));
-    fp.frame(dt, { actions: input.actions, playing, visible: fpShown, quiet: !simRuns(input.state), camera: seat.camera(), signals, aim: !place.active, isGoal: guide.isGoal, gesture: gesturing() || renov.quiet, invite: renov.prompt });
-    if (playing && input.pressing && !gesturing() && !place.active) renov.slide(fp.target);      // appuyé trop tôt, puis amené dessus
+    fp.frame(dt, { actions: story.actions(input.actions), playing, visible: fpShown, quiet: !simRuns(input.state), camera: seat.camera(), signals, aim: !place.active && !story.locked, isGoal: guide.isGoal, gesture: gesturing() || renov.quiet, invite: renov.prompt });
+    if (playing && input.pressing && !gesturing() && !place.active && !story.locked) renov.slide(fp.target);      // appuyé trop tôt, puis amené dessus
     renov.frame(dt, { playing, target: playing ? fp.target : null, sight: fp.sight(), idle: goal.phase === 'idle' });
-    ambience.update(s, { running: simRuns(input.state), screen: busy }); curtain.tick(dt, playing ? fp.target?.id : null); leaveNotes.update(now, { busy: busy || veiled });
+    const hushed = story.hushed(goal.phase); story.frame(dt, { playing, actions: input.actions, busy: busy || place.active || gesturing() || who.open || renov.quiet || input.state.mode === MODES.PAUSE, goal: goal.phase, photoOpen: renov.photoOpen, photoDue: renov.photoDue });
+    ambience.update(s, { running: simRuns(input.state), screen: busy || story.waiting }); curtain.tick(dt, playing ? fp.target?.id : null); leaveNotes.update(now, { busy: busy || veiled });
     framePlacing(fpShown);
     const box = canvas.getBoundingClientRect(); const viewport = { width: box.width, height: box.height }; const room = layout.measure(now, viewport);
     const camera = fpShown ? { ...fp.cameraView(), aspect: viewport.width / Math.max(1, viewport.height) } : null;
-    guide.frame(now, { enabled: shell.settings.guides, view: view.view, busy: busy || renov.quiet, placing: place.active, pos: fp.body, camera, viewport, avoid: room.avoid, signals, aimed: fp.target, working: renov.zone, quiet: goal.phase === 'quest' });
+    guide.frame(now, { enabled: shell.settings.guides, view: view.view, busy: busy || renov.quiet || hushed, placing: place.active, pos: fp.body, camera, viewport, avoid: room.avoid, signals, aimed: fp.target, working: renov.zone, quiet: goal.phase === 'quest' });
     renderer.sync(s, { poses: game.visitorPoses(), k: game.interpolation(), answering: radial.visitId }); if (!pc.covers) renderer.draw(); thumbs.pump();      // sous le bureau du PC, la salle n'est pas dessinée
     // HUD : heure et caisse, liste, repères, noms, objectif
-    hud.setStatus({ clock: clockStr(s.t), cashCents: s.cashCents, now, day: s.day, share: evening(s), stopped: game.paused, quiet: pc.covers }); hud.setClub(s.clubName);
+    hud.setStatus({ ...story.moment, cashCents: s.cashCents, now, share: evening(s), stopped: game.paused, quiet: pc.covers }); hud.setClub(s.clubName);
     // Touche T affichée sur la ligne de l'appel seulement quand elle décroche d'ici (bureau ou 2,5 m du téléphone).
     const phoneKeyLabel = fpShown && game.ringing() && game.canPickUpPhone(fp.eye) ? shell.keyLabel(shell.settings.keys.phone) : null;
     const waiting = wipeNote.update(dt, { signals, playing, wiping: renov.wiping });
     signalsView.update({ signals: waiting, camera, viewport, now, phoneKey: phoneKeyLabel, edges: room.edges });
     const objective = overlay.update(s, { eye: fpShown ? fp.body : null, camera, viewport, avoid: room.avoid, answering: radial.visitId, serving: sheets.kind === 'counter' && !sheets.awaiting ? (game.atDesk() ?? game.atCounter()[0])?.id : null });
     // Étape ou mission finie : fêtée quand le joueur la voit (ni écran, ni voile devant) ; au PC, c'est lui qui la fête.
-    const point = guide.target?.point ?? null; goal.update(objective, { plan, point, placing: place.active, hold: busy || veiled || renov.quiet, skip: pc.covers, closing: guide.closing, spec: guide.spec }); pc.update({ now, clock: clockStr(s.t), objective, point });
-    goal.setHidden(Boolean(sheets.kind) || seat.busy || renov.photoOpen || (radial.open && narrowFor(viewport, room.rem)));
+    const point = guide.target?.point ?? null; goal.update(objective, { plan, point, placing: place.active, hold: busy || veiled || renov.quiet, skip: pc.covers, closing: guide.closing, spec: guide.spec }); pc.update({ now, objective, point });
+    goal.setHidden(Boolean(sheets.kind) || seat.busy || hushed || renov.photoOpen || (radial.open && narrowFor(viewport, room.rem)));
     hud.effects.frame((p) => renderer.screenOf(p.x, p.z, p.y));
     if (!fpShown) { planView.frame(); const k = shell.keyLabel(shell.settings.keys.plan); if ($('back-key').textContent !== k) $('back-key').textContent = k; }
     who.refresh(now);
     requestAnimationFrame(loop);
   }
-  requestAnimationFrame(loop); opening.start((m) => hud.flash(m, { ms: NOTICE_MS }));
+  requestAnimationFrame(loop); opening.start((m) => story.whenFree(() => hud.flash(m, { ms: NOTICE_MS })));
   // Crochets de test : hôtes de développement seulement (e2e du compte sur 127.0.0.1), jamais en production ;
   // ceux de la première personne exigent en plus le mode local (?local=1).
   if (!isDevHost(location.hostname)) return;
@@ -383,7 +379,7 @@ function run(entry, opening) {
   if (entry.local) {
     window.__tycoon.fp = createFpHooks({ fp, input, interact: interactAimed, paused: () => game.paused, onLook: lookRouter,
       setView: (v) => { if (view.view !== v) setView('toggle'); },
-      screens: () => ({ view: view.view, sheet: sheets.kind, placing: place.active, card: who.open, clean: { holding: renov.holding, tool: renov.tool, quiet: renov.quiet, photo: renov.photoOpen }, radial: radial.open, seat: seat.phase, guide: guide.target && { id: guide.target.id, shown: renderer.guide.visible },
+      screens: () => ({ view: view.view, sheet: sheets.kind, placing: place.active, card: who.open, clean: { holding: renov.holding, tool: renov.tool, quiet: renov.quiet, photo: renov.photoOpen }, radial: radial.open, seat: seat.phase, story: { intro: story.intro?.phase ?? null, locked: story.locked, waiting: story.waiting }, guide: guide.target && { id: guide.target.id, shown: renderer.guide.visible },
         place: place.active ? { x: place.state.x, z: place.state.z, rot: place.state.rot, step: place.step, tone: place.look?.tone ?? null, message: place.look?.message ?? null } : null }) });
   }
 }

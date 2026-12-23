@@ -7,6 +7,7 @@ import { plainFace } from '../fp/face.js';
 import { trapTab } from '../fp/focus.js';
 import { CFG, eur } from '../data/config.js';
 import { NEED_SHORT, needWords } from '../data/texts.js';
+import { nameField } from './namefield.js';
 
 const NB = '\u00a0';
 const BILLS = Object.freeze([5000, 6000, 10000]);
@@ -30,11 +31,17 @@ export const centsOf = (text) => { const v = Number(String(text ?? '').trim().re
 export function createTalk({ game, root, tell, close, redraw, next = redraw, face = plainFace }) {
   let draft = { visit: null, ...NEW_DRAFT }; let refusal = '';
 
-  function panel({ title, person, name, note, badge, wide = false, closable = false, wave = false, focus = null }, ...body) {
-    const portrait = h('span', { class: 'talk-portrait' }, face(person, name), h('span', { class: 'talk-badge', 'aria-hidden': 'true' }, icon(badge)));
+  // Qui parle. Sans personne connue (une voix qui n'a pas dit son nom) : le téléphone, aucun visage.
+  function whoBlock({ person, name, note, badge, wave = false }, attrs = { class: 'talk-who' }) {
+    const portrait = person ? h('span', { class: 'talk-portrait' }, face(person, name), h('span', { class: 'talk-badge', 'aria-hidden': 'true' }, icon(badge))) : h('span', { class: 'talk-nobody', 'aria-hidden': 'true' }, icon(badge));
     const bars = wave ? h('span', { class: 'talk-wave', 'aria-hidden': 'true' }, Array.from({ length: WAVE_BARS }, () => h('i'))) : null;
-    const el = h('section', { class: `talk${wide ? ' talk-wide' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': title, tabindex: '-1' }, h('h2', { class: 'sr' }, title),
-      h('div', { class: 'talk-who' }, portrait, h('strong', {}, name), h('span', {}, note), bars), h('div', { class: 'talk-main' }, body),
+    return h('div', attrs, portrait, h('strong', {}, name), h('span', {}, note), bars);
+  }
+  // was : la voix sans nom qui vient de dire le sien. Ses répliques arrivent l'une après l'autre, et le visage prend la place du téléphone avec la
+  // dernière (fp/story.css). data-meets : « true » pendant cette arrivée, « seen » si le joueur l'a abrégée.
+  function panel({ title, wide = false, closable = false, focus = null, was = null, ...who }, ...body) {
+    const el = h('section', { class: `talk${wide ? ' talk-wide' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': title, tabindex: '-1', dataset: { meets: String(Boolean(was)) } }, h('h2', { class: 'sr' }, title),
+      was && whoBlock(was, { class: 'talk-who talk-was', 'aria-hidden': 'true' }), whoBlock(who), h('div', { class: 'talk-main' }, body),
       closable ? h('button', { type: 'button', class: 'talk-close', onclick: close }, icon('close'), h('span', { class: 'sr' }, 'Fermer')) : null);
     el.addEventListener('keydown', (e) => trapTab(el, e));
     clear(root).append(el); (focus ?? el).focus?.();
@@ -102,16 +109,22 @@ export function createTalk({ game, root, tell, close, redraw, next = redraw, fac
   // --- appel ---
   function call() {
     const c = game.ringing(); if (!c) { close(); return; }
-    const v = game.callView(c); const person = String(c.callId).split('_')[0];
-    const who = { title: `${v.from} · ${v.role}`, person, name: v.from, note: v.role, badge: 'phone', wave: true };
+    const v = game.callView(c);
+    const who = ({ from, role, person }) => ({ title: `${from}, ${role}`, person, name: from, note: role, badge: 'phone', wave: true });
     const answer = (a) => {
       const r = game.answerCall(c.id, a.id); tell(r, 'answerCall');
       if (!r.reply?.length) { close(); return; }
-      const bye = h('button', { type: 'button', class: 'goal-btn', onclick: close }, 'Raccrocher');
-      panel({ ...who, focus: bye }, said(...r.reply), h('div', { class: 'actions' }, bye));
+      const field = v.ask === 'name' ? nameField({ id: 'talk-name', label: 'Je m’appelle', cls: 'talk-name', value: game.state.hero?.name ?? '', onInput: showAll, onEnter: hangUp }) : null;
+      const bye = h('button', { type: 'button', class: 'goal-btn', onclick: hangUp }, 'Raccrocher');
+      // Le prénom d'abord : refusé, sa raison s'écrit et l'appel reste ouvert. Laissé vide, on raccroche.
+      // Ses phrases arrivent encore : le premier appui (ou la première lettre) les montre toutes, il ne raccroche pas sur une question jamais lue.
+      const arriving = () => shown.dataset.meets === 'true' && (field?.el.getAnimations?.() ?? []).length > 0;
+      function showAll() { if (arriving()) shown.dataset.meets = 'seen'; }
+      function hangUp() { if (arriving()) { showAll(); return; } const named = field ? game.nameHero(field.input.value) : { ok: true }; if (named.ok) { close(); return; } field.refuse(named.message); field.input.focus(); }
+      const shown = panel({ ...who(game.callView(c)), was: v.stranger ? who(v) : null, focus: field?.input ?? bye }, said(...r.reply), field?.el, h('div', { class: 'actions' }, bye));
     };
     const buttons = v.answers.map((a, i) => h('button', { type: 'button', class: 'talk-answer', onclick: () => answer(a) }, h('kbd', { class: 'key', 'aria-hidden': 'true' }, String(i + 1)), h('span', {}, a.label)));
-    const el = panel({ ...who, focus: buttons[0] }, said(...v.lines), h('div', { class: 'actions col' }, buttons));
+    const el = panel({ ...who(v), focus: buttons[0] }, said(...v.lines), h('div', { class: 'actions col' }, buttons));
     // Touches 1, 2… : réponse directe (rangée des chiffres ou pavé).
     el.addEventListener('keydown', (e) => { const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code ?? '')?.[1]; if (n && buttons[n - 1] && !e.repeat) { e.preventDefault(); buttons[n - 1].click(); } });
   }

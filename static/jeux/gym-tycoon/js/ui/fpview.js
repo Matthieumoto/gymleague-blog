@@ -19,8 +19,9 @@ const SOFT_STEP = 0.45;              // les pas sous le bruit du balai ou du chi
 const GLIDE_RATE = 3;                // 1/s : le regard rejoint la porte en une seconde environ
 const idsOf = (signals, kind) => signals.filter((x) => x.kind === kind).map((x) => x.id);
 
-// start : pose de départ { x, z, yaw, pitch } (fp/start.js), sinon le point d'apparition ; onSaid(visite) : un client vient de parler.
-export function createFpView({ game, renderer, hud, audio, getSettings, start = game.spawn(), onSaid = () => {} }) {
+// start : pose de départ { x, z, yaw, pitch } (fp/start.js), sinon le point d'apparition ; onSaid(visite) : un client vient de parler ; onEvents(liste) :
+// évènements de la simulation depuis l'image d'avant (cette vue est la seule à les vider).
+export function createFpView({ game, renderer, hud, audio, getSettings, start = game.spawn(), onSaid = () => {}, onEvents = () => {} }) {
   const plan = game.plan(); const PLAYER = plan.player;
   const speeds = Object.freeze({ walkSpeed: PLAYER.walkSpeed, runSpeed: PLAYER.runSpeed });
   const zones = parquetZones(plan); const phone = phoneSpot(plan); const bell = bellSpot(plan); const till = tillSpot(plan); const kiosk = kioskSpot(plan);
@@ -45,8 +46,9 @@ export function createFpView({ game, renderer, hud, audio, getSettings, start = 
   // quiet : jeu suspendu (menu pause, voile) ; la sonnerie se tait puis reprend si l'appel sonne encore.
   // Clochette : un client ARRIVE à sa place au comptoir (signaux de la simulation) ; main levée : une nouvelle décision.
   function sounds(quiet, signals) {
+    const events = game.events(); if (events.length) onEvents(events);
     const snap = cueSnapshot({ counterIds: idsOf(signals, 'counter'), ringingId: game.ringing()?.id ?? null, decisionIds: idsOf(signals, 'decision') });
-    for (const c of cuesBetween(cues, snap, game.events())) {
+    for (const c of cuesBetween(cues, snap, events)) {
       if (c.cue === 'bell') audio.play(SOUNDS.BELL, { at: bell });
       else if (c.cue === 'till') audio.play(SOUNDS.TILL, { at: till });
       else if (c.cue === 'badge') beep = BADGE.read;
@@ -91,8 +93,8 @@ export function createFpView({ game, renderer, hud, audio, getSettings, start = 
     look(dx, dy) { const s = getSettings(); glide = null; body = withLook(body, look(body, dx, dy, { sensitivity: s.sensitivity, invertY: s.invertY })); },
     // Flèches du clavier (fp/input.js heldTurn) : le regard tourne tant qu'elles sont tenues.
     turn(turn, dt) { const next = turnBy(body, turn, dt); if (next !== body) { glide = null; body = withLook(body, next); } },
-    // Le regard glisse vers un point (le rideau qui descend) ; la souris, les flèches ou un pas l'arrêtent aussitôt.
-    turnTo(p) { const dx = p.x - body.x; const dz = p.z - body.z; glide = { yaw: Math.atan2(dx, dz), pitch: Math.atan2(p.y - PLAYER.eyeHeight, Math.hypot(dx, dz)) }; },
+    // Le regard glisse vers un point (le rideau qui descend) ; la souris, les flèches ou un pas l'arrêtent aussitôt. still : il y est d'un coup.
+    turnTo(p, { still = false } = {}) { const dx = p.x - body.x; const dz = p.z - body.z; const to = { yaw: Math.atan2(dx, dz), pitch: Math.atan2(p.y - PLAYER.eyeHeight, Math.hypot(dx, dz)) }; glide = still ? null : to; if (still) body = withLook(body, to); },
     // E ou clic gauche : vise, puis une seule commande. Renvoie { target, result } ou null si rien n'est visé.
     interact() {
       const t = aim(); target = t;
