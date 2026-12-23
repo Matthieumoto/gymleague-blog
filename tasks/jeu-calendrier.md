@@ -39,3 +39,5 @@
   5. Paragraphe des mentions légales, directement en ligne (la page y est en avance sur Git).
 - Retour arrière : `main.js`, puis `scores.php`, puis `lib.php`. Laisser le secret. Ne jamais envoyer ni écraser `api-jeu/data.php`.
 - Opposition d'un joueur : trouver sa clé par son nom dans `data.php`, l'ajouter à `api-jeu/oppositions.php` (`<?php return ['clé'];`).
+- EN LIGNE le 2026-12-23 à 17 h 14, sur accord de Matt (« Oui, mets en ligne »). Fichiers comparés aux versions testées. Clé créée sur le serveur par un installeur à usage unique, effacé ; jamais affichée, copie au Trousseau à faire par Matt.
+- Sauvegardes Pulse d'avant : `main.js` 20261223-161350317-76dd, `scores.php` 20261223-161307543-e483, `lib.php` 20261223-161306532-7f08, `session.php` 20261223-161224724-6640, `account-api.js` 20261223-161343092-40f6, `jeu-ui.css` 20261223-161342159-d07e, mentions 20261223-161358840-8061.
