@@ -22,6 +22,7 @@ test('cible de l’étape : Q01 à Q08, chaque étape a sa cible (ou aucune), pr
     if (HOTSPOTS[id]) { assert.ok(proche(t.point, HOTSPOTS[id]) && t.point.y === HOTSPOTS[id].y, `${id} : point d’action`); assert.ok(proche(t.stand, HOTSPOTS[id].stand), `${id} : point d’appui`); }
   };
   const pc = (t) => { assert.deepEqual([t.id, t.kind, t.label], ['pc', 'pc', 'PC du bureau']); assert.ok(proche(t.point, centre(plan.pc))); assert.ok(proche(t.stand, plan.access.find((a) => a.id === 'pc'))); };
+  const reserve = (t) => { assert.deepEqual([t.id, t.kind, t.label], ['reserve', 'reserve', 'Réserve']); assert.ok(proche(t.stand, plan.access.find((a) => a.id === 'reserve'))); };
   const ok = (r) => { assert.equal(r.ok, true, r.message); return r; };
 
   action(cible('Q01', 'curtain'), 'curtain'); g.interact('curtain');
@@ -32,12 +33,12 @@ test('cible de l’étape : Q01 à Q08, chaque étape a sa cible (ou aucune), pr
   assert.equal(cible('Q01', 'room').kind, 'renov'); menage(g);
   action(cible('Q02', 'chassis'), 'trolley'); g.interact('trolley');
   pc(cible('Q02', 'kit')); ok(g.buy('bench_kit'));
-  pc(cible('Q02', 'place'));
+  reserve(cible('Q02', 'place'));      // le banc est sur le chariot : on va le chercher
   const zone = cible('Q02', 'place', { placing: true }); assert.deepEqual([zone.id, zone.kind], ['zone', 'zone']);
   assert.ok(!plan.staffZones.some((z) => zone.point.x > z.x0 && zone.point.x < z.x1 && zone.point.z > z.z0 && zone.point.z < z.z1), 'zone de pose hors des pièces du personnel');
   ok(g.place({ itemId: 'i1', x: 3, z: 5, rot: 0 }));
   pc(cible('Q03', 'lot')); ok(g.buy('lot_force')); pc(cible('Q03', 'lockers')); ok(g.buy('lockers_mod')); pc(cible('Q03', 'wckit')); ok(g.buy('wc_kit'));
-  pc(cible('Q03', 'install')); assert.equal(cible('Q03', 'install', { placing: true }).kind, 'zone');
+  reserve(cible('Q03', 'install')); assert.equal(cible('Q03', 'install', { placing: true }).kind, 'zone');
   for (const [def, x, z, rot] of POSE_SOIREE) ok(g.place({ uid: g.state.inventory.find((i) => i.def === def).uid, x, z, rot }));
   action(cible('Q03', 'water'), 'water'); g.interact('water');
   const wc = g.state.items.find((i) => i.def === 'wc');
@@ -104,7 +105,7 @@ test('textes : titre court (32 signes au plus), détail d’une phrase ; le lieu
   assert.equal(stepText(o, { plan, point: { x: 9, z: 1 } }).detail, 'La vanne est dans la salle.');
   assert.equal(stepText(o, { plan, point: null }).detail, 'La vanne est dans la salle.');
   const libre = stepText(null);
-  assert.deepEqual([libre.title, libre.detail, libre.count], ['Journée libre', 'Accueille, équipe, fidélise.', 0]);
+  assert.deepEqual([libre.title, libre.detail, libre.count], ['Journée libre', 'Histoire à suivre. D’ici là, agrandis ta salle et entraîne-toi.', 0]);
 });
 
 test('textes : une étape absente de la table est découpée d’office (titre, puis détail)', async () => {

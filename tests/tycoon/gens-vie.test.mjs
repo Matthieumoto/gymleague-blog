@@ -114,3 +114,8 @@ test('modèles : preload refuse une liste absente ; écrans : cases en nombre fi
 test('règles du projet : modules des personnages sans innerHTML, eval ni console.log, 400 lignes au plus', () => {
   for (const f of ['people3d', 'people-path', 'people-stand', 'people-glasses', 'people-lids', 'people-model', 'people-material', 'people-look', 'assets-start', 'screens', 'mirror', 'street-glass']) { const code = readFileSync(join(JEU, 'js/ui', `${f}.js`), 'utf8'); assert.doesNotMatch(code, /innerHTML|\beval\(|console\.log|insertAdjacentHTML/, f); assert.ok(code.split('\n').length <= 400, f); }
 });
+
+test('animations : une seule tranche d’octets, l’en-tête pèse moins de 70 % du fichier ; chaque piste garde ses clés dans les bornes du fichier', () => {
+  const b = readFileSync(join(JEU, 'assets/people/animations.glb')); const n = b.readUInt32LE(12); const g = JSON.parse(b.subarray(20, 20 + n).toString()); assert.equal(g.bufferViews.length, 1); assert.ok(n < b.length * 0.7, `${n} sur ${b.length}`); assert.equal(g.animations.length, 30);
+  const taille = { 5122: 2, 5126: 4 }; const large = { SCALAR: 1, VEC3: 3, VEC4: 4 }; for (const a of g.accessors) { const debut = a.byteOffset ?? 0; assert.equal(debut % 4, 0); assert.ok(debut + a.count * large[a.type] * taille[a.componentType] <= g.buffers[0].byteLength); }
+});

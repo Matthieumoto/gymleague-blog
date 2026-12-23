@@ -14,6 +14,7 @@ export const BOUNDS = Object.freeze({
   sensitivity: Object.freeze({ min: 0.1, max: 5, step: 0.1, decimals: 2 }),
   fov: Object.freeze({ min: 60, max: 100, step: 1, decimals: 0 }),
   volume: Object.freeze({ min: 0, max: 1, step: 0.05, decimals: 2 }),
+  voice: Object.freeze({ min: 0, max: 1, step: 0.05, decimals: 2 }),
 });
 
 export const DEFAULT_SETTINGS = Object.freeze({
@@ -25,9 +26,12 @@ export const DEFAULT_SETTINGS = Object.freeze({
   wipeSeen: false,         // l'essuyage des machines a été dit, ou déjà fait (fp/wipenote.js)
   reticle: 'medium',
   holdMode: 'hold',
+  rush: true,              // le temps file tout seul quand rien n'attend le joueur (ui/waitctl.js, ui/lullctl.js)
   assist: false,           // nettoyage assisté : maintenir la touche suffit, sans bouger la souris
   steady: false,           // série sans rythme : maintenir la touche fait toute la série
   volume: 0.8,
+  voices: true,            // les répliques, le téléphone et le carnet sont dits ; coupées, leur texte reste
+  voice: 1,                // volume des voix, sous le volume général
   captions: false,
   quality: 'moyen',        // qualité graphique : textures, ombres, miroir, définition
   guides: true,            // flèches au sol vers l'objectif, pendant le tutoriel
@@ -48,7 +52,8 @@ function numberSetting(name, value) {
 const CHECKS = Object.freeze({
   sensitivity: (v) => numberSetting('sensitivity', v),
   fov: (v) => numberSetting('fov', v),
-  volume: (v) => numberSetting('volume', v),
+  volume: (v) => numberSetting('volume', v), voice: (v) => numberSetting('voice', v),
+  voices: (v) => (typeof v === 'boolean' ? v : DEFAULT_SETTINGS.voices),
   invertY: (v) => (typeof v === 'boolean' ? v : DEFAULT_SETTINGS.invertY),
   headBob: (v) => (typeof v === 'boolean' ? v : DEFAULT_SETTINGS.headBob),
   bobChosen: (v) => v === true,
@@ -60,6 +65,7 @@ const CHECKS = Object.freeze({
   reticle: (v) => (RETICLE_SIZES.includes(v) ? v : DEFAULT_SETTINGS.reticle),
   assist: (v) => (typeof v === 'boolean' ? v : DEFAULT_SETTINGS.assist),
   steady: (v) => v === true,
+  rush: (v) => (typeof v === 'boolean' ? v : DEFAULT_SETTINGS.rush),
   holdMode: (v) => (HOLD_MODES.includes(v) ? v : DEFAULT_SETTINGS.holdMode),
   keys: (v) => sanitizeKeys(v),
 });

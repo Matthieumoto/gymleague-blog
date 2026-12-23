@@ -2,15 +2,25 @@
    piste sombre, remplissage blanc cerné, zone orange. */
 .fp-train { position: absolute; inset: 0; } .fp-prompt-move { order: 2; } .fp-prompt-train { order: 1; }
 .tr-center { position: absolute; left: 50%; top: 36%; display: grid; justify-items: center; gap: .625rem; transform: translate(-50%, -5.25rem); transition: transform var(--vite) var(--courbe); }
-.tr-dial { position: relative; width: 10.5rem; height: 10.5rem; }
+.tr-center { translate: calc(var(--x, 0) * clamp(0rem, 50vw - 5.75rem * var(--size, 1), 17rem)) calc(var(--y, 0) * var(--roam-y, 4.5rem) + max(var(--y, 0), 0) * var(--roam-y, 4.5rem) / 3); transition: transform var(--vite) var(--courbe), translate var(--fete) cubic-bezier(.3, 1.35, .5, 1); }
+.tr-dial { position: relative; width: 10.5rem; height: 10.5rem; margin-block: calc((var(--size, 1) - 1) * 5.25rem); scale: var(--size, 1); transition: scale var(--fete) cubic-bezier(.3, 1.35, .5, 1), margin var(--fete) var(--courbe); }
+/* L'enchaînement au milieu du rond, et le mot qui s'envole. */
+.tr-combo, .tr-shout { position: absolute; left: 50%; top: 50%; translate: -50% -50%; font-style: normal; font-weight: 800; letter-spacing: -.03em; color: #fff; text-shadow: 0 0 .25rem rgb(20 20 22 / .9), 0 .125rem .75rem rgb(20 20 22 / .75); white-space: nowrap; }
+.tr-combo { font-size: 3rem; } .tr-combo[data-turn="a"] { animation: tr-hop var(--fete) var(--courbe); } .tr-combo[data-turn="b"] { animation: tr-hop-b var(--fete) var(--courbe); }
+.tr-shout { top: -.75rem; font-size: 1.75rem; color: var(--orange-vif); opacity: 0; } .tr-shout[data-turn="a"] { animation: tr-fly 900ms var(--courbe); } .tr-shout[data-turn="b"] { animation: tr-fly-b 900ms var(--courbe); }
+@keyframes tr-hop { from { transform: scale(1.9) rotate(-8deg); } } @keyframes tr-hop-b { from { transform: scale(1.9) rotate(8deg); } }
+@keyframes tr-fly { 0% { opacity: 0; transform: translateY(1rem) scale(.7); } 25%, 65% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-1.25rem); } } @keyframes tr-fly-b { 0% { opacity: 0; transform: translateY(1rem) scale(.7); } 25%, 65% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-1.25rem); } }
 .tr-ring { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
 .tr-ring circle { fill: none; } .tr-track { stroke: rgb(20 20 22 / .5); stroke-width: 17; } .tr-near { stroke: rgb(255 255 255 / .34); stroke-width: 11; }
 .tr-just { stroke: var(--orange); stroke-width: 17; } .tr-edge { stroke: #fff; stroke-width: 0; transition: stroke-width var(--presse); }
+/* La zone glisse jusqu'à sa nouvelle place pendant la poussée. */
+.tr-near, .tr-just { transition: stroke-dashoffset var(--vite) var(--courbe), stroke-dasharray var(--vite) var(--courbe); }
 .tr-fill { stroke: #fff; stroke-width: 7; } .tr-ring .tr-head { fill: #fff; stroke: rgb(20 20 22 / .55); stroke-width: 2; transform: rotate(90deg); transform-origin: 50% 50%; }
 .tr-center[data-hot="true"] .tr-just { stroke: var(--orange-vif); stroke-width: 24; } .tr-center[data-hot="true"] .tr-head { fill: var(--orange-vif); stroke: #fff; stroke-width: 3; }
 .tr-burst { position: absolute; inset: .5rem; border-radius: 50%; border: .375rem solid #fff; opacity: 0; }
 .tr-burst[data-v="juste"] { border-color: var(--orange-vif); box-shadow: 0 0 2.25rem rgb(255 125 48 / .8), inset 0 0 2.25rem rgb(255 125 48 / .55); }
 .tr-burst[data-v="juste"][data-turn="a"] { animation: tr-burst 520ms var(--courbe); } .tr-burst[data-v="juste"][data-turn="b"] { animation: tr-burst-b 520ms var(--courbe); }
+.tr-burst[data-v="juste"][data-feat="true"] { border-width: .625rem; border-color: #fff; box-shadow: 0 0 3rem var(--orange-vif), inset 0 0 3rem var(--orange-vif); }
 .tr-burst[data-v="presque"][data-turn="a"] { animation: tr-soft 420ms var(--courbe); } .tr-burst[data-v="presque"][data-turn="b"] { animation: tr-soft-b 420ms var(--courbe); }
 @keyframes tr-burst { 0% { opacity: 1; transform: scale(.94); } 100% { opacity: 0; transform: scale(1.42); } } @keyframes tr-burst-b { 0% { opacity: 1; transform: scale(.94); } 100% { opacity: 0; transform: scale(1.42); } }
 @keyframes tr-soft { 0% { opacity: .7; } 100% { opacity: 0; } } @keyframes tr-soft-b { 0% { opacity: .7; } 100% { opacity: 0; } }
@@ -18,6 +28,7 @@
 .tr-dots { display: flex; gap: .4375rem; padding: .4375rem .625rem; border-radius: var(--r-pilule); background: rgb(20 20 22 / .5); }
 .tr-dots i { width: .75rem; height: .75rem; border-radius: 50%; box-shadow: inset 0 0 0 2px rgb(255 255 255 / .5); }
 .tr-dots i[data-v="juste"] { background: var(--orange-vif); box-shadow: 0 0 .5rem rgb(255 125 48 / .85); } .tr-dots i[data-v="presque"] { background: #fff; box-shadow: none; } .tr-dots i[data-v="rate"] { background: rgb(255 255 255 / .3); box-shadow: none; transform: scale(.7); }
+.tr-dots i[data-v="juste"][data-feat="true"] { box-shadow: 0 0 0 2px #fff, 0 0 .625rem rgb(255 125 48 / .95); }
 .tr-dots i[data-turn] { animation: tr-pop var(--vite) var(--courbe); } @keyframes tr-pop { from { transform: scale(1.9); } }
 .fp-hud .tr-cue { display: flex; align-items: center; gap: .5rem; min-height: 2.5rem; padding: 0 .625rem 0 1rem; border-radius: var(--r-pilule); background: var(--plaque); box-shadow: var(--ombre-hud); font-size: 1.125rem; font-weight: 600; letter-spacing: -.01em; }
 .tr-cue:not(:has(kbd:not([hidden]))) { padding-right: 1rem !important; } .tr-cue:not(:has(> :not([hidden]))) { visibility: hidden; } .tr-cue:has(span[hidden]) { padding-left: .625rem !important; }
@@ -48,8 +59,8 @@
 /* Pendant une série : la mission s'efface, les gens qui attendent restent. */
 :is(.goal-card, .fp-tool) { transition: opacity var(--vite), transform var(--vite); } body.training .goal-card { opacity: 0; } body.training .fp-reticle { visibility: hidden; } .fp-train:not([hidden]) ~ .fp-captions { bottom: calc(var(--marge) + 13.5rem); }
 @media (max-width: 80rem) { body.training .fp-waiting { bottom: calc(var(--marge) + 12.5rem); } }
-@media (max-height: 40rem) { .tr-center, .fp-train:has(.tr-report:not([hidden])) .tr-center { transform: translate(-50%, -7rem); } .tr-dial { width: 8.5rem; height: 8.5rem; } }
-@media (prefers-reduced-motion: reduce) { .tr-burst[data-v="juste"][data-turn] { animation-name: tr-soft; } .tr-burst[data-v="juste"][data-turn="b"] { animation-name: tr-soft-b; } .tr-center[data-cue="hold"] .tr-cue, .tr-dots i[data-turn], .tr-panel, .tr-report[data-turn] .tr-now { animation: none; } }
+@media (max-height: 40rem) { .tr-center, .fp-train:has(.tr-report:not([hidden])) .tr-center { transform: translate(-50%, -7rem); } .tr-center { --roam-y: 1rem; } .tr-dial { width: 8.5rem; height: 8.5rem; } }
+@media (prefers-reduced-motion: reduce) { .tr-near, .tr-just, .tr-center, .tr-dial { transition: none; } .tr-combo[data-turn] { animation: none; } .tr-shout[data-turn] { animation-name: tr-soft; } .tr-burst[data-v="juste"][data-turn] { animation-name: tr-soft; } .tr-burst[data-v="juste"][data-turn="b"] { animation-name: tr-soft-b; } .tr-center[data-cue="hold"] .tr-cue, .tr-dots i[data-turn], .tr-panel, .tr-report[data-turn] .tr-now { animation: none; } }
 
 /* --- Réputation (fp/reputeview.js) : sous la caisse, la pilule du niveau, puis la ligne du corps. --- */
 .rp-stack { position: absolute; right: var(--marge); top: calc(var(--marge) + 3.75rem); display: grid; justify-items: end; gap: .375rem; } .rp-row { display: flex; align-items: center; gap: .5rem; }

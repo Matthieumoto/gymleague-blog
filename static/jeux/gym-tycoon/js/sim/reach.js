@@ -5,15 +5,17 @@
 // Repère : x vers la droite, z s'éloigne de la façade, y vertical. Cap 0 = regard vers +z, cap positif vers +x.
 import { DEFS } from '../data/catalog.js';
 import { hotspotOf, WC_BOWL, WC_HOTSPOTS, WC_SCREENS, ITEM_HEIGHT, DEFAULT_ITEM_HEIGHT, PERSON } from '../data/hotspots.js';
-import { REACH_OF } from '../data/renov.js';
+import { REACH_OF, WEB_REACH } from '../data/renov.js';
 import { INTERACTIONS } from './interactions.js';
 import { zonesLeft } from './cleaning.js';
 import { capOnMat } from './evening.js';
-import { WALLS, FURNITURE, COUNTER, PC, PHONE, NOTEBOOK, CAP, footprint, rotVec } from './geometry.js';
+import { isDecision } from './places.js';
+import { WALLS, FURNITURE, COUNTER, PC, PHONE, NOTEBOOK, BELL, CAP, footprint, rotVec } from './geometry.js';
 
 export const REACH = 2;                 // m, de l'œil à la cible ; une cible peut avoir la sienne (reach : un balai va plus loin que la main)
 export const REACH_MARGIN = 0.5;        // tolérance de interactAt (le rendu interpole, la simulation avance par pas)
-const PLACE_LABEL = Object.freeze({ pc: 'PC du bureau', counter: 'Comptoir', phone: 'Téléphone du bureau', notebook: 'Carnet', cap: 'Ton bonnet' });
+const FLOOR_REACH = 3;                  // m : un marquage au sol se vise debout, de haut : 2,5 m devant soi
+const PLACE_LABEL = Object.freeze({ pc: 'PC du bureau', counter: 'Comptoir', phone: 'Téléphone du bureau', notebook: 'Carnet', bell: 'Clochette du comptoir', cap: 'Ton bonnet' });
 const PERSON_LABEL = 'Client';
 const OCCLUDERS = Object.freeze([...WALLS, ...FURNITURE]);
 const SHELF = 'shelves';                // un carton posé sur l'étagère se vise entre ses montants
@@ -61,7 +63,7 @@ function actionTargets(state) {
 function itemTargets(state) {
   return state.items.filter((it) => !it.stored && DEFS[it.def]).map((it) => {
     const def = DEFS[it.def];
-    return target(it.id, 'item', def.name, box3(footprint(def, it.x, it.z, it.rot), 0, ITEM_HEIGHT[def.id] ?? DEFAULT_ITEM_HEIGHT));
+    return { ...target(it.id, 'item', def.name, box3(footprint(def, it.x, it.z, it.rot), 0, ITEM_HEIGHT[def.id] ?? DEFAULT_ITEM_HEIGHT)), ...(def.walkable ? { reach: FLOOR_REACH } : {}) };
   });
 }
 const personBox = (p) => ({ x0: p.x - PERSON.radius, x1: p.x + PERSON.radius, z0: p.z - PERSON.radius, z1: p.z + PERSON.radius });
@@ -77,7 +79,10 @@ const ZONE_SHAPE = Object.freeze({
   sheet: (z) => box3(z.box, z.box.y0, z.box.y1), web: (z) => sphere(z.point, z.r),
   glass: (z) => box3({ ...z.rect, z0: 0, z1: FLAT }, z.rect.y0, z.rect.y1), floor: (z) => box3(z.rect, -FLAT, FLAT / 2),
 });
-const zoneTargets = (state) => zonesLeft(state).map((z) => ({ ...target(z.id, 'renov', z.name, ZONE_SHAPE[z.kind](z)), reach: REACH_OF[z.tool] ?? REACH }));
+const zoneTargets = (state) => zonesLeft(state).map((z) => ({ ...target(z.id, 'renov', z.name, ZONE_SHAPE[z.kind](z)), reach: z.kind === 'web' ? WEB_REACH : REACH_OF[z.tool] ?? REACH }));
+
+// Clochette du comptoir, une fois le drap retiré : elle sonne, rien ne change dans la partie.
+const bellTargets = (state) => (zonesLeft(state).some((z) => z.id === BELL.sheet) ? [] : [target('bell', 'bell', PLACE_LABEL.bell, sphere(BELL, BELL.r))]);
 
 // Bonnet sur le paillasson, tant que personne ne l'a ramassé (cap : la mémoire du jeu, Game.capTaken).
 const capTargets = (state, cap) => (cap && capOnMat(state) ? [{ ...target('cap', 'cap', PLACE_LABEL.cap, sphere(CAP, CAP.r)), reach: CAP.reach }] : []);
@@ -98,6 +103,7 @@ export function aimTargets(state, { persons = [], cap = true, parcels = [] } = {
     target('counter', 'counter', PLACE_LABEL.counter, box3(COUNTER, COUNTER.y0, COUNTER.y1)),
     target('phone', 'phone', PLACE_LABEL.phone, box3(PHONE, PHONE.y0, PHONE.y1)),
     target('notebook', 'notebook', PLACE_LABEL.notebook, box3(NOTEBOOK, NOTEBOOK.y0, NOTEBOOK.y1)),
+    ...bellTargets(state),
     ...capTargets(state, cap),
     ...zoneTargets(state),
     ...parcelTargets(parcels),
@@ -154,8 +160,10 @@ export function aimAt(state, eye, dir, { persons = [], reach = REACH, cap = true
   const len = Math.hypot(dir.x, dir.y, dir.z);
   if (len < 1e-9) return null;
   const d = { x: dir.x / len, y: dir.y / len, z: dir.z / len };
-  let first = null;
-  for (const h of hitsOf(aimTargets(state, { persons, cap, parcels }), eye, d, reach)) if (!first || h.rank < first.rank - TIE) first = h;
+  const hits = hitsOf(aimTargets(state, { persons, cap, parcels }), eye, d, reach); const nearest = (list) => list.reduce((a, h) => (!a || h.rank < a.rank - TIE ? h : a), null);
+  let first = nearest(hits);
+  // Main levée derrière quelqu'un qui passe : c'est à elle qu'on répond, pas au passant.
+  if (first?.t.kind === 'person' && !isDecision(state.visitors?.[first.t.id])) first = nearest(hits.filter((h) => h.t.kind === 'person' && isDecision(state.visitors?.[h.t.id]))) ?? first;
   if (!first) return null;
   const best = { id: first.t.id, kind: first.t.kind, label: first.t.label, dist: first.dist, ...(first.t.kind === 'stored' ? { ready: first.t.ready } : {}) };
   const hidden = OCCLUDERS.some((b) => { if (b.id === first.t.through) return false; const t = rayBox(eye, d, b, best.dist); return t !== null && t < best.dist - TIE; });

@@ -21,7 +21,7 @@ export const NEXT_CLIENT = Object.freeze({ min: 1, max: 2.5 });
 // notebook : { audio, still, settings(), onPlain(simple) } du carnet.
 export function createSheets({ game, root: sheet, say, pc = NO_PC, onChange = () => {}, onDone = () => {}, face, notebook = {} }) {
   const leave = () => { closeSheet(); onDone(); };
-  const talk = createTalk({ game, root: sheet, tell: say, face, close: leave, redraw: () => draw(), next: () => awaitNext() }); const book = createNotebook({ ...notebook, game, root: sheet, close: leave });
+  const talk = createTalk({ game, root: sheet, tell: say, face, audio: notebook.audio, close: leave, redraw: () => draw(), next: () => awaitNext() }); const book = createNotebook({ ...notebook, game, root: sheet, close: leave });
   let sheetKind = null; let visitId = null; let waited = null;      // waited : s depuis le client servi, null hors de cette attente
   // visitId : client visé (décision). Une décision déjà tranchée ne s'ouvre pas. coming : le client du comptoir fait ses derniers pas, le
   // panneau l'attend.
@@ -36,7 +36,7 @@ export function createSheets({ game, root: sheet, say, pc = NO_PC, onChange = ()
   // instant : le PC disparaît sans animation (une pose commence).
   function closeSheet({ instant = false } = {}) {
     const was = sheetKind;
-    if (was === 'notebook') book.close();
+    if (was === 'notebook') book.close(); if (was === 'call') talk.leave();
     sheetKind = null; visitId = null; waited = null; sheet.hidden = true; clear(sheet);
     if (was === 'pc') pc.close({ instant });
     game.resume('sheet'); onChange();

@@ -50,4 +50,14 @@ S = {
  "sonnerie_telephone": ("ljCaz7Xqw1oJKXSIJsLP",-22,False), "decrocher": ("133XdPUrjE55hzUlbMtA",-22,False),
  "raccrocher": ("ALWQ3QBw44YXGx87MDC2",-22,False), "neons_allumage": ("D3syRMVdmXc0Trv8vaSp",-22,False),
  "trousseau": ("7OHO1uW7I2hbisPrf0HM",-22,False), "page_tourne": ("10iYfLwE0stAPmKrgbf1",-22,False),
+ # boutique, livraisons, saut (23 décembre 2026)
+ "sonnette_hotel": ("1ZZKFj9djwFB2Jgy6iQN",-22,False),
+ "tiroir_caisse": ("2t6DrI9svVTlWFLCD4ma",-22,False),
+ "camionnette": ("TCngXD677tZiLFlPcfwz",-22,False),
+ "porte_camionnette": ("FSQqsWqK0d4L9xjz3Vys",-22,False),
+ "carton_pose": ("EkuvugGuy4Rz9VKOFYYP",-22,False),
+ "saut_appel": ("QbEqdG6KfZHDk9ri6oeH",-22,False),
+ "saut_reception": ("9FANe8FaoBCLOj0xMahL",-22,False),
 }
+# Bruits allégés : le moteur n'a rien d'utile dans les aigus, les autres durent moins de deux secondes.
+LEGERS = {"camionnette": "40k", "porte_camionnette": "48k", "carton_pose": "48k", "tiroir_caisse": "48k", "saut_appel": "48k", "saut_reception": "48k"}

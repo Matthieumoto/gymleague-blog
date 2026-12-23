@@ -9,6 +9,7 @@
 
 const step = (title, detail, target = null, more = {}) => Object.freeze({ title, detail, target: target && Object.freeze(target), ...more });
 const pc = (app, more = {}) => Object.freeze({ place: 'pc', app, ...more });
+const FETCH = Object.freeze({ place: 'reserve', take: true });      // un carton, ou le banc du chariot, à prendre dans la réserve
 
 export const STEPS = Object.freeze({
   Q01: Object.freeze({
@@ -21,13 +22,13 @@ export const STEPS = Object.freeze({
   Q02: Object.freeze({
     chassis: step('Sors le banc bleu', 'Derrière la porte grise. Prends le chariot.', { actions: ['trolley'] }),
     kit: step('Achète le kit du banc', 'La barre et les disques : 180\u00a0€, au catalogue du PC.', pc('catalog')),
-    place: step('Place le banc dans la salle', 'Depuis Stock et salle, au PC, ou dans la réserve.', pc('stock')),
+    place: step('Place le banc dans la salle', 'Il est dans la réserve, sur le chariot. Va le prendre.', FETCH),
   }),
   Q03: Object.freeze({
     lot: step('Choisis ta spécialité', 'Force, Cardio ou Hybride. Un seul lot, 80\u00a0€.', pc('catalog')),
     lockers: step('Commande les casiers', '60\u00a0€, dans le catalogue.', pc('catalog')),
     wckit: step('Remets les WC en service', '45\u00a0€, dans le catalogue.', pc('catalog')),
-    install: step('Installe ton matériel', 'Cartons dans la réserve, ou Stock au PC. Casiers au mur.', pc('stock')),
+    install: step('Installe ton matériel', 'Le livreur pose les cartons dans la réserve. Casiers au mur.', FETCH),
     water: step('Ouvre l’arrivée d’eau', 'La vanne est {lieu}.', { actions: ['water'] }),
     clean: step('Nettoie les WC', 'La cuvette, puis le lavabo.', { actions: ['clean_wc', 'clean_sink'] }),
     paint: step('Donne un nom à ta salle', '«\u00a0Les Forges\u00a0», ou le tien. Dans Style, au PC.', pc('style')),
@@ -59,7 +60,8 @@ export const STEPS = Object.freeze({
 export const PLACING = 'Vise le sol de la salle, puis clique.';
 // Ménage entamé : le détail de l'étape dit ce qui reste. Draps par leur nom, le reste compté par genre (un, plusieurs).
 export const LEFT = Object.freeze({ lead: 'Reste : ', floor: ['sol', 'sols'], glass: ['vitre', 'vitres'], web: ['toile d’araignée', 'toiles d’araignée'] });
-export const FREE_DAY = step('Journée libre', 'Accueille, équipe, fidélise.');
+// Après la dernière mission écrite (Q08) : le jeu continue, et il le dit.
+export const FREE_DAY = step('Journée libre', 'Histoire à suivre. D’ici là, agrandis ta salle et entraîne-toi.');
 // Fin de soirée, chaque soir, avec ou sans mission (fp/closing.js) : le rideau, la caisse, le jour suivant.
 export const CLOSING_TITLE = 'Fin de soirée';
 export const CLOSING = Object.freeze({
@@ -77,6 +79,6 @@ export const BEACONS = Object.freeze({
   clean_wc: beacon('Cuvette', 'spray'), clean_sink: beacon('Lavabo', 'spray'),
   leak_close: beacon('Cabine WC', 'drop'), leak_clean: beacon('Flaque', 'spray'), leak_open: beacon('Cabine WC', 'drop'),
   pc: beacon('PC du bureau', 'computer'), phone: beacon('Téléphone', 'phone'), counter: beacon('Comptoir', 'bell'),
-  zone: beacon('Salle d’entraînement', 'box'), take: beacon('À placer', 'box'),
+  zone: beacon('Salle d’entraînement', 'box'), take: beacon('À placer', 'box'), reserve: beacon('Réserve', 'box'),
   sheet: beacon('Drap', 'cloth'), web: beacon('Toile d’araignée', 'spray'), glass: beacon('Vitre', 'cloth'), floor: beacon('Sol', 'spray'),      // par genre de zone
 });

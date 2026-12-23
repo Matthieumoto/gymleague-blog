@@ -3,7 +3,7 @@
 // Aucune règle : tout vient de state.items, à chaque image. Pose ou déplacement : la machine s'imprime du bas vers le haut.
 import * as THREE from 'three';
 import { DEFS } from '../data/catalog.js';
-import { modelRot } from '../data/facing.js';
+import { modelRot, nudge } from '../data/facing.js';
 import { ITEM_HEIGHT, DEFAULT_ITEM_HEIGHT } from '../data/hotspots.js';
 import { footprint } from '../sim/geometry.js';
 import { nearestHit, rayBox } from '../fp/pick.js';
@@ -78,7 +78,7 @@ export function createItems(world, { stage, floor, storedAt = () => null, onChan
     if (e.bar) e.bar.visible = !it.stored && it.serviceable !== false;      // le kit de remise en service, c'est la barre et ses disques
     if (sig === e.sig) return false;
     const fresh = primed && !it.stored && !e.swapped; e.sig = sig; e.swapped = false; root.visible = Boolean(pos);
-    if (pos) { root.position.copy(P(pos.x, pos.z, pos.y)); root.rotation.y = (pos.rot ?? 0) * QUARTER; root.scale.setScalar(pos.scale); }
+    if (pos) { const n = nudge(it.def); root.rotation.y = (pos.rot ?? 0) * QUARTER; root.position.set(n.x, 0, n.z).applyEuler(root.rotation).add(P(pos.x, pos.z, pos.y)); root.scale.setScalar(pos.scale); }
     root.updateMatrixWorld(true); if (!batch.has(root)) { group.add(root); batch.add(root); }
     stopPrint(e); if (fresh) { e.print = e.real ? createPrint(batch, root, e.height) : startBuild(root); prints.add(e.print); }
     return true;

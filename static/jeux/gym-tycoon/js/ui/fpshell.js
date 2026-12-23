@@ -23,13 +23,13 @@ export function createFpShell({ root = document.body, onResume, menuActions = []
   const languages = globalThis.navigator?.languages ?? [];
   const labelOf = (code) => keyLabel(code, { layoutMap, learned, languages });
   let hud = null; let forms = [];
-  const audio = createAudio({ volume: settings.volume, onCaption: (c) => hud?.caption(c) });
+  const audio = createAudio({ volume: settings.volume, onCaption: (c) => hud?.caption(c) }); const tune = () => { audio.setVolume(settings.volume); audio.setVoice({ on: settings.voices, volume: settings.voice }); }; tune();
 
   function apply(next) {
     settings = next;
     const saved = saveSettings(storage, settings);
     if (!saved.ok) onSaveError(saved.message);
-    audio.setVolume(settings.volume); hud.setSettings(applied()); refreshForms();
+    tune(); hud.setSettings(applied()); refreshForms();
   }
   const refreshForms = () => forms.forEach((f) => f.update(applied(), labelOf));
   const handlers = {

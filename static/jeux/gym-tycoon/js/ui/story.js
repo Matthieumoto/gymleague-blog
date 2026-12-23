@@ -1,7 +1,7 @@
 // L'histoire, câblée pour app.js : l'intro (jouée une fois, ou revue), la première nuit, le lendemain et son bonnet, le carnet annoncé, et la touche
 // « laisser passer le temps ». app.js ne connaît que ce module. Aucune règle : tout se lit dans la partie (sim/evening.js, fp/moment.js), rien de ce
 // qui se passe ici n'est sauvegardé (contrat docs/jeux/J3B-HISTOIRE.md, H57).
-import { COPY } from '../data/intro.js';
+import { COPY, VOICES } from '../data/intro.js';
 import { PAGES } from '../data/notebook.js';
 import { wantsIntro } from '../fp/intro.js';
 import { NIGHT, momentOf } from '../fp/moment.js';
@@ -21,6 +21,7 @@ const MORNING = Object.freeze({ x: 6, z: 2.4, yaw: Math.PI, pitch: -0.45 });    
 const GAZE = 0.17;                   // m : le regard s'arrête juste devant le bonnet, l'invite passe dessous et ne le cache pas
 const CARD_LATE = 1;                 // s : la carte de mission arrive un peu après le retour de l'image
 const PUSH_SEC = 1;                  // s à pousser vers la rue avant « Pas tout de suite. »
+const KEYS_FIRST = 1.5;             // s : le trousseau tinte, puis on entend le mot de Marc
 const KEYS_MS = 7000;                // le mot de Marc reste le temps de le lire
 const PAGE = Object.freeze({ least: 0.8, cap: 9, note: 7.5 });      // s de calme avant d'annoncer une page ; le matin, le bonnet passe d'abord, puis le mot de Marc
 const NO_STEP = Object.freeze({});
@@ -31,12 +32,12 @@ export const opensWithIntro = (state, params, dev) => wantsIntro(state) && !(dev
 // shell : fpshell.js ; input : fp/input.js ; fp : fpview.js ; start : pose de départ du joueur ; isPlan(), toFirst() : vue plan, et retour en première
 // personne ; drop(action) : la touche n'a plus rien à tenir ; onIntro() : l'intro va jouer, les repères du jeu s'effacent ;
 // pageWaits() : une page du carnet attend d'être lue ; toDo() : il reste une machine à poser ou à essuyer, ou une étape à faire (l'horloge attend plus longtemps) ;
-// offered() : « S'entraîner » est sous ses yeux (elle n'avance pas).
-export function createStory({ game, renderer, shell, still, input, fp, start, isPlan = () => false, toFirst = () => {}, onIntro = () => {}, pageWaits = () => false, toDo = () => false, offered = () => false, root = document.body, make = createIntro, makeNextDay = createNextDay }) {
+// offered() : « S'entraîner » est sous ses yeux (elle n'avance pas) ; passing() : une livraison est en cours (elle n'avance pas non plus).
+export function createStory({ game, renderer, shell, still, input, fp, start, isPlan = () => false, toFirst = () => {}, onIntro = () => {}, pageWaits = () => false, toDo = () => false, offered = () => false, passing = () => false, root = document.body, make = createIntro, makeNextDay = createNextDay }) {
   const { hud, audio } = shell; const state = () => game.state; const door = game.plan().door; const capAt = game.plan().cap;
   let intro = null; let later = []; let night = null; let woken = false; let sink = null; let cardIn = 0; let pushed = 0; let told = false; let page = null; let noted = false; let marked = false;
-  const wait = createWaitControl({ game, shell, drop: () => input.drop('wait') }); const lull = createLullControl({ game, shell, toDo: () => isPlan() || toDo(), hold: () => !isPlan() && offered(), root });
-  const nextday = makeNextDay({ root, still, isAct: (code) => code === shell.settings.keys.interact, onDark: wake, onDone: () => { night = null; woken = false; cardIn = CARD_LATE; } });
+  const wait = createWaitControl({ game, shell, drop: () => input.drop('wait') }); const lull = createLullControl({ game, shell, toDo: () => isPlan() || toDo(), hold: () => !isPlan() && offered(), show: () => !isPlan() && passing(), root });
+  const nextday = makeNextDay({ root, still, speech: audio.speech, isAct: (code) => code === shell.settings.keys.interact, onDark: wake, onDone: () => { night = null; woken = false; cardIn = CARD_LATE; } });
 
   // --- Intro ---
   // replay : null (première fois), 'full' ou 'dark' (« Revoir l'intro », fp/intro.js REPLAY).
@@ -110,9 +111,9 @@ export function createStory({ game, renderer, shell, still, input, fp, start, is
       if (cardIn > 0 && !nextday.active) cardIn -= dt;
       nightFrame(dt, { goal, photoOpen, photoDue, busy }); sinkFrame(playing); renderer.story.cap(game.capShown() && (night === null || woken)); const waits = pageWaits(); renderer.story.page(waits); if (marked && !waits) { marked = false; hud.markPage(false); }      // lue : la marque s'en va
       root.dataset.night = String((night !== null && !woken) || firstNight(state()));
-      const free = playing && !busy && night === null && !nextday.active; streetFrame(dt, { playing: free, actions }); pageFrame(dt, free && goal === 'idle'); wait.frame(dt, { free: free && !lull.active }); const idle = (playing || isPlan()) && !busy && night === null && !nextday.active && goal === 'idle'; lull.frame(dt, { free: idle && !wait.active, moving: Object.values(actions).some(Boolean) });
+      const free = playing && !busy && night === null && !nextday.active; streetFrame(dt, { playing: free, actions }); pageFrame(dt, free && goal === 'idle'); const idle = (playing || isPlan()) && !busy && night === null && !nextday.active && goal === 'idle'; wait.frame(dt, { free: free && !lull.active, hands: idle && !lull.active, leaping: lull.active }); lull.frame(dt, { free: idle, moving: Object.values(actions).some(Boolean), aimed: fp.target != null, asked: wait.active });
     },
-    takeCap() { if (!game.pickUpCap().ok) return; audio.play(SOUNDS.KEYS); hud.subtitle(callText(state(), null, COPY.keys), { ms: KEYS_MS }); if (page) page = { calm: 0, need: PAGE.note }; },
+    takeCap() { if (!game.pickUpCap().ok) return; audio.play(SOUNDS.KEYS); audio.speech?.recite([VOICES.keys], { lead: KEYS_FIRST }); hud.subtitle(callText(state(), null, COPY.keys), { ms: KEYS_MS }); if (page) page = { calm: 0, need: PAGE.note }; },
     // Touche « laisser passer le temps » : phase de fp/input.js.
     wait(phase) { if (phase === 'start') { if (night === null && !nextday.active) wait.begin(); else input.drop('wait'); } else wait.end(); },
     // Vitesse choisie en vue plan : dit pourquoi elle attend, s'il le faut.

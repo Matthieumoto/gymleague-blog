@@ -31,11 +31,12 @@ export const headingOf = (dx, dz) => Math.atan2(dz, -dx);
 export function seeded(seed) { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 const PAINTS = Object.freeze([[0.62, 0.62, 0.60], [0.05, 0.055, 0.06], [0.22, 0.24, 0.26], [0.05, 0.09, 0.17], [0.30, 0.04, 0.035]]);
-// Voiture : attend, passe, attend. Renvoie null tant que la rue est vide, sinon { x, z, turn, wheel, paint }.
+// Voiture : attend, passe, attend. Renvoie null tant que la rue est vide, sinon { x, z, turn, wheel, paint }. held : la voie est prise (une
+// livraison), elle ne part pas.
 export function createCar(random = seeded(5)) {
   const path = measure(CAR_PATH); let wait = CAR.first; let s = -1; let paint = PAINTS[0];
-  return { update(dt) {
-    if (s < 0) { wait -= dt; if (wait > 0) return null; s = 0; paint = PAINTS[Math.floor(random() * PAINTS.length)]; }
+  return { update(dt, { held = false } = {}) {
+    if (s < 0) { wait -= dt; if (wait > 0 || held) return null; s = 0; paint = PAINTS[Math.floor(random() * PAINTS.length)]; }
     s += CAR.speed * dt; if (s >= path.length) { s = -1; wait = CAR.pause[0] + random() * (CAR.pause[1] - CAR.pause[0]); return null; }
     const p = path.at(s); return { x: p.x, z: p.z, turn: headingOf(p.dx, p.dz), wheel: s / 0.305, paint };
   }, start(at0 = 0) { s = at0; }, get length() { return path.length; } };

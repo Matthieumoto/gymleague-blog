@@ -26,6 +26,7 @@ const FADE = 0.35;                   // s : fondu entre deux mouvements
 const SIT_FADE = 0.6;                // s : et pendant l'installation sur une machine
 const RUN = 2.5;                     // m/s : au-delà, on court
 const LOOK = Object.freeze({ near: 2.6, eyes: 1.6 });               // m : distance à laquelle on regarde le joueur
+const CURIOUS = Object.freeze({ near: 6, sec: 1.8 });                // m, s : un bruit (la clochette) fait tourner la tête, puis chacun reprend
 const GREET = Object.freeze({ glance: 0.35, desk: 0.9, max: 1.8, speed: 2.5 });      // sourire en plus quand le joueur approche ; à l'accueil, franchement
 const VEIL = Object.freeze({ start: 0.6, full: 0.33 });             // m de l'œil à l'axe du corps : la personne s'efface
 const LANE = 0.009;                  // m : épaisseur du gazon du couloir de portage
@@ -38,7 +39,7 @@ const ASIDE = 0.9;                   // m/s : vitesse à laquelle on s'écarte d
 const smooth = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
 
 export function createPeople3d({ assets = null, batch = null, renderer = null, quality = 'moyen', anisotropy = 4, slow = SLOW, onError = () => {}, max = 48, people = createPeople({ quality, anisotropy, renderer, onError }) } = {}) {
-  const everyone = new Set(); const resting = new Set(); const chosen = new Map(); const shade = createPeopleShade(max); const eye = new THREE.Vector3(0, 1.6, 0); const [spot, face] = [new THREE.Vector3(), new THREE.Vector3()]; let frame = 0; let spare = null;
+  const everyone = new Set(); const resting = new Set(); const chosen = new Map(); const shade = createPeopleShade(max); const eye = new THREE.Vector3(0, 1.6, 0); const [spot, face] = [new THREE.Vector3(), new THREE.Vector3()]; const lure = { at: new THREE.Vector3(), left: 0 }; let frame = 0; let spare = null;
   const taken = () => { const n = {}; for (const m of everyone) { const { id } = m.userData.look; n[id] = (n[id] ?? 0) + 1; } return n; };
   const onLayer = (object, layer) => { if (layer !== undefined) object.traverse((o) => o.layers.set(layer)); };
 
@@ -108,7 +109,7 @@ export function createPeople3d({ assets = null, batch = null, renderer = null, q
 
   // v.gaze : point imposé (le héros face au miroir) ; les autres suivent le joueur quand il est proche.
   function regard(s, m, v, dt, fixed) {
-    const flat = Math.hypot(m.position.x - eye.x, m.position.z - eye.z); const far = m.position.distanceTo(eye); const seen = !fixed && far < LOOK.near + LOOK.eyes && flat > 0.4 && flat < LOOK.near; const { person } = s; person.lookAt(v.gaze ?? (seen ? face.copy(eye) : null));
+    const flat = Math.hypot(m.position.x - eye.x, m.position.z - eye.z); const far = m.position.distanceTo(eye); const seen = !fixed && far < LOOK.near + LOOK.eyes && flat > 0.4 && flat < LOOK.near; const { person } = s; const near = lure.left > 0 && s.look.id !== HERO && m.position.distanceTo(lure.at) < CURIOUS.near; person.lookAt(v.gaze ?? (near ? lure.at : seen ? face.copy(eye) : null));
     if (s.look.id !== HERO) { person.veil(fixed ? 0 : 1 - smooth((flat - VEIL.full) / (VEIL.start - VEIL.full))); const calm = PEOPLE[s.look.id].sourire; const want = seen ? Math.min(GREET.max, calm + (['comptoir', 'salut'].includes(s.job.move) ? GREET.desk : GREET.glance)) : calm; if (Math.abs(want - s.smile) > 0.01) { s.smile += (want - s.smile) * Math.min(1, dt * GREET.speed); person.shape('sourire', s.smile); } }
     return far;
   }
@@ -143,9 +144,11 @@ export function createPeople3d({ assets = null, batch = null, renderer = null, q
     createPerson, updatePerson, disposePerson, shade, people,
     // Point d'où l'on regarde : choisit la version légère au loin, le regard des gens proches et l'effacement de qui touche l'œil.
     setEye(p) { eye.copy(p); },
+    // Un bruit à cet endroit : les gens proches y tournent la tête un instant.
+    attract({ x, y, z }) { lure.at.set(x, y, z); lure.left = CURIOUS.sec; },
     // À appeler une fois par image : ombres sous les pieds, machines quittées qui reviennent au repos, clients partis libérés.
     settle(dt) {
-      frame += 1; makeRoom(dt); for (const rig of resting) if (!rig.relax(dt)) resting.delete(rig);
+      frame += 1; lure.left = Math.max(0, lure.left - dt); makeRoom(dt); for (const rig of resting) if (!rig.relax(dt)) resting.delete(rig);
       shade.begin(); for (const m of everyone) { const s = m.userData; if (m.parent) { s.seen = true; s.orphan = 0; } else if (s.seen && (s.orphan += dt) > ORPHAN) { disposePerson(m); continue; } if (s.shadow && s.person && m.visible && m.parent) shade.add(s.person.bones, s.floor); } shade.end();
     },
     // Corps gardé pour un client : à ranger dans la partie, et à redonner en { model } au prochain chargement.

@@ -73,6 +73,7 @@ Géométrie (façades, sol, mobilier, voitures, passants), menuiseries et ferron
 Gym League avec Blender (tools/blender/rue.py). Platanes : formes, feuilles, écorce et grille dessinées par le code du jeu
 (js/ui/street-tree*.js), aucun fichier. Aucune marque, aucun texte, aucune plaque. Voitures génériques.
 rue/rue.glb              géométrie, faite par Gym League
+livraison/camionnette.glb géométrie, faite par Gym League
 rue/lumiere.webp         lumière précalculée, faite par Gym League
 rue/matieres.webp        couches réduites et reteintées, CC0 1.0 :
                          White Stucco, Amal Kumar            https://polyhaven.com/a/white_stucco

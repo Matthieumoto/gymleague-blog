@@ -19,11 +19,12 @@ export const RIGS = Object.freeze({
   pec_fly: rig({ bras: part(turn('bras_d', 'y', 1.25), turn('bras_g', 'y', -1.25), slide('pile_mobile', 'y', 0.3), ['cable', 'scale', 'y', -0.3 / 1.225]) }),
   lat_pulldown: rig({ bras: part(turn('bras_d', 'x', -0.7), turn('bras_g', 'x', -0.7)), bras_d: part(turn('bras_d', 'x', -0.7)), bras_g: part(turn('bras_g', 'x', -0.7)) }),
   leg_curl: rig({ bras: part(turn('bras', 'x', -1.6)), maintien: part(turn('maintien', 'x', 0.9)) }),
-  lockers: rig(Object.fromEntries(['01', '02', '03', '04'].map((n) => [`porte_${n}`, part(turn(`porte_${n}`, 'y', -1.9))]))),
+  lockers: rig(Object.fromEntries(['01', '02', '03', '04'].map((n) => [`porte_${n}`, part(turn(`porte_${n}`, 'y', n === '01' ? -1.55 : -1.9))]))),      // la première est au bord : plus ouverte, elle entrerait chez la voisine
   wc: rig({ porte: part(turn('porte', 'y', -1.45)), abattant: part(turn('abattant', 'x', 1.75)), robinet: part(turn('levier_robinet', 'x', 0.45)) }),
   water_fountain: rig({ bouton: part(slide('bouton', 'z', 0.006)) }),
-  till: rig({ tiroir: part(slide('tiroir', 'z', -0.27)) }),
-  bell: rig({ bouton: part(slide('bouton', 'y', -0.004)) }),
+  // Ticket : à 1, il n'est pas encore sorti de l'imprimante (il s'allonge depuis la fente).
+  till: rig({ tiroir: part(slide('tiroir', 'z', -0.27)), ticket: part(['ticket', 'scale', 'y', -0.94], ['ticket', 'scale', 'z', -0.94]) }),
+  bell: rig({ bouton: part(slide('bouton', 'y', -0.007)) }),
   desk: rig(Object.fromEntries([1, 2, 3].map((n) => [`tiroir_${n}`, part(slide(`tiroir_${n}`, 'z', -0.38))]))),
   office_chair: rig({ assise: free(turn('assise', 'y', 1)) }),
   phone: rig({ combine: part(slide('combine', 'y', 0.3), slide('combine', 'z', -0.05)) }),

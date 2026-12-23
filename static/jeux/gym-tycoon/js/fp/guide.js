@@ -6,7 +6,7 @@ import { ZONE_BY_ID } from '../data/renov.js';
 import { BEACONS } from '../data/steps.js';
 import { zonePercent, zonesLeft } from '../sim/cleaning.js';
 import { INTERACTIONS } from '../sim/interactions.js';
-import { PLAYER_ACCESS, roomAt } from '../sim/geometry.js';
+import { PLAYER_ACCESS } from '../sim/geometry.js';
 import { actionTarget, aimTargets, wcStand } from '../sim/reach.js';
 import { CURTAIN, closingView } from './closing.js';
 import { WHEN, stepNow } from './stepnow.js';
@@ -40,6 +40,7 @@ const PLACES = Object.freeze({
   pc: (plan) => make('pc', 'pc', { ...mid(plan.pc), y: plan.pc.y1 }, access(plan, 'pc')),
   phone: (plan) => make('phone', 'phone', { ...mid(plan.phone), y: plan.phone.y1 }, access(plan, 'pc')),      // même bureau
   counter: (plan) => make('counter', 'counter', { ...mid(plan.counter), y: plan.counter.y1 }, access(plan, 'counter')),
+  reserve: (plan) => make('reserve', 'reserve', { x: RESERVE.x, z: RESERVE.z, y: 0 }, RESERVE),      // les cartons arrivent
 });
 
 // Zone de la salle abandonnée (data/renov.js) : là où la balise se pose. area : le sol à balayer, on y est arrivé dès qu'on marche dessus.
@@ -58,11 +59,11 @@ function nearestZone(state, plan, kind, { pos, keep, working }) {
   const best = left.reduce((a, b) => (far(b) < far(a) ? b : a)); const kept = left.find((z) => z.id === keep?.id);
   return zonePlace(kept && far(kept) <= far(best) + GUIDE.keep ? kept : best);
 }
-// Matériel à placer, vu de la réserve : le carton ou le banc du chariot, devant le joueur, au lieu du PC. parcels : Game.parcels().
+// Matériel à placer : le carton posé par le livreur, ou le banc du chariot, dans la réserve. parcels : Game.parcels().
 const TAKE = Object.freeze(['parcel', 'stored']); const LOW = 0.3;      // m : colonne courte, l'étiquette du carton reste lisible
 const RESERVE = PLAYER_ACCESS.find((a) => a.id === 'reserve');
-function takePlace(state, { pos, parcels }) {
-  if (!parcels || roomAt(pos) !== 'reserve') return null;
+function takePlace(state, { parcels }) {
+  if (!parcels) return null;
   const t = aimTargets(state, { parcels }).find((x) => TAKE.includes(x.kind) && x.ready !== false); if (!t) return null;
   return Object.freeze({ id: t.id, kind: 'take', low: LOW, ...BEACONS.take, point: Object.freeze({ ...t.point, y: t.shape.y1 }), stand: Object.freeze({ x: RESERVE.x, z: RESERVE.z }) });
 }
@@ -89,7 +90,7 @@ export function trainingCenter(plan) {
   return n ? { x: sx / n, z: sz / n } : mid({ x0: 0, x1: plan.room.w, z0: 0, z1: plan.room.d });
 }
 
-// Cible de l'étape en cours : { id, kind: 'action' | 'pc' | 'phone' | 'counter' | 'zone' | 'renov' | 'take', label, icon, point { x, y, z }, stand
+// Cible de l'étape en cours : { id, kind: 'action' | 'pc' | 'phone' | 'counter' | 'reserve' | 'zone' | 'renov' | 'take', label, icon, point { x, y, z }, stand
 // { x, z } }, ou null (étape sans lieu, journée libre). placing : une machine est en main, la cible devient la zone de pose. pos : le joueur
 // (sinon le point d'apparition), keep : cible montrée jusqu'ici, et working : zone sous l'outil, pour choisir la zone à nettoyer.
 export function stepTarget(state, { plan, placing = false, pos = null, keep = null, working = null, parcels = null } = {}) {
@@ -100,15 +101,16 @@ export function stepTarget(state, { plan, placing = false, pos = null, keep = nu
   if (spec.when && !WHEN[spec.when](state)) return null;
   if (spec.zones) return nearestZone(state, plan, spec.zones, { pos, keep, working });
   if (spec.actions) { const id = spec.actions.find((a) => INTERACTIONS[a].when(state)); return id ? actionPlace(state, id) : null; }
-  return (spec.app === 'stock' && takePlace(state, { pos, parcels })) || PLACES[spec.place](plan);
+  return (spec.take && takePlace(state, { parcels })) || PLACES[spec.place](plan);
 }
 // Où mener le joueur maintenant, avec ou sans mission : { target, closing }. Salle vide, le rideau passe devant l'étape en cours, puis la
 // caisse et le jour suivant (fp/closing.js closingView). closing : ce que la carte d'objectif en dit.
-export function guideNow(state, { plan, placing = false, pos = null, keep = null, working = null, parcels = null } = {}) {
-  const mission = stepTarget(state, { plan, placing, pos, keep, working, parcels });
-  const closing = placing ? null : closingView(state, { key: stepNow(state)?.key, target: mission });
+// fetch : une livraison attend dans la réserve ; elle passe avant l'étape, sauf si celle-ci demande encore un achat.
+export function guideNow(state, { plan, placing = false, pos = null, keep = null, working = null, parcels = null, fetch = false } = {}) {
+  const mission = stepTarget(state, { plan, placing, pos, keep, working, parcels }); const now = stepNow(state); const lead = fetch && !placing && now?.spec?.target?.app !== 'catalog' ? takePlace(state, { parcels }) : null;
+  const closing = placing ? null : closingView(state, { key: now?.key, target: mission });
   if (closing?.id === 'curtain') return { target: actionPlace(state, CURTAIN), closing };
-  return { target: closing?.app ? PLACES.pc(plan) : mission, closing };
+  return { target: closing?.app ? PLACES.pc(plan) : lead ?? mission, closing };
 }
 
 // --- Tracé ---------------------------------------------------------------------------------

@@ -9,7 +9,7 @@ import { bureau } from './helpers/bureau.mjs';
 
 const { REST, STAGES, LEAST_SEC, TAP_SEC, stepRhythm, poseTime, ringOf, cueOf } = await S('fp/rhythm.js');
 const { LIFTS, heroPose } = await S('fp/herolift.js');
-const { EXERCISES, WINDOW, LOADS, REPS } = await S('data/training.js');
+const { EXERCISES, WINDOW, LOADS, REPS, SKILL } = await S('data/training.js');
 const { qualityOf } = await S('sim/training.js');
 const { giftSpots, freeSpot, bunting, wallRows } = await S('fp/gift-spots.js');
 const G = await S('sim/geometry.js');
@@ -84,6 +84,28 @@ test('série : on s’installe, on choisit sa charge au clavier, huit répétiti
     assert.equal(t.fins.length, 1); assert.equal(t.fins[0].clean, true); assert.equal(t.$('.tr-title').textContent, 'Série juste'); assert.equal(t.$$('.tr-stat').length > 0, true); assert.equal(t.$('.tr-next').hidden, false); assert.match(t.$('.tr-next').textContent, /Prochain palier : On le devine/); assert.ok(t.game.body().next.share > 0.1, 'une série se voit sur le chemin du palier'); assert.equal(t.$$('.tr-bar').length, 1, 'une seule barre : celle qui bouge'); assert.equal(t.game.hasSeen('serie'), true); assert.equal(t.ctl.phase, 'pick', 'toujours installé');
     t.lache(1.2); assert.match(t.$('.tr-dose').textContent, /2 séries à plein effet/); t.tient(0.3); assert.equal(t.ctl.phase, 'set'); assert.equal(t.game.currentSet().reps, 0);
   } finally { t.fin(); }
+});
+test('adresse à l’écran : passé la première série, la zone change de place et de taille à chaque répétition ; la suivre fait une série juste, l’ancien rythme non', async () => {
+  const suivre = async (temps) => {
+    const t = await salle(); try {
+      const m = libre(t); t.game.state.body = { ...t.game.state.body, series: 20 }; t.ctl.begin(m.itemId); t.lache(0.7); const zones = []; const feux = []; const combos = []; const { tempo, loads } = t.game.trainView(m.itemId); const aims = loads.find((l) => l.id === 'advised').aims;
+      for (const aim of aims) { zones.push(t.$('.tr-just').getAttribute('stroke-dasharray') + t.$('.tr-just').getAttribute('stroke-dashoffset')); t.tient(temps(aim, tempo)); t.lache(0.05); feux.push(t.$('.tr-burst').dataset.feat); combos.push(t.$('.tr-combo').hidden ? '' : t.$('.tr-combo').textContent); t.lache(tempo.up + 0.05); }
+      return { zones, feux, combos, aims, fin: t.fins[0], notes: t.sons.filter(([n]) => n === 'note').length };
+    } finally { t.fin(); }
+  };
+  const suivie = await suivre((aim) => aim.tempo.down); assert.equal(new Set(suivie.zones).size, REPS, 'huit zones différentes'); assert.equal(suivie.fin.clean, true); assert.equal(suivie.fin.justesse, 1);
+  assert.deepEqual(suivie.feux, suivie.aims.map((a) => String(a.tight)), 'zone étroite réussie : double éclat'); assert.ok(suivie.aims.some((a) => a.tight)); assert.equal(suivie.notes, REPS + suivie.aims.filter((a) => a.tight).length);
+  assert.deepEqual(suivie.combos, ['', '×2', '×3', '×4', '×5', '×6', '×7', '×8'], 'l’enchaînement se compte au milieu du rond');
+  const sourde = await suivre((aim, tempo) => tempo.down); assert.ok(sourde.fin.justesse < 0.75, `sans regarder : ${sourde.fin.justesse}`); assert.equal(sourde.fin.clean, false);
+});
+test('adresse à l’écran : le palier s’annonce au bilan ; en série sans rythme, rien ne bouge', async () => {
+  const t = await salle(); try {
+    const m = libre(t); t.game.state.body = { ...t.game.state.body, series: SKILL[1].from - 1 }; t.ctl.begin(m.itemId); t.lache(0.7); const { tempo } = t.game.trainView(m.itemId); for (let i = 0; i < REPS; i += 1) { t.tient(tempo.down); t.lache(tempo.up + 0.05); }
+    assert.match(t.$('.tr-news').textContent, /Le rond bouge maintenant/);
+  } finally { t.fin(); }
+  const s = await salle({ reglages: { steady: true } }); try {
+    const m = libre(s); s.game.state.body = { ...s.game.state.body, series: 60 }; s.ctl.begin(m.itemId); s.lache(0.7); const { tempo } = s.game.trainView(m.itemId); const zone = () => s.$('.tr-just').getAttribute('stroke-dashoffset'); const avant = zone(); s.tient(tempo.down + tempo.up + 0.3); assert.equal(zone(), avant); s.tient((REPS - 1) * (tempo.down + tempo.up) + 2.2); assert.equal(s.fins[0].clean, true); assert.doesNotMatch(s.$('.tr-news').textContent, /zone|rond/);
+  } finally { s.fin(); }
 });
 test('série : un client qui veut la machine passe avant ; ce qui est fait compte, le joueur se relève et on le lui dit', async () => {
   const t = await salle(); try {

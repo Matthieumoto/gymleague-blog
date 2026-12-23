@@ -8,6 +8,7 @@ import { moveBlock, announce } from './state.js';
 import { statOf, fatigueOf, trainBody, gainOf, effectOf, repsToday } from './body.js';
 import { heroTrained } from './reputation.js';
 import { reservedAgainst } from './stations.js';
+import { aimsOf } from './aims.js';
 
 const F = Object.freeze;
 const refuse = (code, more = {}) => ({ ok: false, code, message: TRAIN_TEXT[code], ...more });
@@ -49,11 +50,12 @@ export const verdictOf = (quality) => (quality >= JUDGE.juste ? 'juste' : qualit
 
 // Avant de commencer : { ok, code, message, itemId, def, name (exercice), machine, verb, kind, reps, tempo, loads, load (conseillée), best, fatigue, gains }.
 // gains : ce qu'une série juste donnerait maintenant, par force, à la charge conseillée ; loads[].most : en tout, à cette charge, arrondi comme le corps le compte.
+// loads[].aims : où relâcher, répétition par répétition (sim/aims.js).
 export function trainView(state, itemId, { held = null } = {}) {
   const it = state.items.find((i) => i.id === itemId && !i.stored); const ex = exerciseOf(it?.def); if (!ex) return F(refuse('unknown'));
   const code = trainBlock(state, itemId, { held }); const effect = effectOf(repsToday(state));
   const gains = F(Object.fromEntries(STATS.map((id) => [id, tidy(gainOf(statOf(state, id), { justesse: 1, effect, share: ex.gains[id] ?? 0 }))])));
-  const loads = F(loadsOf(state, ex).map((l) => F({ ...l, most: tidy(STATS.reduce((a, id) => a + Math.floor(gainOf(statOf(state, id), { justesse: 1, effect, share: ex.gains[id] ?? 0, load: l.gain }) * 100 + 1e-9) / 100, 0)) })));
+  const loads = F(loadsOf(state, ex).map((l) => F({ ...l, most: tidy(STATS.reduce((a, id) => a + Math.floor(gainOf(statOf(state, id), { justesse: 1, effect, share: ex.gains[id] ?? 0, load: l.gain }) * 100 + 1e-9) / 100, 0)), aims: aimsOf(ex, l.window, state.body?.series) })));
   const best = state.body?.charges[ex.def] ?? null;
   return F({ ok: !code, code, message: code ? TRAIN_TEXT[code] : '', itemId, def: it.def, name: ex.name, machine: DEFS[it.def].name, verb: ex.verb, kind: ex.kind, reps: REPS, tempo: ex.tempo, loads, load: 'advised',
     best: best && F({ value: best, text: loadText(ex, best) }), fatigue: fatigueOf(state), gains });

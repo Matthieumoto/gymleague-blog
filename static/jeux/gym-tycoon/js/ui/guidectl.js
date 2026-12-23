@@ -11,17 +11,17 @@ const SIDES = Object.freeze(['left', 'right']);                                 
 const AT_HAND = Object.freeze(['renov', 'take']);                               // arrivé, la chose reste à trouver des yeux : la balise reste
 const flatDistance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-// view3d : renderer.guide ; beacon : hud.beacon ; still() : animations réduites.
-export function createGuideControl({ game, view3d, beacon, still = () => false }) {
+// view3d : renderer.guide ; beacon : hud.beacon ; still() : animations réduites ; fetch() : une livraison attend dans la réserve (ui/deliveryctl.js).
+export function createGuideControl({ game, view3d, beacon, still = () => false, fetch = () => false }) {
   const plan = game.plan();
   let target = null; let closing = null; let spec = null; let key = ''; let checkedAt = -Infinity; let route = null; let slots = []; let sizes = new Map(); let drawn = ''; let last = 0;
 
   // Cible : tout de suite quand l'étape ou la pose change, sinon quatre fois par seconde (un client arrive, un geste est fait).
   function findTarget(now, placing, pos, working) {
-    const o = game.objective(); const k = `${o?.quest}/${o?.step}/${placing}/${working}`;
+    const o = game.objective(); const wanted = fetch(); const k = `${o?.quest}/${o?.step}/${placing}/${working}/${wanted}`;
     if (k === key && now - checkedAt < GUIDE.everyMs) return target;
     key = k; checkedAt = now;
-    const found = guideNow(game.state, { plan, placing, pos, keep: target, working, parcels: game.parcels() }); const next = found.target; closing = found.closing; spec = stepNow(game.state)?.spec ?? null;
+    const found = guideNow(game.state, { plan, placing, pos, keep: target, working, parcels: game.parcels(), fetch: wanted }); const next = found.target; closing = found.closing; spec = stepNow(game.state)?.spec ?? null;
     if (!next || !target || routeKey(next) !== routeKey(target)) sizes = new Map();
     target = next;
     return target;
@@ -64,8 +64,8 @@ export function createGuideControl({ game, view3d, beacon, still = () => false }
     // Étape telle qu'elle se présente ce soir (fp/stepnow.js) : son texte, pour la carte.
     get spec() { return spec; },
     // La cible visée est-elle celle de l'étape ? (touche orange ; ménage : fp/guide.js isGoalAim). aimed : { id, kind } ; counterIds : clients au comptoir.
-    // Étape « installe ton matériel » : un carton de la réserve vaut le PC.
-    isGoal(aimed, counterIds = []) { return isGoalAim(target, aimed, counterIds) || (target?.id === 'pc' && spec?.target?.app === 'stock' && (aimed?.kind === 'parcel' || Boolean(aimed?.ready))); },
+    // Étape « installe ton matériel » : n'importe quel carton de la réserve.
+    isGoal(aimed, counterIds = []) { return isGoalAim(target, aimed, counterIds) || (target?.id === 'reserve' && (aimed?.kind === 'parcel' || Boolean(aimed?.ready))); },
     // now en ms ; pos : joueur { x, z } ; busy : un écran, le PC ou le cercle est ouvert ; placing : une machine en main ; aimed : cible visée
     // { id, kind } ou null ; working : zone sous le balai ou le chiffon, ou null ; quiet : pas d'étiquette (un panneau occupe le haut de l'écran).
     frame(now, { enabled, view, busy, placing, pos, camera, viewport, avoid = [], signals = [], aimed = null, working = null, quiet = false }) {

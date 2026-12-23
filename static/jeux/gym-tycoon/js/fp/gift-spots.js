@@ -3,10 +3,12 @@
 const F = Object.freeze;
 const spot = (x, z, y = 0) => F({ x, y, z });
 
+export const LAMP = F({ foot: 0.075, shade: 0.115, halo: 0.31 });      // m : rayons de la lampe du comptoir
+
 export function giftSpots(plan) {
   const { room, counter, door } = plan; const mid = (door.x0 + door.x1) / 2;
   return F({
-    'lampe-comptoir': F({ at: spot(counter.x0 + 0.15, counter.z1 - 0.17, counter.y1) }),
+    'lampe-comptoir': F({ at: spot(counter.x1 - 0.125, counter.z0 + 0.13, counter.y1), r: LAMP.shade }),      // au bout du comptoir, côté porte, à côté de la plante : loin de la caisse
     'plante-entree': F({ spots: F([spot(door.x0 - 0.28, 0.26), spot(door.x1 + 1.05, 0.26), spot(room.w - 0.3, 0.3)]), r: 0.2, scale: 0.92 }),
     'plante-fond': F({ spots: F([spot(room.w - 0.32, room.d - 0.32), spot(0.32, room.d - 0.32), spot(room.w - 0.32, room.d - 2.4)]), r: 0.24, scale: 1.12 }),
     'cadre-salle': F({ at: spot(2.2, 1.68, 1.62), w: 0.72, h: 0.5 }),      // derrière le comptoir, face à l'entrée
@@ -16,6 +18,11 @@ export function giftSpots(plan) {
     'lampe-vitrine': F({ at: spot(room.w * 0.8, 0.5, 2.42) }),               // suspension, dans la vitrine
     mur: F({ x0: 0.55, x1: 4.05, y0: 1.18, y1: 2.38, z: room.d }),           // mur du fond, à gauche du grand miroir
   });
+}
+// Halo d'une lampe posée sur un meuble, coupé à ses bords (box) : { x0, x1, z0, z1, part } ; part : morceau de l'image du halo, [x, y, l, h] de 0 à 1.
+export function haloOn(at, r, box) {
+  const [x0, x1, z0, z1] = [Math.max(box.x0, at.x - r), Math.min(box.x1, at.x + r), Math.max(box.z0, at.z - r), Math.min(box.z1, at.z + r)];
+  return F({ x0, x1, z0, z1, part: F([(x0 - at.x + r) / (2 * r), (at.z + r - z1) / (2 * r), (x1 - x0) / (2 * r), (z1 - z0) / (2 * r)]) });
 }
 // Premier coin libre : footprints, emprises au sol des machines posées [{ x0, x1, z0, z1 }]. null : tous sont pris.
 export const freeSpot = (spots, r, footprints) => spots.find((p) => !footprints.some((b) => p.x + r > b.x0 && p.x - r < b.x1 && p.z + r > b.z0 && p.z - r < b.z1)) ?? null;

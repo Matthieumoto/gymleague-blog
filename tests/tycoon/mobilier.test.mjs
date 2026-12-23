@@ -39,7 +39,7 @@ test('les écrans couvrent toute l’image : UV0 de 0 à 1, haut de l’image en
   for (const nom of Object.keys(await fiches())) {
     const { doc, bin } = lisGlb(fichier(nom));
     for (const n of doc.nodes.filter((e) => /^ecran/.test(e.name) && e.mesh !== undefined)) {
-      const lit = (cle, l) => { const a = doc.accessors[doc.meshes[n.mesh].primitives[0].attributes[cle]]; const v = doc.bufferViews[a.bufferView]; return Array.from({ length: a.count }, (_, i) => Array.from({ length: l }, (__, k) => bin.readFloatLE(v.byteOffset + (i * l + k) * 4))); };
+      const lit = (cle, l) => { const a = doc.accessors[doc.meshes[n.mesh].primitives[0].attributes[cle]]; const v = doc.bufferViews[a.bufferView]; return Array.from({ length: a.count }, (_, i) => Array.from({ length: l }, (__, k) => bin.readFloatLE(v.byteOffset + (a.byteOffset ?? 0) + (i * l + k) * 4))); };
       const uv = lit('TEXCOORD_0', 2); const y = lit('POSITION', 3).map((p) => p[1]); vus += 1;
       for (const k of [0, 1]) { assert.ok(Math.abs(Math.min(...uv.map((e) => e[k]))) < 1e-4, `${nom} ${n.name}`); assert.ok(Math.abs(Math.max(...uv.map((e) => e[k])) - 1) < 1e-4, `${nom} ${n.name}`); }
       if (Math.max(...y) - Math.min(...y) > 0.01) assert.ok(uv[y.indexOf(Math.max(...y))][1] < 0.01, `${nom} : image à l'envers`);   // glTF : v = 0 en haut

@@ -49,14 +49,14 @@ test('pas d’image : immobile hors du jeu (menu, feuille, pause), les collision
   assert.equal(w.x, 1.7, 'arrêté par le mur');
 });
 
-test('foulée : un pas compté tous les 0,7 m en marchant ; balancement présent en marche, revenu à zéro à l’arrêt', async () => {
+test('foulée : un pas compté tous les 0,95 m en marchant ; balancement présent en marche, revenu à zéro à l’arrêt', async () => {
   const { bodyAt, stepBody } = await F();
   let b = bodyAt({ x: 5, z: 1, yaw: 0 }); let steps = 0; let minBob = 0;
   for (let i = 0; i < 100; i += 1) {
     const r = stepBody(b, { actions: { ...NONE, forward: true }, dt: 0.02, enabled: true, headBob: true, speeds: SPEEDS }, free);
     steps += r.steps; b = r.body; minBob = Math.min(minBob, b.bob);
   }
-  assert.equal(steps, Math.floor(3 / 0.7), '3 m parcourus');
+  assert.equal(steps, Math.floor(3 / 0.95), '3 m parcourus');
   assert.ok(minBob < -0.01, 'la tête descend à la pose du pied');
   for (let i = 0; i < 60; i += 1) b = stepBody(b, { actions: NONE, dt: 0.02, enabled: true, headBob: true, speeds: SPEEDS }, free).body;
   assert.ok(Math.abs(b.bob) < 1e-3, `balancement revenu à zéro (${b.bob})`);

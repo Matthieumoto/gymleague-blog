@@ -1,17 +1,19 @@
 // Outil en main : balai pour le sol et les toiles, chiffon pour les vitres et les machines, avec le bras du héros (tool-arm.js). L'outil
-// touche vraiment ce que le joueur vise ; la main reste à portée de bras. Bras et balai : visibles du joueur seulement (couche des repères), le
+// touche vraiment ce que le joueur vise ; la main reste à portée de bras, et le manche garde sa vraie longueur (fp/broom.js) : il glisse dans la
+// main, le bras se tend, puis la brosse s'arrête. Geste fini, l'outil quitte la surface, suit le regard et revient devant soi. Bras et balai : visibles du joueur seulement (couche des repères), le
 // miroir montre ceux de son double (mirror-tool.js) ; le chiffon, à la même place pour les deux, se voit aussi dans la glace. Aucune règle : cleanctl.js choisit l'outil et donne le point touché.
 import * as THREE from 'three';
 import { P } from './materials.js';
 import { createArm } from './tool-arm.js';
 import { COLLAR, buildBroom, buildRag } from './tool-props.js';
+import { SPAN, slideHand } from '../fp/broom.js';
 import { VIEWER_LAYER } from './mirror.js';
 
 export const TOOL_NAMES = Object.freeze(['broom', 'cloth', 'hand']);      // hand : la main seule, qui tire un drap
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // Repère de l'œil : x à droite, y en haut, −z devant (m).
-const GRIP = Object.freeze({ right: V(0.185, -0.235, -0.5), idle: V(0.36, -0.4, -0.6), tail: 0.5, short: 0.2 });      // main au travail, puis au repos ; m de manche derrière elle
-const REST = Object.freeze({ broom: V(0.5, -1.25, -0.95), cloth: V(0.3, -0.24, -0.52) });                          // outil tenu sans geste
+const GRIP = Object.freeze({ right: V(0.185, -0.235, -0.5), far: V(0.23, -0.4, -1), idle: V(0.36, -0.4, -0.6) });      // main au travail, bras tendu et buste penché, au repos
+const REST = Object.freeze({ broom: V(0.42, -0.93, -1.34), cloth: V(0.3, -0.24, -0.52) });                          // outil tenu sans geste
 const FIST = Object.freeze({ away: V(0.3, -0.5, -0.4), axis: V(-0.25, 0.9, -0.35).normalize(), roll: 5.2, far: 0.54 });      // poing : sens de l'étoffe serrée ; plus près de l'œil, l'épaule reste hors de l'image
 const SHOULDER = V(0.25, -0.4, 0.08); const POLE = V(0.55, -0.95, 0.1);      // épaule, et côté du coude
 const GRASP = 5.55;      // radians : tour de la main autour du manche
@@ -26,9 +28,10 @@ const FOLLOW = 0.35;                 // part de l'écart du va-et-vient quand la
 // stage : { people3d, pbr } ; layer : couche vue du joueur seul ; still() : animations réduites.
 export function createTool(world, { stage, layer, still = () => false }) {
   const root = new THREE.Group(); root.name = 'outil'; root.visible = false; world.add(root); const broom = buildBroom(stage.pbr); const rag = buildRag(); root.add(broom.group, rag.group); let arm = null; let alive = true;
-  let want = null; let held = null; let up = 0; let work = 0; let time = 0; let speed = 0; let aim = null; let view = 'fp'; let pressed = false; let staged = false; let worn = null;      // worn : silhouette et tenue du héros ; staged : montré en entier le temps de préparer les programmes ; held : outil dessiné, qui descend avant de changer
+  let want = null; let held = null; let up = 0; let work = 0; let time = 0; let speed = 0; let aim = null; let view = 'fp'; let pressed = false; let staged = false; let worn = null; let airy = false;      // airy : brosse en l'air, vers une toile ; worn : silhouette et tenue du héros ; staged : montré en entier le temps de préparer les programmes ; held : outil dessiné, qui descend avant de changer
+  // seen : dernier point touché, vu de l'œil : l'outil lâché suit le regard.
   const touch = V(0, 0, -1); const goal = V(0, 0, 0); const last = V(0, 0, 0); const inverse = new THREE.Matrix4(); const bend = new THREE.Vector2();
-  const [head, hand, dir, normal, side, tmp, high] = Array.from({ length: 7 }, () => new THREE.Vector3()); const frame = new THREE.Matrix4(); const turn = new THREE.Quaternion(); const [gripAt, goalAt] = [V(0, 0, 0), V(0, 0, 0)];
+  const [head, hand, dir, normal, side, tmp, high, seen, long] = Array.from({ length: 9 }, () => new THREE.Vector3()); seen.set(0, -0.3, -1); const frame = new THREE.Matrix4(); const turn = new THREE.Quaternion(); const [gripAt, goalAt] = [V(0, 0, 0), V(0, 0, 0)];
   const solo = () => { root.traverse((o) => { o.layers.set(layer); if (o.isMesh) o.frustumCulled = false; }); rag.group.traverse((o) => o.layers.enable(VIEWER_LAYER)); };
   // Au repos, l'outil reste au même endroit de l'image quel que soit le champ de vision du joueur.
   const rest = (v, camera, out) => { const k = Math.min(1.15, Math.max(0.74, Math.tan((camera.fov * Math.PI) / 360) / REF_TAN)); return out.set(v.x * k, v.y * k, v.z); };
@@ -38,19 +41,23 @@ export function createTool(world, { stage, layer, still = () => false }) {
   // Vitesse du point touché, dans la salle : elle fait plier les poils et choisit qui mène le geste.
   function measure(dt) { const v = goal.distanceTo(last) / Math.max(dt, 1e-3); speed += (Math.min(4, v) - speed) * Math.min(1, dt * 12); }
 
+  // Sens du manche (brosse vers main) et sens de la brosse : à plat sur le sol, ou dressée vers la toile.
+  const lay = (on) => { dir.subVectors(hand, head).normalize(); if (airy) high.copy(dir); else wayToEye(normal, high).lerp(dir, 1 - on).normalize(); };
   function sweep(camera, dt, on) {
-    normal.set(aim?.n?.x ?? 0, aim?.n?.y ?? 1, -(aim?.n?.z ?? 0)); const up2 = normal.lengthSq() < 0.5; if (up2) normal.set(0, 1, 0); const airy = Boolean(aim) && Math.abs(goal.y) > 1;      // toile : la brosse vise le plafond
-    const free = pressed && !still() ? (speed > STILL_SPEED ? FOLLOW : 1) * Math.sin(time * SWAY.hz * 2 * Math.PI) * SWAY.wide : 0; side.setFromMatrixColumn(camera.matrixWorld, 0); if (!airy) side.setY(0).normalize(); tmp.copy(touch).addScaledVector(side, free * on); if (airy) tmp.y += 0.03 * Math.sin(time * 9) * on;
-    toEye(tmp, head); head.lerp(rest(REST.broom, camera, tmp), 1 - on); rest(GRIP.idle, camera, hand).lerp(GRIP.right, on); hand.y -= LOWER * (1 - up); head.y -= LOWER * (1 - up); dir.subVectors(hand, head).normalize();
-    // Brosse à plat sur le sol, ou dressée vers la toile ; sa largeur est en travers du manche.
-    if (airy) high.copy(dir); else wayToEye(normal, high).lerp(dir, 1 - on).normalize(); side.crossVectors(high, dir); if (side.lengthSq() < 0.01) side.set(1, 0, 0).addScaledVector(high, -high.x); side.normalize(); frame.makeBasis(side, high, tmp.crossVectors(side, high)); broom.group.position.copy(head); broom.group.quaternion.setFromRotationMatrix(frame);
-    // Le manche part du collier de la brosse vers la main.
-    dir.copy(hand).sub(tmp.copy(high).multiplyScalar(COLLAR).add(head)); const length = dir.length(); dir.normalize(); tmp.copy(dir).applyQuaternion(turn.copy(broom.group.quaternion).invert()); broom.stick.quaternion.setFromUnitVectors(V(0, 1, 0), tmp); broom.setLength(length + GRIP.short + (GRIP.tail - GRIP.short) * on);
+    if (aim) airy = Math.abs(goal.y) > 1; normal.set(aim?.n?.x ?? 0, aim?.n?.y ?? 1, -(aim?.n?.z ?? 0)); if (normal.lengthSq() < 0.5) normal.set(0, 1, 0);
+    const free = pressed && !still() ? (speed > STILL_SPEED ? FOLLOW : 1) * Math.sin(time * SWAY.hz * 2 * Math.PI) * SWAY.wide : 0;
+    if (aim) { side.setFromMatrixColumn(camera.matrixWorld, 0); if (!airy) side.setY(0).normalize(); tmp.copy(touch).addScaledVector(side, free * on); if (airy) tmp.y += 0.03 * Math.sin(time * 9) * on; toEye(tmp, seen); }
+    head.copy(seen).lerp(rest(REST.broom, camera, tmp), 1 - on); rest(GRIP.idle, camera, hand).lerp(GRIP.right, on); long.subVectors(GRIP.far, GRIP.right).multiplyScalar(on).add(hand); hand.y -= LOWER * (1 - up); long.y -= LOWER * (1 - up); head.y -= LOWER * (1 - up); lay(on);
+    // Le manche ne s'étire pas : la main avance vers la brosse ; encore trop court, la brosse vient à elle.
+    hand.lerp(long, slideHand(hand, long, tmp.copy(high).multiplyScalar(COLLAR).add(head))); lay(on); dir.copy(hand).sub(tmp.copy(high).multiplyScalar(COLLAR).add(head)); const over = dir.length() - SPAN; dir.normalize(); if (over > 0) head.addScaledVector(dir, over);
+    // Sa largeur est en travers du manche, qui part du collier vers la main.
+    side.crossVectors(high, dir); if (side.lengthSq() < 0.01) side.set(1, 0, 0).addScaledVector(high, -high.x); side.normalize(); frame.makeBasis(side, high, tmp.crossVectors(side, high)); broom.group.position.copy(head); broom.group.quaternion.setFromRotationMatrix(frame);
+    tmp.copy(dir).applyQuaternion(turn.copy(broom.group.quaternion).invert()); broom.stick.quaternion.setFromUnitVectors(V(0, 1, 0), tmp);
     const lean = pressed && !still() ? Math.cos(time * SWAY.hz * 2 * Math.PI) * 0.28 * on : 0; bend.x += (lean - bend.x) * Math.min(1, dt * 14); bend.y += ((pressed ? 0.16 : 0.03) - bend.y) * Math.min(1, dt * 10); broom.bend(bend.x, airy ? 0 : bend.y);
     arm?.hold({ at: hand, axis: dir, roll: GRASP, from: SHOULDER, pole: POLE });
   }
   function wipe(camera, dt, on) {
-    const round = pressed && !still() ? on : 0; const a = time * RUB.hz * 2 * Math.PI; toEye(touch, head); const far = Math.min(reach(camera), Math.max(HAND.near, head.length() - HAND.gap)); head.setLength(far); head.x += Math.cos(a) * RUB.r * round; head.y += Math.sin(a) * RUB.r * 0.8 * round; head.lerp(rest(REST.cloth, camera, tmp), 1 - on); head.y -= LOWER * (1 - up);
+    const round = pressed && !still() ? on : 0; const a = time * RUB.hz * 2 * Math.PI; if (aim) toEye(touch, seen); head.copy(seen); const far = Math.min(reach(camera), Math.max(HAND.near, head.length() - HAND.gap)); head.setLength(far); head.x += Math.cos(a) * RUB.r * round; head.y += Math.sin(a) * RUB.r * 0.8 * round; head.lerp(rest(REST.cloth, camera, tmp), 1 - on); head.y -= LOWER * (1 - up);
     // Face frottée contre la surface, sans jamais tourner le dos au joueur.
     tmp.set(aim?.n?.x ?? 0, aim?.n?.y ?? 0.6, -(aim?.n?.z ?? 0)); if (tmp.lengthSq() < 0.01) tmp.set(0, 0.6, 0); wayToEye(tmp.normalize(), normal); dir.copy(head).normalize().negate(); normal.lerp(dir, 0.28).normalize(); normal.lerp(V(-0.12, 0.62, 0.62), 1 - on).normalize();
     side.set(-0.34, 0.75, -0.62).addScaledVector(normal, -side.dot(normal)).normalize(); head.addScaledVector(side, -HAND.lead); hand.copy(side).negate(); frame.makeBasis(high.crossVectors(normal, hand), normal, hand); rag.group.quaternion.setFromRotationMatrix(frame); rag.group.position.copy(head);
@@ -58,7 +65,7 @@ export function createTool(world, { stage, layer, still = () => false }) {
   }
   // Main fermée sur l'étoffe : sur la ligne du point serré, à portée de bras.
   function pull(on) {
-    toEye(touch, head); head.setLength(Math.min(FIST.far, Math.max(HAND.near, head.length() - 0.02))); head.lerp(FIST.away, 1 - on); head.y -= LOWER * (1 - up); arm?.hold({ at: head, axis: FIST.axis, roll: FIST.roll, from: SHOULDER, pole: POLE });
+    if (aim) toEye(touch, seen); head.copy(seen).setLength(Math.min(FIST.far, Math.max(HAND.near, head.length() - 0.02))); head.lerp(FIST.away, 1 - on); head.y -= LOWER * (1 - up); arm?.hold({ at: head, axis: FIST.axis, roll: FIST.roll, from: SHOULDER, pole: POLE });
   }
   return {
     group: root, get name() { return want; }, get ready() { return Boolean(arm); }, get shown() { return root.visible; },
@@ -76,7 +83,7 @@ export function createTool(world, { stage, layer, still = () => false }) {
     update(dt, { camera, contact, active } = {}) {
       if (contact !== undefined) this.point(contact, { active }); if (!camera) return; if (staged) { camera.updateMatrixWorld(); root.position.setFromMatrixPosition(camera.matrixWorld); root.quaternion.setFromRotationMatrix(camera.matrixWorld); return; } if (!held && want) { held = want; up = 0; work = 0; } const switching = held !== want; up = Math.min(1, Math.max(0, up + (switching ? -1 : 1) * dt * EASE.draw)); if (up === 0 && switching) { held = want; work = 0; } const show = Boolean(held) && view !== 'plan'; root.visible = show; if (!show) return; time += dt;
       camera.updateMatrixWorld(); inverse.copy(camera.matrixWorldInverse); root.position.setFromMatrixPosition(camera.matrixWorld); root.quaternion.setFromRotationMatrix(camera.matrixWorld);
-      if (aim) { goal.copy(P(aim.x, aim.z, aim.y)); measure(dt); last.copy(goal); if (work < 0.05) touch.copy(goal); else touch.lerp(goal, Math.min(1, dt * EASE.touch)); } else speed = 0;
+      if (aim) { goal.copy(P(aim.x, aim.z, aim.y)); measure(dt); last.copy(goal); if (work < 0.05) { touch.copy(goal); airy = false; } else touch.lerp(goal, Math.min(1, dt * EASE.touch)); } else speed = 0;
       work += ((aim ? 1 : 0) - work) * Math.min(1, dt * (aim ? EASE.in : EASE.out)); broom.group.visible = held === 'broom'; rag.group.visible = held === 'cloth'; const on = work * work * (3 - 2 * work); if (held === 'broom') sweep(camera, dt, on); else if (held === 'cloth') wipe(camera, dt, on); else pull(on);
     },
     // Courant coupé, la nuit : dark de 0 à 1 ; exposure : celle de l'image, pour que le bras garde la même clarté dehors et dedans.

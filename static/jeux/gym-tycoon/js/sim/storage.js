@@ -39,3 +39,20 @@ export function parcelsOf(inventory, slots) {
   const known = inventory.filter((i) => Object.hasOwn(DEFS, i.def)); const shown = known.filter((i) => slots.get(i.uid)); const more = known.length - shown.length;
   return Object.freeze(shown.map((i, k) => Object.freeze({ id: parcelId(i.uid), uid: i.uid, def: i.def, name: DEFS[i.def].name, slot: slots.get(i.uid), more: k === shown.length - 1 ? more : 0 })));
 }
+
+// Articles achetés mais encore dans la camionnette (fp/delivery.js) : la partie les possède déjà, leur carton n'est pas encore dans la réserve. En
+// mémoire seulement : une page rechargée les trouve posés. Sans écran pour les livrer (call absent), tout est là tout de suite.
+export function createRoad() {
+  let uids = new Set(); let turn = 0;
+  return {
+    // call(uids) : à appeler quand des articles partent en livraison.
+    call: null,
+    // Fait act() ; ce qui est nouveau en stock et vient d'un achat part en livraison. Renvoie le résultat d'act.
+    ship(state, act) {
+      const had = new Set(state.inventory.map((i) => i.uid)); const result = act(); const fresh = this.call ? state.inventory.filter((i) => i.offer && !had.has(i.uid)).map((i) => i.uid) : [];
+      if (fresh.length) { uids = new Set([...uids, ...fresh]); turn += 1; this.call(fresh); } return result;
+    },
+    land(done) { uids = new Set([...uids].filter((u) => !done.includes(u))); turn += 1; },
+    has: (uid) => uids.has(uid), get turn() { return turn; },
+  };
+}

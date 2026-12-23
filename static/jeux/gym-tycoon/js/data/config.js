@@ -25,14 +25,21 @@ export const CFG = Object.freeze({
   fpWalk: true,                   // marche réaliste des clients (décision 4 du plan) : active par défaut, oracles de caisse inchangés ; state.flags.fpWalk = false rend l'ancienne vitesse
   badgeStop: true,                // les abonnés s'arrêtent à la borne de badge ; state.flags.badgeStop = false les laisse passer sans s'arrêter (soldes inchangés dans les deux cas)
   badgeStopSec: 6,                // arrêt devant la borne, en secondes de jeu : une seconde réelle à ×1
-  player: Object.freeze({ radius: 0.3, eyeHeight: 1.65, height: 1.8, walkSpeed: 1.5, runSpeed: 2.6 }), // joueur en première personne, m et m/s réels
+  player: Object.freeze({ radius: 0.3, eyeHeight: 1.65, height: 1.8, walkSpeed: 2.3, runSpeed: 4.2 }), // joueur en première personne, m et m/s réels
   // Secondes de jeu par seconde réelle. calm : salle vide seulement (voir open.dayCurtain) ; wait : touche « laisser passer le temps », tant que
   // personne n'a besoin du joueur (Game.canWait).
   speeds: Object.freeze({ normal: 6, fast: 12, calm: 18, wait: 18 }),
-  // Avant le premier client, tout prêt : l'horloge avance d'elle-même jusqu'à lead s de jeu avant lui (25 s réelles : la première fois, la femme devant
-  // la vitre a ce moment à elle), si l'attente en vaut la peine (least). calm : secondes réelles sans rien à faire avant de partir ; hold : s'il
+  // Premier soir, tout prêt : l'horloge avance d'elle-même jusqu'à lead s de jeu avant la première cliente (10 s réelles : devant la vitre, elle regarde
+  // sa montre, puis elle entre), si l'attente en vaut la peine (least). calm : secondes réelles sans rien à faire avant de partir ; hold : s'il
   // reste une machine à poser ou une étape à faire, joueur immobile ; sec : durée du passage. floor : durée réelle minimale gardée à la journée.
-  lull: Object.freeze({ lead: 150, least: 60, calm: 3, hold: 9, sec: 1.6, floor: 150 }),
+  lull: Object.freeze({ lead: 60, least: 60, calm: 3, hold: 9, sec: 1.6, floor: 150 }),
+  // Rien n'attend le joueur : le temps file tout seul, ou touche F tenue (sim/rush.js). rate : s de jeu par s réelle, huit fois l'allure normale ; up, down :
+  // s réelles pour y monter, pour en revenir ; lead : s de jeu à l'allure normale avant ce qui arrive ; least : creux trop court pour en valoir la
+  // peine ; ahead, stride : jusqu'où l'éclaireur regarde, et de combien il avance par image. lull.floor garde la durée minimale d'une journée ; bank : avance
+  // de temps réel qu'on peut garder pour les suivantes, au plus. long : attente (s réelles, en filant) que l'heure passe d'un coup, écran assombri, si le joueur reste
+  // immobile still s, se promène roam s sans rien viser, ou tient F press s ; before : s de jeu avant ce qui arrive (3 s réelles, il voit entrer le client) ;
+  // keep : s de jeu par s réelle encore due, à garder pour la fin de la journée.
+  rush: Object.freeze({ rate: 48, up: 1, down: 0.4, lead: 9, least: 36, ahead: 3600, stride: 30, bank: 1800, long: 5, before: 18, still: 3, roam: 8, press: 0.5, keep: 9 }),
   // Série du héros : secondes de jeu laissées pour finir sa répétition quand un client veut la machine (4 s réelles à ×1).
   training: Object.freeze({ yieldSec: 24 }),
   stepSec: 1,

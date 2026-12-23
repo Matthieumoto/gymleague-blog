@@ -2,6 +2,7 @@
 // commande du jeu part au relâchement (page quittée comprise, ui/leave.js). Aucune règle ici.
 import { REACH_OF, STROKE_R, ZONES, ZONE_BY_ID, ZONE_DONE } from '../data/renov.js';
 import { HINT_TEXT } from '../data/renov-text.js';
+import { inBroomReach } from '../fp/broom.js';
 import { assistStep, spanOf, strokePoints, strokeZone } from '../fp/dustmask.js';
 import { LOOPS } from '../fp/audio.js';
 
@@ -89,7 +90,9 @@ export function beginSurface(kit, zone, hinted) {
     get zone() { return current; },
     tick(dt, target) {
       const { eye, dir } = kit.look();
-      const reach = REACH_OF[toolName]; const p = overZone(kind, target) ? surfacePoint(kind, eye, dir, reach) ?? (kind === 'floor' && last ? stretchedPoint(eye, dir, reach) : null) : null; const list = p ? nearZones(p) : [];
+      const reach = REACH_OF[toolName]; const seen = overZone(kind, target) ? surfacePoint(kind, eye, dir, reach) ?? (kind === 'floor' && last ? stretchedPoint(eye, dir, reach) : null) : null;
+      // Le trait suit la brosse, jamais plus loin que son manche.
+      const p = seen && kind === 'floor' ? inBroomReach(eye, seen) : seen; const list = p ? nearZones(p) : [];
       if (!p || (!list.length && !target)) { rest(); return; }
       const from = last ?? p; last = p; const moved = Math.hypot(p.x - from.x, p.y - from.y, p.z - from.z);
       speed += (moved / Math.max(dt, MIN_DT) - speed) * Math.min(1, dt * SMOOTH);

@@ -83,7 +83,7 @@ test('loin de tout, l’aimant rend la grille de toujours ; une machine rangée 
 test('refus gardés : la place devant une autre, la porte, la file, un accès ; chacun dit pourquoi', async () => {
   const g = await outils(); const s = (await etatApresQ03()).state; const refus = (def, x, z, rot) => { const r = g.validatePlacement(s, def, x, z, rot); assert.ok(r.ok || r.message.length > 10); return r.code; };
   assert.equal(refus('kettlebell_rack', 3, 6.3, 0), 'zone_taken', 'devant le banc'); assert.equal(refus('kettlebell_rack', 3, 7.6, 0), undefined, 'au-delà de sa profondeur'); assert.equal(refus('bike_upright', 6, 0.6, 0), 'door'); assert.equal(refus('bike_upright', 4.45, 1.1, 0), 'queue'); assert.equal(refus('lockers', 9, 0.25, 0), 'player_access');
-  assert.equal(refus('dumbbell_rack', 8, 5.2, 0), 'zone_blocked', 'dans sa propre place'); assert.equal(refus('carry_lane', 3, 7, 1), undefined, 'un marquage au sol passe devant une machine');
+  assert.equal(refus('dumbbell_rack', 8, 5.2, 0), 'zone_blocked', 'dans sa propre place'); assert.equal(refus('carry_lane', 3, 6.6, 1), undefined, 'un marquage au sol passe devant une machine');
 });
 
 test('la barre du banc compte : deux bancs se touchent par leurs disques, et rien n’entre dans la largeur des disques', async () => {

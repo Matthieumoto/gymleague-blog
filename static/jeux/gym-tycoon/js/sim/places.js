@@ -5,7 +5,7 @@ import { CFG } from '../data/config.js';
 import { SIGNAL_TEXT } from '../data/texts.js';
 import { PHONE, queueSpot, roomAt, behindCounterAt } from './geometry.js';
 
-const UNIQUE = Object.freeze(['notebook', 'cap']);      // un seul exemplaire : le nom de l'écran suffit, sans identifiant
+const UNIQUE = Object.freeze(['notebook', 'cap', 'bell']);      // un seul exemplaire : le nom de l'écran suffit, sans identifiant
 const COUNTER_STATES = Object.freeze(['counter_wait', 'counter_return']);
 // Point du téléphone au sol (centre du combiné) : sonnerie positionnelle, indicateur et distance de la touche T.
 export const PHONE_POINT = Object.freeze({ x: (PHONE.x0 + PHONE.x1) / 2, z: (PHONE.z0 + PHONE.z1) / 2 });

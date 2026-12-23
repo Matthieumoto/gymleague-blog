@@ -21,6 +21,16 @@ export const JUDGE = F({ juste: 0.85, presque: 0.5, floor: 0.25, assist: 0.85, c
 // ajoute ou retire au gain ; plus lourd demande plus de précision et rapporte plus (borne serveur : GL_TYCOON_LOAD_GAIN).
 export const WINDOW = F({ juste: 0.18, presque: 0.4 });
 export const LOADS = F([{ id: 'light', name: 'Plus léger', step: -1, wide: 1.25, gain: 0.85 }, { id: 'advised', name: 'Conseillé', step: 0, wide: 1, gain: 1 }, { id: 'heavy', name: 'Plus lourd', step: 1, wide: 0.8, gain: 1.15 }].map(F));
+// Adresse : paliers d'après les séries faites en tout (from). sway : débattement de la zone, en part de la descente ; small, large : tailles extrêmes, en
+// part de la fenêtre de la charge. near : ce qui reste de la seconde fenêtre, le « presque ». roam : le rond entier change aussi de place et de taille à l'écran. Une série pour apprendre le geste, puis tout bouge. Règles : sim/aims.js.
+export const SKILL = F([
+  { from: 0, sway: 0, small: 1, large: 1, near: 1, roam: 0 }, { from: 1, sway: 0.24, small: 0.85, large: 1.25, near: 0.9, roam: 0.6 }, { from: 5, sway: 0.34, small: 0.7, large: 1.2, near: 0.8, roam: 0.75 },
+  { from: 14, sway: 0.42, small: 0.6, large: 1.15, near: 0.72, roam: 0.9 }, { from: 35, sway: 0.5, small: 0.5, large: 1.1, near: 0.65, roam: 1 },
+].map(F));
+// start : part du palier dès la première répétition ; juste : demi-fenêtre minimale (s) ; around, early, rest : marges autour de la zone (s) ; TIGHT : étroite en deçà.
+export const AIM = F({ start: 0.55, juste: 0.09, around: 0.12, early: 0.32, rest: 0.2 });
+export const TIGHT = 0.8;
+export const RING_SIZE = F([0.76, 1.2]);                // taille du rond, la plus petite et la plus grande
 // Justes d'affilée qui ajoutent un instrument à la musique : basse, batterie, mélodie, accord.
 export const LAYERS = F([2, 4, 6, 8]);
 

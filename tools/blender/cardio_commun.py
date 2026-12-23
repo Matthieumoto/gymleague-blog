@@ -426,7 +426,7 @@ def _regroupe(chemin):
         vue = doc['bufferViews'][acc['bufferView']]
         pas = vue.get('byteStride') or c._LARGEURS[acc['type']] * c._TYPES[acc['componentType']]().itemsize
         cle = (vue['target'], pas, acc['componentType'])
-        bloc, debut = groupes.setdefault(cle, bytearray()), vue.get('byteOffset', 0)
+        bloc, debut = groupes.setdefault(cle, bytearray()), vue.get('byteOffset', 0) + acc.get('byteOffset', 0)
         acc['bufferView'] = list(groupes).index(cle)
         acc['byteOffset'] = len(bloc)
         bloc += binaire[debut:debut + pas * acc['count']]
@@ -443,6 +443,13 @@ def _regroupe(chemin):
         for cle in ('translation', 'rotation', 'scale'):
             if cle in noeud:
                 noeud[cle] = [_court(x) for x in noeud[cle]]
+    for finition in doc.get('materials', []):
+        reglages = finition.get('pbrMetallicRoughness', {})
+        for cle, valeur in reglages.items():
+            if isinstance(valeur, (int, float)):
+                reglages[cle] = _court(valeur)
+            elif isinstance(valeur, list):
+                reglages[cle] = [_court(x) for x in valeur]
     doc['bufferViews'], doc['buffers'] = vues, [{'byteLength': taille}]
     texte = json.dumps(doc, separators=(',', ':'), ensure_ascii=False).encode()
     texte += b' ' * (-len(texte) % 4)

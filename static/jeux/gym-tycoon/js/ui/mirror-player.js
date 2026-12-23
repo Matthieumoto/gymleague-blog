@@ -9,9 +9,11 @@ import { HERO } from './people-data.js';
 import { mirrorGaze } from '../fp/mirror-gaze.js';
 import { createMirrorTool } from './mirror-tool.js';
 import { createHeroShadow } from './hero-shadow.js';
+import { CFG } from '../data/config.js';
 
 const BACK = 0.1;                    // m : le corps est un peu derrière les yeux
 const SHADOW = 0.8;
+const EYE = CFG.player.eyeHeight; const JUMP_TOP = 0.46;      // m : hauteur du plus grand saut (fp/leap.js)
 const JUMP = 0.5;                    // m : au-delà en une image, c'est une téléportation, pas un pas
 const behind = ({ x, z, yaw }) => ({ x: x - Math.sin(yaw) * BACK, z: z - Math.cos(yaw) * BACK });
 
@@ -21,12 +23,14 @@ function realistic(people3d, corps, glass, pbr) {
   const image = new THREE.Vector3(); const gazeOf = (pose) => { const p = mirrorGaze(pose, glass); return p && image.set(p.x, p.y, -p.z); };
   let look = corps; const group = new THREE.Group(); group.name = 'joueur-reflet'; const person = people3d.createPerson('joueur', { model: HERO, corps: look, layer: VIEWER_LAYER, shadow: false }); const cast = createHeroShadow(person);
   // Son ombre de pieds, à part de celles des clients : sinon le joueur voit deux taches sans pieds sur le sol devant lui.
-  const shade = createPeopleShade(1); shade.mesh.layers.set(VIEWER_LAYER); group.add(person, shade.mesh);
+  const shade = createPeopleShade(1); shade.mesh.layers.set(VIEWER_LAYER); const air = new THREE.Group(); air.add(person); group.add(air, shade.mesh);
   const tool = pbr ? createMirrorTool(pbr) : null; if (tool) group.add(tool.group);
   return {
     group, person,
     // held : outil en main (tool.js pose), ou null. Mains fermées comme en portant une charge, bras droit tendu vers le manche.
+    // Il saute : tout son corps quitte le sol, dans la glace comme en ombre. L'intro, elle, lève parfois la caméra seule.
     update(pose, dt, held = null) {
+      const rise = pose.y - EYE; air.position.y = rise > 0 && rise <= JUMP_TOP ? rise : 0;
       people3d.updatePerson(person, { ...behind(pose), heading: pose.yaw, state: 'walk', gaze: gazeOf(pose), holding: Boolean(tool && held) }, dt); const { bones } = person.userData.person ?? {};
       if (tool) tool.update(held, bones, -pose.yaw, dt); cast.update(Boolean(held), pose.y); shade.begin(); if (bones) shade.add(bones); shade.end();
     },

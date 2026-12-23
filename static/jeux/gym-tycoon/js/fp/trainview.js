@@ -19,9 +19,10 @@ export function createTrainView({ labels }) {
   const head = svg('circle', { class: 'tr-head', r: 8, cx: BOX / 2, cy: BOX / 2 - R });
   const ring = svg('svg', { class: 'tr-ring', viewBox: `0 0 ${BOX} ${BOX}`, 'aria-hidden': 'true', focusable: 'false' }, track, near, just, edge, fill, head);
   const burst = h('span', { class: 'tr-burst', 'aria-hidden': 'true' }); burst.hidden = true;
+  const combo = h('strong', { class: 'tr-combo', 'aria-hidden': 'true' }); combo.hidden = true; const shout = h('em', { class: 'tr-shout', 'aria-hidden': 'true' }); shout.hidden = true;
   const cueWord = h('span', {}); const cueKey = h('kbd', { class: 'key goal' }); const cue = h('p', { class: 'tr-cue' }, cueWord, cueKey);
   const dots = Array.from({ length: REPS }, () => h('i', { dataset: { v: '' } })); const dotRow = h('div', { class: 'tr-dots', 'aria-hidden': 'true' }, dots);
-  const center = h('div', { class: 'tr-center' }, h('div', { class: 'tr-dial' }, ring, burst), dotRow, cue);
+  const center = h('div', { class: 'tr-center' }, h('div', { class: 'tr-dial' }, ring, burst, combo, shout), dotRow, cue);
   const glow = h('div', { class: 'tr-glow', 'aria-hidden': 'true', dataset: { layer: '0' } });
 
   // Bas de l'écran : bilan de la série d'avant, puis la charge de la prochaine.
@@ -55,11 +56,15 @@ export function createTrainView({ labels }) {
       setArc(fill, 0, at); const a = at * 2 * Math.PI; head.setAttribute('cx', (BOX / 2 + R * Math.sin(a)).toFixed(2)); head.setAttribute('cy', (BOX / 2 - R * Math.cos(a)).toFixed(2)); center.dataset.hot = String(Boolean(hot)); center.dataset.cue = asked ?? '';
       setText(cueWord, word); setHidden(cueWord, !word); setText(cueKey, labels().act); setHidden(cueKey, asked !== 'hold');
     },
-    // Une répétition jugée : son point, l'éclat, la lumière qui monte.
-    beat({ index, verdict, layer }) {
+    // Le rond change de place et de taille : { x, y } de -1 à 1, size.
+    place({ x, y, size }) { for (const [k, v] of [['--x', x], ['--y', y], ['--size', size]]) center.style.setProperty?.(k, String(v)); },
+    // Une répétition jugée : son point, l'éclat (double si la zone était étroite), l'enchaînement au milieu du rond, la lumière qui monte.
+    beat({ index, verdict, layer, feat = false, streak = 0 }) {
+      setHidden(combo, streak < 2); if (streak > 1) { setText(combo, `×${streak}`); flip(combo); } const word = streak === REPS ? SET_UI.shout.all : feat ? SET_UI.shout.tight : streak === REPS / 2 ? SET_UI.shout.half : ''; setHidden(shout, !word); if (word) { setText(shout, word); flip(shout); }
+      burst.dataset.feat = String(feat); dots[index - 1].dataset.feat = String(feat);
       dots[index - 1].dataset.v = verdict; flip(dots[index - 1]); burst.dataset.v = verdict; burst.hidden = false; flip(burst); glow.dataset.layer = String(layer); setText(heard, fmt(SET_UI.heard, { verdict: SET_UI.verdict[verdict], n: index }));
     },
-    clearDots() { for (const d of dots) { d.dataset.v = ''; delete d.dataset.turn; } burst.hidden = true; },
+    clearDots() { for (const d of dots) { d.dataset.v = ''; delete d.dataset.turn; delete d.dataset.feat; } burst.hidden = true; combo.hidden = true; shout.hidden = true; },
     // Bilan : { title, stats: [{ id, label, value, gain }], next: { label, from, to } | null, news: [{ kind, text }] } ou null.
     result(r) { setHidden(report, !r); if (!r) return; setText(title, r.title); stats.replaceChildren(...r.stats.map(gained)); ahead.replaceChildren(...road(r.next)); setHidden(ahead, !r.next); news.replaceChildren(...r.news.map((n) => h('li', { 'data-kind': n.kind }, n.text))); flip(report); glow.dataset.layer = '0'; setText(heard, [r.title, ...r.stats.map((s) => `${s.label} plus ${comma(s.gain)}`), ...r.news.map((n) => n.text)].join('. ')); setHidden(panel, false); },
   };

@@ -52,8 +52,9 @@ export const ATTENDUS = Object.freeze({
   wc: { max: MOBILIER, pieces: ['cabine', 'porte', 'voyant_porte', 'abattant', 'levier_robinet', 'miroir'], cotes: (D) => [{ nom: 'cabine', w: D.wc.w, d: D.wc.d, h: 2.07 }] },
   water_fountain: { max: MOBILIER, pieces: ['corps', 'bouton'], cotes: () => [{ nom: 'fontaine', w: 0.362, d: 0.37, h: 1.23 }] },
   counter: { max: MOBILIER, pieces: ['corps'], cotes: () => [{ nom: 'comptoir', w: 2, d: 0.6, h: 1.05 }] },
-  till: { max: MOBILIER, pieces: ['corps', 'tiroir', 'ecran', 'ecran_client'], cotes: () => [{ nom: 'caisse', w: 0.38, d: 0.39, h: 0.38 }] },
-  terminal: { max: MOBILIER, pieces: ['corps', 'ecran'], cotes: () => [{ nom: 'terminal', w: 0.082, h: 0.1 }] },
+  // Caisse : on la lit de près, tiroir ouvert ; elle a son plafond. Origine au milieu du tiroir, l'imprimante est à côté.
+  till: { max: { ...MOBILIER, octets: 200 * 1024 }, pieces: ['corps', 'tiroir', 'ecran', 'ecran_client', 'ticket'], cotes: () => [{ nom: 'caisse', d: 0.39, h: 0.37 }, { nom: 'tiroir', seul: 'tiroir', w: 0.39 }] },
+  terminal: { max: MOBILIER, pieces: ['corps', 'ecran'], cotes: () => [{ nom: 'terminal', w: 0.078, h: 0.073 }] },
   bell: { max: MOBILIER, pieces: ['socle', 'bouton'], cotes: () => [{ nom: 'clochette', w: 0.085, d: 0.085, h: 0.064 }] },
   kiosk: { max: MOBILIER, pieces: ['corps', 'ecran', 'voyant'], cotes: () => [{ nom: 'borne', w: 0.34, d: 0.3, h: 1.24 }] },
   desk: { max: MOBILIER, pieces: ['plateau', 'pietement', 'caisson', 'tiroir_1', 'tiroir_2', 'tiroir_3'], cotes: () => [{ nom: 'bureau', w: 1.3, d: 0.6, h: 0.75 }] },

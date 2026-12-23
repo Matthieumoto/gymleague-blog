@@ -29,7 +29,7 @@ export function splitText(text) {
 // closing : fin de soirée (fp/closing.js), elle prend la place de l'étape ; l'étape « Baisse le rideau » garde sa mission et son rang.
 // Trop tôt pour le rideau : le titre le dit aussi, un grand « Baisse le rideau » enverrait vers une commande qui refuse.
 // spec : version de l'étape à montrer (fp/stepnow.js), sinon celle de data/steps.js.
-const asksPlacing = (step) => step?.target?.app === 'stock';
+const asksPlacing = (step) => Boolean(step?.target?.take);
 const asksCurtain = (step) => Boolean(step?.target?.actions?.includes(CURTAIN));
 export function stepText(objective, { closing = null, ...opts } = {}) {
   const t = missionText(objective, opts); const own = !objective || asksCurtain(STEPS[objective.quest]?.[objective.step]);

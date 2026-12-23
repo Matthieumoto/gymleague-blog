@@ -25,8 +25,8 @@ function freeOf(g, p, solids, r) { return solids.every((b) => !g.circleHitsBox(p
 test('constantes : rayon 0,3 m, yeux à 1,65 m, marche et course en temps réel, sous-pas d’au plus la moitié du rayon', async () => {
   const { PLAYER, SUBSTEP } = await P();
   assert.equal(PLAYER.radius, 0.3); assert.equal(PLAYER.eyeHeight, 1.65);
-  assert.ok(PLAYER.walkSpeed >= 1.3 && PLAYER.walkSpeed <= 1.7);
-  assert.ok(PLAYER.runSpeed >= 2.3 && PLAYER.runSpeed <= 2.9);
+  assert.ok(PLAYER.walkSpeed >= 2.2 && PLAYER.walkSpeed <= 2.4);
+  assert.ok(PLAYER.runSpeed >= 4 && PLAYER.runSpeed <= 4.4);
   assert.ok(SUBSTEP <= PLAYER.radius / 2 + 1e-12);
 });
 

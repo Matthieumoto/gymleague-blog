@@ -4,6 +4,7 @@ import { rotVec } from '../sim/geometry.js';
 import { modelRot } from '../data/facing.js';
 import { PIECES } from '../data/pieces.js';
 import { REACH_OF } from '../data/renov.js';
+import { FLOOR_REACH } from './broom.js';
 import { rayBox } from './pick.js';
 
 export const GROW = 0.04;                    // m : une barre fine se vise à 4 cm près
@@ -11,7 +12,7 @@ export const NEAR_COS = Math.cos((25 * Math.PI) / 180);      // pièce la plus p
 export const IDLE_GAIN = 0.3;                // chiffon immobile : on avance encore, trois fois moins vite
 export const FULL_SPEED = 0.35;              // m/s de frottement qui donnent le plein rythme
 const ARM = 0.4;                             // m : on se penche un peu au-delà de la portée
-export const BY_HAND = Object.freeze(Object.fromEntries(Object.entries(REACH_OF).map(([tool, m]) => [tool, m + ARM])));      // m de l'œil au point frotté
+export const BY_HAND = Object.freeze({ cloth: REACH_OF.cloth + ARM, broom: FLOOR_REACH });      // m de l'œil au point frotté
 const MAX_DT = 0.1;                          // s
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 

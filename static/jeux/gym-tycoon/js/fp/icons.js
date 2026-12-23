@@ -23,6 +23,7 @@ export const ICONS = Object.freeze({
   close: bold(2, p('m7.5 7.5 9 9M16.5 7.5l-9 9')),
   point: bold(3, p('M14.5 6.5 9 12l5.5 5.5')),
   pause: bold(2.6, p('M9 6.5v11M15 6.5v11')),
+  fast: solid(p('M4.2 6.6c0-.9 1-1.4 1.7-.9l6 4.9V6.6c0-.9 1-1.4 1.7-.9l6.4 5.3c.6.5.6 1.5 0 2l-6.4 5.3c-.7.5-1.7 0-1.7-.9v-4l-6 4.9c-.7.5-1.7 0-1.7-.9z', { fill: 'currentColor' })),
   mouse: line(MOUSE[0], p('M12 7v3.2')),
   book: line(r(5.2, 3.8, 13.6, 16.4, 2), p('M8.7 4v16'), p('M14.6 4v6.6', { stroke: 'var(--orange)', 'stroke-width': 3, 'stroke-linecap': 'butt' })),
   'click-left': line(p('M12 3.5H11.5A4.8 4.8 0 0 0 6.7 8.3V10.5H12z', { fill: 'currentColor', stroke: 'none' }), ...MOUSE),

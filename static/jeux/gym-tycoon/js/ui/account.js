@@ -1,6 +1,7 @@
 // Compte : session, lecture de la partie Gym Tycoon, reprise ou création. Aucune partie n'est jamais écrasée en silence.
 import { createAccountApi, newOperationId, loginUrl, registerUrl } from '../../../../jeu/js/account-api.js';
 import { Game } from '../game.js';
+import { CFG } from '../data/config.js';
 import { readSaveVersion } from '../sim/migrate.js';
 import { SAVE_VERSION } from '../sim/state.js';
 
@@ -56,6 +57,7 @@ export async function enter(api = createAccountApi()) {
   // La sauvegarde a pu changer entre load et start (autre appareil à jour) : même garde, et rien n'est écrit ensuite.
   const restored = guardVersion(() => Game.restore(data.state));
   if (restored.error) return versionScreen(api, restored.error);
+  const { fromMs, toMs } = data.away ?? {}; if (toMs > fromMs) restored.value.bank = Math.min(CFG.rush.bank, (toMs - fromMs) / 1000);      // absent depuis la dernière sauvegarde : du temps réel d'avance
   return { game: restored.value, api, playSession: data.playSession, revision: data.revision, accountRef: s.accountRef };
 }
 export { loginUrl, registerUrl };

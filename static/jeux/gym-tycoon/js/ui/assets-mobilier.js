@@ -9,7 +9,7 @@ export const FURNITURE_MODELS = Object.freeze({
   wc: furniture('porte', 'voyant_porte', 'abattant', 'levier_robinet', 'miroir'),
   water_fountain: furniture('bouton'),
   counter: furniture(),
-  till: furniture('tiroir', 'ecran', 'ecran_client'),
+  till: furniture('tiroir', 'ecran', 'ecran_client', 'ticket'),
   terminal: furniture('ecran'),
   bell: furniture('bouton'),
   kiosk: furniture('ecran', 'voyant'),

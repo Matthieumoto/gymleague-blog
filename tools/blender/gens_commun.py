@@ -190,6 +190,18 @@ class Glb:
         self.j['accessors'].append(acc)
         return len(self.j['accessors']) - 1
 
+    def serrer(self):
+        """Une seule tranche d'octets pour tous les accesseurs (aucun n'est entrelacé) : mêmes données, trois fois moins d'en-tête."""
+        if any('byteStride' in v or 'target' in v for v in self.j['bufferViews']):
+            raise ValueError('réservé aux animations : un maillage garde ses tranches')
+        for a in self.j['accessors']:
+            debut = self.j['bufferViews'][a['bufferView']]['byteOffset'] + a.get('byteOffset', 0); a['bufferView'] = 0; a.pop('byteOffset', None)
+            if debut: a['byteOffset'] = debut
+        for anim in self.j.get('animations', []):
+            for s in anim['samplers']:
+                if s.get('interpolation') == 'LINEAR': del s['interpolation']   # valeur par défaut du format
+        self.j['bufferViews'] = [{'buffer': 0, 'byteOffset': 0, 'byteLength': len(self.octets)}]
+
     def ecrire(self, chemin):
         while len(self.octets) % 4:
             self.octets.append(0)

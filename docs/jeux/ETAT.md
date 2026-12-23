@@ -199,7 +199,7 @@ Demandes de Matt après sa première partie en ligne. Aucune donnée sauvegardé
 | Aimant | `sim/magnet.js` : à moins de 20 cm d'un mur ou d'une voisine, bord contre bord, façades alignées, hors grille. Viser le mur colle ; la machine lui tourne le dos d'elle-même tant qu'on n'a pas appuyé sur R |
 | Déplacer | Touche B (réglable) en visant une machine libre, ou clic sur elle en vue plan. Annuler la remet au caractère près. Occupée, attendue ou réservée : refusée, avec la raison (`moveBlock`, aussi depuis le PC) |
 | Réserve | `sim/storage.js`, `ui/parcels.js` : un carton étiqueté par article en stock, 6 sur l'étagère puis 12 en deux piles. Aucune donnée sauvegardée |
-| Avant le premier client | `sim/lull.js`, `ui/lullctl.js` : tout prêt, l'horloge avance seule jusqu'à 2 min 30 (25 s réelles) avant lui. Jamais pendant qu'on marche : 3 s après l'arrêt, 9 s s'il reste à faire (machine sale comprise) ou en vue plan |
+| Avant le premier client | `sim/lull.js`, `ui/lullctl.js` : tout prêt, l'horloge avance seule jusqu'à quelques secondes avant lui (réglages : deuxième lot, plus bas). 3 s après l'arrêt, 9 s s'il reste à faire (machine sale comprise) ou en vue plan |
 
 - Partie en cours : les 35 527 places d'une machine seule acceptées par l'ancienne règle (pas de 25 cm) et 600 dispositions denses, aucune rangée au chargement. Un banc déjà posé est jugé sur son châssis (murs, porte, comptoir) ; si ses disques coupent un poste, un accès ou la file, le châssis seul compte (`narrowed`). Une nouvelle pose compte toujours en entier.
 - Relecture, corrigé : annuler un déplacement debout à la place de la machine pousse le joueur à côté, jamais derrière le mur (`sim/standing.js`) ; pas de pose sur un client, et un client dont le chemin est coupé contourne la machine (`clearPaths`) ; une machine reprise se repose toujours à sa place exacte ; dans la réserve, le repère montre le carton ; F et ×2 disent pourquoi ils attendent ; la barre de pose ne couvre plus « En attente » ; l'ombre suit la machine en main.
@@ -271,6 +271,33 @@ Relecture du 23/12/2026 : 11 constats, tous corrigés, et un défaut trouvé par
 | Blog | `php tests/run.php` puis `php build.php --check` | 365 sur 367 (2 échecs connus, déjà corrigés sur `main`) ; génération OK |
 
 Préparer la base de test : MariaDB locale (Homebrew, socket `/tmp/mysql.sock`, utilisateur du système), base `GymLeague_test`, fichiers `config/db.php` et `config/oauth.php` factices (ignorés par git). Playwright : `npm ci` puis `npx playwright install chromium` dans le dépôt du blog.
+
+## Retours de la bêta, deuxième lot : codés et relus le 23/12/2026 (pas encore en ligne)
+Aucune donnée sauvegardée nouvelle, serveur inchangé, soldes figés 235, 386, 344 et 218 €.
+
+| Sujet | Ce qui change |
+|---|---|
+| Balai | Manche de 1,5 m, jamais étiré ; regard trop haut ou trop loin : le geste s'arrête, l'outil revient devant soi (`fp/broom.js`) |
+| Marche, course | 2,3 et 4,2 m/s, départ et arrêt progressifs ; on contourne les gens au lieu de les traverser |
+| Saut | Espace, réglable (« Sauter ») : 0,45 m, 0,55 s (`fp/leap.js`). Dans une porte, l'œil reste 15 cm sous le linteau |
+| Temps | Rien n'attend le joueur : ×8 après une seconde (`sim/rush.js`). Longue attente : l'heure défile d'un coup après 3 s immobile, 8 s de promenade sans rien viser, ou la touche F tenue une demi-seconde. Jamais pendant qu'un livreur passe, ni pendant la fuite. Réglage « Accélérer quand rien ne se passe », activé |
+| Premier soir | L'heure va jusqu'à 18 h 11 ; une fois la première cliente arrivée, le temps file aussi |
+| Attente jusqu'à la prochaine chose à faire | Immobile : 12,5 s en médiane, 15 s au pire. En marchant : 15 et 19 s. Premier soir : 20 s au pire (`tests/tycoon/attente.test.mjs`). Sans temps d'avance (partie rechargée en pleine soirée), jusqu'à 100 s |
+| Collisions | Aucun objet n'en recouvre un autre, couloir de portage compris ; bord à bord permis. Partie d'avant avec deux objets superposés : gardés, signalés avec la touche ; on ne peut plus reposer l'un sur l'autre, annuler le remet. Le couloir se prend à 2,4 m |
+| Livraison | Un achat arrive par camionnette ; un livreur porte les cartons dans la réserve, des flèches y mènent (`fp/delivery.js`, `ui/courier.js`, `ui/street-van.js`). L'article est acquis dès l'achat : page fermée, rien ne se perd. Il passe au large du comptoir et contourne joueur et clients |
+| Série à rythme | À chaque répétition, la zone où l'on relâche change de place et de taille, et le rond entier bouge à l'écran ; cinq paliers selon les séries faites (0, 1, 5, 14, 35), la toute première reste fixe. L'enchaînement se compte au milieu (×2 à ×8), une zone étroite réussie fête double. Rien ne bouge en « série sans rythme » ni en animations réduites. Aucune donnée de plus (`sim/aims.js`) |
+| Main levée | Elle passe avant quelqu'un qui se tient devant elle dans la visée (`sim/reach.js`) |
+| Après Q08 | La journée libre dit « Histoire à suivre » |
+| Caisse | Modèle refait (`till.glb`) : tiroir, billets, pièces, ticket, écran « Payé », afficheur client. La lampe offerte est au bout du comptoir, côté porte |
+| Clochette | On la sonne en la visant, des deux côtés ; elle sonne aussi à chaque arrivée |
+| Sons et voix | Bruitages et voix ElevenLabs : intro, appels, carnet (`fp/samples.js`, `fp/speech.js`, `data/voices.js`, `tools/voix/LISEZMOI.md`). Chargés après l'ouverture ; fichier absent : son synthétisé ou texte seul |
+| Poids au départ | 14,67 Mo ; club complet 14,90 (limite 15). En-tête d'`animations.glb` resserré, mêmes animations |
+
+Ce qui reste :
+- Les clients au comptoir n'ont pas de voix : leur texte s'affiche seulement.
+- À écouter par Matt : niveaux de l'intro et des bruits, mesurés mais pas jugés à l'oreille.
+- Un « Tapis neuf » livré s'annonce « Tapis de course reconditionné » : même article au catalogue, à revoir avec le serveur.
+- `ui/app.js` et `game.js` sont à 399 lignes sur 400 : le prochain ajout demandera d'en sortir un morceau.
 
 ## Décisions
 - La partie vit sur le serveur ; le navigateur n'a jamais de sauvegarde de référence. Un seul onglet écrit (bail), toute écriture est rejouable sans double effet.

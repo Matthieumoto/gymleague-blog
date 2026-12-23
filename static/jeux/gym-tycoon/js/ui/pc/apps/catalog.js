@@ -15,7 +15,7 @@ export const BOUGHT_MS = 900;           // « Acheté » reste affiché sur le b
 export function createCatalog({ game, say, rid, machine, redraw, announce, timers }) {
   const image = createPics(machine); let shelfId = 'all'; let order = null; let fresh = null; let timer = null; let where = '';      // where : où attend ce qui vient d'être acheté
   function buy(v) {
-    if (!say(game.buy(v.id, rid()), 'buy', { before: (r) => { if (r.ok) { fresh = v.id; where = boughtText(game, v.id); } } }).ok) return;
+    if (!say(game.buy(v.id, rid()), 'buy', { before: (r) => { if (r.ok) { fresh = v.id; where = boughtText(v.id); } } }).ok) return;
     if (v.priceCents) announce(`${v.name} : acheté, ${spokenAmount(-v.priceCents)}.`, { paid: true }); else announce(`${v.name} : reçu.`);
     timers.clearTimeout(timer); timer = timers.setTimeout(() => { fresh = null; timer = null; redraw(); }, BOUGHT_MS);
   }

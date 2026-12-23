@@ -6,6 +6,8 @@ export const SET_UI = F({
   prompt: 'S’entraîner', leave: 'Se lever', choose: 'Choisir la charge',
   force: F({ hold: 'Maintiens', release: 'Relâche' }), cardio: F({ hold: 'Maintiens, inspire', release: 'Relâche, souffle' }), assist: 'Maintiens',
   verdict: F({ juste: 'Juste', presque: 'Presque', rate: 'Trop tôt ou trop tard' }), heard: '{verdict}, {n} sur 8.',
+  shout: F({ tight: 'Pile !', half: 'En rythme !', all: 'Sans faute !' }),
+  skill: F(['Le rond bouge maintenant : suis-le', 'Le rond bouge plus, la zone rétrécit', 'La zone devient étroite : vise juste', 'Adresse au plus haut : tout se joue au bon moment']),
   whole: 'Série finie', reps: F(['1 répétition faite', '{n} répétitions faites']), clean: 'Série juste', record: 'Nouvelle charge : {charge}', recordFirst: 'Notée : {charge}', seen: 'On t’a vu t’entraîner', step: '{title}', more: '{name} +{n}', next: 'Prochain palier : {title}', most: 'jusqu’à +{n}', gain: '{name} : {value} sur 100',
 });
 export const REP_UI = F({

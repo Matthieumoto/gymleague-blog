@@ -7,6 +7,7 @@ import { cleanLoops, cleanRecipes } from './sounds-clean.js';
 import { ambientLoops } from './sounds-ambient.js';
 import { calmBreath, introLoops, introRecipes } from './sounds-intro.js';
 import { trainLoops, trainRecipes } from './sounds-train.js';
+import { shopRecipes } from './sounds-shop.js';
 
 export const RING_ON_SEC = 1.2;     // durée d'une sonnerie de téléphone
 const SILENT = 0.0001;              // plancher des rampes exponentielles (0 est interdit par WebAudio)
@@ -179,7 +180,7 @@ function badgeBeep(v, t) {
 
 const TOOLS = Object.freeze({ hit, tone, noise, filter, envelope });
 export const RECIPES = Object.freeze({ step_rubber: stepRubber, step_parquet: stepParquet, click, bell, phone, till,
-  phone_pickup: phonePickup, sheet_slide: sheetSlide, chime, hand_raise: handRaise, badge: badgeBeep, ...actionRecipes(TOOLS), ...cleanRecipes({ ...TOOLS, calm: calmBreath(TOOLS) }), ...introRecipes(TOOLS), ...trainRecipes(TOOLS) });
+  phone_pickup: phonePickup, sheet_slide: sheetSlide, chime, hand_raise: handRaise, badge: badgeBeep, ...actionRecipes(TOOLS), ...cleanRecipes({ ...TOOLS, calm: calmBreath(TOOLS) }), ...introRecipes(TOOLS), ...trainRecipes(TOOLS), ...shopRecipes(TOOLS) });
 
 // --- Boucles : jouées tant que le geste dure, arrêtées par la poignée ---
 const RUB_LEVEL = 0.2;           // niveau du frottement à pleine intensité

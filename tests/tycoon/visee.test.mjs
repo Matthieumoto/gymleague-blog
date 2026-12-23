@@ -159,3 +159,10 @@ test('targetDistance : distance de l’œil au point le plus proche de la cible'
   const breaker = findTarget(state, 'breaker');
   assert.ok(targetDistance(breaker, { x: breaker.point.x, y: breaker.point.y, z: breaker.point.z }) === 0);
 });
+
+test('visée : une main levée passe avant quelqu’un qui se tient devant elle ; sans main levée, le plus proche', async () => {
+  const { aimAt } = await R(); const state = await fresh(); const eye = { x: 6, y: 1.6, z: 4 }; const dir = { x: 0, y: -0.1, z: 1 }; const persons = [{ id: 'v1', x: 6, z: 5.6 }, { id: 'v2', x: 6.1, z: 4.9 }];
+  state.visitors = { v1: { id: 'v1', state: 'use' }, v2: { id: 'v2', state: 'use' } }; assert.equal(aimAt(state, eye, dir, { persons })?.id, 'v2');
+  state.visitors.v1 = { id: 'v1', state: 'wait_decision', askPlayer: true }; assert.equal(aimAt(state, eye, dir, { persons })?.id, 'v1');
+  assert.equal(aimAt(state, eye, dir, { persons: [persons[0], { id: 'v2', x: 4, z: 5 }] })?.id, 'v1'); assert.equal(aimAt(state, eye, { x: 0, y: 0, z: -1 }, { persons }) === null || aimAt(state, eye, { x: 0, y: 0, z: -1 }, { persons }).kind !== 'person', true);
+});

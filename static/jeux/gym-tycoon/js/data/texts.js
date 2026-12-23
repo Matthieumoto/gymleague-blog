@@ -138,11 +138,12 @@ export const SIGNAL_TEXT = Object.freeze({
 });
 // La réserve : où attend un article acheté, livré ou rangé.
 export const PARCEL_TEXT = Object.freeze({
-  rack: 'sur l’étagère', pile: 'au sol, à côté du chariot', one: 'Dans la réserve, {ou} : {nom}.', many: '{n} cartons t’attendent dans la réserve.', aim: 'Vise une machine libre ou un carton pour le prendre.',
-  bought: '{nom} : {ou}, dans la réserve. Va chercher le carton, ou place-le d’ici, dans Stock.', tomorrow: '{nom} : livré demain, dans la réserve.', kit: 'La barre et les disques sont avec le banc, dans la réserve. Va le prendre, ou place-le d’ici, dans Stock.',
+  rack: 'sur l’étagère', pile: 'au sol, à côté du chariot', one: 'Dans la réserve, {ou} : {nom}.', many: '{n} cartons t’attendent dans la réserve.', landed: 'Livré dans la réserve : {nom}.', landedMany: 'Livré dans la réserve : {n} cartons.', aim: 'Vise une machine libre ou un carton pour le prendre.',
+  bought: '{nom} : le livreur arrive. Va chercher le carton dans la réserve.', tomorrow: '{nom} : livré demain, dans la réserve.', kit: 'La barre et les disques sont avec le banc, dans la réserve. Va le prendre.',
+  coming: 'en route, livraison dans la réserve', far: 'Tes achats arrivent dans la réserve : va les y chercher. Tu peux aussi les placer d’ici, sans marcher.', here: 'Placer sans marcher',
 });
 // L'horloge avance d'elle-même, avant le premier client.
-export const LULL_TEXT = Object.freeze({ top: 'Tout est prêt', idle: 'Personne n’attend', foot: 'Le temps passe jusqu’au premier client.', said: 'Il est {heure}.',
+export const LULL_TEXT = Object.freeze({ top: 'Tout est prêt', idle: 'Personne n’attend', foot: 'Le temps passe jusqu’au premier client.', next: 'Le temps passe jusqu’à ce qu’on ait besoin de toi.', rush: 'Rien ne t’attend : le temps file.', said: 'Il est {heure}.',
   soon: 'Quelqu’un arrive : encore un instant.', early: 'La soirée commence à peine : encore un instant.' });
 export const DECISION_CHOICES = Object.freeze({
   rotate: Object.freeze({ label: 'Alterner', hint: 'Un autre exercice en attendant {equip}' }),

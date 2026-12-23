@@ -75,8 +75,8 @@ const SKY = Object.freeze([1024, 512]);
 // Octets en mémoire vidéo (calcul) : 2 par pixel de matière, 4 pour la lumière, les découpes et les ciels ; mipmaps comprises.
 export const streetBytes = (id) => { const l = LEVELS[id]; return Math.round((l.layer ** 2 * LAYERS * 2 * 4) / 3 + l.light ** 2 * 4 + (l.cut ** 2 * 4 * 4) / 3 + SKY[0] * SKY[1] * 4); };
 
-export async function loadShapes(base) {
-  const buffer = await fetchBytes(`${base}rue.glb`); const length = new DataView(buffer).getUint32(0, true); const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, length)));
+export async function loadShapes(base, file = 'rue.glb') {
+  const buffer = await fetchBytes(`${base}${file}`); const length = new DataView(buffer).getUint32(0, true); const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, length)));
   return { head, geometries: Object.fromEntries(Object.entries(head.maillages).map(([name, entry]) => [name, toGeometry(entry, buffer, 4 + length)])) };
 }
 // Garde les images en mémoire centrale : un changement de qualité ne les redemande pas au serveur.

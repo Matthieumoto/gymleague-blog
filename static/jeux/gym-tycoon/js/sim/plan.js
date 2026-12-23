@@ -76,6 +76,8 @@ export const PC = box('pc', 0.625, 1.175, 1.91, 1.96, { name: 'le PC du bureau',
 export const NOTEBOOK = box('notebook', 0.31, 0.51, 1.5, 1.78, { name: 'le carnet', room: 'office', y0: 0.75, y1: 0.79 });
 // Téléphone fixe posé sur la table, à droite du PC : il sonne là (son positionnel) et se décroche là (E ou T).
 export const PHONE = box('phone', 1.22, 1.44, 1.58, 1.78, { name: 'le téléphone du bureau', room: 'office', y0: 0.75, y1: 0.84 });
+// Clochette du comptoir, côté salle : tout le monde peut la faire sonner, d'un côté ou de l'autre. Elle est sous le drap du comptoir au début.
+export const BELL = Object.freeze({ id: 'bell', x: COUNTER.x1 - 0.14, y: COUNTER.y1 + 0.035, z: COUNTER.z0 + 0.35, r: 0.065, sheet: 'sheet_counter' });
 // Zones du personnel, murs compris : solides pour les clients, interdites à la pose, ouvertes au joueur.
 export const STAFF_ZONES = Object.freeze([
   box('staff_gate', COUNTER_X0, COUNTER_X1, COUNTER_Z1, WING_Z1 + WALL_T, { name: 'le portillon du personnel', staffOnly: true }),

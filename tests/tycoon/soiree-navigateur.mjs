@@ -397,7 +397,7 @@ async function answerDecision(sig) {
   const closed = !(await fp('mode')).radial;
   const ok = r?.result?.open === 'decision' && Boolean(open) && closed && !after.pending;
   lieux.decisions.push({ client: sig.name, distance: spot.d, choix, par: souris ? 'souris' : 'touche', options: labels, ok });
-  if (!ok) findings.add(`choix en cercle pour ${sig.name} : ${JSON.stringify({ r: r?.result, open, closed, after })}`);
+  if (!ok) findings.add(`choix en cercle pour ${sig.name} : ${JSON.stringify({ r: r?.result, open, closed, after, choix, proposes: view?.choices?.map((c) => c.id) ?? null, mode: await fp('mode') })}`);
 }
 
 // --- Soirées : comptoir où l'on essaie d'abord, départ expliqué, rideau ---

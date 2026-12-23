@@ -52,7 +52,7 @@ test('l’écran le dit : « Elle vient dès l’ouverture » après un essai ra
 
 // --- La preuve : un joueur normal finit Q08 au jour 5 au plus tard ------------------------------------------------
 const LOTS = Object.freeze({ lot_force: 'dumbbell_rack', lot_cardio: 'bike_upright', lot_hybrid: 'kettlebell_rack' });
-const POSE = Object.freeze({ dumbbell_rack: [8, 6, 0], bike_upright: [8, 6, 0], kettlebell_rack: [8, 6, 0], lockers: [11.75, 5, 1], wc: [1.5, 8, 0], carry_lane: [0.5, 6.5, 0], treadmill: [9, 2.5, 0] });
+const POSE = Object.freeze({ dumbbell_rack: [8, 6, 0], bike_upright: [8, 6, 0], kettlebell_rack: [8, 6, 0], lockers: [11.75, 5, 1], wc: [1.5, 8, 0], carry_lane: [5.5, 7, 0], treadmill: [9, 2.5, 0] });
 const doit = (r, quoi) => { assert.ok(r?.ok, `${quoi} : ${r?.message ?? ''}`); return r; };
 async function ouvrir(seed, lot) {
   const { Game } = await S('game.js'); (await S('sim/visits.js')).resetPathCache(); const g = Game.fresh({ seed, dev: true }); const poser = (def) => { const [x, z, rot] = POSE[def]; doit(g.place({ uid: g.state.inventory.find((i) => i.def === def).uid, x, z, rot }), def); };

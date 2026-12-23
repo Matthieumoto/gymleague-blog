@@ -19,10 +19,19 @@ function matrice({ matrix, rotation: [x, y, z, w] = [0, 0, 0, 1], scale: [a, b, 
 }
 const place = (m, [x, y, z]) => [0, 1, 2].map((k) => m[k] * x + m[4 + k] * y + m[8 + k] * z + m[12 + k]);
 
-export function sommets(def) {
+// Nœud déplacé d'une course : [nœud, 'position' | 'rotation' | 'scale', axe, valeur ajoutée].
+const AXE = Object.freeze({ x: 0, y: 1, z: 2 });
+function bouge(n, moves) {
+  return moves.filter(([nom]) => nom === n.name).reduce((o, [, prop, axe, v]) => {
+    const k = AXE[axe]; const plus = (l, base) => (l ?? base).map((a, i) => (i === k ? a + v : a));
+    if (prop === 'position') return { ...o, translation: plus(o.translation, [0, 0, 0]) }; if (prop === 'scale') return { ...o, scale: plus(o.scale, [1, 1, 1]) };
+    const [x, y, z, w] = o.rotation ?? [0, 0, 0, 1]; const s = [0, 0, 0]; s[k] = Math.sin(v / 2); const c = Math.cos(v / 2); return { ...o, rotation: [w * s[0] + x * c + y * s[2] - z * s[1], w * s[1] + y * c + z * s[0] - x * s[2], w * s[2] + z * c + x * s[1] - y * s[0], w * c - x * s[0] - y * s[1] - z * s[2]] };
+  }, n);
+}
+export function sommets(def, moves = []) {
   const g = lisGlb(join(MODELES, `${def}.glb`)); const { doc } = g;
   const noeud = (i, parent) => {
-    const n = doc.nodes[i]; const m = produit(parent, matrice(n)); const prims = n.mesh === undefined ? [] : doc.meshes[n.mesh].primitives;
+    const n = bouge(doc.nodes[i], moves); const m = produit(parent, matrice(n)); const prims = n.mesh === undefined ? [] : doc.meshes[n.mesh].primitives;
     return [...prims.flatMap((p) => positions(g, p.attributes.POSITION).map((v) => place(m, v))), ...(n.children ?? []).flatMap((e) => noeud(e, m))];
   };
   return doc.scenes[doc.scene ?? 0].nodes.flatMap((i) => noeud(i, IDENTITE));

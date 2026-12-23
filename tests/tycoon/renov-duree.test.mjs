@@ -1,11 +1,11 @@
-// J3a, quantité de travail : tout le ménage prend 2 min 30 à 4 min, marche comprise. Trois joueurs simulés frottent vraiment chaque zone : ils visent
+// J3a, quantité de travail : tout le ménage prend 2 à 4 min, marche comprise. Trois joueurs simulés frottent vraiment chaque zone : ils visent
 // la tache la plus proche, la visée glisse à une vitesse humaine, ils marchent quand elle est trop loin. Aucun masque de rendu ici.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { S } from './helpers.mjs';
 
 const DT = 1 / 30; const MAILLES = 48; const PLEIN = 0.8;                 // s par pas ; mailles par côté ; part du rayon nettoyée en un passage
-const MARCHE = 1.5;                                                       // m/s (data/config.js player.walkSpeed)
+const MARCHE = 2.3;                                                       // m/s (data/config.js player.walkSpeed)
 const PORTEE = Object.freeze({ glass: 1.5, floor: 2.1 });                 // m au sol : au-delà, il s'approche
 const GESTE = Object.freeze({ sheet: 1.2, web: 0.7 });                    // s : lever les yeux, viser
 // vitesse de la visée (m/s) sur le sol et sur la vitre ; hesite : s perdues à chaque saut vers une tache éloignée.
@@ -43,9 +43,9 @@ async function menageComplet(joueur) {
   return t;
 }
 
-test('tout nettoyer prend entre 2 min 20 et 4 min : joueur rapide, normal ou lent', async () => {
+test('tout nettoyer prend entre 2 et 4 min : joueur rapide, normal ou lent', async () => {
   const s = Object.fromEntries(await Promise.all(Object.entries(JOUEURS).map(async ([nom, j]) => [nom, Math.round(await menageComplet(j))]))); const dit = JSON.stringify(s);
-  for (const v of Object.values(s)) assert.ok(v >= 140 && v <= 240, dit); assert.ok(s.normal >= 150 && s.normal <= 220, dit); assert.ok(s.rapide < s.normal && s.normal < s.lent, dit);
+  for (const v of Object.values(s)) assert.ok(v >= 120 && v <= 240, dit); assert.ok(s.normal >= 150 && s.normal <= 220, dit); assert.ok(s.rapide < s.normal && s.normal < s.lent, dit);
 });
 
 test('nettoyage assisté : la somme des durées des zones reste sous 2 min 15, sans la marche', async () => {

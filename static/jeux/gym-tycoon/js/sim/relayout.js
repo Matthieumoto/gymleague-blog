@@ -3,12 +3,13 @@
 // sur la porte, poste devenu injoignable, place de la file au comptoir prise ou coupée. Pur et déterministe ; aucun effet sur une
 // disposition valide. Rien de nouveau dans la sauvegarde (aucune version de plan) : refait à chaque chargement, il suffit.
 import { DEFS } from '../data/catalog.js';
-import { planIssue, stationIssue, queueReach, queueSpot, spotHolder, inStaffZone, walkGrid, findPath, footprint, narrowed, COUNTER, COUNTER_QUEUE, KIOSK, STAFF_ZONES } from './geometry.js';
+import { planIssue, stationIssue, queueReach, queueSpot, spotHolder, inStaffZone, walkGrid, findPath, footprint, narrowed, stackedPairs, COUNTER, COUNTER_QUEUE, KIOSK, STAFF_ZONES } from './geometry.js';
 import { pickUpItem } from './state.js';
 import { badgeTarget } from './visits.js';
 
 const MAX_ROUNDS = 64;   // garde-fou : un objet rangé par tour
-export const NO_RELAYOUT = Object.freeze({ moved: Object.freeze([]), stuck: Object.freeze([]) });
+const NONE = Object.freeze([]);
+export const NO_RELAYOUT = Object.freeze({ moved: NONE, stuck: NONE });
 
 const placedItems = (state) => state.items.filter((it) => !it.stored);
 const without = (items, id) => items.filter((it) => it.id !== id);
@@ -79,7 +80,8 @@ export function clearPaths(state, item) {
 }
 
 // Range les objets mal placés. Renvoie { moved, stuck } : [{ id, def, name, code }] rangés, et ceux qu'on n'a pas pu ranger
-// (quelqu'un s'en sert : ils le seront à un prochain chargement, ou par le joueur).
+// (quelqu'un s'en sert : ils le seront à un prochain chargement, ou par le joueur). stacked, s'il y en a : objets qui se recouvrent, permis par une
+// règle plus ancienne ; ils restent où ils sont, le joueur les déplace quand il veut.
 export function storeMisplaced(state) {
   freeStrandedVisitors(state);
   const moved = []; const stuck = [];
@@ -98,14 +100,16 @@ export function storeMisplaced(state) {
     if (!issue || stuck.some((s) => s.id === issue.item.id) || !store(issue.item, issue.code)) break;
   }
   rerouteWalkers(state);
-  return moved.length || stuck.length ? Object.freeze({ moved: Object.freeze(moved), stuck: Object.freeze(stuck) }) : NO_RELAYOUT;
+  const stacked = stackedPairs(state.items); if (!moved.length && !stuck.length && !stacked.length) return NO_RELAYOUT;
+  return Object.freeze({ moved: Object.freeze(moved), stuck: Object.freeze(stuck), ...(stacked.length ? { stacked: Object.freeze(stacked) } : {}) });
 }
 
-// Texte affiché au joueur après le chargement ; '' s'il n'y a rien à dire.
-export function relayoutMessage(r) {
+// Texte affiché au joueur après le chargement ; '' s'il n'y a rien à dire. key : touche « déplacer ».
+export function relayoutMessage(r, { key = 'B' } = {}) {
   const names = (list) => (list ?? []).map((m) => m.name).join(', ');
   const parts = [];
   if (r?.moved?.length) parts.push(`Nouveau plan du local : ${names(r.moved)} rangé(s) dans le stock. Repose-les depuis le PC (Stock et salle).`);
   if (r?.stuck?.length) parts.push(`${names(r.stuck)} est mal placé : range-le dès qu’il est libre (PC, Stock et salle).`);
+  if (r?.stacked?.length) { const [{ a, b }] = r.stacked; parts.push(`${a.name} et ${b.name} se chevauchent${r.stacked.length > 1 ? ', et d’autres aussi' : ''} : vise l’un des deux et appuie sur ${key} pour le déplacer.`); }
   return parts.join(' ');
 }

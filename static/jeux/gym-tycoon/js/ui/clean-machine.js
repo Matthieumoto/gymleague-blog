@@ -3,6 +3,7 @@
 import { isDirty } from '../data/renov.js';
 import { WIPE_TEXT } from '../data/renov-text.js';
 import { BY_HAND, pieceAt, rubStep } from '../fp/rub.js';
+import { inBroomReach } from '../fp/broom.js';
 import { LOOPS, SOUNDS } from '../fp/audio.js';
 
 const FULL_SPEED = 0.6;                     // m/s de chiffon pour un son plein
@@ -43,7 +44,7 @@ export function beginMachine(kit, id, half) {
       const assist = Boolean(kit.getSettings().assist); const spec = wipe.pieces.find((p) => p.id === piece.id);
       const share = rubStep(half.done.get(piece.id) ?? 0, { dt, speed, sec: spec.sec, assist }); half.done.set(piece.id, share);
       loop?.set(assist ? ASSIST_SOUND : IDLE_SOUND + (1 - IDLE_SOUND) * clamp01(speed / FULL_SPEED));
-      kit.tool.point({ ...piece.point, n: piece.normal }, { active: true });
+      kit.tool.point({ ...(tool === 'broom' ? inBroomReach(look.eye, piece.point) : piece.point), n: piece.normal }, { active: true });
       view.wipeAt(item, wipe, look, WIPE_R[tool], { piece: piece.id, spread: SPREAD * share ** 3 });
       if (share >= 1) pieceDone(item, wipe, piece, spec); else kit.showClean(spec.name, share * 100);
     },

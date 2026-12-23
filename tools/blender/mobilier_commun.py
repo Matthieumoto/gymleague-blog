@@ -11,7 +11,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import commun as c  # noqa: E402
-from commun import Piece, assemble, math, nappe, np  # noqa: E402
+from commun import Piece, assemble, balayage, math, nappe, np  # noqa: E402,F401
 
 PI = math.pi
 # Matières absentes de commun.py : mètres par carreau, rugosité, métal, couleur moyenne (copie de SURFACES dans pbr-data.js).
@@ -25,6 +25,7 @@ TEINTES = {
     f'{METAL}.blanc': 0xE9EAEC, f'{METAL}.gomme': 0x1F2022, f'{METAL}.clair': 0xC4C9CE, f'{METAL}.rouge': 0xB5121B,
     f'{METAL}.ceramique': 0xF4F4F1, f'{METAL}.carreau': 0xA9AEB2, f'{METAL}.stratifie': 0xD5D9DD, f'{METAL}.stratifie-bleu': 0x2F5D8C,
     f'{METAL}.plastique': 0x2B2D31, f'{METAL}.plastique-clair': 0xD9DAD7, f'{METAL}.plastique-gris': 0x7C8086,
+    f'{METAL}.plastique-mat': 0x4A4D52, f'{METAL}.billet-5': 0x7F8B7C, f'{METAL}.billet-10': 0xA95F50, f'{METAL}.billet-20': 0x4F7597, f'{METAL}.billet-50': 0xB87A35,
     f'{METAL}.ecran': 0x0C1016, f'{METAL}.voyant': 0x31C46C, f'{METAL}.encre': 0x24262A, f'{METAL}.papier': 0xF6F4EE,
     f'{METAL}.feuille': 0x3F7038, f'{METAL}.tige': 0x6B5136, f'{METAL}.jaune': 0xF2B71B,
     f'{METAL}.chrome': 0xD5D8DA, f'{METAL}.inox': 0xC3C6C8, f'{METAL}.miroir': 0xEEF1F0, f'{METAL}.laiton': 0xDCAE4E, f'{METAL}.cuivre': 0xD8946C, f'{METAL}.feuille-jeune': 0x6D9A45,
@@ -37,6 +38,7 @@ POLI, INOX, MIROIR, LAITON, CUIVRE, FEUILLE_JEUNE = (f'{METAL}.{t}' for t in ('c
 ANTHRACITE, NOIR, ORANGE, BLEU, BLANC, GOMME, CLAIR, ROUGE = (f'{METAL}.{t}' for t in ('anthracite', 'noir', 'orange', 'bleu', 'blanc', 'gomme', 'clair', 'rouge'))
 CERAMIQUE, CARREAU, STRATIFIE, STRATIFIE_BLEU, FEUILLE, TIGE, JAUNE = (f'{METAL}.{t}' for t in ('ceramique', 'carreau', 'stratifie', 'stratifie-bleu', 'feuille', 'tige', 'jaune'))
 PLASTIQUE, PLASTIQUE_CLAIR, PLASTIQUE_GRIS, ECRAN, VOYANT, ENCRE, PAPIER = (f'{METAL}.{t}' for t in ('plastique', 'plastique-clair', 'plastique-gris', 'ecran', 'voyant', 'encre', 'papier'))
+PLASTIQUE_MAT, BILLET_5, BILLET_10, BILLET_20, BILLET_50 = (f'{METAL}.{t}' for t in ('plastique-mat', 'billet-5', 'billet-10', 'billet-20', 'billet-50'))
 CARTON, SCOTCH, TERREAU, TISSU, BETON, POT = 'mur-peint.carton', 'mur-peint.scotch', 'caoutchouc.terreau', 'drap.assise', 'beton', 'beton.pot'
 
 
@@ -54,12 +56,16 @@ def obj(nom, morceaux, origine=(0, 0, 0), parent=None, angle=50, pondere=True):
 
 
 def lance(modeles):
-    """Construit et exporte les modèles demandés après « -- », ou tous. `modeles` : nom du fichier -> fonction."""
+    """Construit et exporte les modèles demandés après « -- », ou tous. `modeles` : nom du fichier -> fonction. L'en-tête du .glb est ensuite
+    allégé, comme pour les machines : aucune forme ne change."""
+    from cardio_commun import _regroupe
     demandes = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     for nom in demandes or modeles:
         c.scene_vide()
         modeles[nom]()
-        print('EXPORT', c.exporte(nom))
+        chemin = c.exporte(nom)
+        _regroupe(chemin)
+        print('EXPORT', chemin)
 
 
 # --- Dépliage -----------------------------------------------------------------------------------------------------
@@ -282,6 +288,12 @@ def dalle_ecran(l, h):
     k = c.carreau(ECRAN)
     v = [(l / 2, -h / 2, 0), (-l / 2, -h / 2, 0), (-l / 2, h / 2, 0), (l / 2, h / 2, 0)]
     return Piece(v, [(0, 1, 2, 3)], [np.array([(0, 0), (1, 0), (1, 1), (0, 1)]) * k], [0])
+
+
+def rectangle(l, h):
+    """Étiquette plate dans le plan xy, face vers -z."""
+    co = np.array([(l / 2, -h / 2), (-l / 2, -h / 2), (-l / 2, h / 2), (l / 2, h / 2)])
+    return Piece(np.column_stack([co, np.zeros(4)]), [(0, 1, 2, 3)], [co], [0])
 
 
 def patin(r=0.018, h=0.012):

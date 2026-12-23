@@ -9,6 +9,9 @@ export const LIFT = 0.003;                  // m au-dessus du sol
 // Deux passes : large et douce (volume), courte et marquée (pieds). height : m pris en compte ; blur : m ; dark : force.
 export const PASSES = Object.freeze([Object.freeze({ height: 0.9, blur: 0.16, dark: 0.75 }), Object.freeze({ height: 0.12, blur: 0.022, dark: 0.85 })]);
 
+// Objet posé sur un meuble : la passe courte seule, et une marge assez étroite pour ne pas dépasser du plateau.
+export const TOP = Object.freeze({ margin: 0.05, blur: 0.016 });
+
 export function depthMaterial(dark) {
   const m = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
   m.onBeforeCompile = (shader) => { shader.fragmentShader = shader.fragmentShader.replace('gl_FragColor = vec4( vec3( 1.0 - fragCoordZ ), opacity );', `gl_FragColor = vec4( vec3( 0.0 ), ( 1.0 - fragCoordZ ) * ${dark.toFixed(3)} );`); };

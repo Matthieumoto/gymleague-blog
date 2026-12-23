@@ -9,6 +9,7 @@ export const SUBSTEP = PLAYER.radius / 2;        // aucun sous-pas plus long que
 const RESOLVE_PASSES = 4;                         // passes de dégagement par sous-pas (coins rentrants)
 const PEN_TOLERANCE = 1e-9;
 const SOLIDS_CACHE_MAX = 8;
+export const APART = 0.45;                        // m : du centre du joueur à celui d'une personne debout
 
 // Solides du joueur pour une disposition, en cache par clé de disposition (même disposition : même tableau).
 const solidsCache = new Map();
@@ -51,9 +52,18 @@ function resolve(p, solids, r) {
   return { p: cur, hit };
 }
 
+// Personnes debout ({ x, z }) : on glisse autour. Déjà plus près (elle vient d'arriver sur le joueur) : tout pas qui éloigne reste permis.
+const farther = (from, p, people) => people.every((c) => Math.hypot(p.x - c.x, p.z - c.z) >= Math.min(APART, Math.hypot(from.x - c.x, from.z - c.z)) - 1e-6);
+function around(from, p, people) {
+  return people.reduce((q, c) => {
+    const least = Math.min(APART, Math.hypot(from.x - c.x, from.z - c.z)); const d = Math.hypot(q.x - c.x, q.z - c.z); if (d >= least) return q;
+    const [ux, uz] = d > 1e-6 ? [(q.x - c.x) / d, (q.z - c.z) / d] : [1, 0]; return { x: c.x + ux * least, z: c.z + uz * least };
+  }, p);
+}
+
 // Un pas : position + déplacement voulu → position atteinte { x, z, blocked }. Sous-pas, glissement le long des solides,
 // jamais de traversée : un sous-pas qui laisserait le joueur plus enfoncé qu'avant est annulé.
-export function stepPlayer(pos, delta, solids, { radius = PLAYER.radius } = {}) {
+export function stepPlayer(pos, delta, solids, { radius = PLAYER.radius, among = [] } = {}) {
   const start = { x: pos.x, z: pos.z };
   const dx = delta?.x; const dz = delta?.z;
   if (!Number.isFinite(dx) || !Number.isFinite(dz)) return { ...start, blocked: false };
@@ -63,7 +73,7 @@ export function stepPlayer(pos, delta, solids, { radius = PLAYER.radius } = {}) 
   const sx = dx / n; const sz = dz / n;
   let p = start; let blocked = false; let pen = maxPenetration(p, solids, radius);
   for (let i = 0; i < n; i += 1) {
-    const { p: next, hit } = resolve({ x: p.x + sx, z: p.z + sz }, solids, radius);
+    const { p: next, hit } = resolve(around(p, { x: p.x + sx, z: p.z + sz }, among), solids, radius); if (!farther(p, next, among)) { blocked = true; continue; }
     const nextPen = maxPenetration(next, solids, radius);
     blocked ||= hit;
     if (nextPen > pen + PEN_TOLERANCE) { blocked = true; continue; }

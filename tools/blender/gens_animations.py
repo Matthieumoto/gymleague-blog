@@ -68,7 +68,7 @@ def ecrire(clips, chemin):
             k = alleger(q[:, i], TOLERANCE * (0.6 if n in ('Pelvis', 'Spine', 'Spine1', 'Spine2', 'LThigh', 'RThigh', 'LCalf', 'RCalf') else 1.6 if 'Finger' in n else 1), True); t = np.array(k) / ips; piste(i, 'rotation', t.astype('float32'), g.accesseur(np.round(q[k, i] * 32767).astype('int16'), True))
         k = alleger(b, TOLERANCE_T, False); k = k if len(k) > 1 else [0, len(b) - 1]; piste(0, 'translation', (np.array(k) / ips).astype('float32'), g.accesseur(b[k].astype('float32'))); assert abs(k[-1] / ips - fin) < 1e-6
         g.j['animations'].append(a)
-    return g.ecrire(chemin)
+    g.serrer(); return g.ecrire(chemin)
 
 
 def prise(s):

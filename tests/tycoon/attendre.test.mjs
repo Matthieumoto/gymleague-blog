@@ -22,14 +22,14 @@ test('premier soir : permis avant 18 h 11, plus après ; la première cliente ar
   const temoin = await etatApresQ03(); while (!temoin.visitorPoses().length) temoin.advance(1 / 60); assert.equal(g.serialize(), temoin.serialize());
 });
 
-test('premier soir : de nouveau permis quand tout est montré (quatre réponses, fuite réglée, aucune main levée) ; jamais entre les deux', async () => {
-  const g = await etatApresQ03(); const s = g.state; const servis = new Set(); let libre = null; let reel = 0; const fuite = () => { if (s.quests.flags.leakStarted && !s.quests.flags.leakFixed) for (const id of ['leak_close', 'leak_clean', 'leak_open']) g.interact(id); };
+test('premier soir : de nouveau permis dès que la première cliente est arrivée, sauf quand quelqu’un, la fuite ou le rideau attend le joueur', async () => {
+  const g = await etatApresQ03(); const s = g.state; const servis = new Set(); let libre = null; let reel = 0; let coule = 0; const fuite = () => { if (s.quests.flags.leakStarted && !s.quests.flags.leakFixed) for (const id of ['leak_close', 'leak_clean', 'leak_open']) g.interact(id); };
   while (s.t < H(18, 11)) g.advance(1 / 6); for (let i = 0; s.phase !== 'closed' && i < 200000; i += 1) {
-    const permis = g.canWait(); if (permis) { assert.equal(servis.size, 4, `permis après ${servis.size} réponses`); assert.equal(s.quests.flags.leakFixed, true); assert.equal(g.waitingDecision(), null); libre ??= s.t; }
-    g.setWaiting(true); g.advance(1 / 30); if (libre) reel += 1 / 30; for (const v of g.atCounter()) servis.add(v.personId); fuite(); agir(g); fuite();
+    const permis = g.canWait(); if (permis) { assert.ok(s.t >= H(18, 12), 'elle est arrivée'); assert.ok(!s.quests.flags.leakStarted || s.quests.flags.leakFixed, 'pas pendant la fuite'); assert.equal(g.waitingDecision(), null); assert.equal(g.atCounter().filter((v) => v.counterWait > 0).length, 0); libre ??= s.t; } else if (s.quests.flags.leakStarted && !s.quests.flags.leakFixed) coule += 1;
+    g.setWaiting(true); g.advance(1 / 30); if (libre) reel += 1 / 30; for (const v of g.atCounter()) servis.add(v.personId); agir(g); if (coule > 30) fuite();
   }
-  assert.ok(libre && libre < H(18, 35), `${libre}`); assert.ok(reel < 75, `${reel.toFixed(0)} s d’attente au lieu de 146`); assert.equal(g.closeCash().ok, true); assert.equal(s.cashCents, 38600);
-  const { firstEveningShown } = await S('sim/evening.js'); assert.equal(firstEveningShown({ ...s, day: 2 }), false, 'le premier soir seulement'); assert.equal(firstEveningShown((await etatApresQ03()).state), false);
+  assert.equal(servis.size, 4); assert.ok(coule > 30, 'l’eau coule : le temps garde son pas'); assert.ok(libre && libre < H(18, 13), `${libre}`); assert.ok(reel < 150, `${reel.toFixed(0)} s de soirée au lieu de 290`); assert.equal(g.closeCash().ok, true); assert.equal(s.cashCents, 38600);
+  const { leaking } = await S('sim/evening.js'); assert.equal(leaking(s), false, 'réglée'); assert.equal(leaking((await etatApresQ03()).state), false); assert.equal(leaking({ ...s, quests: { ...s.quests, flags: { ...s.quests.flags, leakFixed: false } } }), true);
 });
 
 test('premier soir, touche tenue tout du long : 386 € à la clôture', async () => {

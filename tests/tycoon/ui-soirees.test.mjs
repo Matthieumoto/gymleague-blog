@@ -184,7 +184,7 @@ test('son et effet : le rideau baissé ne dit rien, il s’entend et se voit', a
 test('fin de soirée sans mission : flèches et carte mènent au rideau, puis à la caisse, puis au jour suivant', async () => {
   const { guideNow } = await S('fp/guide.js'); const { stepText } = await S('fp/steps.js'); const t = await soir({ people: [coureur({ arriveIn: 600 })] }); const plan = t.g.plan();
   const vue = () => { const n = guideNow(t.s, { plan }); const x = stepText(t.g.objective(), { plan, closing: n.closing }); return [n.target?.id ?? null, x.title, x.detail, x.count]; };
-  assert.equal(t.g.objective(), null); assert.deepEqual(vue(), [null, 'Journée libre', 'Accueille, équipe, fidélise.', 0]);
+  assert.equal(t.g.objective(), null); assert.deepEqual(vue(), [null, 'Journée libre', 'Histoire à suivre. D’ici là, agrandis ta salle et entraîne-toi.', 0]);
   t.vide(); assert.deepEqual(vue(), ['curtain_down', 'Baisse le rideau', 'Plus personne n’est attendu. Commande près de la porte.', 0]); assert.equal(stepText(null, { closing: guideNow(t.s, { plan }).closing }).mission, 'Fin de soirée');
   assert.deepEqual(guideNow(t.s, { plan, placing: true }), { target: null, closing: null }, 'machine en main : la pose d’abord');
   t.g.interact('curtain_down'); assert.deepEqual(vue(), ['pc', 'Clôture la caisse', 'Au PC, dans Aujourd’hui.', 0]); t.g.closeCash(); assert.deepEqual(vue(), ['pc', 'Passe au jour suivant', 'Au PC, dans Aujourd’hui.', 0]);

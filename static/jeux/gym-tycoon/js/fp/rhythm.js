@@ -30,9 +30,9 @@ export function stepRhythm(state, { dt, held, assist = false, tempo, window }) {
 // Instant à donner à heroPose : 2 par répétition. En remontée d'une descente écourtée, la charge refait le chemin inverse.
 export const poseTime = ({ stage, lift, turns }) => turns * 2 + (stage === STAGES.UP ? 2 - lift : lift);
 
-// Anneau : part du tour remplie (at), bon moment et ses deux fenêtres, sur un tour qui dure span secondes.
-export function ringOf({ tempo, window }) {
-  const span = tempo.down + window.presque + 0.2; const share = (sec) => clamp(sec / span, 0, 1);
+// Anneau : part du tour remplie (at), bon moment et ses deux fenêtres, sur un tour qui dure span secondes (le même pour toute une série : le trait garde sa vitesse).
+export function ringOf({ tempo, window, span = tempo.down + window.presque + 0.2 }) {
+  const share = (sec) => clamp(sec / span, 0, 1);
   return F({ span, juste: F([share(tempo.down - window.juste), share(tempo.down + window.juste)]), presque: F([share(tempo.down - window.presque), share(tempo.down + window.presque)]) });
 }
 // Ce qu'il faut dire au joueur maintenant : 'hold' (maintiens), 'release' (relâche, dans la bonne fenêtre), ou null.

@@ -7,12 +7,14 @@ import { HIGH, furnishing } from '../fp/furnishing.js';
 import { storedSpot } from '../fp/layout.js';
 import { P, block, box, rod } from './shapes.js';
 import { createRig } from './rigs.js';
+import { createTill } from './till.js';
 
 const QUARTER = Math.PI / 2;
 const SCREENS = Object.freeze({ kiosk: [['borne']], till: [['caisse', 'ecran'], ['client', 'ecran_client']], terminal: [['terminal']], computer: [['ordinateur']], phone: [['telephone']] });
 const SHADED = Object.freeze(['counter', 'desk', 'office_chair', 'shelf', 'kiosk']);      // posés au sol : ombre de contact
+const ON_TOP = Object.freeze(['till', 'terminal', 'bell']);      // posés sur le comptoir : une ombre courte, qui ne déborde pas du plateau
 const AJAR = 0.62;                   // porte du tableau, ouverte tant que le courant est coupé
-const SALE_SEC = 5; const DRAWER_SEC = 1.6; const RING_SEC = 0.3; const VALVE_TURN = Math.PI * 3;
+const RING_SEC = 0.3; const RING_UP = 0.12; const VALVE_TURN = Math.PI * 3;
 const CHAIR = 0.35;                  // rad : un fauteuil qu'on vient de quitter
 // Plantes de la salle fermée depuis onze mois : feuilles sèches, tassées et penchées. Le lendemain, elles ont repris : personne n'en parle.
 const PLANTS = Object.freeze(['plante-comptoir', 'plante-bureau']); const DRY = Object.freeze({ wide: 0.86, high: 0.74, lean: 0.1 });
@@ -52,27 +54,22 @@ export function buildTrolleyReal(pbr) {
 }
 
 // stage : objets partagés (stage.js) ; floor : planche des ombres de contact. Renvoie { groups, update, place(id), dispose } ; groups[nom]
-// vaut null si un modèle du groupe manque.
-export function createFurniture(world, plan, { stage, floor }) {
+// vaut null si un modèle du groupe manque. still() : animations réduites ; onCue(nom, meuble) : un bruit à jouer (« drawer » : la caisse s'ouvre).
+export function createFurniture(world, plan, { stage, floor, still = () => false, onCue = () => {} }) {
   const { assets, batch, screens, pbr } = stage; const holder = new THREE.Group(); holder.name = 'mobilier'; world.add(holder); const objects = new Map(); const rigs = new Map(); const lit = new Map(); const shades = []; const groups = {};
   for (const [name, list] of Object.entries(furnishing(plan))) {
     if (!list.every((f) => assets.has(f.model))) { groups[name] = null; continue; } groups[name] = list;
     for (const f of list) {
       const o = assets.create(f.model); o.position.copy(P(f.x, f.z, f.y)); o.rotation.y = f.rot * QUARTER + f.turn; o.scale.setScalar(f.scale); holder.add(o); objects.set(f.id, o); rigs.set(f.id, createRig(o, f.model));
       for (const [kind, node] of SCREENS[f.model] ?? []) { const s = screens.attach(o, kind, node); if (s) lit.set(kind, s); }
-      if (f.y === 0 && (SHADED.includes(f.model) || f.model === 'plant')) { floor.imprint(f.model, assets.create(f.model)); shades.push({ name: f.model, object: o }); }
+      const top = ON_TOP.includes(f.model); if (top || (f.y === 0 && (SHADED.includes(f.model) || f.model === 'plant'))) { floor.imprint(f.model, assets.create(f.model), { top }); shades.push({ name: f.model, object: o }); }
     }
   }
   const own = [buildGateReal(pbr, plan), buildCurtainReal(pbr, plan)]; const crank = own[1].getObjectByName('manivelle'); holder.add(...own); holder.updateMatrixWorld(true);
   for (const o of holder.children) batch.add(o); rigs.get('fauteuil')?.set('assise', CHAIR);
 
-  const now = { dry: false, door: null, lever: 0, valve: 0, ring: 0, sale: 0, drawer: 0, waiting: null, entries: null, total: 0 };
-  // Dernière vente : le tiroir s'ouvre, le total s'affiche, puis la caisse revient à zéro.
-  function till({ ledger }, dt) {
-    for (let i = now.entries ?? ledger.length; i < ledger.length; i += 1) if (ledger[i].type === 'subscription') { now.total = ledger[i].cents; now.sale = SALE_SEC; }
-    now.entries = ledger.length; now.sale = Math.max(0, now.sale - dt); now.drawer = glide(now.drawer, now.sale > SALE_SEC - DRAWER_SEC ? 1 : 0, dt, 9); rigs.get('caisse')?.set('tiroir', now.drawer);
-    const total = now.sale > 0 ? now.total : 0; lit.get('caisse')?.set({ total }); lit.get('client')?.set({ total }); lit.get('terminal')?.set({ paid: total > 0 });
-  }
+  const now = { dry: false, door: null, lever: 0, valve: 0, ring: 0, waiting: null };
+  const till = createTill({ rig: rigs.get('caisse'), screen: (kind) => lit.get(kind), still, onOpen: () => onCue('drawer', 'caisse') });
   // dry : salle abandonnée. Sous son drap, la plante du comptoir se cache : ses feuilles le perçaient.
   function plants({ renov }, dry) {
     const covered = (renov?.zones?.sheet_counter ?? 100) < 100; const pot = objects.get(PLANTS[0]); if (pot) pot.visible = !covered; if (dry === now.dry) return; now.dry = dry;
@@ -83,15 +80,17 @@ export function createFurniture(world, plan, { stage, floor }) {
     const F = state.quests.flags; const power = Boolean(F.power); if (now.door === null) { now.door = power ? 0 : AJAR; now.lever = power ? 0 : 1; now.valve = F.water ? VALVE_TURN : 0; }
     now.lever = glide(now.lever, power ? 0 : 1, dt, 14); now.door = glide(now.door, power ? 0 : AJAR, dt, 2.5); rigs.get('tableau')?.set('manette', now.lever); rigs.get('tableau')?.set('porte', now.door);
     now.valve = glide(now.valve, F.water ? VALVE_TURN : 0, dt, 2); rigs.get('vanne')?.set('volant', now.valve);
-    const waiting = state.queue.length; if (now.waiting !== null && waiting > now.waiting) now.ring = RING_SEC; now.waiting = waiting; now.ring = Math.max(0, now.ring - dt); rigs.get('clochette')?.set('bouton', now.ring > 0 ? 1 : 0);
+    const waiting = state.queue.length; if (now.waiting !== null && waiting > now.waiting) now.ring = RING_SEC; now.waiting = waiting; now.ring = Math.max(0, now.ring - dt); rigs.get('clochette')?.set('bouton', now.ring > RING_UP ? 1 : 0);
   }
   return {
+    // Un appui sur la clochette : le bouton s'enfonce un instant.
+    press() { now.ring = RING_SEC; },
     groups, holder, floorList: () => shades.map(({ name, object }) => ({ name, matrix: object.matrixWorld })), object: (id) => objects.get(id) ?? null, gate: own[0], curtain: own[1],
     setView(v) { for (const id of HIGH) { const o = objects.get(id); if (o) o.visible = v !== 'plan'; } },
     // Une image : state de la partie ; hour : heure de l'horloge du mur (room.clock) ; phone : celle du téléphone ; shutter : hauteur du rideau (m) ;
     // hello : une carte est sur le lecteur ; dry : salle abandonnée, plantes sèches ; dt secondes.
     update(state, dt, { hour = 17, phone = hour, shutter = 0, hello = false, dry = false } = {}) {
-      const minute = (h) => Math.floor(h * 60) / 60; controls(state, dt); till(state, dt); plants(state, dry); crank.rotation.z = (-shutter / WINCH.half) * WINCH.turns * Math.PI * 2; rigs.get('horloge')?.setClock(minute(hour)); lit.get('borne')?.set({ hello });
+      const minute = (h) => Math.floor(h * 60) / 60; controls(state, dt); till.update(state, dt); plants(state, dry); crank.rotation.z = (-shutter / WINCH.half) * WINCH.turns * Math.PI * 2; rigs.get('horloge')?.setClock(minute(hour)); lit.get('borne')?.set({ hello });
       lit.get('ordinateur')?.set({ name: state.clubName, color: state.paint?.color ?? '#ff6a13' }); lit.get('telephone')?.set({ hour: minute(phone), ringing: state.calls.some((c) => c.status === 'ringing') });
     },
     dispose() { for (const o of holder.children) batch.remove(o); for (const s of lit.values()) s.release(); for (const r of rigs.values()) r.dispose(); holder.removeFromParent(); },

@@ -26,7 +26,7 @@ const TEXTS = Object.freeze({
   },
   phone: (t, o) => (o.ringing ? 'Décrocher le téléphone' : told('Le téléphone ne sonne pas')),
   notebook: () => 'Lire le carnet',
-  cap: () => COPY.cap,
+  cap: () => COPY.cap, bell: () => 'Faire sonner la clochette',
   item: (t, o) => told(o.status ? `${t.label}, ${o.status.text.toLowerCase()}` : t.label),
   parcel: (t) => `Prendre le carton : ${t.label}`,
   stored: (t) => (t.ready ? `Prendre : ${t.label}` : told(`${t.label} : il lui faut son kit, au PC`)),

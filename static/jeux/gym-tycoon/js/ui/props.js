@@ -159,9 +159,9 @@ export function hoursNotice() {
 
 // tools : { stage, floor } une fois les fichiers chargés ; sans eux, tout est en formes simples (tests, fichiers absents).
 // Renvoie update(state, dt, camera, { hour, phone, shutter, hello }) et mounts : objets accrochés à un mur extérieur (id du mur → objets), pour room.addDeco.
-// realBench : le banc rangé au chariot est-il le vrai modèle ?
-export function buildProps(world, plan, { stage = null, floor = null, realBench = false } = {}) {
-  const g = new THREE.Group(); world.add(g); const real = stage ? createFurniture(g, plan, { stage, floor }) : null; const has = (name) => Boolean(real?.groups[name]);
+// realBench : le banc rangé au chariot est-il le vrai modèle ? still, onCue : voir furniture.js.
+export function buildProps(world, plan, { stage = null, floor = null, realBench = false, still, onCue } = {}) {
+  const g = new THREE.Group(); world.add(g); const real = stage ? createFurniture(g, plan, { stage, floor, still, onCue }) : null; const has = (name) => Boolean(real?.groups[name]);
   if (!has('comptoir')) buildCounter(g, plan); const screen = has('bureau') ? null : buildOffice(g, plan); if (!real) buildGate(g, plan);
   const { mount, ticket } = buildTicket(); g.add(mount); const facade = []; const left = [mount];
   if (!has('commandes') || !real) { const { breaker, curtain, water } = buildControls(); if (!has('commandes')) { g.add(breaker, water); left.unshift(breaker, water); } if (!real) { g.add(curtain); facade.push(curtain); } }
@@ -170,7 +170,7 @@ export function buildProps(world, plan, { stage = null, floor = null, realBench 
   const keeper = createSheetKeeper(g, plan, buildTrolley(real ? null : g), realBench); const kiosk = has('borne') ? null : buildKiosk(g, plan);
   return {
     mounts: { facade, wall_left: left }, floor: () => real?.floorList() ?? [],
-    get storedSheet() { return keeper.sheet; }, setView: (v) => real?.setView(v),
+    get storedSheet() { return keeper.sheet; }, setView: (v) => real?.setView(v), press: () => real?.press(),
     update(state, dt = 0, camera = null, { hour, phone, shutter, hello, dry } = {}) {
       const F = state.quests.flags; keeper.update(Boolean(F.chassisOut), dt, camera);
       ticket.visible = Boolean(F.ticketHung); kiosk?.update(state); real?.update(state, dt, { hour, phone, shutter, hello, dry });

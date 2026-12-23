@@ -56,8 +56,8 @@ export function createStatusView({ timers = globalThis, still = () => false } = 
   const paused = h('span', { class: 'fp-day-pause', 'aria-hidden': 'true' }, icon('pause'));
   const daySr = h('span', { class: 'fp-sr' });
   const day = h('span', { class: 'fp-day' }, h('span', { class: 'fp-day-core' }, dayText, paused), daySr);
-  const clock = h('span', { class: 'fp-clock' }); const clockSr = h('span', { class: 'fp-sr' }); const rule = h('i', { class: 'fp-status-rule', 'aria-hidden': 'true' }); const cashSr = h('span', { class: 'fp-sr' }, 'Caisse\u00a0:');
-  const el = h('div', { class: 'fp-status' }, day, clockSr, clock, rule, cashSr, cash);
+  const clock = h('span', { class: 'fp-clock' }); const speed = h('span', { class: 'fp-fast-rate' }); const fast = h('span', { class: 'fp-fast', 'aria-hidden': 'true' }, icon('fast'), speed); fast.hidden = true; const clockSr = h('span', { class: 'fp-sr' }); const rule = h('i', { class: 'fp-status-rule', 'aria-hidden': 'true' }); const cashSr = h('span', { class: 'fp-sr' }, 'Caisse\u00a0:');
+  const el = h('div', { class: 'fp-status' }, day, clockSr, clock, fast, rule, cashSr, cash);
   day.hidden = true; el.hidden = true; paused.hidden = true; let till = true;      // la caisse se montre-t-elle ?
 
   return {
@@ -79,6 +79,8 @@ export function createStatusView({ timers = globalThis, still = () => false } = 
       const money = till && Boolean(cash.textContent); for (const e of [cash, cashSr]) setHidden(e, !money);
       setHidden(rule, !(money && clock.textContent)); setHidden(el, !(clock.textContent || money));
     },
+    // Le temps file : l'heure grossit (fast) ; deux flèches et l'allure à côté (haste). rate : fois l'allure normale ; 0 : rien.
+    fast(on) { el.dataset.fast = String(Boolean(on)); }, haste(rate) { setHidden(fast, !rate); if (rate) setText(speed, `×${rate}`); },
     reset: meter.reset, dispose: meter.dispose,
   };
 }

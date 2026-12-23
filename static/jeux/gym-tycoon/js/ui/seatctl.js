@@ -16,7 +16,7 @@ export function createSeatControl({ pc, eyeHeight, still = () => false }) {
     get seated() { return monitorOpen(state); },
     // body : { x, z, yaw, pitch, bob } du joueur ; view : champ vertical (degrés) et rapport de l'écran.
     sit(body, { fov, aspect }) {
-      const stand = { x: body.x, y: eyeHeight + (body.bob ?? 0), z: body.z, yaw: body.yaw, pitch: body.pitch };
+      const stand = { x: body.x, y: body.y ?? eyeHeight + (body.bob ?? 0), z: body.z, yaw: body.yaw, pitch: body.pitch };
       return swap(sitDown(state, { stand, seat: seatedPose(pc, { from: body, fov, aspect }), ...(still() ? { duration: AT_ONCE } : {}) }));
     },
     stand() { return swap(standUp(state)); },

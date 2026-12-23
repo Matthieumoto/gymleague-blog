@@ -96,7 +96,7 @@ test('machine en main : chevrons et distance à pied jusqu’à la salle, plus r
   image(pc, 0); image(pc, 300); assert.deepEqual(log.target, ['zone', true]); assert.ok(log.slots.length >= 6, `${log.slots.length} chevrons`); assert.ok(log.info.distance > 8, `à pied : ${log.info.distance}`);
   image({ x: 5, z: 5 }, 600); assert.deepEqual([log.target, log.info], [null, null], 'dans la salle : on pose où on veut');
   image({ x: 9, z: 8 }, 900, { placing: false, quiet: true }); assert.equal(log.info, null, 'pendant la fête de fin de mission, pas d’étiquette derrière le panneau'); assert.ok(log.slots.length > 0);
-  assert.equal(stepText(g.objective(), { placing: true }).detail, 'Vise le sol de la salle, puis clique.'); assert.match(stepText(g.objective()).detail, /Depuis Stock et salle/); assert.doesNotMatch(stepText(o('Q08', 'propose', 1, 2, 'x'), { placing: true }).detail, /Vise le sol/, 'seulement quand l’étape demande une pose');
+  assert.equal(stepText(g.objective(), { placing: true }).detail, 'Vise le sol de la salle, puis clique.'); assert.match(stepText(g.objective()).detail, /dans la réserve, sur le chariot. Va le prendre/); assert.doesNotMatch(stepText(o('Q08', 'propose', 1, 2, 'x'), { placing: true }).detail, /Vise le sol/, 'seulement quand l’étape demande une pose');
 });
 
 // --- invites (UX-B6, UX-B10) ---------------------------------------------------------------------------------------------------
@@ -155,4 +155,10 @@ test('coche d’une action réussie : au-dessus du point visé, jamais sous le r
 test('textes des étapes : un nombre ne se sépare jamais de son unité, un guillemet de son texte', async () => {
   const { STEPS } = await S('data/steps.js'); const textes = Object.values(STEPS).flatMap((q) => Object.values(q)).flatMap((s) => [s.title, s.detail]);
   for (const t of textes) assert.doesNotMatch(t, /\d (?=€|h\b|\d)|h (?=\d)|« | »/, t); assert.ok(textes.some((t) => t.includes(`80${NB}€`)) && textes.some((t) => t.includes(`18${NB}h${NB}12`))); assert.ok(/\.goal-detail \{[^}]*text-wrap: pretty/.test(file('fp/hud.css')));
+});
+
+test('« Entraîne-toi » sous la réputation : le repère « PC du bureau » et les repères de droite se rangent à côté, jamais dessous', async () => {
+  const { createHudLayout } = await S('ui/hudlayout.js'); const { beaconSpot, clearOf } = await S('fp/beacon.js'); const vp = { width: 1280, height: 720 }; const el = (r) => ({ hidden: false, getBoundingClientRect: () => ({ left: r[0], right: r[1], top: r[2], bottom: r[3], width: r[1] - r[0], height: r[3] - r[2] }) });
+  const m = createHudLayout({ els: { status: el([1060, 1260, 20, 70]), growth: el([900, 1260, 120, 200]) }, rootSize: () => 16 }).measure(0, vp); const taille = { width: 180, height: 60 }; const q = beaconSpot({ x: 1270, y: 170 }, taille, vp, m.avoid);
+  assert.ok(clearOf(q, taille, m.avoid), JSON.stringify(q)); assert.ok(m.edges.lanes.right[0] >= 200, `${m.edges.lanes.right[0]}`); const app = (await import('node:fs')).readFileSync(new URL('../../static/jeux/gym-tycoon/js/ui/app.js', import.meta.url), 'utf8'); assert.match(app, /growth: growth\.repute\.el/);
 });

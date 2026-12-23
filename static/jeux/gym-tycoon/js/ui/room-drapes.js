@@ -17,8 +17,8 @@ const lump = (x, y, z, hx, hy, hz) => boxShape({ x, y, z, hx, hy, hz, margin: 0.
 // Repère de chaque drap : son objet au milieu, x vers la droite, z vers la façade. Épaisseur du tissu : toujours plus que 0,71 × maille,
 // sinon un point passe à travers les couches.
 const DRAPES = Object.freeze({
-  // Comptoir, puis ce qui est posé dessus : caisse, terminal, plante.
-  sheet_counter: (b) => ({ at: { x: 3.6, z: 2.2 }, size: { w: 0.6, d: 2, h: 1.05 }, top: 1.46, sheet: { w: 2.5, d: 3.9 }, tiles: [1, 2], yaw: 0.03, bounds: b, shapes: [lump(0, 0.525, 0, 0.3, 0.525, 1), lump(-0.04, 1.24, -0.64, 0.2, 0.19, 0.19), lump(0.13, 1.09, 0.14, 0.05, 0.05, 0.1), lump(-0.1, 1.27, 0.83, 0.06, 0.22, 0.06)], tune: { spacing: 0.06, thickness: 0.043 } }),
+  // Comptoir, puis ce qui est posé dessus : caisse, imprimante et son ticket, terminal, plante.
+  sheet_counter: (b) => ({ at: { x: 3.6, z: 2.2 }, size: { w: 0.6, d: 2, h: 1.05 }, top: 1.46, sheet: { w: 2.5, d: 3.9 }, tiles: [1, 2], yaw: 0.03, bounds: b, shapes: [lump(0, 0.525, 0, 0.3, 0.525, 1), lump(-0.04, 1.24, -0.64, 0.2, 0.19, 0.2), lump(-0.115, 1.15, -0.352, 0.1, 0.1, 0.075), lump(0.13, 1.09, 0.14, 0.05, 0.05, 0.1), lump(-0.1, 1.27, 0.83, 0.06, 0.22, 0.06)], tune: { spacing: 0.06, thickness: 0.043 } }),
   sheet_kiosk: (b) => ({ at: { x: 7.5, z: 0.9 }, size: { w: 0.3, d: 0.3, h: 1.24 }, sheet: { w: 2.1, d: 2.1 }, tiles: [1, 1], yaw: 0.3, bounds: b, shapes: [lump(0, 0.61, 0, 0.12, 0.61, 0.1), lump(0, 1.12, 0, 0.1, 0.1, 0.1)], tune: { spacing: 0.055, thickness: 0.04 } }),
   sheet_mirror: (b, { room }) => ({ at: { x: 7.596, z: room.d }, size: { w: 6.6, d: 0.1, h: 2.45 }, sheet: { w: 6.95, d: 2.5 }, tiles: [3, 1], bounds: b, hang: { top: 2.52 }, clear: 0.6, tune: { spacing: 0.07, thickness: 0.05 } }),
 });

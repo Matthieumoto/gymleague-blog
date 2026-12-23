@@ -2,7 +2,7 @@
 // et les prénoms peints au mur du fond. Tout existe avant la préparation des programmes ; ensuite, on montre. Aucune lumière de plus dans la scène :
 // l'abat-jour et son halo s'éclairent eux-mêmes. Places : fp/gift-spots.js. Aucune règle : Game.reputation() dit quoi montrer.
 import * as THREE from 'three';
-import { bunting, freeSpot, giftSpots, wallRows } from '../fp/gift-spots.js';
+import { LAMP, bunting, freeSpot, giftSpots, haloOn, wallRows } from '../fp/gift-spots.js';
 import { footprint } from '../sim/geometry.js';
 import { DEFS } from '../data/catalog.js';
 import { P } from './materials.js';
@@ -21,6 +21,15 @@ const flat = (o) => { o.castShadow = false; o.receiveShadow = false; return o; }
 
 // Halo doux d'une lampe : une tache de lumière posée sur le mur, le comptoir ou le sol.
 function haloMap() { const c = canvasOf(128, 128); const g = c.getContext('2d'); const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,190,110,.95)'); r.addColorStop(0.35, 'rgba(255,160,80,.42)'); r.addColorStop(1, 'rgba(255,140,60,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return mapOf(c); }
+// Abat-jour éclairé du dedans : plus clair à hauteur de l'ampoule, plus roux vers les bords ; pleats : plis de tissu, un pli sur deux dans l'ombre.
+const FOLDS = 64; const RINGS = 12;
+function lit(g, { pleats = 0, bulb = 0.4 } = {}) {
+  const p = g.attributes.position; g.computeBoundingBox(); const { min, max } = g.boundingBox; const col = [];
+  for (let i = 0; i < p.count; i += 1) { const k = (p.getY(i) - min.y) / (max.y - min.y); const fold = Math.round((Math.atan2(p.getZ(i), p.getX(i)) / (Math.PI * 2)) * FOLDS); const v = (0.5 + 0.5 * Math.exp(-(((k - bulb) / 0.36) ** 2))) * (pleats && fold % 2 ? 1 - pleats : 1); col.push(v, v ** 1.35, v ** 1.9); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return g;
+}
+const drum = (top, foot, h) => lit(new THREE.CylinderGeometry(top, foot, h, FOLDS, RINGS, true), { pleats: 0.16 });
+
 // La salle en photo, dessinée : la perspective, le bandeau, le miroir, le banc bleu. Un tirage un peu passé.
 function drawPicture(g) {
   const poly = (color, ...p) => { g.fillStyle = color; g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); };
@@ -43,12 +52,13 @@ function inOrder(list) { const ends = []; let n = 0; for (const { geometry } of 
 export function createGifts(world, plan, { stage, room, still = () => false }) {
   const { pbr, batch, assets } = stage; const spots = giftSpots(plan); const group = new THREE.Group(); group.name = 'cadeaux'; world.add(group); const made = {}; const own = []; const keep = (x) => { own.push(x); return x; }; const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const mesh = (geometry, material, name) => { const o = flat(new THREE.Mesh(keep(geometry), material)); o.name = name; o.frustumCulled = false; return o; }; const holder = (id) => { const g = new THREE.Group(); g.name = id; g.visible = false; group.add(g); made[id] = g; return g; }; const posed = (id) => { const { at } = spots[id]; const g = holder(id); g.position.copy(P(at.x, at.z, at.y)); return g; };
-  const shades = []; const halos = []; const lamp = (id, geometry, [x, y, z], spill) => { const { at } = spots[id]; const o = P(at.x, at.z, at.y); shades.push({ id, geometry: geometry.translate(o.x + x, o.y + y, o.z + z) }); const [c, r, u] = spill; halos.push({ id, geometry: quad(c.add(o), r, u) }); };
+  const shades = []; const halos = []; const lamp = (id, geometry, [x, y, z], spill) => { const { at } = spots[id]; const o = P(at.x, at.z, at.y); shades.push({ id, geometry: geometry.translate(o.x + x, o.y + y, o.z + z) }); const [c, r, u, part] = spill; halos.push({ id, geometry: quad(c.add(o), r, u, part) }); };
 
   function lamps() {
-    const desk = posed('lampe-comptoir'); desk.add(rod(pbr, 'acier-brosse', V(0, 0, 0), V(0, 0.018, 0), 0.075), rod(pbr, 'acier-brosse', V(0, 0.018, 0), V(0, 0.33, 0), 0.0075)); lamp('lampe-comptoir', new THREE.CylinderGeometry(0.07, 0.115, 0.15, 24, 1, true), [0, 0.37, 0], [V(0.02, 0.004, 0), V(0.31, 0, 0), V(0, 0, -0.31)]);
-    const wall = posed('lampe-fond'); wall.add(rod(pbr, 'acier-brosse', V(-0.02, 0, 0), V(0, 0, 0), 0.05), rod(pbr, 'acier-brosse', V(-0.13, 0, 0), V(-0.02, 0, 0), 0.008)); lamp('lampe-fond', new THREE.CylinderGeometry(0.055, 0.095, 0.17, 24, 1, true), [-0.13, 0.05, 0], [V(-0.006, 0.02, 0), V(0, 0, 0.85), V(0, 0.95, 0)]);
-    const { at } = spots['lampe-vitrine']; const front = posed('lampe-vitrine'); front.add(rod(pbr, 'metal-peint.anthracite', V(0, 0.2, 0), V(0, plan.room.h - at.y, 0), 0.006), rod(pbr, 'metal-peint.anthracite', V(0, 0.17, 0), V(0, 0.22, 0), 0.03)); lamp('lampe-vitrine', new THREE.SphereGeometry(0.17, 28, 18), [0, 0, 0], [V(0, 0.012 - at.y, -0.3), V(1.05, 0, 0), V(0, 0, -1.05)]);
+    const desk = posed('lampe-comptoir'); desk.add(rod(pbr, 'acier-brosse', V(0, 0, 0), V(0, 0.018, 0), LAMP.foot), rod(pbr, 'acier-brosse', V(0, 0.018, 0), V(0, 0.33, 0), 0.0075)); const top = spots['lampe-comptoir'].at; const h = haloOn(top, LAMP.halo, plan.counter);
+    lamp('lampe-comptoir', mergeGeometries([drum(0.07, LAMP.shade, 0.15), lit(new THREE.SphereGeometry(0.03, 12, 8), { bulb: 0.5 })]), [0, 0.37, 0], [V((h.x0 + h.x1) / 2 - top.x, 0.004, top.z - (h.z0 + h.z1) / 2), V((h.x1 - h.x0) / 2, 0, 0), V(0, 0, (h.z0 - h.z1) / 2), h.part]);
+    const wall = posed('lampe-fond'); wall.add(rod(pbr, 'acier-brosse', V(-0.02, 0, 0), V(0, 0, 0), 0.05), rod(pbr, 'acier-brosse', V(-0.13, 0, 0), V(-0.02, 0, 0), 0.008)); lamp('lampe-fond', drum(0.055, 0.095, 0.17), [-0.13, 0.05, 0], [V(-0.006, 0.02, 0), V(0, 0, 0.85), V(0, 0.95, 0)]);
+    const { at } = spots['lampe-vitrine']; const front = posed('lampe-vitrine'); front.add(rod(pbr, 'metal-peint.anthracite', V(0, 0.2, 0), V(0, plan.room.h - at.y, 0), 0.006), rod(pbr, 'metal-peint.anthracite', V(0, 0.17, 0), V(0, 0.22, 0), 0.03)); lamp('lampe-vitrine', lit(new THREE.SphereGeometry(0.17, 28, 18), { bulb: 0.45 }), [0, 0, 0], [V(0, 0.012 - at.y, -0.3), V(1.05, 0, 0), V(0, 0, -1.05)]);
   }
   function plant(id) { const g = holder(id); const o = assets.create('plant'); if (!o) return; o.scale.setScalar(spots[id].scale); o.rotation.y = id === 'plante-fond' ? 2.1 : 0.6; g.add(o); }
   function frame() {
@@ -81,7 +91,7 @@ export function createGifts(world, plan, { stage, room, still = () => false }) {
   lamps(); plant('plante-entree'); plant('plante-fond'); frame(); flags(); inside(SHEET.photo, () => drawPicture(pen)); dyeRug('#ff6a13');
   const parts = Object.values(made).flatMap((g) => (g === made.fanions ? [] : g.children)); group.updateMatrixWorld(true); for (const o of parts) batch.add(o);
   const layers = [
-    { ...inOrder(shades), material: new THREE.MeshBasicMaterial({ name: 'abat-jour', color: new THREE.Color(WARM).multiplyScalar(1.7), side: THREE.DoubleSide }) },
+    { ...inOrder(shades), material: new THREE.MeshBasicMaterial({ name: 'abat-jour', color: new THREE.Color(WARM).multiplyScalar(1.25), vertexColors: true, side: THREE.DoubleSide }) },
     { ...inOrder(halos), material: new THREE.MeshBasicMaterial({ name: 'halo', map: keep(haloMap()), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }) },
     { ...sheet(), material: new THREE.MeshStandardMaterial({ name: 'planche-quartier', map: boardMap, transparent: true, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, depthWrite: false }) },
   ].map((l) => { const o = mesh(l.geometry, keep(l.material), l.material.name); o.receiveShadow = l.material.isMeshStandardMaterial === true; o.visible = false; group.add(o); return { o, upTo: l.upTo }; });

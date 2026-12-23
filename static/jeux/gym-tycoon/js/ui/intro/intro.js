@@ -4,7 +4,7 @@
 import { h } from '../dom.js';
 import { nextHold } from '../../fp/input.js';
 import { keyLabel } from '../../fp/keys.js';
-import { COPY, GESTURES, WHO } from '../../data/intro.js';
+import { COPY, GESTURES, VOICES, WHO } from '../../data/intro.js';
 import { END, REPLAY, START, gateShare, headBack, headTurn, lineAt, sceneAt, tick, viewOf } from '../../fp/intro.js';
 import { SOUNDS } from '../../fp/audio.js';
 import { createIntroSounds } from './sounds.js';
@@ -14,7 +14,7 @@ const PHASE = Object.freeze({ ASK: 'ask', LOAD: 'load', PLAY: 'play', TOLD: 'tol
 const SENS = 0.0022; const TOUCH_SENS = 0.006; const TURN = Object.freeze({ x: 1.2, y: 0.8 });      // rad par pixel, à la souris et au doigt ; rad par seconde aux flèches
 const LULL = 0.3;                    // s de noir avant la première image : le moteur du son se crée au clic et prend un dixième de seconde
 const DEAF = 0.8;                    // s : l'Entrée de « Commencer » ne passe pas l'intro
-const TOLD = Object.freeze({ fade: 0.4, least: 0.7, sec: 6.9 });      // s : noir, puis la phrase ; un appui l'abrège
+const TOLD = Object.freeze({ fade: 0.4, least: 0.7, sec: 6.9, rest: 0.35, most: 10 });      // s : noir, puis la phrase, jusqu'à la fin de sa voix ; un appui l'abrège
 const RESUME = 'Reprendre'; const ENTER = 'Entrée'; const HOLD_NOTE = '(maintenir)';
 const ENTERS = Object.freeze(['Enter', 'NumpadEnter']); const ARROWS = Object.freeze({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] });
 const SHORT_KEY = 2;                 // signes : au-delà, la touche s'écrit à côté de l'anneau, pas dedans
@@ -28,7 +28,7 @@ const button = (label, onclick, key = null) => h('button', { type: 'button', cla
 // replay : null (première fois), 'full' (« Revoir l'intro », partie encore vierge) ou 'dark' (partie commencée : noir à partir de 51 s).
 export function createIntro({ renderer, audio, settings, still = () => false, until, onDone = () => {}, gesture = () => {}, covered = () => false, replay = null, keyName = (c) => keyLabel(c, { languages: globalThis.navigator?.languages ?? null }), root = document.body, doc = document, win = globalThis.window ?? globalThis }) {
   const dark = replay === 'dark'; const end = until ?? (dark ? REPLAY.end : END); const night = dark ? renderer.intro.asleep : undefined;
-  let phase = PHASE.ASK; let clock = START; let head = { yaw: 0, pitch: 0 }; let held = false; let pressed = false; let halted = false; let prepared = false; let captured = false; let since = 0; let turning = Object.freeze([]); let drag = null; let said = null; let asked = null;
+  let phase = PHASE.ASK; let clock = START; let head = { yaw: 0, pitch: 0 }; let held = false; let pressed = false; let halted = false; let prepared = false; let captured = false; let since = 0; let turning = Object.freeze([]); let drag = null; let said = null; let asked = null; let quietAt = null;      // quietAt : la voix de la phrase s'est tue
   const sounds = createIntroSounds({ audio, settings });
 
   // --- Écran ---
@@ -41,15 +41,15 @@ export function createIntro({ renderer, audio, settings, still = () => false, un
 
   // --- Déroulé ---
   async function begin() {
-    if (phase !== PHASE.ASK) return; gesture(); phase = PHASE.LOAD; show(); since = 0; const ok = await start(); if (phase !== PHASE.LOAD) return; if (ok) prepared = true; else leave();
+    if (phase !== PHASE.ASK) return; gesture(); sounds.prepare(true); phase = PHASE.LOAD; show(); since = 0; const ok = await start(); if (phase !== PHASE.LOAD) return; if (ok) prepared = true; else leave();
   }
   // Un décor en panne vaut un décor absent : on passe à la suite.
   async function start() { try { return await renderer.intro.start(); } catch (err) { console.error('Gym Tycoon : décor de l’intro en panne', err); return false; } }
   function open() { phase = PHASE.PLAY; since = 0; show(); sounds.begin(); }
   // Passer, ou décor pas arrivé : un noir, une phrase, puis le jeu. En revoyant l'intro, la phrase n'apprend rien : on rend la main tout de suite.
-  function leave() { if (phase === PHASE.DONE || phase === PHASE.TOLD) return; if (phase === PHASE.ASK) gesture(); halt(false); sounds.end(); audio.play(SOUNDS.CLICK); if (replay) { finish(true); return; } phase = PHASE.TOLD; since = 0; line.hidden = true; ask.hidden = true; show(); }
+  function leave() { if (phase === PHASE.DONE || phase === PHASE.TOLD) return; if (phase === PHASE.ASK) gesture(); halt(false); sounds.end(); audio.play(SOUNDS.CLICK); quietAt = null; if (replay) { finish(true); return; } phase = PHASE.TOLD; since = 0; line.hidden = true; ask.hidden = true; show(); }
   function finish(skipped = true) {
-    if (phase === PHASE.DONE) return; phase = PHASE.DONE; sounds.end(); audio.hold(false); renderer.intro.stop(); for (const [node, type, fn] of listeners) node.removeEventListener(type, fn, true);
+    if (phase === PHASE.DONE) return; phase = PHASE.DONE; sounds.end(!skipped); sounds.forget(); audio.hold(false); renderer.intro.stop(); for (const [node, type, fn] of listeners) node.removeEventListener(type, fn, true);
     root.classList.remove('intro-on'); el.dataset.phase = phase; if (skipped && !still()) { el.style.pointerEvents = 'none'; win.setTimeout?.(() => el.remove(), 700); } else el.remove(); onDone({ skipped });
   }
   // Pause : tout s'arrête, le son compris. Le menu pause ordinaire ne s'ouvre pas.
@@ -92,16 +92,16 @@ export function createIntro({ renderer, audio, settings, still = () => false, un
     ring.style.setProperty?.('--part', String(gateShare(clock)));
   }
   function play(dt) {
-    since += dt; const before = clock.t; clock = tick(clock, dt, { held: held || pressed, replay: dark }); pressed = false; const calm = still();
+    since += dt; const before = clock.t; clock = tick(clock, dt, { held: held || pressed, replay: dark, until: sounds.until(clock.t, dt) }); pressed = false; const calm = still();
     if (settings().holdMode === 'toggle' && !HELD.includes(clock.asking)) held = false;      // « basculer » : un appui sert un geste, il ne lance pas le suivant
     const scene = sceneAt(clock.t, { still: calm, bent: clock.bent, replay: dark }); for (const c of turning) turnHead(ARROWS[c][0] * TURN.x * dt, ARROWS[c][1] * TURN.y * dt); head = headBack(head, dt);
     const fov = settings().fov; const bob = sounds.walk(scene, dt, { calm }); const view = viewOf(scene, { fov, head }); const shot = { x: scene.pose.x, y: scene.pose.y + bob, z: scene.pose.z, ...view, fov };
-    renderer.setFp(shot); audio.setListener(shot); renderer.intro.set(scene, dt, night ? { night } : {}); sounds.cues(before, clock.t, scene); sounds.breathe(clock.t, dt); black.style.opacity = String(scene.veil); caption(lineAt(clock.t)); invite();
+    renderer.setFp(shot); audio.setListener(shot); renderer.intro.set(scene, dt, night ? { night } : {}); sounds.cues(before, clock.t, scene); sounds.breathe(clock.t, dt); black.style.opacity = String(scene.veil); caption(sounds.caption(lineAt(clock.t))); invite();
     if (clock.t >= end) finish(false);
   }
-  function tell() { black.style.opacity = '1'; const at = Math.max(0, since - TOLD.fade); phrase.hidden = at <= 0; if (at > 0 && !phrase.textContent) phrase.textContent = COPY.skipped; if (since >= TOLD.sec) finish(true); }
+  function tell() { black.style.opacity = '1'; const at = Math.max(0, since - TOLD.fade); phrase.hidden = at <= 0; if (at > 0 && !phrase.textContent) { phrase.textContent = COPY.skipped; sounds.tell(VOICES.skipped); } if (at > 0 && !sounds.speaking) quietAt ??= since; if (since >= TOLD.most || (since >= TOLD.sec && quietAt !== null && since >= quietAt + TOLD.rest)) finish(true); }
 
-  if (replay) begin(); else { board(COPY.warn, button(COPY.start, () => begin()), button(COPY.skip, () => leave())); show(); }
+  if (replay) begin(); else { board(COPY.warn, button(COPY.start, () => begin()), button(COPY.skip, () => leave())); show(); sounds.prepare(); }
   return {
     get active() { return phase !== PHASE.DONE; }, get phase() { return phase; }, get t() { return clock.t; }, get halted() { return halted; },
     // Tête du joueur, par rapport à la pose de l'intro : { yaw, pitch }.

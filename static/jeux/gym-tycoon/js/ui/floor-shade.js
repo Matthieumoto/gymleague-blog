@@ -2,7 +2,7 @@
 // toute la salle. Chaque modèle est photographié une fois par-dessous (même calcul que contact.js), à son arrivée ; le déplacer, le
 // vendre ou en poser un second ne refait aucune image. Les matières du calcul sont gardées : rien n'est compilé pendant la partie.
 import * as THREE from 'three';
-import { LIFT, MARGIN, PASSES, blurMaterial, depthMaterial, sumMaterial } from './contact.js';
+import { LIFT, MARGIN, PASSES, TOP, blurMaterial, depthMaterial, sumMaterial } from './contact.js';
 
 const CELL = 256;                    // pixels : côté d'une case
 const COLUMNS = 5;                   // cases par ligne de la planche
@@ -25,15 +25,18 @@ export function createFloorShade(renderer) {
 
   const draw = (with_, target) => { quad.material = with_; renderer.setRenderTarget(target); renderer.render(sheet, flat); };
   // object : copie du modèle, hors de la scène et hors des lots, posée à l'origine. Une case pleine sert à toutes ses copies.
-  function imprint(name, object) { if (cells.has(name) || full.length >= COLUMNS * COLUMNS || !object) return cells.has(name); full.push(name); cells.set(name, photograph(cellOf(full.length - 1), object)); return true; }
+  // top : posé sur un meuble, l'ombre est courte et reste sur le plateau.
+  function imprint(name, object, { top = false } = {}) { if (cells.has(name) || full.length >= COLUMNS * COLUMNS || !object) return cells.has(name); full.push({ name, top }); cells.set(name, photograph(cellOf(full.length - 1), object, top)); return true; }
   // Carte graphique rendue par le système : toutes les cases sont vides. create(nom) : une copie du modèle, ou null.
-  function renew(create) { clean = false; full.forEach((name, i) => { const o = create(name); if (o) cells.set(name, photograph(cellOf(i), o)); }); }
-  function photograph(cell, object) {
-    object.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(object); const [w, d] = [box.max.x - box.min.x + MARGIN * 2, box.max.z - box.min.z + MARGIN * 2]; const [cx, cz] = [(box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2];
+  function renew(create) { clean = false; full.forEach(({ name, top }, i) => { const o = create(name); if (o) cells.set(name, photograph(cellOf(i), o, top)); }); }
+  function photograph(cell, object, top) {
+    const margin = top ? TOP.margin : MARGIN;
+    object.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(object); const [w, d] = [box.max.x - box.min.x + margin * 2, box.max.z - box.min.z + margin * 2]; const [cx, cz] = [(box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2];
     const before = { target: renderer.getRenderTarget(), alpha: renderer.getClearAlpha(), color: renderer.getClearColor(color).clone(), auto: renderer.shadowMap.autoUpdate, tone: renderer.toneMapping, clear: renderer.autoClear };
     renderer.setClearColor(0x000000, 0); renderer.shadowMap.autoUpdate = false; renderer.toneMapping = THREE.NoToneMapping; studio.add(object);
     if (!clean) { clean = true; renderer.setRenderTarget(atlas); renderer.clear(); }
-    PASSES.forEach(({ height, blur: soft }, i) => {
+    PASSES.forEach(({ height, blur: wide }, i) => {
+      if (top && i === 0) return; const soft = top ? TOP.blur : wide;      // la passe large déborderait dans le vide
       // Vue de dessous, sol vers le haut : x vers la droite, profondeur vers le bas de l'image.
       const cam = new THREE.OrthographicCamera(-w / 2, w / 2, d / 2, -d / 2, 0, height); cam.position.set(cx, 0, cz); cam.up.set(0, 0, 1); cam.lookAt(cx, 1, cz);
       studio.overrideMaterial = depths[i]; renderer.setRenderTarget(shot); renderer.clear(); renderer.render(studio, cam);

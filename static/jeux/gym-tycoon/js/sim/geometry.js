@@ -231,14 +231,21 @@ const no = (code, message, extra = {}) => ({ ok: false, code, message, ...extra 
 const STATION_DEFS = Object.freeze(['bench', 'dumbbell_rack', 'bike_upright', 'kettlebell_rack', 'treadmill', 'lockers', 'wc']);
 const DOOR_POINT = Object.freeze({ x: 6, z: 0.6 });
 
-function overlapIssue(def, fp, items) {
-  if (!def.walkable) for (const s of solids(items, { forVisitor: false })) if (overlaps(fp, s)) return no('overlap', `Superposition avec ${s.name}.`, { with: s.id });
-  for (const it of items) {
-    const od = DEFS[it.def];
-    if (od?.walkable && def.walkable && !it.stored && overlaps(fp, footprint(od, it.x, it.z, it.rot))) return no('overlap', `Superposition avec ${od.name}.`, { with: it.id });
-  }
+// Marquages au sol : on marche dessus, rien ne s'y pose.
+const flatBoxes = (items) => items.filter((it) => !it.stored && DEFS[it.def]?.walkable).map((it) => ({ id: it.id, name: DEFS[it.def].name, ...footprint(DEFS[it.def], it.x, it.z, it.rot) }));
+function staffIssue(fp) {
   const staff = STAFF_ZONES.find((s) => overlaps(fp, s));
   return staff ? no('staff', `C’est l’espace du personnel (${staff.name}) : rien ne s’y pose.`, { with: staff.id }) : null;
+}
+// Aucun objet n'en recouvre un autre, marquage au sol compris, ni le comptoir, ni la borne. Se toucher est permis. frames : châssis seuls.
+function overlapIssue(fp, items, frames = false) {
+  const s = [...solids(items, { forVisitor: false, frames }), ...flatBoxes(items)].find((b) => overlaps(fp, b));
+  return s ? no('overlap', `Superposition avec ${s.name}.`, { with: s.id }) : staffIssue(fp);
+}
+// Paires d'objets posés qui se recouvrent déjà (partie d'avant cette règle) : [{ a, b }], emprises { id, name, … }. Un objet du plan peut être b.
+export function stackedPairs(items) {
+  const own = [...itemBoxes(items), ...flatBoxes(items)]; const fixed = [COUNTER, KIOSK];
+  return own.flatMap((a, i) => [...own.slice(i + 1), ...fixed].filter((b) => overlaps(a, b)).map((b) => ({ a, b })));
 }
 // Place gardée devant une machine déjà posée : rien ne s'y pose. À côté et derrière elle, on se colle.
 function depthIssue(def, fp, items) {
@@ -313,8 +320,9 @@ function personIssue(state, def, fp) {
   const there = !def.walkable && Object.values(state.visitors ?? {}).some((v) => v.state !== 'gone' && circleHitsBox(v, BODY_R, fp));
   return there ? no('person', 'Quelqu’un se tient là : pose-la à côté, ou annule et attends qu’il passe.') : null;
 }
-// Machine reprise puis reposée exactement où elle était : rien ne change dans la salle, même si une règle plus récente la refuserait là.
-const atHome = (state, id, x, z, rot) => id !== null && state.items.some((it) => it.id === id && !it.stored && it.x === x && it.z === z && it.rot === rot);
+// Machine reprise puis reposée exactement où elle était : rien ne change dans la salle, même si une règle de place plus récente la refuserait là. Sauf si
+// elle y recouvre un autre objet : annuler l'y remet, la poser non. Les châssis seuls comptent, comme quand elle y a été posée.
+const atHome = (state, id, x, z, rot, items) => id !== null && state.items.some((it) => it.id === id && !it.stored && it.x === x && it.z === z && it.rot === rot && !overlapIssue(footprint(framed(DEFS[it.def]), x, z, rot), items, true));
 
 // opts.player : position du joueur { x, z }, facultative ; une pose ne le recouvre pas.
 export function validatePlacement(state, defId, x, z, rot, ignoreId = null, opts = {}) {
@@ -324,9 +332,9 @@ export function validatePlacement(state, defId, x, z, rot, ignoreId = null, opts
   const fp = footprint(def, x, z, rot);
   const player = opts?.player; const onPlayer = player && !def.walkable && circleHitsBox(player, PLAYER_R, fp) ? no('player', 'Tu es juste à cet endroit : recule un peu pour poser ici.') : null;
   const done = { ok: true, footprint: fp, zone: useZone(def, x, z, rot), access: accessPoint(def, x, z, rot) };
-  if (atHome(state, ignoreId, x, z, rot)) return onPlayer ?? done;
+  if (atHome(state, ignoreId, x, z, rot, items)) return onPlayer ?? done;
   if (!inside(fp)) return no('outside', 'Ça dépasse du local.');
-  const issue = overlapIssue(def, fp, items) ?? depthIssue(def, fp, items) ?? onPlayer ?? personIssue(state, def, fp) ?? roomIssue(def, x, z, rot, fp, items);
+  const issue = overlapIssue(fp, items) ?? depthIssue(def, fp, items) ?? onPlayer ?? personIssue(state, def, fp) ?? roomIssue(def, x, z, rot, fp, items);
   if (issue) return issue;
   const probeItems = [...items, { id: NEW, def: defId, x, z, rot, stored: false }];
   return visitorIssue(probeItems, items) ?? (def.walkable ? null : playerAccessIssue(items, probeItems, player)) ?? done;
@@ -335,12 +343,12 @@ export function validatePlacement(state, defId, x, z, rot, ignoreId = null, opts
 // --- Plan seul et disposition posée (chargement d'une sauvegarde d'avant le plan actuel : sim/relayout.js) -----------------
 // Défaut d'une pose vis-à-vis du plan seul, sans les autres machines : murs extérieurs, comptoir, pièces du personnel, porte,
 // zone d'usage. Une pose qu'un ancien plan acceptait peut être refusée par le plan actuel. Une machine plus large que son châssis a pu être posée
-// quand lui seul comptait : c'est lui qu'on juge ici, jamais pour une nouvelle pose.
+// quand lui seul comptait : c'est lui qu'on juge ici, jamais pour une nouvelle pose. Un marquage au sol pouvait passer sous le comptoir : il y reste.
 export function planIssue(defId, x, z, rot) {
   if (!Object.hasOwn(DEFS, defId)) return no('unknown', 'Référence inconnue.');
   const def = framed(DEFS[defId]); const fp = footprint(def, x, z, rot);
   if (!inside(fp)) return no('outside', 'Ça dépasse du local.');
-  return overlapIssue(def, fp, []) ?? roomIssue(def, x, z, rot, fp, []);
+  return (def.walkable ? staffIssue(fp) : overlapIssue(fp, [])) ?? roomIssue(def, x, z, rot, fp, []);
 }
 // Premier poste posé injoignable depuis la porte ({ code: 'unreachable', with }) ou null.
 export function stationIssue(items) { const [cut] = unreached(items, walkGrid(items)); return cut ? no('unreachable', `Personne ne peut atteindre ${cut.def.name}.`, { with: cut.it.id }) : null; }

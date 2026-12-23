@@ -68,7 +68,7 @@ test('boutique : première étape du kit, l’offre demandée passe devant', asy
 test('pastilles : l’application de l’étape, pour chaque étape qui se fait au PC, et aucune pour les autres', async () => {
   const { stepApp } = await S('ui/pc/notify.js'); const { QUESTS } = await S('sim/quests.js'); const g = await etatApresQ03(); const s = g.state; const plan = g.plan(); const vu = {};
   for (const q of QUESTS) for (const st of q.steps) { etapeQ(s, q.id, st.id); const a = stepApp(s, plan); if (a) vu[`${q.id}/${st.id}`] = a; }
-  assert.deepEqual(vu, { 'Q02/kit': 'catalog', 'Q02/place': 'stock', 'Q03/lot': 'catalog', 'Q03/lockers': 'catalog', 'Q03/wckit': 'catalog', 'Q03/install': 'stock', 'Q03/paint': 'style',
+  assert.deepEqual(vu, { 'Q02/kit': 'catalog', 'Q03/lot': 'catalog', 'Q03/lockers': 'catalog', 'Q03/wckit': 'catalog', 'Q03/paint': 'style',
     'Q06/pc': 'today', 'Q07/next': 'today', 'Q07/review': 'reviews', 'Q07/buy': 'catalog', 'Q08/propose': 'reviews' });
   etapeQ(s, 'Q08', 'recover'); s.visits.v9 = { id: 'v9', personId: 'nora', day: 2, steps: [], retryOf: 'v0', closed: true }; assert.equal(stepApp(s, plan), 'reviews', 'la personne est revenue');
   s.quests.active = []; assert.equal(stepApp(s, plan), null, 'journée libre');

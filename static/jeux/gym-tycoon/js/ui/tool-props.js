@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { cylinderUv } from './pbr.js';
 import { std } from './materials.js';
 import { lottery } from './dirt-traces.js';
+import { STICK } from '../fp/broom.js';
 
 export const BROOM = Object.freeze({ w: 0.58, bristle: 0.105, neck: 0.16, r: 0.0128 });      // m
 export const COLLAR = BROOM.bristle + 0.045;      // m : départ du manche au-dessus du sol
@@ -29,15 +30,15 @@ function bristles() {
   const all = mergeGeometries(tufts); tufts.forEach((g) => g.dispose()); all.computeVertexNormals(); return all;
 }
 
-// Renvoie { group, setLength(m), bend(x, z) } : le manche s'allonge jusqu'à la main (la perspective le cache), les poils plient.
+// Renvoie { group, bend(x, z) } : le manche a une seule longueur, celle d'un vrai balai (fp/broom.js) ; les poils plient.
 export function buildBroom(pbr) {
   const group = new THREE.Group(); group.name = 'balai'; const head = new THREE.Group(); const y = BROOM.bristle; const hair = new THREE.Mesh(bristles(), new THREE.MeshStandardMaterial({ name: 'poils', roughness: 0.82, vertexColors: true, side: THREE.DoubleSide })); hair.position.y = y; hair.matrixAutoUpdate = false; hair.updateMatrix();
   const body = new THREE.Mesh(rounded(BROOM.w + 0.012, 0.036, 0.066, 0.012), std(0xd9591b, { roughness: 0.46 })); body.position.y = y + 0.014; const ridge = new THREE.Mesh(rounded(0.13, 0.026, 0.046, 0.01), body.material); ridge.position.y = y + 0.04; head.add(hair, body, ridge);
   const stick = new THREE.Group(); const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.0165, 0.0225, BROOM.neck, 20), std(0x24272c, { roughness: 0.55 })); collar.position.y = BROOM.neck / 2; const wood = new THREE.Mesh(cylinderUv(new THREE.CylinderGeometry(BROOM.r, BROOM.r, 1, 20), 'bois-comptoir', BROOM.r, 1), pbr.get('bois-comptoir')); const cap = new THREE.Mesh(new THREE.SphereGeometry(BROOM.r * 1.12, 16, 10), collar.material); stick.add(collar, wood, cap); stick.position.y = COLLAR; group.add(head, stick);
   const own = [body.material, collar.material, hair.material]; for (const o of [hair, body, ridge, collar, wood]) o.castShadow = true;
+  const n = STICK - BROOM.neck; wood.scale.y = n; wood.position.y = BROOM.neck + n / 2 - 0.01; cap.position.y = BROOM.neck + n - 0.01;
   return {
     group, head, stick,
-    setLength(l) { const n = Math.max(0.3, l - BROOM.neck); wood.scale.y = n; wood.position.y = BROOM.neck + n / 2 - 0.01; cap.position.y = BROOM.neck + n - 0.01; },
     bend(x, z) { hair.matrix.set(1, -x, 0, 0, 0, 1, 0, y, 0, -z, 1, 0, 0, 0, 0, 1); hair.matrixWorldNeedsUpdate = true; },
     dispose() { group.traverse((o) => { if (o.isMesh) o.geometry.dispose(); }); own.forEach((mt) => mt.dispose()); },
   };

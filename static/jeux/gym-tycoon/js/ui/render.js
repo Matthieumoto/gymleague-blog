@@ -3,9 +3,9 @@
 // lumières : room.js. Mobilier fixe : props.js. Machines : items.js. Clients : crowd.js. Fantôme de pose et grille : ghost.js.
 // Avant la première image, attendre load() : fichiers, puis pose de tout ce que la partie contient, puis programmes de rendu.
 import * as THREE from 'three';
-import { footprint } from '../sim/geometry.js';
+import { BELL, footprint } from '../sim/geometry.js';
 import { modelRot } from '../data/facing.js';
-import { storedSpot } from '../fp/layout.js';
+import { storedSpot, tillSpot } from '../fp/layout.js';
 import { cameraEuler } from '../fp/controls.js';
 import { buildMachine } from './machines.js';
 import { buildRoom, mirrorGlass } from './room.js';
@@ -19,6 +19,7 @@ import { createFloorShade } from './floor-shade.js';
 import { createItems } from './items.js';
 import { createParcels } from './parcels.js';
 import { createCrowd } from './crowd.js';
+import { createCourier } from './courier.js';
 import { createGhost } from './ghost.js';
 import { HERO } from './people-data.js';
 import { bodyOfClient } from './people-look.js';
@@ -54,17 +55,17 @@ export function createRenderer(canvas, plan, { quality, onError, intro = false }
   let active = 'fp';
 
   // Posés par load(), une fois leurs fichiers reçus : mobilier, machines, clients, fantôme de pose, ombres de contact.
-  let props = null; let story = null; let items = null; let parcels = null; let hand = null; let dirt = null; let tool = null; let lift = null; let gifts = null; let crowd = null; let ghost = null; let floor = null; let motion = new Map(); let blend = 0; let asked = null; let realBench = false;
+  let props = null; let story = null; let items = null; let parcels = null; let courier = null; let hand = null; let dirt = null; let tool = null; let lift = null; let gifts = null; let crowd = null; let ghost = null; let floor = null; let motion = new Map(); let blend = 0; let asked = null; let realBench = false;
   // Châssis rangé au chariot de la réserve : le banc seulement, les autres objets rangés ne se voient pas.
   const storedAt = (it) => { if (it.def !== 'bench') return null; const at = storedSpot(); return realBench ? { x: at.x, z: at.z + CHASSIS.z, y: STORED_Y, rot: 0, scale: CHASSIS.scale } : { x: at.x, z: at.z, y: STORED_Y, rot: 0, scale: STORED_SCALE }; };
   // Copie d'une machine pour le fantôme, dans le sens où elle sera posée : avec ses charges, ou en formes simples si son fichier n'est pas là.
   const facing = (object, def) => { object.rotation.y = (modelRot({ def, rot: 0 }) * Math.PI) / 2; return object; };
   function modelOf(def) { const object = stage.assets.create(def); items.want(def); if (!object) return { object: facing(buildMachine(def), def), real: false }; if (def === 'dumbbell_rack') stage.assets.stockRack(object); if (def === 'kettlebell_rack') stage.assets.stockKettlebells(object); return { object: facing(object, def), real: true }; }
-  function fit() { realBench = stage.assets.has('bench'); props = buildProps(world, plan, { stage, floor, realBench }); for (const [wallId, objs] of Object.entries(props.mounts)) room.addDeco(wallId, objs); }
+  function fit() { realBench = stage.assets.has('bench'); props = buildProps(world, plan, { stage, floor, realBench, still, onCue: () => cue('drawer', tillSpot(plan)) }); for (const [wallId, objs] of Object.entries(props.mounts)) room.addDeco(wallId, objs); }
   function furnish() {
     floor = createFloorShade(renderer); world.add(floor.mesh); fit();
     dirt = createDirtView(world, plan, { stage, camera: fpCam, dust, coverMirror: room.coverMirror, still, onChange: () => room.renewReflection() }); tool = createTool(world, { stage, layer: SIGNS_LAYER, still });
-    story = createStoryProps(world, { stage, room }); items = createItems(world, { stage, floor, plan, storedAt, dirtOf: dirt.itemDirt, onChange: () => room.renewReflection() }); items.setFixed(props.floor()); gifts = createGifts(world, plan, { stage, room, still }); lift = createLiftBody({ player, items, layer: SIGNS_LAYER, still }); parcels = createParcels(world, { stage }); crowd = createCrowd(world, plan, { stage, items, layer: SIGNS_LAYER, onEnter: (...o) => welcome(...o) }); ghost = createGhost(world, { room: ROOM, layer: SIGNS_LAYER, hasModel: stage.assets.has, modelOf });
+    story = createStoryProps(world, { stage, room }); items = createItems(world, { stage, floor, plan, storedAt, dirtOf: dirt.itemDirt, onChange: () => room.renewReflection() }); items.setFixed(props.floor()); gifts = createGifts(world, plan, { stage, room, still }); lift = createLiftBody({ player, items, layer: SIGNS_LAYER, still }); parcels = createParcels(world, { stage }); courier = createCourier(world, { stage, room, onError }); crowd = createCrowd(world, plan, { stage, items, layer: SIGNS_LAYER, onEnter: (...o) => welcome(...o) }); ghost = createGhost(world, { room: ROOM, layer: SIGNS_LAYER, hasModel: stage.assets.has, modelOf });
     const engraved = stage.assets.sample(); engraved.visible = false; world.add(engraved);      // chiffres des haltères : leur matière est prête avant le premier râtelier
     setView(active);
   }
@@ -127,7 +128,7 @@ export function createRenderer(canvas, plan, { quality, onError, intro = false }
   const scenery = createScenery({ stage, room, camera: fpCam, pose: ({ x, y, z, yaw, pitch }) => setFp({ x, y, z, yaw, pitch, fov: fpCam.fov }), hand: () => tool, shade: (two) => dirt?.glass.shade(two), empty: emptyRoom });
   // Porte automatique : quelqu'un s'approche (positions affichées) → elle s'ouvre.
   const doorCx = (DOOR.x0 + DOOR.x1) / 2;
-  let last = performance.now(); let current = null; let ready = false; let opened = 0; let settled = false; let strolling = false; let watchCard = () => {}; let welcome = () => {};
+  let last = performance.now(); let current = null; let rush = 1; let ready = false; let opened = 0; let settled = false; let strolling = false; let watchCard = () => {}; let welcome = () => {}; let cue = () => {};
   function draw() {
     if (!ready || stage.lost) return;               // avant la fin de load(), une image compilerait tout d'un coup et bloquerait la page
     const now = performance.now(); const late = (now - last) / 1000; const dt = Math.min(0.1, late); last = now;
@@ -143,8 +144,8 @@ export function createRenderer(canvas, plan, { quality, onError, intro = false }
   // walked : même durée que celle donnée à la simulation, pour que les corps ne prennent pas de retard sur un ordinateur lent.
   function advance(dt, walked = dt) {
     if (current) {
-      dressHero(current); dirt.sync(current, dt, { hour: room.sky ?? undefined }); tool.update(dt, { camera: fpCam }); items.sync(current, dt); crowd.update(current, walked, { poses: motion, k: blend, asked, kept: lift.itemId }); if (lift.borrowed) items.lend(lift.borrowed.id, lift.borrowed.taken);
-      renderer.setClearColor(room.update(current, dt, { doorOpen: crowd.near(doorCx, 0, DOOR_SENSOR) })); stage.screens.setPower(room.power);
+      dressHero(current); dirt.sync(current, dt, { hour: room.sky ?? undefined }); tool.update(dt, { camera: fpCam }); items.sync(current, dt); crowd.update(current, walked * rush, { poses: motion, k: blend, asked, kept: lift.itemId }); courier.update(walked); if (lift.borrowed) items.lend(lift.borrowed.id, lift.borrowed.taken);
+      renderer.setClearColor(room.update(current, dt, { doorOpen: crowd.near(doorCx, 0, DOOR_SENSOR) || courier.near(doorCx, 0, DOOR_SENSOR) })); stage.screens.setPower(room.power);
       props.update(current, dt, fpCam, { hour: room.clock, phone: phoneHour(current), shutter: room.shutter.open, hello: crowd.badged, dry: room.abandoned }); story.update(current, dt); gifts.update(current, dt);
     }
     // Pendant une série, le corps du miroir est sur la machine, et la caméra dans ses yeux.
@@ -194,10 +195,12 @@ export function createRenderer(canvas, plan, { quality, onError, intro = false }
     get present() { return present; }, onCard(f) { watchCard = f; },
     // onEnter(f) : f(personne, prénom) quand le corps d'un client est chargé et posé.
     onEnter(f) { welcome = f; },
+    // onCue(f) : f(nom, lieu, façon) pour un bruit que le rendu fait naître : « drawer », « van », « van_door », « parcel » (fp/audio.js SOUNDS).
+    onCue(f) { cue = f; }, cue: (...o) => cue(...o), get courier() { return courier; },
     // opts.poses / opts.k : Game.visitorPoses() et Game.interpolation(), pour des clients qui glissent entre deux pas ;
     // opts.answering : client à qui le joueur répond (cercle ouvert), son « ! » s'efface.
-    // opts.parcels : Game.parcels(), les cartons de la réserve.
-    sync(state, { poses = [], k = 0, answering = null, parcels: stock = null } = {}) { asked = answering; if (stock) parcels?.sync(stock); room.paintSign(state.paint.name || state.clubName, state.paint.color); motion = new Map(poses.map((p) => [p.id, p])); blend = k; current = state; },
+    // opts.parcels : Game.parcels(), les cartons de la réserve ; opts.haste : allure du temps, les clients vivent aussi vite que lui (pas et gestes accordés).
+    sync(state, { poses = [], k = 0, answering = null, parcels: stock = null, haste = 1 } = {}) { asked = answering; rush = haste; if (stock) parcels?.sync(stock); room.paintSign(state.paint.name || state.clubName, state.paint.color); motion = new Map(poses.map((p) => [p.id, p])); blend = k; current = state; },
     // Fantôme de pose : setGhost(null) l'enlève. opts.hatched : pose refusée (hachures sur l'emprise).
     carry, get parcels() { return parcels; },
     setGhost: (...o) => ghost?.set(...o), setGrid: (on, step) => ghost?.setGrid(on, step),
@@ -207,11 +210,13 @@ export function createRenderer(canvas, plan, { quality, onError, intro = false }
     intro: { get ready() { return scenery.ready; }, start: () => scenery.start(redraw), set: scenery.set, stop: scenery.stop, asleep: scenery.asleep, get parts() { return scenery.parts; } },
     // Première nuit et lendemain (ui/story.js) : garde la nuit même si Q01 est finie, puis la relâche sous un noir ; bonnet du paillasson ; ruban du carnet ; tas de draps.
     holdNight: room.holdNight, story: { cap: (visible) => story?.cap(visible), page: (fresh) => story?.page(fresh), get window() { return story?.window ?? null; } }, clearDrapes: () => dirt?.drapes.clear(),
+    // La clochette sonne : son bouton s'enfonce, les gens proches tournent la tête vers elle.
+    ringBell() { props?.press(); stage.people3d?.attract?.({ x: BELL.x, y: BELL.y, z: -BELL.z }); },
     get view() { return active; },
     // Position affichée d'un client (il peut être assis sur une machine) : sert aux pastilles de nom et à la visée.
     anchorOf: (vid) => crowd?.anchorOf(vid) ?? null,
     get building() { return items?.building ?? 0; }, get items() { return items; }, get crowd() { return crowd; }, get props() { return props; },
-    dispose() { for (const o of [scenery, dirt, tool, lift, gifts, dust, crowd, items, parcels, story, props, ghost, floor, room, player]) o?.dispose(); return stage.dispose(); },
+    dispose() { for (const o of [scenery, dirt, tool, lift, gifts, dust, courier, crowd, items, parcels, story, props, ghost, floor, room, player]) o?.dispose(); return stage.dispose(); },
   };
   return api;
 }

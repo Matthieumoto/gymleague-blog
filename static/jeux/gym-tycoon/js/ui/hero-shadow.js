@@ -2,7 +2,7 @@
 // les cartes d'ombre des lampes : rien à l'écran, un seul appel de dessin par carte refaite. Il est un peu rentré, pour que le reflet du héros
 // ne se fasse pas d'ombre à lui-même.
 const INSET = Object.freeze({ sweat: 0.012, other: 0.02 });      // m vers l'intérieur ; ce corps léger porte le sweat, plus épais que les autres tenues
-const UPRIGHT = Object.freeze({ low: 1.3, high: 2 });      // m : plus bas il est assis, plus haut c'est une caméra de l'intro ; ni l'un ni l'autre ne fait l'ombre d'un homme debout
+const UPRIGHT = Object.freeze({ low: 1.3, high: 2.15 });      // m : plus bas il est assis, plus haut c'est une caméra de l'intro ; ni l'un ni l'autre ne fait l'ombre d'un homme debout
 const ARM = /^R(UpperArm|Forearm|Hand|Finger)/;
 
 // Les triangles du bras droit passent à la fin : outil en main, le joueur voit déjà ce bras, qui ne doit pas recevoir l'ombre de son double.

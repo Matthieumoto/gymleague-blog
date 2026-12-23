@@ -36,6 +36,7 @@ export const ZONE_DONE = 97;                                                // %
 const BINARY = F(['sheet', 'web']);
 export const isBinary = (zone) => BINARY.includes(zone.kind);               // drap et toile : 0 ou 100, rien entre les deux
 export const REACH_OF = F({ broom: 3.3, cloth: 2 });                        // m de l'œil au point touché : au balai, 2,8 m devant soi, tête baissée de 30° ; un drap se prend à la main : 2 m
+export const WEB_REACH = 2.5;                                               // m de l'œil au bord d'une toile : le balai levé la touche (fp/broom.js)
 export const STROKE_R = F({ broom: 0.55, cloth: 0.22 });                    // m : rayon du trait
 export const DIRT_CLEAN = 0.05;                                             // saleté d'une machine (it.dirt) jusqu'à laquelle il n'y a rien à faire : une machine neuve et des WC nettoyés sont à 0,05
 export const isDirty = (item) => item.dirt > DIRT_CLEAN;

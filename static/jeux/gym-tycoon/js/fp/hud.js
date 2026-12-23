@@ -88,13 +88,13 @@ export function createHud({ root, settings, keyLabel = (c) => c, onResume = NOOP
   function paintVeil() {
     veil.hidden = !view.veil;
     if (!view.veil) return;
-    const k = current.keys; const walk = [k.forward, k.left, k.back, k.right].map(label); const act = label(k.interact); const pause = label(k.pause);
+    const k = current.keys; const walk = [k.forward, k.left, k.back, k.right].map(label); const act = label(k.interact); const hop = label(k.jump); const pause = label(k.pause);
     setText(veilTitle, VEIL_TITLES[view.veil] ?? VEIL_TITLES.resume);
-    const next = [...walk, act, pause].join('|');
+    const next = [...walk, act, hop, pause].join('|');
     if (next === veilKeys) return;
     veilKeys = next;
     const item = (keys, text) => h('span', { class: 'fp-veil-item' }, h('span', { class: 'fp-veil-keys' }, keys), ' ', text, ' ');
-    veilHint.replaceChildren(item(keyList(walk), 'Marcher'), item([h('kbd', { class: 'key fine' }, icon('mouse'), h('span', { class: 'fp-sr' }, 'Souris'))], 'Regarder'), item(keyList([act]), 'Interagir'), item(keyList([pause]), 'Pause'));
+    veilHint.replaceChildren(item(keyList(walk), 'Marcher'), item([h('kbd', { class: 'key fine' }, icon('mouse'), h('span', { class: 'fp-sr' }, 'Souris'))], 'Regarder'), item(keyList([act]), 'Interagir'), item(keyList([hop]), 'Sauter'), item(keyList([pause]), 'Pause'));
   }
   const paintWait = () => { waitEl.hidden = !waitOn || !view.reticle; };
   function paint() { paintReticle(); paintWait(); paintPrompt(); paintVeil(); slots.setPlay(view.reticle); menu.el.hidden = !view.pause; }
@@ -183,8 +183,7 @@ export function createHud({ root, settings, keyLabel = (c) => c, onResume = NOOP
   flashEl.hidden = true;
   return {
     el: container, show, setWait, markPage,
-    // Le temps passe vite : l'heure grossit un peu.
-    setFast(on) { status.el.dataset.fast = String(Boolean(on)); },
+    setFast: status.fast, setHaste: status.haste,
     // Focus au clavier : le menu pause ou le voile, s'ils sont là.
     refocus() { if (view.pause) menu.focus(); else if (view.veil) veilBtn.focus(); }, setPrompt, nudgePrompt, flash, clearFlash, caption, setSettings, setKeyLabel, dispose, ...slots.api,
     setStatus: status.set, resetCash: status.reset,

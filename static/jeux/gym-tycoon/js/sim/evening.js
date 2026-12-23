@@ -48,9 +48,8 @@ export const eveningRunning = (state) => clockStarted(state) && state.phase !== 
 export const emptyForGood = (state) => Array.isArray(state.schedule) && expectedCount(state) === 0 && presentCount(state) === 0;
 // La fuite du premier soir retient le rideau tant qu'elle n'est pas réglée, même avant de couler. Sans cabine WC, elle n'aura pas lieu.
 const leakLeft = (state) => state.day === 1 && !flag(state, 'leakFixed') && (flag(state, 'leakStarted') || state.items.some((i) => i.def === 'wc' && !i.stored));
-// Premier soir, tout est montré : les quatre personnes ont eu leur réponse au comptoir, la fuite est réglée. Il ne reste que des séances à finir.
-const UNSERVED = Object.freeze(['approach', 'counter_wait']);
-export const firstEveningShown = (state) => state.day === 1 && Array.isArray(state.schedule) && expectedCount(state) === 0 && !leakLeft(state) && !Object.values(state.visitors).some((v) => UNSERVED.includes(v.state));
+// L'eau coule encore : tout attend le joueur.
+export const leaking = (state) => state.day === 1 && flag(state, 'leakStarted') && !flag(state, 'leakFixed');
 
 // Heure du premier client du jour, venu ou attendu ; null si personne.
 export function firstArrival(state) {

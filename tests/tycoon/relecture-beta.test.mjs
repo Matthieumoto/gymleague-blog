@@ -76,8 +76,9 @@ async function histoire(g, fn, { plan = false, toDo = () => false } = {}) {
     const image = (s, o = {}) => { for (let k = 0; k < Math.round(s / DT) && !story.lull; k += 1) { g.advance(DT); story.frame(DT, { playing: !plan, ...o }); } return story.lull; }; const passe = () => { for (let k = 0; k < 600 && story.lull; k += 1) { g.advance(DT); story.frame(DT, { playing: !plan }); } }; return await fn({ story, image, passe, dits });
   } finally { env.restore(); }
 }
-test('l’écran ne s’assombrit jamais pendant qu’on marche : trois secondes après l’arrêt, et sous le noir le joueur ne marche pas à l’aveugle', async () => {
-  await histoire(await etatApresQ03(), ({ story, image }) => { assert.equal(image(12, { actions: { forward: true } }), false); assert.equal(image(2.8), false); assert.equal(image(0.4), true); assert.equal(Object.values(story.actions({ forward: true })).some(Boolean), false); });
+test('l’écran ne s’assombrit pas sur qui marche vers quelque chose : trois secondes après l’arrêt, ou huit à se promener ; sous le noir le joueur ne marche pas à l’aveugle', async () => {
+  await histoire(await etatApresQ03(), ({ story, image }) => { assert.equal(image(4, { actions: { forward: true } }), false); assert.equal(image(2.8), false); assert.equal(image(0.4), true); assert.equal(Object.values(story.actions({ forward: true })).some(Boolean), false); });
+  await histoire(await etatApresQ03(), ({ image }) => { assert.equal(image(7.8, { actions: { forward: true } }), false); assert.equal(image(0.4, { actions: { forward: true } }), true); });
 });
 test('vue plan, tout est posé : l’heure avance aussi, après neuf secondes ; un écran ou une machine en main l’en empêche', async () => {
   await histoire(await etatApresQ03(), ({ image }) => { assert.equal(image(20, { busy: true }), false); assert.equal(image(8.8), false); assert.equal(image(0.4), true); }, { plan: true });
@@ -91,9 +92,9 @@ test('après l’heure qui a défilé, la touche F et ×2 disent pourquoi elles 
   const un = await etatApresQ03(); await histoire(un, ({ story, image, passe, dits }) => { image(4); passe(); assert.equal(un.heldBack(), true); assert.equal(un.canWait(), false); story.wait('start'); assert.deepEqual(dits, ['Quelqu’un arrive : encore un instant.']); });
 });
 
-test('dans la réserve, le repère montre le carton ou le banc du chariot, pas le PC ; ailleurs, le PC', async () => {
+test('de partout, le repère montre le carton ou le banc du chariot, jamais le PC ; rien à prendre : la réserve', async () => {
   const { stepTarget, isGoalAim } = await S('fp/guide.js'); const { Game } = await S('game.js'); const { menage } = await import('./helpers.mjs'); const g = Game.fresh({ dev: true }); g.interact('curtain'); g.interact('breaker'); g.answerCall(g.ringing().id, 'equipped'); menage(g); g.interact('trolley');
   const cible = (pos) => stepTarget(g.state, { plan: g.plan(), pos, parcels: g.parcels() }); const RESERVE = { x: 1.6, z: 2.6 }; const BUREAU = { x: 1.6, z: 1.1 };
-  assert.equal(cible(RESERVE).id, 'pc', 'sans son kit, le banc ne se prend pas'); assert.equal(g.buy('bench_kit', 'k').ok, true); assert.deepEqual([cible(RESERVE).id, cible(RESERVE).kind, cible(BUREAU).id], ['i1', 'take', 'pc']); assert.ok(isGoalAim(cible(RESERVE), { id: 'i1', kind: 'stored', ready: true }));
-  assert.equal(g.place({ itemId: 'i1', x: 3, z: 6, rot: 0 }).ok, true); for (const o of ['lot_force', 'lockers_mod', 'wc_kit']) assert.equal(g.buy(o, o).ok, true, o); const t = cible(RESERVE); assert.deepEqual([t.kind, t.id], ['take', g.parcels()[0].id]); assert.equal(t.label, 'À placer'); assert.ok(t.point.y > 1); assert.ok(isGoalAim(t, { id: g.parcels()[1].id, kind: 'parcel' }), 'n’importe quel carton'); assert.equal(cible(BUREAU).id, 'pc');
+  assert.equal(cible(RESERVE).id, 'pc', 'sans son kit, le banc ne se prend pas : il s’achète au PC'); assert.equal(g.buy('bench_kit', 'k').ok, true); assert.deepEqual([cible(RESERVE).id, cible(RESERVE).kind, cible(BUREAU).id, stepTarget(g.state, { plan: g.plan() }).id], ['i1', 'take', 'i1', 'reserve']); assert.ok(isGoalAim(cible(RESERVE), { id: 'i1', kind: 'stored', ready: true }));
+  assert.equal(g.place({ itemId: 'i1', x: 3, z: 6, rot: 0 }).ok, true); for (const o of ['lot_force', 'lockers_mod', 'wc_kit']) assert.equal(g.buy(o, o).ok, true, o); const t = cible(RESERVE); assert.deepEqual([t.kind, t.id], ['take', g.parcels()[0].id]); assert.equal(t.label, 'À placer'); assert.ok(t.point.y > 1); assert.ok(isGoalAim(t, { id: g.parcels()[1].id, kind: 'parcel' }), 'n’importe quel carton'); assert.equal(cible(BUREAU).id, t.id);
 });

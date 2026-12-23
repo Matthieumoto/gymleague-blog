@@ -88,27 +88,42 @@ export function viewOf({ pose, two, lowered }, { fov, head = { yaw: 0, pitch: 0 
 export const headTurn = (h, dx, dy) => ({ yaw: clamp(h.yaw + dx, -HEAD.yaw, HEAD.yaw), pitch: clamp(h.pitch + dy, -HEAD.pitch, HEAD.pitch) });
 export const headBack = (h, dt) => { const k = Math.exp(-dt * HEAD.back); return { yaw: h.yaw * k, pitch: h.pitch * k }; };
 
-// Horloge. Elle avance, sauf devant une attente tant que le joueur ne fait pas le geste, et pas plus longtemps que wait. bent : il a répondu au bonnet.
+// Horloge. Elle avance, sauf devant une attente tant que le joueur ne fait pas le geste, et pas plus longtemps que wait ; ni au-delà de until (une voix
+// parle encore : le texte suivant l'attend). bent : il a répondu au bonnet.
 export const START = Object.freeze({ t: 0, waited: Object.freeze({}), asking: null, bent: false });
-export function tick(clock, dt, { held = false, replay = false } = {}) {
+export function tick(clock, dt, { held = false, replay = false, until = Infinity } = {}) {
   const d = clamp(dt, 0, 0.1); const gate = GATES.find((g) => clock.t >= g.at && clock.t < g.end && !(replay && g.at > REPLAY.dark)); const waited = clock.waited[gate?.id] ?? 0;
   const bent = clock.bent || (gate?.id === 'bonnet' && held); const go = held || (gate?.id === 'bonnet' && bent);      // le bonnet : un seul appui, même bref
   if (gate && !go && waited < gate.wait) return { ...clock, waited: { ...clock.waited, [gate.id]: waited + d }, asking: gate.id };
-  return { ...clock, t: Math.min(END, clock.t + d), asking: gate && held && gate.id !== 'bonnet' ? gate.id : null, bent };
+  return { ...clock, t: Math.min(END, clock.t + d, Math.max(clock.t, until)), asking: gate && held && gate.id !== 'bonnet' ? gate.id : null, bent };
 }
 // Part faite du geste en cours, de 0 à 1.
 export const gateShare = (clock) => { const g = GATES.find((x) => x.id === clock.asking); return g ? clamp((clock.t - g.at) / (g.end - g.at), 0, 1) : 0; };
+export const nextLine = (t) => LINES.find((l) => l.t > t)?.t ?? Infinity;
 export const lineAt = (t) => LINES.find((l) => t >= l.t && t < l.t + l.d) ?? null;
 
 // --- Sons ------------------------------------------------------------------------------
-// t : seconde ; who : 0 « L'un », 1 « L'autre » ; at : 'cap' ou 'door' ; note : nombre de notes sifflées ; gain : force.
+// t : seconde ; who : 0 « L'un », 1 « L'autre » ; at : 'cap' ou 'door' ; note : nombre de notes sifflées ; gain : force ; take : le vrai bruit qui le
+// remplace (fp/samples.js) ; under : déjà dans ce vrai bruit, joué seulement s'il manque.
 export const CUES = Object.freeze([
-  { t: 17.1, sound: 'whistle', note: 3, who: 0 }, { t: 31.18, sound: 'thud' }, { t: 31.24, sound: 'cloth' }, { t: 31.85, sound: 'cloth', at: 'cap' }, { t: 35.45, sound: 'sole', at: 'cap' }, { t: 35.52, sound: 'cloth', at: 'cap' },
-  { t: 40.92, sound: 'sole', at: 'cap' }, { t: 41, sound: 'cloth', at: 'cap' }, { t: 56.68, sound: 'shutter_down' }, { t: 58.2, sound: 'thud', at: 'door', gain: 0.5 }, { t: 59.8, sound: 'whistle', note: 3, who: 0 }, { t: 62.6, sound: 'whistle', note: 2, who: 0 }, { t: 71.55, sound: 'cloth' },
+  { t: 17.1, sound: 'whistle', note: 3, who: 0 }, { t: 31.18, sound: 'thud', take: 'shove' }, { t: 31.24, sound: 'cloth', under: 'shove' }, { t: 31.85, sound: 'cloth', at: 'cap' }, { t: 35.45, sound: 'sole', at: 'cap', take: 'tread' }, { t: 35.52, sound: 'cloth', at: 'cap', under: 'tread' },
+  { t: 40.92, sound: 'sole', at: 'cap', take: 'tread' }, { t: 41, sound: 'cloth', at: 'cap', under: 'tread' }, { t: 56.68, sound: 'shutter_down' }, { t: 58.2, sound: 'thud', at: 'door', gain: 0.5 }, { t: 59.8, sound: 'whistle', note: 3, who: 0 }, { t: 62.6, sound: 'whistle', note: 2, who: 0 }, { t: 71.55, sound: 'cloth' },
 ].map(Object.freeze));
 // Souffle : on entend la peur, jamais la marche. { every (s entre deux), effort (0 à 1) }, ou null.
 const BREATH = Object.freeze({ from: 31.4, to: 75.2, every: track([31.4, 1.5], [34, 2.1], [41, 1.9], [43.6, 1.2], [52, 1.2], [58, 1.5], [66, 2.5], [71, 3.1], [75.2, 4.6]), effort: track([31.4, 0.8], [34, 0.45], [42, 0.55], [45, 1], [52, 1], [58, 0.75], [62, 0.35], [71, 0.3], [75.2, 0.1]) });
 export const breathAt = (t) => (t >= BREATH.from && t < BREATH.to ? { every: at(BREATH.every, t), effort: at(BREATH.effort, t) } : null);
+// Il retient son souffle : le rideau vient de toucher le sol ; puis le sifflement s'est arrêté devant la vitre. Deux vrais silences.
+const HELD_BREATH = Object.freeze([[57.4, 59.6], [62, 65.5]].map(Object.freeze)); export const holdsBreath = (t) => HELD_BREATH.some(([a, b]) => t >= a && t < b);
+// Le vrai rideau s'entend le temps de sa chute, et finit avec elle : départ dans l'enregistrement (s) à l'instant t, ou null.
+const FALL = Object.freeze({ from: 56.68, to: 58.3, last: 2.7 }); export const fallAt = (t) => (t >= FALL.from && t < FALL.to ? FALL.last - (FALL.to - t) : null);
+// Fonds enregistrés, de 0 à 1. night : la rue ; elle recule quand ils s'approchent, tombe d'un coup à la bousculade, revient pendant la fuite.
+// hushed : la même rue derrière la vitre, puis derrière le rideau ; still : le silence de la salle, seul à la fin.
+const BEDS = Object.freeze({
+  night: track([0, 0], [1.2, 0.7], [5, 1], [16, 1], [21, 0.55], [31.1, 0.5], [31.35, 0.16], [33, 0.3], [43.4, 0.45], [44.6, 0.9], [50.4, 0.9], [52.5, 0.55], [56.6, 0.3], [58.25, 0], [END, 0]),
+  hushed: track([0, 0], [50.6, 0], [54, 0.55], [57.4, 0.75], [58.35, 0.14], [59.3, 0.14], [61, 0.34], [69, 0.34], [75.4, 0.12], [END, 0.08]),
+  still: track([0, 0], [51, 0], [58.3, 0.25], [61, 0.5], [70, 0.5], [76, 0.8], [END, 0.9]),
+});
+export const bedsAt = (t) => ({ night: at(BEDS.night, t), hushed: at(BEDS.hushed, t), still: at(BEDS.still, t) });
 // Le bruit de la rue s'étouffe quand il passe dedans, puis quand le rideau descend (Hz, courbe en octaves).
 const MUFFLE = track([51, Math.log2(8000)], [54, Math.log2(3200)], [56.6, Math.log2(2200)], [58.3, Math.log2(500)]);
 export const muffleAt = (t) => 2 ** at(MUFFLE, t);

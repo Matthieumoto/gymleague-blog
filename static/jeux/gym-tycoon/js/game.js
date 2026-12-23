@@ -8,14 +8,15 @@ import { clearPaths, storeMisplaced, NO_RELAYOUT } from './sim/relayout.js';
 import { beginDay, tick, closeDay, nextDay, proposeTrial, compareVisits } from './sim/day.js';
 import { serve, intervene, counterInfo } from './sim/counter.js';
 import { firstLull, shortestDay } from './sim/lull.js';
-import { capOnMat, curtainView, firstEveningShown } from './sim/evening.js';
+import { carryOver, createScout, evenPace, longWait, rushPace, someoneComing, spentAtLeast } from './sim/rush.js';
+import { capOnMat, curtainView, leaking } from './sim/evening.js';
 import { nameHero, repairNames } from './sim/names.js';
 import { reasonOf } from './sim/reasons.js';
 import { visitorsAtCounter, resetPathCache, motionOf } from './sim/visits.js';
 import { initQuests, updateQuests, answerCall, ignoreCall, callView, objectiveOf } from './sim/quests.js';
 import { interact, canInteract, paintClub, scriptedEvents, availableInteractions } from './sim/interactions.js';
 import { refreshAggregates, resolveRenewal, normalizeContracts, answerByDay } from './sim/contracts.js';
-import { ROOM, DOOR, WALLS, ROOMS, OPENINGS, FURNITURE, COUNTER, PC, PHONE, NOTEBOOK, CAP, FIXED, STAFF_ZONES, PLAYER_SPAWN, PLAYER_ACCESS, validatePlacement, roomAt, behindCounterAt, playerGrid } from './sim/geometry.js';
+import { ROOM, DOOR, WALLS, ROOMS, OPENINGS, FURNITURE, COUNTER, PC, PHONE, NOTEBOOK, CAP, FIXED, STAFF_ZONES, PLAYER_SPAWN, PLAYER_ACCESS, validatePlacement, roomAt, behindCounterAt, playerGrid, stackedPairs } from './sim/geometry.js';
 import { openTarget, pcAccess, canPickUpPhone, pickUpPhone, badPosition, deskClient } from './sim/places.js';
 import { signalsOf, decisionView, thoughtsSince } from './sim/signals.js';
 import { cleanEverything, cleanZone, roomIsClean, wipePiece, wipeView, zonePercent, zonesLeft } from './sim/cleaning.js';
@@ -29,7 +30,7 @@ import { REPS, TRAIN_TEXT } from './data/training.js';
 import { findPlayerPath } from './sim/playerpath.js';
 import { backTo, homeSpot, settle } from './sim/magnet.js';
 import { standClear } from './sim/standing.js';
-import { assignSlots, parcelsOf } from './sim/storage.js';
+import { assignSlots, createRoad, parcelsOf } from './sim/storage.js';
 import { PLAYER, playerSolids, stepPlayer } from './sim/player.js';
 import { aimAt, findTarget, actionTarget, targetDistance, REACH, REACH_MARGIN } from './sim/reach.js';
 
@@ -37,9 +38,12 @@ const DEV_ONLY = Object.freeze({ ok: false, message: 'Réservé au développemen
 
 const SPEEDS = { normal: CFG.speeds.normal, fast: CFG.speeds.fast, calm: CFG.speeds.calm };      // vitesses que le joueur choisit
 const WAIT_STOPS = Object.freeze(['call', 'decision', 'counter', 'curtain']);      // quelqu'un, ou le rideau, a besoin du joueur : le temps reprend son pas
-const WAIT_UNTIL = SCRIPTED[0].arrive - 60;                                        // premier soir : l'horloge reprend son pas une minute avant la première cliente
+const FIRST = SCRIPTED[0].arrive; const WAIT_UNTIL = FIRST - 60;                   // premier soir : l'horloge reprend son pas une minute avant la première cliente
 // Plan du local pour le rendu en première personne : les exports de sim/geometry.js eux-mêmes, jamais une copie.
 const PLAN = Object.freeze({ room: ROOM, door: DOOR, walls: WALLS, rooms: ROOMS, openings: OPENINGS, furniture: FURNITURE, counter: COUNTER, pc: PC, phone: PHONE, notebook: NOTEBOOK, cap: CAP, fixed: FIXED, staffZones: STAFF_ZONES, spawn: PLAYER_SPAWN, access: PLAYER_ACCESS, player: PLAYER });
+const stops = (st, signals) => leaking(st) || signals.some((x) => WAIT_STOPS.includes(x.kind));
+// Le temps peut filer : le premier soir, une fois la première cliente arrivée.
+const rushable = (st) => st.phase !== 'closed' && (st.day > 1 || st.t >= FIRST);
 const sendWhenDone = (r) => (r.done ? 'cmd' : 'soft');      // ménage : seule une fin mérite un envoi immédiat
 const finitePos = (p) => Boolean(p) && Number.isFinite(p.x) && Number.isFinite(p.z);
 // Point du trajet [pas précédent → position actuelle] le plus proche du joueur : le rendu interpole sur ce segment.
@@ -55,8 +59,9 @@ export class Game {
     this.gridCache = { solids: null, grid: null };
     this.wipes = new Map();        // essuyages commencés, par machine (sim/cleaning.js) : en mémoire seulement, jamais sauvegardés
     this.carried = null;           // machine posée que le joueur a en main (pose en cours) : elle ne barre plus son chemin ; en mémoire seulement
-    this.leaping = null; this.leapt = false; this.spent = 0;      // horloge qui avance seule ; faite aujourd'hui ; secondes réelles jouées aujourd'hui
-    this.stock = { key: null, slots: new Map(), list: [] };      // place de chaque carton dans la réserve (sim/storage.js) : en mémoire seulement
+    this.leaping = null; this.leapt = false; this.spent = spentAtLeast(state); this.real = this.spent; this.bank = 0; this.receivedDay = null;      // horloge qui avance seule ; faite aujourd'hui ; secondes réelles jouées aujourd'hui
+    this.rushing = false; this.pace = CFG.speeds.normal; this.scout = createScout({ step: (st) => { tick(st, 1); scriptedEvents(st); updateQuests(st); }, needs: (st) => !rushable(st) || someoneComing(st) || stops(st, signalsOf(st)) });      // temps qui file : voulu, allure en cours, éclaireur
+    this.stock = { key: null, slots: new Map(), list: [] }; this.road = createRoad();      // place de chaque carton dans la réserve, cartons encore en route (sim/storage.js) : en mémoire seulement
     this.capTaken = false;         // bonnet du lendemain ramassé : en mémoire seulement, il peut reparaître après un rechargement
     this.set = null; this.lastSet = null; this.yieldFrom = null;      // série en cours, bilan de la dernière, heure où un client a voulu la machine : en mémoire seulement
     this.relayout = NO_RELAYOUT;   // objets rangés au chargement (plan du local changé) : voir restore()
@@ -79,7 +84,7 @@ export class Game {
   serialize() { const { pendingEvents: _transitoire, ...saved } = this.state; return JSON.stringify(saved); }
 
   on(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
-  notify(kind = 'change') { this.dirty = true; for (const fn of this.listeners) fn(kind, this); }
+  notify(kind = 'change') { this.dirty = true; if (kind !== 'tick') this.scout.forget(); for (const fn of this.listeners) fn(kind, this); }
   pause(reason) { this.pauses.add(reason); }
   resume(reason) { this.pauses.delete(reason); }
   get paused() { return this.pauses.size > 0; }
@@ -89,14 +94,16 @@ export class Game {
   // Une décision posée au joueur attend (main levée) : le temps continue, à ×1 seulement (D3).
   get decisionPending() { return Object.values(this.state.visitors).some((v) => v.state === 'wait_decision' && v.askPlayer); }
   // « Laisser passer le temps » : la touche est tenue, et rien n'attend le joueur. Un client mécontent ou une machine sale n'arrêtent rien : il est
-  // libre. Le premier soir, elle attend entre 18 h 11 et la fin de ce qu'il faut voir : quatre arrivées et une fuite. Rien n'est sauvegardé, la
-  // partie est la même au caractère près. heldBack : seule la durée minimale de la journée s'y oppose (owesTime) ; le joueur doit le savoir.
+  // libre. Le premier soir, l'horloge garde son pas de 18 h 11 à l'arrivée de la première cliente, et s'arrête pour la fuite. Rien n'est sauvegardé, la
+  // partie est la même au caractère près. heldBack : rien n'attend le joueur, mais la journée serait trop courte (owesTime) ou la première cliente
+  // arrive ; il doit le savoir.
   canWait() { return this.waitable() && !this.owesTime(); }
-  heldBack() { return this.waitable() && this.owesTime(); }
-  waitable() { const st = this.state; return !this.set && this.running && !this.paused && st.phase !== 'closed' && (st.day > 1 || st.t < WAIT_UNTIL || firstEveningShown(st)) && !this.signals().some((x) => WAIT_STOPS.includes(x.kind)); }
-  // Creux d'avant le premier client : l'horloge avance seule jusqu'à un peu avant lui, seconde par seconde comme d'habitude (sim/lull.js). La partie est
+  heldBack() { return this.idle() && !this.canWait(); }
+  waitable() { const st = this.state; return (st.day > 1 || st.t < WAIT_UNTIL || rushable(st)) && this.idle(); }
+  idle() { const st = this.state; return !this.set && this.running && !this.paused && st.phase !== 'closed' && !stops(st, this.signals()); }
+  // Longue attente : l'horloge avance seule jusqu'à un peu avant le prochain client, seconde par seconde comme d'habitude (sim/lull.js, sim/rush.js). La partie est
   // la même au caractère près. lull() : ce qui peut se passer, ou null ; leap() : c'est parti ; stopLeap() : le joueur a repris la main.
-  lull() { return this.canWait() ? firstLull(this.state) : null; }
+  lull() { const st = this.state; return this.canWait() ? (st.day === 1 ? firstLull(st) : null) ?? (rushable(st) ? longWait(st, this.scout.look(st), this.played) : null) : null; }
   leap() { const l = this.lull(); this.leaping = l && Object.freeze({ ...l, rate: (l.to - l.from) / CFG.lull.sec }); if (l) this.leapt = true; return this.leaping; }
   stopLeap() { if (this.leaping) { this.leaping = null; this.acc = 0; } }
   leapOn(dt) {
@@ -105,23 +112,32 @@ export class Game {
     if (n) { updateQuests(st); this.notify('tick'); } return n;
   }
   // Journée raccourcie de ce creux : plus rien ne l'accélère tant qu'elle pourrait finir trop tôt pour le serveur.
-  owesTime() { return this.leapt && !this.leaping && shortestDay(this.state, this.spent) < CFG.lull.floor; }
+  owesTime() { return this.leapt && !this.leaping && (this.state.day === 1 ? shortestDay(this.state, this.played) < CFG.lull.floor : evenPace(this.state, this.played) < CFG.speeds.normal * 1.5); }
+  // Temps réel de la journée, avance et ménage du premier jour compris (sim/rush.js, carryOver). Ils ne servent que si le compte a bien reçu la journée en
+  // cours : ui/app.js le dit.
+  get played() { return this.receivedDay === this.state.day ? this.real + this.bank : this.spent; }
+  received(day) { this.receivedDay = day; }
   setWaiting(on) { this.waiting = Boolean(on); return this.waiting && this.canWait(); }
+  // Le temps file de lui-même tant que rien n'attend le joueur : l'interface dit s'il a les mains libres, sim/rush.js dit jusqu'où aller.
+  get haste() { return this.pace / CFG.speeds.normal; }      // 1 : allure normale
+  setRush(on) { this.rushing = Boolean(on) && rushable(this.state); return this.rushing && this.canWait(); }
   // Vitesse réellement appliquée ('normal' | 'fast' | 'calm' | 'wait') : ×2 et Calme cèdent à ×1 quand une décision attend,
   // Calme n'est accepté que salle vide. Le choix du joueur (this.speed) est gardé et revient ensuite.
   get effectiveSpeed() {
     if (this.set) return 'normal';      // pendant une série, l'horloge tourne à son pas
-    if (this.waiting && this.canWait()) return 'wait'; if (this.owesTime()) return 'normal';
+    if ((this.waiting || this.rushing) && this.canWait()) return 'wait'; return this.chosenSpeed;
+  }
+  get chosenSpeed() {
+    if (this.owesTime()) return 'normal';
     if (this.speed === 'normal' || this.decisionPending) return 'normal';
     return this.speed === 'calm' && !this.calmAllowed() ? 'normal' : this.speed;
   }
   // Avance le temps de jeu : realDt en secondes réelles. Le temps ne court pas pendant un dialogue, une pause ou le tutoriel d'avant ouverture.
   // Une décision qui attend ne gèle plus le temps : elle ramène la vitesse à ×1, y compris au milieu d'un lot de secondes.
   advance(realDt) {
-    if (this.paused || !this.running || this.state.phase === 'closed') return 0;
-    const st = this.state; const dt = Math.min(realDt, 0.25); this.spent += dt; if (this.leaping) return this.leapOn(dt);
-    const speed = this.effectiveSpeed;
-    this.acc += dt * CFG.speeds[speed];
+    const st = this.state; const dt = Math.min(realDt, 0.25); this.real += dt; if (!this.running || st.phase === 'closed') { this.pace = CFG.speeds.normal; return 0; }
+    this.spent += dt; if (this.paused) { this.pace = CFG.speeds.normal; return 0; } if (this.leaping) return this.leapOn(dt);      // sous une pause aussi, le temps réel passe
+    const speed = this.effectiveSpeed; this.pace = this.paceOf(speed, dt); this.acc += dt * this.pace;
     let n = 0;
     while (this.acc >= 1 && n < 90) {
       this.acc -= 1; n += 1; tick(st, 1); scriptedEvents(st);
@@ -129,6 +145,11 @@ export class Game {
     }
     if (n) { updateQuests(st); this.yieldSet(); this.notify('tick'); }
     return n;
+  }
+  // Secondes de jeu par seconde réelle. Dès le jour 2, aucune allure ne raccourcit la journée sous sa durée minimale.
+  paceOf(speed, dt) {
+    const st = this.state; if (st.day === 1 && !rushable(st)) return CFG.speeds[speed]; const limit = evenPace(st, this.played); const within = (rate) => Math.max(CFG.speeds.normal, Math.min(rate, limit));
+    return speed === 'wait' ? rushPace(this.pace, { dt, far: this.scout.look(st), limit, base: within(CFG.speeds[this.chosenSpeed]) }) : within(CFG.speeds[speed]);
   }
   slowsFrom(speed) { return speed !== 'normal' && (this.effectiveSpeed === 'normal' || (speed === 'wait' && !this.canWait())); }
   // Les périodes calmes sont accélérées, les pointes reviennent à vitesse normale.
@@ -205,7 +226,7 @@ export class Game {
   paint(color, name) { return this.run(() => paintClub(this.state, { color, name })); }
   // Prénom du héros : { ok, message } ; champ vide : hero revient à null. Aucun évènement.
   nameHero(text) { return this.run(() => nameHero(this.state, text)); }
-  buy(offerId, requestId) { return this.run(() => buyOffer(this.state, offerId, { requestId })); }
+  buy(offerId, requestId) { return this.run(() => this.road.ship(this.state, () => buyOffer(this.state, offerId, { requestId }))); }
   // arg.player { x, z } (facultatif) : position du joueur, sur laquelle rien ne se pose.
   place(arg) {
     return this.run(() => {
@@ -217,6 +238,8 @@ export class Game {
       const r = placeItem(st, arg); if (r.ok) clearPaths(st, r.item); return r;
     });
   }
+  // Ce qu'un objet posé recouvre depuis une règle plus ancienne : le nom de l'autre, ou null.
+  stackedWith(id) { const p = stackedPairs(this.state.items).find(({ a, b }) => a.id === id || b.id === id); return p ? (p.a.id === id ? p.b : p.a).name : null; }
   canPlace(defId, x, z, rot, { ignoreId = null, player = null } = {}) { return validatePlacement(this.state, defId, x, z, rot, ignoreId, { player }); }
   // Position rendue pour un point visé : grille, et bords collés aux murs et aux voisines (sim/magnet.js). Lecture pure.
   settle(defId, point, rot, { step = 0, ignoreId = null } = {}) { return settle(defId, point, rot, { step, ignoreId, items: this.state.items }); }
@@ -267,7 +290,7 @@ export class Game {
   closeCash() { return this.run(() => { const r = closeDay(this.state); if (r.ok) { this.state.quests.flags.ticketFound = true; } return r; }); }
   nextDay() {
     if (this.set) this.endSet('left');
-    return this.run(() => { const r = nextDay(this.state); if (r.ok) { this.acc = 0; this.leaping = null; this.leapt = false; this.spent = 0; resetPathCache(); } return r; });
+    return this.run(() => { const r = this.road.ship(this.state, () => nextDay(this.state)); if (r.ok) { this.acc = 0; this.leaping = null; this.leapt = false; this.bank = carryOver(this.bank, this.real); this.spent = 0; this.real = 0; resetPathCache(); } return r; });
   }
   readReview(id) { return this.run(() => { const r = this.state.reviews.find((x) => x.id === id); if (!r) return { ok: false }; r.read = true; this.state.quests.flags.reviewRead = true; return { ok: true, review: r }; }); }
   proposeTrial(reviewId) { return this.run(() => proposeTrial(this.state, reviewId)); }
@@ -293,7 +316,8 @@ export class Game {
   playerSolids() { return playerSolids(this.itemsAround()); }
   itemsAround() { const { items } = this.state; return this.carried ? items.filter((i) => i.id !== this.carried) : items; }
   carry(itemId = null) { this.carried = itemId; }
-  stepPlayer(pos, delta) { return stepPlayer(pos, delta, this.playerSolids()); }
+  // among : personnes debout autour, là où elles se voient.
+  stepPlayer(pos, delta, among = []) { return stepPlayer(pos, delta, this.playerSolids(), { among }); }
   // Machine rendue à sa place (itemId) : où mettre le joueur s'il s'y tenait, ou null s'il ne gêne pas. À lire après carry(null).
   standClear(pos, itemId = null) { return standClear(pos, { before: playerGrid(this.state.items.filter((i) => i.id !== itemId)), after: this.playerGrid() }); }
   // Grille du joueur (cases de 25 cm) de la disposition en place, et plus court chemin lissé (flèches, robots, crochets).
@@ -306,8 +330,8 @@ export class Game {
   aim(eye, dir, { persons = [] } = {}) { return aimAt(this.state, eye, dir, { persons, cap: !this.capTaken, parcels: this.parcels() }); }
   // Cartons de la réserve, lecture : [{ id, uid, def, name, slot, more }], même liste tant que le stock ne change pas.
   parcels() {
-    const { inventory } = this.state; const key = inventory.map((i) => i.uid).join('|'); if (key === this.stock.key) return this.stock.list;
-    const slots = assignSlots(this.stock.slots, inventory.map((i) => i.uid)); this.stock = { key, slots, list: parcelsOf(inventory, slots) }; return this.stock.list;
+    const { inventory } = this.state; const key = `${this.road.turn}|${inventory.map((i) => i.uid).join('|')}`; if (key === this.stock.key) return this.stock.list;
+    const slots = assignSlots(this.stock.slots, inventory.map((i) => i.uid)); this.stock = { key, slots, list: parcelsOf(inventory.filter((i) => !this.road.has(i.uid)), slots) }; return this.stock.list;
   }
   // Visiteurs à dessiner : position du pas précédent (px, pz), position actuelle, cap. Interpoler avec interpolation().
   visitorPoses() {

@@ -76,16 +76,16 @@ test('PC au clavier : Tab tourne dans le PC, flèches dans les icônes et le Doc
   });
 });
 
-test('Catalogue : acheter le kit, la carte le dit, la caisse suit, l’étape suivante montre Stock et salle', async () => {
+test('Catalogue : acheter le kit, la carte le dit, la caisse suit, l’étape suivante est dans la réserve ; Stock garde « Placer sans marcher »', async () => {
   await bureau(await kitDemande(), (t) => {
     t.icone('catalog').click(); const kit = t.carte('bench_kit'); assert.equal(kit.getAttribute('data-wanted'), 'true'); const acheter = kit.querySelector('button'); assert.ok(acheter.classList.contains('goal-btn'), 'une seule offre demandée : bouton orange');
     t.image(0); acheter.focus(); acheter.click(); assert.equal(t.game.state.cashCents, 42000); assert.deepEqual(t.log.dit.at(-1).slice(0, 2), ['buy', true]);
     const fait = t.carte('bench_kit').querySelector('button'); assert.equal(fait.textContent, 'Acheté'); assert.equal(fait.getAttribute('aria-disabled'), 'true'); meme(t.focus(), fait, 'le focus reste sur la carte'); fait.click(); assert.equal(t.game.state.cashCents, 42000, 'un deuxième clic ne paie rien');
     t.image(10); assert.match(t.$('.fp-amount').textContent, /180,00/); assert.equal(t.$('.fp-amount').hidden, false); assert.match(t.$$('[role="status"]').at(-1).textContent, /180,00|acheté/);
     t.timers.run(1000); assert.match(t.carte('bench_kit').textContent, /Déjà acheté/); meme(t.carte('bench_kit').querySelector('button'), null);
-    assert.equal(t.icone('stock').dataset.goal, 'true'); assert.equal(t.icone('catalog').dataset.goal, 'false'); assert.equal(t.icone('stock').querySelector('.pc-badge').textContent, '1');
-    t.image(3000); t.$('.pc-step').click(); assert.ok(t.win('stock'), 'le rappel ouvre la bonne application');
-    const placer = t.bouton('stock', 'Placer'); assert.ok(placer.classList.contains('goal-btn')); placer.click();
+    assert.equal(t.icone('stock').dataset.goal, 'false', 'l’étape n’est plus au PC : on va chercher le banc'); assert.equal(t.icone('catalog').dataset.goal, 'false'); assert.equal(t.icone('stock').querySelector('.pc-badge').textContent, '1');
+    t.image(3000); assert.equal(t.$('.pc-step').getAttribute('aria-disabled'), 'true', 'rien à ouvrir ici pour cette étape'); t.$('.pc-step').click(); assert.ok(!t.win('stock')); t.icone('stock').click(); assert.match(t.win('stock').textContent, /arrivent dans la réserve : va les y chercher/);
+    const placer = t.bouton('stock', 'Placer sans marcher'); assert.equal(placer.classList.contains('goal-btn'), false, 'un recours, pas la voie montrée'); assert.match(placer.getAttribute('aria-label'), /^Placer sans marcher : /); placer.click();
     assert.deepEqual(t.log.poses, [{ itemId: 'i1', def: 'bench', rot: 0 }]); assert.deepEqual([t.pc.el.hidden, t.sheets.kind, t.log.ferme], [true, null, 1], 'le PC disparaît d’un coup : la machine est en main');
   });
 });

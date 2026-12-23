@@ -3,12 +3,12 @@
 // cap positif = tourner à droite (vers +x). Rendu : P(x, z, y) = Vector3(x, y, -z).
 // Les collisions restent dans sim/player.js : ici on ne produit qu'une intention de vitesse.
 
-export const WALK_SPEED = 2.0;                 // m/s réels
-export const RUN_SPEED = 3.4;                  // m/s réels
+export const WALK_SPEED = 2.3;                 // m/s réels
+export const RUN_SPEED = 4.2;                  // m/s réels
 export const LOOK_RAD_PER_PX = 0.002;          // radians par pixel de souris à la sensibilité 1
 export const MAX_PITCH = (85 * Math.PI) / 180; // tangage borné à ±85°
 export const MAX_MOUSE_DELTA = 300;            // pixels par évènement : écrête les pics à la capture de la souris
-export const STEP_LENGTH = Object.freeze({ walk: 0.7, run: 0.95 }); // mètres par pas (sons de pas, balancement)
+export const STEP_LENGTH = Object.freeze({ walk: 0.95, run: 1.35 }); // mètres par pas (sons de pas, balancement)
 export const BOB_AMPLITUDE = 0.025;            // mètres : balancement de tête léger
 export const SURFACES = Object.freeze({ PARQUET: 'parquet', RUBBER: 'rubber' });
 

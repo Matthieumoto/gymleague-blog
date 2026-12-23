@@ -8,6 +8,8 @@ import { trapTab } from '../fp/focus.js';
 import { CFG, eur } from '../data/config.js';
 import { NEED_SHORT, needWords } from '../data/texts.js';
 import { nameField } from './namefield.js';
+import { SOUNDS } from '../fp/audio.js';
+import { callVoices } from '../data/voices.js';
 
 const NB = '\u00a0';
 const BILLS = Object.freeze([5000, 6000, 10000]);
@@ -21,14 +23,14 @@ const replaced = (l) => { const other = l.how.split(':')[1]; return `${absent(l.
 const COVER = Object.freeze({ exact: ['check', (l) => `disponible${plural(l.need)}`, 'yes'], missing: ['cross', (l) => absent(l.need), 'no'] });
 const REPLACED = Object.freeze(['rotate', replaced, 'other']);
 const NEW_DRAFT = Object.freeze({ promise: '', payment: 'card', given: String(BILLS[0]), change: '' });
-const WAVE_BARS = 7;
+const WAVE_BARS = 7; const PICKUP_LEAD = 0.7; const ANSWER_LEAD = 0.4;      // s : le combiné se décroche ; le joueur vient de répondre
 const DECIDE = Object.freeze({ rotate: 'Lui faire faire un autre exercice en attendant', wait: 'Lui demander d’attendre', defer: 'Reporter cet exercice' });
 const upper = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 // « 8 », « 8,00 » ou « 8.5 » → centimes ; texte illisible : 0 (la simulation refuse et le dit).
 export const centsOf = (text) => { const v = Number(String(text ?? '').trim().replace(',', '.')); return Number.isFinite(v) ? Math.round(v * 100) : 0; };
 
 // root : #sheet ; tell(résultat, action, { written }) ; face(personne, nom) ; close(), redraw(), next() (client servi, au suivant) : sheets.js.
-export function createTalk({ game, root, tell, close, redraw, next = redraw, face = plainFace }) {
+export function createTalk({ game, root, tell, close, redraw, next = redraw, face = plainFace, audio = null }) {
   let draft = { visit: null, ...NEW_DRAFT }; let refusal = '';
 
   // Qui parle. Sans personne connue (une voix qui n'a pas dit son nom) : le téléphone, aucun visage.
@@ -107,8 +109,15 @@ export function createTalk({ game, root, tell, close, redraw, next = redraw, fac
   }
 
   // --- appel ---
+  // Sa voix dit les répliques l'une après l'autre, le texte est là en entier : on peut répondre sans attendre. lead : s avant la première.
+  let line = null;                   // appel en ligne : ses voix sont rendues et le combiné reposé quand le panneau se ferme
+  function speak(el, part, lead) {
+    const lines = [...(el.querySelector?.('.talk-said')?.children ?? [])]; const mark = (n) => lines.forEach((p, i) => { p.dataset.spoken = n === null ? '' : String(i === n); });
+    audio?.speech?.recite(callVoices(line, part), { lead, onLine: mark, onEnd: () => mark(null) });
+  }
+  function leave() { if (!line) return; audio?.speech?.hush(); audio?.speech?.forget(callVoices(line)); audio?.play(SOUNDS.PHONE_HANGUP); line = null; }
   function call() {
-    const c = game.ringing(); if (!c) { close(); return; }
+    const c = game.ringing(); if (!c) { close(); return; } line = c.callId;
     const v = game.callView(c);
     const who = ({ from, role, person }) => ({ title: `${from}, ${role}`, person, name: from, note: role, badge: 'phone', wave: true });
     const answer = (a) => {
@@ -121,10 +130,10 @@ export function createTalk({ game, root, tell, close, redraw, next = redraw, fac
       const arriving = () => shown.dataset.meets === 'true' && (field?.el.getAnimations?.() ?? []).length > 0;
       function showAll() { if (arriving()) shown.dataset.meets = 'seen'; }
       function hangUp() { if (arriving()) { showAll(); return; } const named = field ? game.nameHero(field.input.value) : { ok: true }; if (named.ok) { close(); return; } field.refuse(named.message); field.input.focus(); }
-      const shown = panel({ ...who(game.callView(c)), was: v.stranger ? who(v) : null, focus: field?.input ?? bye }, said(...r.reply), field?.el, h('div', { class: 'actions' }, bye));
+      const shown = panel({ ...who(game.callView(c)), was: v.stranger ? who(v) : null, focus: field?.input ?? bye }, said(...r.reply), field?.el, h('div', { class: 'actions' }, bye)); speak(shown, a.id, ANSWER_LEAD);
     };
     const buttons = v.answers.map((a, i) => h('button', { type: 'button', class: 'talk-answer', onclick: () => answer(a) }, h('kbd', { class: 'key', 'aria-hidden': 'true' }, String(i + 1)), h('span', {}, a.label)));
-    const el = panel({ ...who(v), focus: buttons[0] }, said(...v.lines), h('div', { class: 'actions col' }, buttons));
+    const el = panel({ ...who(v), focus: buttons[0] }, said(...v.lines), h('div', { class: 'actions col' }, buttons)); speak(el, 'lines', PICKUP_LEAD);
     // Touches 1, 2… : réponse directe (rangée des chiffres ou pavé).
     el.addEventListener('keydown', (e) => { const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code ?? '')?.[1]; if (n && buttons[n - 1] && !e.repeat) { e.preventDefault(); buttons[n - 1].click(); } });
   }
@@ -139,5 +148,5 @@ export function createTalk({ game, root, tell, close, redraw, next = redraw, fac
     panel({ title: `${view.name} attend`, person: v.personId, name: view.name, note: 'lève la main', badge: 'hand' }, said(`${view.name} attend ${view.label || 'un poste'} depuis un moment. Que fais-tu ?`),
       h('div', { class: 'actions col' }, rows));
   }
-  return { counter, call, decision };
+  return { counter, call, decision, leave };
 }

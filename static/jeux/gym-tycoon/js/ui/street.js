@@ -56,7 +56,7 @@ export function createStreet(renderer, { url = STREET_URL, hour = HOURS.min, day
     o.castShadow = false; o.receiveShadow = false; return o;
   }
   const dome = track(new THREE.Mesh(skyDome(), heaven)); dome.frustumCulled = false; dome.renderOrder = 1; group.add(dome);
-  const car = createCar(); const vehicle = new THREE.Group(); vehicle.visible = false; group.add(vehicle); let walkers = null; let crowd = null; let close = null; let lamps = [];
+  let held = false; const car = createCar(); const vehicle = new THREE.Group(); vehicle.visible = false; group.add(vehicle); let walkers = null; let crowd = null; let close = null; let lamps = [];
 
   function paint() {
     const l = light; for (const [u, v] of [['uSky', l.sky], ['uSun', l.sun], ['uLamps', l.lamps], ['uShops', l.shops], ['uZenith', l.zenith], ['uHorizon', l.horizon], ['uHaze', l.haze], ['uSkyGain', l.skyGain]]) set(shared[u], v);
@@ -109,11 +109,13 @@ export function createStreet(renderer, { url = STREET_URL, hour = HOURS.min, day
     setDay(k, color = 0xffffff) { const c = new THREE.Color(color); set(shared.uGain, [c.r * k, c.g * k, c.b * k]); },
     setQuality(id) { const next = qualityOf(id).id; if (next === q || !LEVELS[next]) return; q = next; room.setQuality(q); if (!pictures) return; dress(); trees?.setQuality(q); if (crowd) people(crowd.geometry); paint(); },
     // Avance la rue de dt secondes : feuillage, passants, voiture.
-    update(dt) { room.update(); if (still) return; time += dt; shared.uTime.value = time; shared.uWind.value = calm() ? 0 : 1; if (empty) return; stroll(dt); drive(car.update(dt)); },
+    update(dt) { room.update(); if (still) return; time += dt; shared.uTime.value = time; shared.uWind.value = calm() ? 0 : 1; if (empty) return; stroll(dt); drive(car.update(dt, { held })); },
+    // Une livraison s'arrête devant la porte (street-van.js) : clear, aucune voiture ne passe ; hold(on), aucune ne part tant qu'elle est là.
+    traffic: { get clear() { return !vehicle.visible; }, hold(on) { held = Boolean(on); } },
     // Rue vide : ni passants, ni voiture (la première nuit et l'intro).
     setEmpty(on) { empty = Boolean(on); if (crowd) crowd.visible = !empty; if (empty) { close?.rest(); vehicle.visible = false; } },
-    // Pour ce qui se pose dans la rue avec sa lumière : les immeubles de notre côté, les deux garçons, la fenêtre de Marc (ui/intro/, story-props.js).
-    parts: { group, track, solid, leaves, shared, ground: PAVEMENT, get lamps() { return lamps; } },
+    // Pour ce qui se pose dans la rue avec sa lumière : les immeubles de notre côté, les deux garçons, la fenêtre de Marc (ui/intro/, story-props.js), la camionnette (street-van.js).
+    parts: { group, track, make, solid, leaves, trail, shared, ground: PAVEMENT, road: ROAD, get lamps() { return lamps; } },
     // Fige ou relance la vie de la rue (écran de pause, réglage « animations réduites »).
     setStill(on) { still = Boolean(on); },
     // Fait passer la voiture tout de suite, à `meters` mètres du départ (captures, tests).
