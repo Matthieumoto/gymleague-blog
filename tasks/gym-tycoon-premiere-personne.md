@@ -103,3 +103,9 @@ Le port 8765 est pris par une autre appli : garder 8791 pour les tests serveur.
 - `static/jeux/gym-tycoon/js/fp/` : réglages, clavier, saisie, contrôles, HUD, menu pause, audio, sons, repères, cadre, disposition, invites, vue, `hud.css`.
 - `static/jeux/gym-tycoon/js/ui/` : `fpshell.js`, `fpview.js`, `fphooks.js`, `room.js`, `props.js`, `materials.js`, `overlay.js`, `sheets.js`.
 - `tests/tycoon/plan`, `joueur`, `visee`, `facade-fp`, `file-comptoir`, `ancien-plan`, `fp-*.test.mjs`, `helpers/fake-dom.mjs`, `helpers/fake-audio.mjs` : tests J1a.
+
+## Retours de Matt, 23/12/2026, vers 17 h
+- Balai : « quand tu regardes vers le haut, il s'étend » : à corriger.
+- Voix faites avec ElevenLabs, pour ne plus avoir à lire (« pour la Gen Z ») : intro, appels de Marc avec un son de téléphone, puis le reste. Revoir le son de l'intro.
+- « Jouer » sur gymleague.fr mène à Mes jeux : fait et en ligne, sauf trois pages à finir.
+- Vitesse de marche et de course plus élevées, et pouvoir sauter (« c’est horrible de pas pouvoir sauter »).
