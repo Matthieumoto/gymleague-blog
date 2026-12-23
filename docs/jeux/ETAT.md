@@ -1,6 +1,6 @@
 # État des jeux Gym League
 
-Dernière mise à jour : 22/12/2026. Branche de travail `feat/tycoon-premiere-personne` dans `gymleague-blog` et `gymleague` (partie de `claude/project-thread-hjd822`, PR n°4 et n°3 inchangées).
+Dernière mise à jour : 23/12/2026. Branche de travail `feat/tycoon-premiere-personne` dans `gymleague-blog` et `gymleague` (partie de `claude/project-thread-hjd822`, PR n°4 et n°3 inchangées).
 
 **Cap (choix de Matt, 21/12/2026)** : Gym Tycoon passe entièrement en première personne, réaliste, machines modélisées par script dans Blender, ordinateur d'abord. Plan suivi : `docs/jeux/PLAN-PREMIERE-PERSONNE.md`. Contrat de l'état sauvegardé : `docs/jeux/etat-v2.md`.
 
@@ -186,6 +186,27 @@ Ce qui reste :
 - Safari, Firefox, téléphone, ordinateur modeste : pas essayés. Capture réelle de la souris à revérifier (`GL_REQUIRE_LOCK=1`).
 - Q07 reste ouverte si le joueur n'achète rien.
 
+## Retours de la bêta : codés, relus et corrigés le 23/12/2026 (pas encore en ligne)
+Demandes de Matt après sa première partie en ligne. Aucune donnée sauvegardée nouvelle, soldes figés inchangés.
+
+| Élément | Ce qui est branché |
+|---|---|
+| Sens des machines | `data/facing.js` : banc et tapis tournés de 180° ; on arrive au banc par les pieds, sur le tapis par l'arrière. La zone d'usage est du bon côté |
+| Comptoir | « Compteur » compris comme le comptoir : façade jointive, plus de pointillés (`counter.glb`) |
+| Arbres | Platanes refaits en code (`ui/street-tree*.js`) : écorce, branches, feuilles. Si la rue est recalculée dans Blender, relancer `tools/rue-sans-arbres.mjs` après `tools/rue-glb.mjs` |
+| Coller | L'emprise d'une machine est sa vraie largeur (banc : 1,90 m, disques compris ; `frame` : châssis de 1,30 m). Rien n'est réservé sur les côtés, la profondeur devant reste gardée dans les deux sens |
+| Aimant | `sim/magnet.js` : à moins de 20 cm d'un mur ou d'une voisine, bord contre bord, façades alignées, hors grille. Viser le mur colle ; la machine lui tourne le dos d'elle-même tant qu'on n'a pas appuyé sur R |
+| Déplacer | Touche B (réglable) en visant une machine libre, ou clic sur elle en vue plan. Annuler la remet au caractère près. Occupée, attendue ou réservée : refusée, avec la raison (`moveBlock`, aussi depuis le PC) |
+| Réserve | `sim/storage.js`, `ui/parcels.js` : un carton étiqueté par article en stock, 6 sur l'étagère puis 12 en deux piles. Aucune donnée sauvegardée |
+| Avant le premier client | `sim/lull.js`, `ui/lullctl.js` : tout prêt, l'horloge avance seule jusqu'à 2 min 30 (25 s réelles) avant lui. Jamais pendant qu'on marche : 3 s après l'arrêt, 9 s s'il reste à faire (machine sale comprise) ou en vue plan |
+
+- Partie en cours : les 35 527 places d'une machine seule acceptées par l'ancienne règle (pas de 25 cm) et 600 dispositions denses, aucune rangée au chargement. Un banc déjà posé est jugé sur son châssis (murs, porte, comptoir) ; si ses disques coupent un poste, un accès ou la file, le châssis seul compte (`narrowed`). Une nouvelle pose compte toujours en entier.
+- Relecture, corrigé : annuler un déplacement debout à la place de la machine pousse le joueur à côté, jamais derrière le mur (`sim/standing.js`) ; pas de pose sur un client, et un client dont le chemin est coupé contourne la machine (`clearPaths`) ; une machine reprise se repose toujours à sa place exacte ; dans la réserve, le repère montre le carton ; F et ×2 disent pourquoi ils attendent ; la barre de pose ne couvre plus « En attente » ; l'ombre suit la machine en main.
+- Laissé tel quel : le terminal de paiement scintille un peu de biais (une cinquantaine de pixels, comme avant) ; trois vélos collés, les coudes se frôlent.
+- Point d'accès d'une machine tournée d'un quart de tour : il tombait dans la machine ou trop loin (largeur lue au lieu de la profondeur). Corrigé, soldes inchangés.
+- Rideau, dès le jour 2 : au plus tôt 13 min après le premier client, s'il vient après 18 h 17. La journée la plus courte reste à 150 s réelles, le serveur en exige 120.
+- Dans le vrai jeu, sans touche F : 32,6 s au jour 1 (120 avant), 39 s au plus ensuite quand une étape reste à faire.
+
 ## Ce qui est en production
 | Élément | Où | État |
 |---|---|---|
@@ -209,7 +230,7 @@ Ce qui reste :
 ## Tests (commandes)
 | Quoi | Commande | Résultat (22/12/2026 ; 21/12 sinon) |
 |---|---|---|
-| Simulation et première personne Tycoon | `GL_APP_DIR=… node --test tests/tycoon/*.test.mjs` | 1 195 réussis (23/12) |
+| Simulation et première personne Tycoon | `GL_APP_DIR=… node --test tests/tycoon/*.test.mjs` | 1 268 réussis (23/12) |
 | Serveur des jeux | `GL_TEST_PORT=8791 php -d error_reporting='E_ALL & ~E_DEPRECATED' scripts/test_games.php --db=GymLeague_test` (dépôt gymleague) | 501 réussis (23/12) |
 | Tycoon, navigateur, A→B, accès test | `GL_APP_DIR=… GL_DB_USER=$(whoami) node tests/e2e-compte/tycoon-e2e.mjs` | 27 réussis (23/12), ménage à la souris et au clavier, page quittée en plein geste, lendemain ; intro rechargée au milieu, après le rideau, dans le noir du lendemain, et ouverte dans deux onglets |
 | Bench, navigateur, A→B | `GL_APP_DIR=… GL_DB_USER=$(whoami) node tests/e2e-compte/account-e2e.mjs` | 15 réussis |
