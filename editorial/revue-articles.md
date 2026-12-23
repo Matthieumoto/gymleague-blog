@@ -294,3 +294,27 @@ Article neuf : pas de champ `updated`. Expressions de `work/rester-assis-toute-l
 | Ton | OK : tutoiement, sans promesse |
 
 À revoir : Brocklebank, Larsen, Han et Li et Ekelund lus via leur résumé (Europe PMC) ; page Anses sur 5 minutes de marche toutes les 30 minutes illisible (contrôle anti-robot), à lire pour une mise à jour ; unité de l'aire sous la courbe de Dunstan non précisée dans l'article.
+
+---
+
+## Revue SEO de « Créatine en musculation : ce que dit la recherche » (`creatine-ce-que-dit-la-recherche`), 2026-12-23
+
+Article neuf : pas de champ `updated`. Expressions de `work/creatine-ce-que-dit-la-recherche/seo.md`.
+
+| Expression | Décision |
+|---|---|
+| créatine musculation (requête principale) | gardée : titre, description, introduction, H2 |
+| créatine monohydrate, dose de créatine par jour | gardées : H2 « Quelle dose de créatine prendre par jour ? », tableaux |
+| phase de charge | gardée : H3 en question |
+| effets secondaires, reins, cheveux, prise de poids | gardées : H2 et H3 en questions |
+| compléments pour prendre du muscle, créatine après 50 ans | écartées ou partielles : aucune source lue sur les compléments en général ; l'âge est traité via la méta-analyse sur adultes âgés |
+| créatine femmes, jours de repos, moment de la prise | écartées : aucune source primaire lue ; questions ajoutées à la banque |
+
+| Axe | Résultat |
+|---|---|
+| Lisibilité | OK : 0 problème (`php tools/lisibilite.php`, 14,0 mots par phrase) |
+| SEO | OK : requête dans titre, description, intro et H2 ; 3 liens internes ; 2 schémas SVG avec alt, 1 photo ; couverture SVG sans équivalent raster (avertissement connu) |
+| Originalité | OK : calcul de charge par poids (60, 80, 100 kg), 3 tableaux, 2 schémas, section sur les limites (conflits d'intérêts, hommes seulement) ; aucune phrase reprise |
+| Ton | OK : tutoiement, sans promesse |
+
+À revoir : avis Anses 2023-SA-0216 (dose maximale) non lu (PDF servi comme page anti-robot), à lire pour une mise à jour ; résumé de Kreider 2025 écrit 4,9 % pour les troubles digestifs sous créatine alors que le tableau 2 donne 9,2 % (l'article reprend le tableau) ; pas de chiffre sur les femmes ni sur le moment de la prise.

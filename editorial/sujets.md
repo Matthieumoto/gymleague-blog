@@ -368,7 +368,7 @@ Dépendances : N01 après N02 ; N06, N08 et N10 après la vérification des tene
 - **Pas de chevauchement** : l'article protéines ne dit des compléments que quelques phrases sur les protéines ; ici un autre complément et une autre question.
 - **Outil** : aucun
 - **Sources à vérifier** : prise de position ISSN sur la créatine (jissn.biomedcentral.com) ; méta-analyses sur la créatine (PubMed) ; avis de l'ANSES sur les compléments (anses.fr, à chercher).
-- **Statut** : à faire
+- **Statut** : fait (creatine-ce-que-dit-la-recherche, 2026-12-23)
 
 ### N05 S'entraîner à jeun : utile pour perdre du gras ?
 - **Intention** : S'entraîner à jeun fait-il perdre plus de gras ?
@@ -478,4 +478,15 @@ Dépendances : N01 après N02 ; N06, N08 et N10 après la vérification des tene
 - **Pas de chevauchement** : l'article protéines vise l'adulte qui s'entraîne et ne traite pas les besoins des personnes âgées ; ici les sources et les chiffres changent (consensus gériatriques). L'article sur la perte de muscle avec l'âge y renvoie par un lien. Ne pas publier juste avant ou après F05.
 - **Outil** : aucun
 - **Sources à vérifier** : consensus PROT-AGE (doi.org) ; recommandations de l'ESPEN sur les protéines et le vieillissement (doi.org) ; références de l'ANSES pour les personnes âgées (anses.fr) ; prise de position de l'ISSN (déjà dans le registre, à lier).
+- **Statut** : à faire
+
+### N15 Gainer ou whey : lequel choisir ?
+- **Intention** : Faut-il choisir une whey ou un gainer pour prendre du muscle, et dans quels cas chacun a-t-il un intérêt ?
+- **Angle** : Compare, à partir des étiquettes et des teneurs lues, les calories et les protéines d'une dose de whey et d'un gainer, et dit pour quels profils les calories en plus servent à quelque chose.
+- **Format** : FAQ sourcée
+- **Audience** : personne mince qui peine à prendre du poids
+- **Mots-clés** : gainer ou whey ; différence gainer whey ; calories d'un gainer ; poudre pour prendre de la masse
+- **Pas de chevauchement** : N06 compare le prix du gramme de protéines entre poudre et aliments ; N15 compare deux types de poudre sur les calories et le profil. L'article protéines donne les g/kg, cités par lien interne.
+- **Outil** : aucun
+- **Sources à vérifier** : prise de position de l'ISSN sur les protéines (déjà dans le registre, à lier) ; étiquettes de produits relevées et datées ; apports caloriques de référence (anses.fr, à chercher). Règle d'arrêt : sans source sur l'intérêt du gainer, ne pas publier.
 - **Statut** : à faire

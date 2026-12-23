@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 420" width="560" height="420" role="img">
+<title>Effets secondaires signalés : placebo contre créatine</title>
+<desc>Part des études signalant un effet : au moins un effet secondaire 13,2 % placebo, 13,7 % créatine ; troubles digestifs 4,3 % contre 9,2 % ; crampes 0,9 % contre 2,9 %.</desc>
+<style>svg { font-family: -apple-system, BlinkMacSystemFont, Helvetica Neue, system-ui, sans-serif; } .bg { fill: #ffffff; } .fg { fill: #1d1d1f; } .mu { fill: #6e6e73; } .ac { fill: #ff6a13; } .at { fill: #c2410c; } .gr { fill: #d2d2d7; } .li { fill: #f5f5f7; }</style>
+<rect class="bg" x="0" y="0" width="560" height="420"/>
+<text class="fg" x="28" y="44" font-size="26" font-weight="600">Effets signalés dans les études</text><text class="mu" x="28" y="72" font-size="17">Gris : placebo. Orange : créatine</text>
+<text class="fg" x="28" y="112" font-size="19">Au moins un effet secondaire</text><rect class="gr" x="28" y="122" width="289" height="24" rx="8"/><text class="fg" x="327" y="141" font-size="17" font-weight="600">13,2 %</text><rect class="ac" x="28" y="152" width="300" height="24" rx="8"/><text class="fg" x="338" y="171" font-size="17" font-weight="600">13,7 %</text>
+<text class="fg" x="28" y="226" font-size="19">Troubles digestifs</text><rect class="gr" x="28" y="236" width="94" height="24" rx="8"/><text class="fg" x="132" y="255" font-size="17" font-weight="600">4,3 %</text><rect class="ac" x="28" y="266" width="201" height="24" rx="8"/><text class="fg" x="239" y="285" font-size="17" font-weight="600">9,2 %</text>
+<text class="fg" x="28" y="332" font-size="19">Crampes ou douleurs</text><rect class="gr" x="28" y="342" width="20" height="24" rx="8"/><text class="fg" x="58" y="361" font-size="17" font-weight="600">0,9 %</text><rect class="ac" x="28" y="372" width="64" height="24" rx="8"/><text class="fg" x="102" y="391" font-size="17" font-weight="600">2,9 %</text>
+<text class="mu" x="28" y="412" font-size="14">Kreider et coll., 2025 : 652 études placebo, 685 études créatine</text>
+</svg>

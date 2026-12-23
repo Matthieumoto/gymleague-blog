@@ -83,11 +83,17 @@ Seules les questions ont été lues : les réponses affichées par Google ne son
 | Faut-il manger des féculents le soir quand on fait du sport ? *(recherche)* | N01 | |
 | Combien boire avant une séance de sport ? *(recherche)* | N03 | |
 | Combien de fibres faut-il manger par jour ? *(recherche)* | N12 | |
-| La créatine fait-elle prendre du poids ? *(recherche)* | N04 | |
-| Faut-il une phase de charge avec la créatine ? *(recherche)* | N04 | |
+| La créatine fait-elle prendre du poids ? *(recherche)* | N04 | creatine-ce-que-dit-la-recherche |
+| Faut-il une phase de charge avec la créatine ? *(recherche)* | N04 | creatine-ce-que-dit-la-recherche |
 | Le café avant la séance aide-t-il vraiment ? *(recherche)* | N13 | |
 | Combien de protéines par jour après 60 ans ? *(recherche)* | N14 | |
 | L’alcool empêche-t-il de prendre du muscle ? *(recherche)* | N09 | |
+| Faut-il prendre de la créatine les jours de repos ? *(recherche)* | N04 | |
+| Quand prendre la créatine : avant ou après la séance ? *(recherche)* | N04 | |
+| Les femmes doivent-elles prendre de la créatine ? *(recherche)* | N04 | |
+| Whey ou gainer : lequel choisir pour prendre du muscle ? *(recherche)* | N15 | |
+| Un gainer est-il utile quand on prend facilement du poids ? *(recherche)* | N15 | |
+| Combien de calories apporte un gainer par rapport à une whey ? *(recherche)* | N15 | |
 
 ## Écartées
 

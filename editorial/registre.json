@@ -24,7 +24,11 @@
     ],
     "format": "guide chiffré",
     "outil": "seances-semaine",
-    "sources": ["pmc.ncbi.nlm.nih.gov", "doi.org", "pubmed.ncbi.nlm.nih.gov"],
+    "sources": [
+      "pmc.ncbi.nlm.nih.gov",
+      "doi.org",
+      "pubmed.ncbi.nlm.nih.gov"
+    ],
     "date": "2026-12-09"
   },
   {
@@ -53,7 +57,11 @@
     ],
     "format": "comparatif",
     "outil": "niveau-developpe-couche",
-    "sources": ["strengthlevel.com", "strengthlog.com", "doi.org"],
+    "sources": [
+      "strengthlevel.com",
+      "strengthlog.com",
+      "doi.org"
+    ],
     "date": "2026-12-10"
   },
   {
@@ -81,7 +89,11 @@
     ],
     "format": "guide chiffré",
     "outil": "proteines-par-jour",
-    "sources": ["doi.org", "sante.fr", "ciqual.anses.fr"],
+    "sources": [
+      "doi.org",
+      "sante.fr",
+      "ciqual.anses.fr"
+    ],
     "date": "2026-12-08"
   },
   {
@@ -108,7 +120,9 @@
     ],
     "format": "méthode pas à pas",
     "outil": "double-progression",
-    "sources": ["doi.org"],
+    "sources": [
+      "doi.org"
+    ],
     "date": "2026-12-11"
   },
   {
@@ -134,7 +148,10 @@
     ],
     "format": "calculateur",
     "outil": "suivi-developpe-couche",
-    "sources": ["doi.org", "pubmed.ncbi.nlm.nih.gov"],
+    "sources": [
+      "doi.org",
+      "pubmed.ncbi.nlm.nih.gov"
+    ],
     "date": "2026-12-12"
   },
   {
@@ -313,7 +330,41 @@
     ],
     "format": "checklist",
     "outil": null,
-    "sources": ["pmc.ncbi.nlm.nih.gov", "doi.org", "anses.fr"],
+    "sources": [
+      "pmc.ncbi.nlm.nih.gov",
+      "doi.org",
+      "anses.fr"
+    ],
     "date": "2026-12-21"
+  },
+  {
+    "slug": "creatine-ce-que-dit-la-recherche",
+    "rubrique": "nutrition",
+    "titre": "Créatine en musculation : ce que dit la recherche",
+    "intention": "La créatine fonctionne-t-elle vraiment en musculation, et que disent les études sur sa dose et ses effets secondaires ?",
+    "angle": "Lit en texte intégral la position de l'ISSN, une méta-analyse chez les adultes âgés, une analyse de 685 essais sur les effets secondaires et un essai sur les cheveux, avec un calcul de dose par poids et la liste de ce que ces études ne montrent pas.",
+    "audience": "adulte qui s'entraîne et hésite à prendre un complément (essais : hommes entraînés ou adultes de 57 à 70 ans)",
+    "mots_cles": [
+      "créatine musculation",
+      "créatine monohydrate dosage",
+      "créatine effets secondaires",
+      "créatine perte de cheveux",
+      "phase de charge créatine",
+      "créatine prise de masse"
+    ],
+    "ce_que_le_lecteur_apprend": [
+      "L'ISSN (2017) juge la créatine monohydrate plus efficace que tout autre complément pour l'effort intense et la masse maigre, et ne trouve aucune preuve convaincante d'effet néfaste jusqu'à 30 g par jour pendant 5 ans.",
+      "Deux routes de dose : environ 0,3 g/kg/jour pendant 5 à 7 jours puis 3 à 5 g/jour (notre calcul : 24 g/jour pour 80 kg), ou 3 g/jour avec une hausse plus lente sur 3 à 4 semaines.",
+      "Une méta-analyse de 22 essais (721 adultes de 57 à 70 ans en moyenne, Chilibeck 2017) trouve 1,37 kg de masse maigre en plus avec créatine et musculation, face au placebo.",
+      "Dans 685 essais sous créatine (Kreider 2025), des effets secondaires sont signalés dans 13,7 % des études contre 13,2 % sous placebo ; troubles digestifs 9,2 % contre 4,3 % des études, crampes 2,9 % contre 0,9 %, sans écart significatif par personne.",
+      "Dans un essai de 12 semaines (Lak 2025, 45 hommes, 5 g/jour), la créatine ne change ni la DHT ni les mesures de cheveux par rapport au placebo."
+    ],
+    "format": "mythe vs preuve",
+    "outil": null,
+    "sources": [
+      "doi.org",
+      "pmc.ncbi.nlm.nih.gov"
+    ],
+    "date": "2026-12-23"
   }
 ]
