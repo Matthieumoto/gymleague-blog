@@ -163,6 +163,7 @@ test('menu pause : visible en pause, focus sur Reprendre, Reprendre appelle onRe
   assert.equal(menu.hidden, false);
   assert.equal(menu.getAttribute('role'), 'dialog');
   assert.equal(menu.getAttribute('aria-modal'), 'true');
+  assert.equal(t.$('.fp-beta').textContent, 'Bêta', 'la bêta se dit dans le menu pause');
   const resume = t.$('.fp-resume');
   assert.equal(resume.textContent, 'Reprendre');
   assert.equal(t.env.doc.activeElement, resume);
@@ -326,4 +327,9 @@ test('accessibilité : le menu pause propose les sous-titres tant qu’ils sont 
   t.hud.setSettings({ ...t.DEFAULT_SETTINGS, captions: true });
   assert.equal(tip.hidden, true);
   t.done();
+});
+
+test('HUD : une page de plus dans le carnet se marque six secondes à côté de l’heure, sans un mot ; lue, la marque s’en va tout de suite', async () => {
+  const { PAGE_MS } = await S('fp/hud.js'); const t = await setup(); const e = t.$('.fp-page'); assert.equal(e.hidden, true); assert.equal(e.getAttribute('aria-hidden'), 'true'); assert.equal(e.textContent, ''); assert.equal(e.parentNode, t.hud.statusEl);
+  t.hud.markPage(); assert.equal(e.hidden, false); t.timers.run(PAGE_MS - 100); assert.equal(e.hidden, false); t.hud.markPage(); t.timers.run(PAGE_MS - 100); assert.equal(e.hidden, false, 'une seconde page relance le délai'); t.timers.run(200); assert.equal(e.hidden, true); t.hud.markPage(); t.hud.markPage(false); assert.equal(e.hidden, true); t.done();
 });

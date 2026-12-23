@@ -1,5 +1,5 @@
 // Parité entre le jeu (js/data/catalog.js, js/data/config.js, js/data/renov.js) et le serveur de l'app (includes/games.php, qui charge
-// includes/games_tycoon.php et includes/games_tycoon_renov.php) : montants, livraisons, zones de la salle abandonnée.
+// includes/games_tycoon.php et includes/games_tycoon_renov.php) : montants, livraisons, zones de la salle abandonnée. Noms : parite-noms.test.mjs.
 // Contrat : docs/jeux/etat-v2.md §4. Lancer avec GL_APP_DIR=<dossier du dépôt de l'app> :
 //   GL_APP_DIR=../gymleague-jeux node --test tests/tycoon/parite.test.mjs
 // Sans GL_APP_DIR, ou si includes/games.php manque, les tests de parité échouent : ils ne sont jamais ignorés.

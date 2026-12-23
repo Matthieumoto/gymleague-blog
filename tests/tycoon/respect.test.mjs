@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const donnees = (fichier) => import(new URL(`../../static/jeux/gym-tycoon/js/data/${fichier}`, import.meta.url).href);
-const FICHIERS = Object.freeze(['texts.js', 'calls.js', 'campaign.js', 'people.js', 'steps.js', 'renov.js', 'renov-text.js', 'pieces.js']);
+const FICHIERS = Object.freeze(['texts.js', 'calls.js', 'campaign.js', 'people.js', 'steps.js', 'renov.js', 'renov-text.js', 'pieces.js', 'notebook.js', 'intro.js']);
 
 // Mots de moquerie liés au corps, écrits comme on les lit. Comparaison sans accents ni casse, en mots entiers,
 // avec un « s » ou un « x » final facultatif (pluriels). D'abord la liste minimale du contrat, puis des formes voisines.
@@ -13,6 +13,7 @@ const MOTS_INTERDITS = Object.freeze([
   'obèse', 'obésité', 'surpoids', 'bouboule', 'baleine', 'gros lard', 'gros tas', 'boudin', 'bide', 'moche', 'difforme',
   'regard moqueur', 'moquerie', 'se moque',
   'moque', 'moquent', 'moquer', 'moqueur', 'moqueuse', 'mocheté', 'laideron', 'cachalot', 'grosse vache', 'grassouillet', 'grassouillette',
+  'baisse les yeux', 'baisser les yeux', 'baisse la tête', 'baisse le regard',      // contrat J3b, H42 : devant la glace, « il ne baisse pas les yeux »
 ]);
 // Nom de clé exempté (insensible à la casse, pour couvrir aussi un export INTRO…).
 const EXEMPTION = /^intro/i;

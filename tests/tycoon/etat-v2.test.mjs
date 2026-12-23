@@ -222,7 +222,7 @@ test('§1 compte : écran « partie illisible » — titre, texte clair, sauvega
 test('quêtes : quests.step contient l’identifiant de l’étape en cours, null quand la quête est finie', async () => {
   const g = await etatApresQ03();
   assert.deepEqual(g.state.quests.step, { Q01: null, Q02: null, Q03: null, Q04: 'nora' });
-  assert.deepEqual(g.objective(), { quest: 'Q04', title: '18 h 12', step: 'nora', text: 'Nora arrive à 18 h 12 : reçois-la au comptoir.', index: 1, count: 1 });
+  assert.deepEqual(g.objective(), { quest: 'Q04', title: '18 h 12', step: 'nora', text: 'Ta première cliente arrive à 18 h 12 : reçois-la au comptoir.', index: 1, count: 1 });
   jouerJournee(g, { jusqua: () => g.state.quests.active[0] !== 'Q04' });
   assert.equal(g.state.quests.step.Q04, null);
   assert.equal(g.state.quests.step.Q05, 'serve');

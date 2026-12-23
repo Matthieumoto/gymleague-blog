@@ -1,7 +1,8 @@
 // Robot de jeu : joue la première soirée (Q01 à Q08) dans un vrai navigateur, en mode local sans compte, puis vérifie les
 // renouvellements à demander au PC (application Aujourd'hui) à la première échéance (J31).
 // La salle est d'abord nettoyée (Q01, robot-menage.mjs) : trois draps, un bout de sol, le sol de l'accueil, une toile et une vitre par de vrais
-// gestes, le reste par la façade, la dernière toile à la main ; puis la photo avant / après est enregistrée. Un soir, une machine sale est essuyée.
+// gestes, le reste par la façade, la dernière toile à la main ; puis la photo avant / après est enregistrée, l'écran du lendemain passe et le bonnet
+// est ramassé. L'intro, elle, est coupée (intro=non) : intro-navigateur.mjs la joue. Un soir, une machine sale est essuyée.
 // Dès le jour 2, il fait essayer chaque nouveau client, encaisse ceux qui reviennent signer (la raison dite est celle de leur visite)
 // et regarde repartir ceux qui ne signent pas (bulle et message). Chaque soirée finit au rideau : E maintenu en façade les deux
 // premiers soirs, la pastille de la vue plan ensuite ; puis la clôture au PC.
@@ -21,7 +22,7 @@ import { mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { createCleaningRobot } from './robot-menage.mjs';
+import { createCleaningRobot, nextMorning } from './robot-menage.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -30,7 +31,7 @@ const STATIC = path.join(here, '../../static');
 const PORT = Number(process.env.GL_PORT ?? 8099);
 const SHOTS = process.env.GL_SHOTS_DIR ?? mkdtempSync(path.join(tmpdir(), 'tycoon-soiree-'));
 mkdirSync(SHOTS, { recursive: true });
-const URL_GAME = `http://127.0.0.1:${PORT}/jeux/gym-tycoon/?local=1&qualite=bas`;      // rendu logiciel : qualité basse, admise en mode local seulement
+const URL_GAME = `http://127.0.0.1:${PORT}/jeux/gym-tycoon/?local=1&intro=non&qualite=bas`;      // rendu logiciel : qualité basse, admise en mode local seulement
 const STEP_LIMIT = 4000;
 const LAST_DAY = 7;                  // un essai raté à la pointe se propose à nouveau : quelques jours de marge
 const DEADLINE_MS = Number(process.env.GL_DEADLINE_MS ?? 600000);      // deux ou trois soirées entières, essais et retours compris
@@ -446,7 +447,7 @@ async function lowerCurtain() {
 }
 
 // --- Ménage : la salle abandonnée à la fin de Q01, puis une machine un soir ---
-const menage = { gestes: [], photo: null, machine: null };
+const menage = { gestes: [], photo: null, matin: null, machine: null };
 const robot = createCleaningRobot({ page, hold: () => fp('keyDown', 'KeyE'), release: () => fp('keyUp', 'KeyE') });
 const geste = (g) => { menage.gestes.push(g); if (!g.ok) findings.add(`ménage : ${JSON.stringify(g)}`); };
 const LAST_WEB = 'web_1';
@@ -466,6 +467,14 @@ async function cleanRoom() {
   await facade((g, keep) => { for (const z of g.renov().zones) if (z.percent < 100 && z.id !== keep) g.cleanZone(z.id, 100); }, LAST_WEB);
   geste(await robot.holdOn(LAST_WEB)); await shotOnce('propre', 'salle-propre');
   menage.photo = await robot.photo({ day: 1, during: () => shotOnce('photo', 'photo-avant-apres') }); if (!menage.photo.ok) findings.add(`photo : ${JSON.stringify(menage.photo)}`);
+  await morning();
+}
+// Le lendemain : l'écran passe, le joueur est face à la porte, le bonnet se ramasse sans bouger ; le mot de Marc s'écrit.
+async function morning() {
+  const ecran = await nextMorning(page); await until(async () => !(await fp('mode')).story.locked, 6000); await fp('aim'); await until(async () => (await fp('mode')).prompt === 'Ramasser ton bonnet', 6000); await shotOnce('matin', 'bonnet-du-matin');      // il reprend la main : le regard descend jusqu'au bonnet
+  const vise = await fp('aim'); const r = await fp('interact'); await pause(200); const mot = await page.evaluate(() => document.querySelector('.fp-subtitle:not([hidden])')?.textContent ?? null); const reste = (await fp('aim'))?.id === 'cap';
+  menage.matin = { ecran, vise: vise?.id ?? null, invite: vise?.prompt ?? null, ouvre: r?.result?.open ?? null, mot, ok: ecran === 'Le lendemain. Tu as dormi dans le bureau.' && vise?.id === 'cap' && vise.prompt === 'Ramasser ton bonnet' && r?.result?.open === 'cap' && /Ouvre ce soir si tu veux\. Tu me diras/.test(mot ?? '') && !reste };
+  if (!menage.matin.ok) findings.add(`lendemain : ${JSON.stringify(menage.matin)}`);
 }
 // Un soir, une machine a servi : elle est sale et libre. Le temps est suspendu le temps du chiffon, aucun client ne vient s'y asseoir.
 const dirtyMachine = (g) => (g.state.day < 2 ? null : g.state.items.find((i) => !i.stored && g.wipe(i.id).ok)?.id ?? null);
@@ -496,7 +505,7 @@ async function firstPersonPart() {
   const aimed = await fp('aim'); const shown = (await fp('mode')).prompt;
   out.vise = aimed?.id ?? null; out.invite = shown;
   if (aimed?.id !== 'curtain') miss(`visée : ${JSON.stringify(aimed)}`);
-  if (shown !== 'Lever le rideau à moitié') miss(`invite affichée : ${shown}`);
+  if (shown !== 'Relever le rideau à moitié') miss(`invite affichée : ${shown}`);
   const r = await fp('interact');
   const curtain = await page.evaluate(() => window.__tycoon.game.state.quests.flags.curtain === true);
   out.interaction = r?.result?.message ?? null;
@@ -514,6 +523,8 @@ async function firstPersonPart() {
   if (p1.x > wall + 1e-6 || p2.x > wall + 1e-6) miss(`mur traversé : x=${p1.x}`);
   // Flèches montrées, salle vue sous plusieurs angles : rien n'a été compilé. Avant le PC, dont les vignettes ont leur propre éclairage.
   out.programmes = await newPrograms(); if (out.programmes.length) miss(`compilé en jeu : ${out.programmes.join(' ; ')}`);
+  // Le PC a besoin du courant (sim/places.js pcAccess) : le robot le remet avant de s'asseoir.
+  await page.evaluate(() => window.__tycoon.game.interact('breaker'));
   // 3. Entrer au bureau par sa porte (depuis le passage), puis viser l'écran du PC et s'asseoir (la caméra glisse vers l'écran,
   // puis le bureau du PC prend toute la page, le temps s'arrête). Deux fenêtres, puis « Se lever » : le bureau se referme, la
   // caméra revient, puis le voile.
@@ -578,6 +589,7 @@ function checkPlaces(end) {
   for (const k of ['telephone', 'indicateur', 'comptoir', 'cercle']) if (!lieux.captures[k]) ecarts.push(`capture manquante : ${k}`);
   if (menage.gestes.length !== 8 || !menage.gestes.every((x) => x.ok)) ecarts.push(`ménage : ${menage.gestes.filter((x) => x.ok).length} geste(s) réussi(s) sur 8`);
   if (!menage.photo?.ok) ecarts.push('photo avant / après');
+  if (!menage.matin?.ok) ecarts.push('lendemain et bonnet');
   if (!menage.machine?.ok) ecarts.push(`machine essuyée un soir : ${JSON.stringify(menage.machine)}`);
   // Au PC : les cinq applications des missions ont servi, chaque bouton a marché, et la pastille orange montrait la bonne.
   const used = new Set(pcSteps.map((x) => x.app));

@@ -350,3 +350,8 @@ test('liant : Échap ferme la feuille ouverte et le menu pause même si la pause
   env.win.fire('keydown', { code: 'Escape' });
   assert.equal(input.state.mode, 'cursor', 'Échap ferme le menu pause vers « Clique pour reprendre »');
 });
+
+test('liant : reprise tentée après coup (écran fermé par Échap) : refusée, aucun message, le voile suffit ; un vrai clic refusé, lui, le dit', async () => {
+  const errors = []; const env = setup({ onLockError: (m) => errors.push(m) }); const input = await env.make(); env.target.requestPointerLock = () => { env.target.lockRequests += 1; return Promise.reject(new Error('refus')); };
+  input.click({ quiet: true }); assert.equal(env.target.lockRequests, 1); env.doc.fire('pointerlockerror'); await new Promise((ok) => setImmediate(ok)); assert.deepEqual(errors, []); input.click(); await new Promise((ok) => setImmediate(ok)); assert.equal(errors.length, 1);
+});

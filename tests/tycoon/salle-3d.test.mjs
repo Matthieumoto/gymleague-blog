@@ -108,6 +108,11 @@ test('salle : l’heure du jeu règle le dehors, la porte s’ouvre, l’enseign
   avance(3, { doorOpen: true }); const [g, d] = nom('vantaux').children; assert.ok(g.position.x < -0.9 && d.position.x > 0.9); const avant = nom('bandeau').material; room.paintSign('Fonte', '#224488'); assert.notEqual(nom('bandeau').material, avant); assert.equal(nom('bandeau').material.color.getHexString(), '224488'); const meme = nom('bandeau').material; room.paintSign('Craie', '#224488'); assert.equal(nom('bandeau').material, meme);
 });
 
+test('façade vue de la rue (intro) : le trumeau du treuil a une face dehors, sans trou ni matière de plus', async (t) => {
+  const { nom, world } = await salle(t); const { facadePiers } = await S('fp/layout.js'); const pl = await plan(); world.updateMatrixWorld(true); const boite = new THREE.Box3(); const piers = facadePiers(pl); assert.ok(piers.length);
+  for (const p of piers) assert.ok(nom('ossature').children.some((o) => { boite.setFromObject(o); return boite.min.x <= p.x0 + 0.01 && boite.max.x >= p.x1 - 0.01 && boite.max.y > pl.room.h - 0.05 && boite.max.z > 0.1 && boite.min.z > 0.1; }), p.id);
+});
+
 test('salle : vue plan sans miroir, sans rue ni plafond, mur de face abaissé ; tout revient en première personne', async (t) => {
   const { room, state, avance, nom, erreurs, batch, world } = await salle(t); await room.ready; assert.equal(room.streetOk, false); assert.equal(erreurs.length, 1, 'signalée une fois'); assert.ok(nom('dehors-simple').visible && !nom('rue').visible, 'repli : le dehors en formes simples'); avance(0.1); const commande = new THREE.Group(); room.addDeco('facade', [commande]); room.addDeco('inconnu', [commande]);
   room.setView('plan'); for (let i = 0; i < 120; i += 1) room.planWalls(0, 1 / 60); for (const n of ['plafond', 'rue']) assert.equal(nom(n).visible, false, n); assert.ok(nom('miroir').parent.visible === false); assert.ok(nom('vitrages-plan').visible && nom('coupe').visible); assert.ok(nom('facade').scale.y < 0.2 && nom('wall_back').scale.y > 0.6); assert.equal(commande.visible, false); assert.ok(nom('cloisons').scale.y < 0.4); room.live(1 / 60); assert.equal(room.update(state, 1 / 60).getHexString(), 'eceef2');

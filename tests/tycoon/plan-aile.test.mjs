@@ -67,7 +67,7 @@ test('Q01 à Q08 : chaque cible est atteinte à pied depuis l’apparition, puis
   const { HOTSPOTS } = await S('data/hotspots.js'); const { aimAt, findTarget } = await S('sim/reach.js'); const st = await S('sim/state.js');
   for (const items of [[], asItems(EVENING), asItems([...EVENING, ['treadmill', 9, 2.5, 0], ['treadmill', 9.5, 8, 0]])]) {
     const grid = g.playerGrid(items); const state = await salleNettoyee(st.createState());
-    state.items = items.map((i) => ({ ...i, dirt: 0, status: 'ok' })); state.quests.flags.ticketFound = true;
+    state.items = items.map((i) => ({ ...i, dirt: 0, status: 'ok' })); state.quests.flags.ticketFound = true; state.quests.done.Q01 = 1;      // les horaires se posent le lendemain de la première nuit
     const goals = [...Object.entries(HOTSPOTS).map(([id, h]) => [id, h.stand]), ...['pc', 'counter'].map((id) => [id, g.PLAYER_ACCESS.find((a) => a.id === id)]), ['phone', g.PLAYER_ACCESS.find((a) => a.id === 'pc')]];
     const wc = items.find((i) => i.def === 'wc');
     if (wc) for (const id of ['clean_wc', 'clean_sink']) goals.push([id, { x: wc.x, z: wc.z + 1.3 }]);

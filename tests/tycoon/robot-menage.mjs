@@ -65,6 +65,13 @@ export function createCleaningRobot({ page, hold, release }) {
   return Object.freeze({ holdOn, rub, lines, wipeMachine, photo, percent, zone, aim, frames });
 }
 
+// Q01 finie : la fête, la photo, puis l'écran du lendemain (ui/nextday.js). Attend qu'il soit passé ; null s'il ne vient pas.
+export async function nextMorning(page, maxMs = 30000) {
+  const step = () => page.evaluate(() => { const n = document.querySelector('.nextday'); return n && !n.hidden ? n.dataset.step : null; }); const end = Date.now() + maxMs; let seen = null;
+  while (Date.now() < end) { const s = await step(); if (s === 'dark') seen = await page.evaluate(() => document.querySelector('.nextday').textContent); if (seen && !s) return seen.trim(); await page.waitForTimeout(80); }
+  return null;
+}
+
 // --- Joueur sans crochets (partie sur un compte) : la souris, le clavier et ce que la page affiche -----------------------------------------
 // Un navigateur sans écran refuse la capture de la souris : la page la joue. À poser avant d'ouvrir le jeu.
 export const allowCapture = (page) => page.addInitScript(() => {

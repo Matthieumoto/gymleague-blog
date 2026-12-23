@@ -45,10 +45,15 @@ test('une pièce finie retire sa part de la saleté de départ, la dernière met
   const fini = g.wipe(id); assert.deepEqual([fini.ok, fini.code, fini.message, fini.next], [false, 'clean', 'C’est déjà propre.', null]); assert.equal(g.wipePiece(id, 'seat').code, 'clean');
 });
 
-test('sous 0,15 rien à faire, sauf si le travail est commencé : la dernière pièce reste faisable', async () => {
-  const { g, it, id } = await banc(0.1499); assert.equal(g.wipe(id).code, 'clean'); assert.equal(g.wipePiece(id, 'seat').code, 'clean'); assert.equal(it.dirt, 0.1499);
-  it.dirt = 0.15; assert.equal(g.wipe(id).ok, true); g.wipePiece(id, 'seat'); assert.ok(it.dirt < 0.15); assert.equal(g.wipe(id).ok, true, 'commencé : on finit');
+test('jusqu’à 0,05 rien à faire, sauf si le travail est commencé : la dernière pièce reste faisable', async () => {
+  const { g, it, id } = await banc(0.05); assert.equal(g.wipe(id).code, 'clean'); assert.equal(g.wipePiece(id, 'seat').code, 'clean'); assert.equal(it.dirt, 0.05);
+  it.dirt = 0.0501; assert.equal(g.wipe(id).ok, true); g.wipePiece(id, 'seat'); assert.ok(it.dirt < 0.05); assert.equal(g.wipe(id).ok, true, 'commencé : on finit');
   for (const p of ['bar', 'plates', 'posts']) assert.equal(g.wipePiece(id, p).ok, true); assert.equal(it.dirt, 0);
+});
+
+test('machine neuve et WC nettoyés : rien à essuyer le jour même, un voile de poussière dès le lendemain', async () => {
+  const g = await etatApresQ03(); const postes = g.state.items.filter((i) => !i.stored && i.def !== 'bench'); assert.ok(postes.length >= 3); for (const it of postes) assert.equal(g.wipe(it.id).code, 'clean', it.def);
+  g.devSkipTo(2); const libres = g.state.items.filter((i) => !i.stored && !i.occ); assert.ok(libres.every((i) => i.dirt > 0.05)); assert.ok(libres.some((i) => g.wipe(i.id).ok));
 });
 
 test('machine prise ou attendue : le chiffon attend ; un geste commencé ne cède qu’à un client qui s’installe', async () => {

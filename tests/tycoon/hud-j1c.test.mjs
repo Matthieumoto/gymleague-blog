@@ -42,7 +42,7 @@ test('carte d’objectif : mission, étape, détail, rang ; journée libre sans 
   const t = await card(env);
   t.c.update(o('Q01', 'breaker', 2, 3, 'Les clés'), { plan: { rooms: [] }, point: { x: 4, z: 0 } });
   assert.deepEqual([t.el.querySelector('.goal-mission').textContent, t.title(), t.el.querySelector('.goal-detail').textContent, t.el.querySelector('.goal-count').textContent],
-    ['Les clés', 'Rétablis le courant', 'Au tableau électrique, dans la salle.', 'Étape 2 sur 3']);
+    ['Les clés', 'Cherche de la lumière', 'Au tableau électrique, dans la salle.', 'Étape 2 sur 3']);
   assert.deepEqual(t.log, [], 'premier affichage : aucune fête');
   const j = await card(env); j.c.update(null);
   assert.deepEqual([j.title(), j.el.querySelector('.goal-foot').hidden, j.el.querySelector('.goal-mission').hidden], ['Journée libre', true, true]);
@@ -53,12 +53,12 @@ test('carte d’objectif : mission, étape, détail, rang ; journée libre sans 
 test('carte d’objectif : étape finie → coche et disque, puis l’étape suivante', () => dom(async (env) => {
   const t = await card(env); const tick = t.el.querySelector('.goal-tick');
   t.c.update(o('Q01', 'curtain', 1, 3, 'Les clés')); t.c.update(o('Q01', 'breaker', 2, 3, 'Les clés'));
-  assert.deepEqual([t.title(), tick.hidden, t.el.dataset.state, t.c.phase], ['Lève le rideau', false, 'done', 'step']);
+  assert.deepEqual([t.title(), tick.hidden, t.el.dataset.state, t.c.phase], ['Regarde s’ils sont partis', false, 'done', 'step']);
   assert.equal(t.el.querySelectorAll('.plate').filter((n) => n.dataset.new === 'true').length, 2);
   assert.deepEqual(t.log, [['step', 'curtain']]);
-  t.c.update(o('Q01', 'breaker', 2, 3, 'Les clés')); assert.equal(t.title(), 'Lève le rideau', 'tenue pendant la fête');
+  t.c.update(o('Q01', 'breaker', 2, 3, 'Les clés')); assert.equal(t.title(), 'Regarde s’ils sont partis', 'tenue pendant la fête');
   t.timers.run(t.CARD.holdMs + 1);
-  assert.deepEqual([t.title(), tick.hidden, t.c.phase], ['Rétablis le courant', true, 'idle']);
+  assert.deepEqual([t.title(), tick.hidden, t.c.phase], ['Cherche de la lumière', true, 'idle']);
 }));
 
 test('carte d’objectif : mission finie → grande barre, « Ensuite », puis la mission suivante ; coupée par un écran', () => dom(async (env) => {

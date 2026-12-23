@@ -11,7 +11,7 @@ test('PC : il prend toute la page, arrête le temps, et se referme avant de rend
     assert.deepEqual([t.sheets.kind, t.sheets.closable, t.game.paused, t.pc.covers, t.pc.el.hidden, t.root.hidden], ['pc', true, true, true, false, true]);
     assert.deepEqual([t.pc.el.getAttribute('role'), t.pc.el.getAttribute('aria-modal'), t.pc.el.getAttribute('aria-label')], ['dialog', 'true', 'PC du bureau']);
     assert.deepEqual([t.desk.querySelectorAll('.pc-icon').map((b) => b.getAttribute('data-app')), t.dock.querySelectorAll('.pc-icon').length], [APPS, 7]); assert.equal(t.$('.fp-monitor-screen').children.length, 0, 'aucune fenêtre au départ');
-    t.image(); assert.match(t.$('.pc-bar').textContent, /Les Forges.*Bureau.*Jour 1, 17 h 30.*600,00.*Se lever/s); assert.equal(t.$('.pc-step').hidden, true, 'la carte de mission suffit');
+    t.image(); assert.match(t.$('.pc-bar').textContent, /Les Forges.*Bureau.*Jour 1, avant l’ouverture.*600,00.*Se lever/s); assert.equal(t.$('.pc-step').hidden, true, 'la carte de mission suffit');
     const stand = t.$('.fp-monitor-stand'); assert.match(stand.textContent, /Se lever.*Échap/); stand.click();
     assert.deepEqual([t.sheets.kind, t.game.paused, t.pc.covers, t.pc.el.hidden, t.log.ferme], [null, false, false, false, 0], 'le bureau s’efface d’abord');
     t.timers.run(200); assert.deepEqual([t.pc.el.hidden, t.log.ferme], [true, 1], 'puis la caméra peut se lever');
@@ -153,7 +153,7 @@ test('Aujourd’hui : renouvellements à demander, une réponse par ligne', asyn
 test('Style : aperçu direct, nom vide refusé, enregistrer repeint l’enseigne et le fond d’écran', async () => {
   const g = await etatApresQ03();
   await bureau(g, (t) => {
-    t.icone('style').click(); const champ = () => t.win('style').querySelector('.pc-input'); const enseigne = () => t.$('.pc-sign'); assert.equal(enseigne().textContent, 'LES FORGES'); assert.equal(champ().getAttribute('maxlength'), '28');
+    t.icone('style').click(); const champ = () => t.win('style').querySelector('.pc-input'); const enseigne = () => t.$('.pc-sign'); assert.equal(enseigne().textContent, 'LES FORGES'); assert.equal(champ().getAttribute('maxlength'), null, 'trop long : refusé avec sa raison, jamais coupé (histoire-ecrans)');
     champ().value = 'Le Hangar'; champ().fire('input'); t.win('style').querySelector('[aria-label="Violet"]').click(); assert.deepEqual([enseigne().textContent, enseigne().style.background, enseigne().style.color], ['LE HANGAR', '#7657a3', '#ffffff']); assert.equal(g.state.clubName, 'Les Forges', 'rien n’est changé avant Enregistrer');
     t.pc.draw(); assert.equal(champ().value, 'Le Hangar', 'le brouillon survit à un nouveau dessin'); assert.equal(champ().fire('keydown', { key: 'p' }).stopped, true, 'une touche du jeu tapée dans le nom ne ferme rien'); assert.equal(champ().fire('keydown', { key: 'Escape' }).stopped, false);
     t.bouton('style', 'Enregistrer').click(); assert.deepEqual([g.state.clubName, g.state.paint.color], ['Le Hangar', '#7657a3']); assert.match(t.$('.pc-back').textContent, /LE HANGAR/); t.image(); assert.equal(t.$('.pc-club').textContent, 'Le Hangar');
@@ -190,4 +190,11 @@ test('PC ouvert depuis la vue plan : au clavier, le focus revient au bouton ; à
 test('PC : aucune donnée nouvelle dans la sauvegarde, dispose nettoie tout', async () => {
   const g = await etatApresQ03(); const avant = g.serialize();
   await bureau(g, (t) => { for (const id of APPS) t.dockIcone(id).click(); t.image(5); t.sheets.close(); t.timers.run(5000); assert.equal(g.serialize(), avant); t.pc.dispose(); meme(t.env.doc.body.querySelector('.pc'), null); assert.equal(t.timers.size, 0); });
+});
+
+test('Finances : ouverture + encaissements + achats + reventes + frais + consommables = clôture, jour 1 compris', async () => {
+  const { daySums } = await S('ui/pc/apps/money.js'); const { etatApresQ03 } = await import('./helpers.mjs'); const g = await etatApresQ03(); const juste = () => { const rep = g.state.report[g.state.closedDays.at(-1)]; const { opening, resale } = daySums(g.state, rep); assert.equal(opening + rep.collected + rep.purchases + resale + rep.fixed + rep.consumables, rep.closing, `jour ${rep.day}`); return { opening, resale }; };
+  const soiree = () => { let n = 0; while (g.state.phase !== 'closed' && n++ < 200000) { g.advance(1 / 6); for (const v of g.atCounter()) if (!g.serve(v.id, { type: 'sell', payment: 'card' }).ok) g.serve(v.id, { type: 'trial' }); if (g.state.quests.flags.leakStarted) for (const id of ['leak_close', 'leak_clean', 'leak_open']) g.interact(id); if (g.curtain().ready) g.interact('curtain_down'); } assert.equal(g.closeCash().ok, true); };
+  soiree(); assert.deepEqual(juste(), { opening: 60000, resale: 0 }, 'les six cents euros du camion'); const avant = g.serialize(); await bureau(g, (t) => { t.icone('money').click(); const vu = t.win('money').textContent.replace(/\u00a0/g, ' '); assert.match(vu, /Ouverture600,00 €/); assert.match(vu, /Clôture\d+,\d\d €/); assert.doesNotMatch(vu, /Reventes/); t.sheets.close(); }); assert.equal(g.serialize(), avant, 'rien d’écrit');
+  g.nextDay(); const vendu = g.sell(g.state.items.find((i) => i.def === 'dumbbell_rack').id); assert.ok(vendu.ok, vendu.message); soiree(); const { resale } = juste(); assert.ok(resale > 0); await bureau(g, (t) => { t.icone('money').click(); assert.match(t.win('money').textContent, /Reventes\+/); });
 });
