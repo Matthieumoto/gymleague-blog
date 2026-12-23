@@ -272,7 +272,7 @@ Relecture du 23/12/2026 : 11 constats, tous corrigés, et un défaut trouvé par
 
 Préparer la base de test : MariaDB locale (Homebrew, socket `/tmp/mysql.sock`, utilisateur du système), base `GymLeague_test`, fichiers `config/db.php` et `config/oauth.php` factices (ignorés par git). Playwright : `npm ci` puis `npx playwright install chromium` dans le dépôt du blog.
 
-## Retours de la bêta, deuxième lot : codés et relus le 23/12/2026 (pas encore en ligne)
+## Retours de la bêta, deuxième lot : en ligne le 23/12/2026 (`gt-ffd1c533`)
 Aucune donnée sauvegardée nouvelle, serveur inchangé, soldes figés 235, 386, 344 et 218 €.
 
 | Sujet | Ce qui change |
