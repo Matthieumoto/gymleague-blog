@@ -6,8 +6,8 @@ import { LULL_TEXT, fmt } from '../data/texts.js';
 
 const FADE = 0.35;                   // s : l'écran s'assombrit avant que l'heure bouge (fp/story.css, .lull)
 
-// shell : hud, audio ; toDo() : reste-t-il une machine à poser ou à essuyer, une étape à faire ? ; root : page.
-export function createLullControl({ game, shell, toDo = () => false, root = document.body }) {
+// shell : hud, audio ; hold() : ce qu'il regarde se propose à lui, l'heure ne bouge pas ; toDo() : reste-t-il une machine à poser ou à essuyer, une étape à faire ? ; root : page.
+export function createLullControl({ game, shell, toDo = () => false, hold = () => false, root = document.body }) {
   const { hud, audio } = shell; let calm = 0; let phase = null; let left = 0; let shown = '';
   const clock = h('strong', {}); const top = h('span', { class: 'lull-top' }, LULL_TEXT.top); const el = h('div', { class: 'lull', 'aria-hidden': 'true' }, top, clock, h('span', { class: 'lull-foot' }, LULL_TEXT.foot)); el.dataset.on = 'false'; root.append(el);
   function paint() { const t = clockStr(game.state.t); if (t !== shown) { shown = t; clock.textContent = t; } }
@@ -21,7 +21,7 @@ export function createLullControl({ game, shell, toDo = () => false, root = docu
         if (phase === 'fade') { left -= dt; if (left <= 0) phase = game.leap() ? 'run' : 'stop'; } else if (!game.leaping) end();
         if (phase === 'stop') end(); return;
       }
-      if (!free || moving || !game.lull()) { calm = 0; return; }
+      if (!free || moving || hold() || !game.lull()) { calm = 0; return; }
       const busy = toDo(); calm += dt; if (calm < (busy ? CFG.lull.hold : CFG.lull.calm)) return;
       calm = 0; phase = 'fade'; left = FADE; top.textContent = busy ? LULL_TEXT.idle : LULL_TEXT.top; paint(); el.dataset.on = 'true'; audio.soften?.(true);
     },

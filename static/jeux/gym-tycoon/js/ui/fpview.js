@@ -20,10 +20,12 @@ const GLIDE_RATE = 3;                // 1/s : le regard rejoint la porte en une 
 const idsOf = (signals, kind) => signals.filter((x) => x.kind === kind).map((x) => x.id);
 
 // start : pose de départ { x, z, yaw, pitch } (fp/start.js), sinon le point d'apparition ; onSaid(visite) : un client vient de parler ; onEvents(liste) :
-// évènements de la simulation depuis l'image d'avant (cette vue est la seule à les vider).
-export function createFpView({ game, renderer, hud, audio, getSettings, start = game.spawn(), onSaid = () => {}, onEvents = () => {} }) {
+// évènements de la simulation depuis l'image d'avant (cette vue est la seule à les vider) ; extra(cible, invite) : invite complétée (s'entraîner).
+export function createFpView({ game, renderer, hud, audio, getSettings, start = game.spawn(), onSaid = () => {}, onEvents = () => {}, extra = (t, invite) => invite }) {
   const plan = game.plan(); const PLAYER = plan.player;
-  const speeds = Object.freeze({ walkSpeed: PLAYER.walkSpeed, runSpeed: PLAYER.runSpeed });
+  // Le pas s'allonge un peu avec l'endurance (Game.body().effects.marche), relu une fois par seconde.
+  let speeds = Object.freeze({ walkSpeed: PLAYER.walkSpeed, runSpeed: PLAYER.runSpeed }); let strideAt = 0;
+  function stride(dt) { strideAt -= dt; if (strideAt > 0) return; strideAt = 1; const k = game.body?.().effects.marche ?? 1; if (speeds.walkSpeed !== PLAYER.walkSpeed * k) speeds = Object.freeze({ walkSpeed: PLAYER.walkSpeed * k, runSpeed: PLAYER.runSpeed * k }); }
   const zones = parquetZones(plan); const phone = phoneSpot(plan); const bell = bellSpot(plan); const till = tillSpot(plan); const kiosk = kioskSpot(plan);
   let body = bodyAt(start);
   let target = null; let first = () => null; let cues = null; let ring = null; let shot = null; let promptCtx = {}; let glide = null;
@@ -43,7 +45,7 @@ export function createFpView({ game, renderer, hud, audio, getSettings, start = 
   const promptOf = (t) => (t.id === CURTAIN ? curtainPrompt(game.curtain()) : promptFor(t, { ...promptCtx, status: statusOf(t) }));      // rideau : à maintenir, ou la raison d'attendre
   // Machine posée et libre : sa touche de déplacement s'ajoute, qu'on puisse ou non l'essuyer.
   const withMove = (t, invite) => (invite && t?.kind === 'item' && !game.moveBlock(t.id) ? { ...invite, move: true } : invite);
-  const inviteOf = (t) => withMove(t, first(t) ?? (t ? promptOf(t) : null));
+  const inviteOf = (t) => extra(t, withMove(t, first(t) ?? (t ? promptOf(t) : null)));
 
   // quiet : jeu suspendu (menu pause, voile) ; la sonnerie se tait puis reprend si l'appel sonne encore.
   // Clochette : un client ARRIVE à sa place au comptoir (signaux de la simulation) ; main levée : une nouvelle décision.
@@ -71,7 +73,7 @@ export function createFpView({ game, renderer, hud, audio, getSettings, start = 
   // isGoal(cible, clients au comptoir) : la cible visée est celle de l'étape en cours (touche orange) ;
   // invite(cible ou null) : invite du ménage, ou null pour laisser l'invite ordinaire.
   function frame(dt, { actions, playing, visible, quiet = false, camera = null, signals = null, aim: aiming = true, isGoal = null, gesture = false, invite: before = () => null }) {
-    const s = getSettings(); const list = signals ?? game.signals(); first = before;
+    const s = getSettings(); const list = signals ?? game.signals(); first = before; stride(dt);
     if (glide && (!playing || camera || Object.values(actions).some(Boolean))) glide = null;      // le joueur bouge : il reprend la main
     if (glide) { const next = glideLook(body, glide, dt, GLIDE_RATE); if (next) body = withLook(body, next); else glide = null; }
     const r = stepBody(body, { actions, dt, enabled: playing && !camera, headBob: s.headBob, speeds }, step);

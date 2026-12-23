@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const donnees = (fichier) => import(new URL(`../../static/jeux/gym-tycoon/js/data/${fichier}`, import.meta.url).href);
-const FICHIERS = Object.freeze(['texts.js', 'calls.js', 'campaign.js', 'people.js', 'steps.js', 'renov.js', 'renov-text.js', 'pieces.js', 'notebook.js', 'intro.js']);
+const FICHIERS = Object.freeze(['texts.js', 'calls.js', 'campaign.js', 'people.js', 'steps.js', 'renov.js', 'renov-text.js', 'pieces.js', 'notebook.js', 'intro.js', 'training.js', 'reputation.js', 'train-text.js']);
 
 // Mots de moquerie liés au corps, écrits comme on les lit. Comparaison sans accents ni casse, en mots entiers,
 // avec un « s » ou un « x » final facultatif (pluriels). D'abord la liste minimale du contrat, puis des formes voisines.
@@ -92,4 +92,10 @@ test(`respect : aucun mot de moquerie liée au corps dans ${FICHIERS.join(', ')}
     const lignes = trouvees.map(({ fichier, chemin, mot, texte }) => `${fichier} › ${chemin} : « ${mot} » dans « ${extrait(texte)} »`);
     assert.fail(`Texte moqueur envers le corps (${trouvees.length} occurrence(s)) :\n  ${lignes.join('\n  ')}`);
   }
+});
+
+// Le corps du héros se dit en gestes et en charges, jamais en mesures : ni poids, ni taille, ni tour, ni corps comparé, ni absence reprochée.
+const MESURES = /\b(ton|votre|de) poids\b|\bkilos?\b|tour de (taille|bras)|\bimc\b|maigr|grossi|minceur|calorie|\bgras(se)?\b|avant.*c.était|tu as manqué|dépêche|plus que \d+ (minutes|secondes)|euros? réels?/i;
+test('respect : l’entraînement et la réputation ne parlent ni de mesures du corps, ni de comparaison, ni d’absence', async () => {
+  for (const fichier of ['training.js', 'reputation.js', 'train-text.js']) for (const { chemin, texte } of chaines(await donnees(fichier))) assert.doesNotMatch(texte, MESURES, `${fichier} › ${chemin}`);
 });

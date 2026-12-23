@@ -30,11 +30,12 @@ export const opensWithIntro = (state, params, dev) => wantsIntro(state) && !(dev
 
 // shell : fpshell.js ; input : fp/input.js ; fp : fpview.js ; start : pose de départ du joueur ; isPlan(), toFirst() : vue plan, et retour en première
 // personne ; drop(action) : la touche n'a plus rien à tenir ; onIntro() : l'intro va jouer, les repères du jeu s'effacent ;
-// pageWaits() : une page du carnet attend d'être lue ; toDo() : il reste une machine à poser ou à essuyer, ou une étape à faire (l'horloge attend plus longtemps).
-export function createStory({ game, renderer, shell, still, input, fp, start, isPlan = () => false, toFirst = () => {}, onIntro = () => {}, pageWaits = () => false, toDo = () => false, root = document.body, make = createIntro, makeNextDay = createNextDay }) {
+// pageWaits() : une page du carnet attend d'être lue ; toDo() : il reste une machine à poser ou à essuyer, ou une étape à faire (l'horloge attend plus longtemps) ;
+// offered() : « S'entraîner » est sous ses yeux (elle n'avance pas).
+export function createStory({ game, renderer, shell, still, input, fp, start, isPlan = () => false, toFirst = () => {}, onIntro = () => {}, pageWaits = () => false, toDo = () => false, offered = () => false, root = document.body, make = createIntro, makeNextDay = createNextDay }) {
   const { hud, audio } = shell; const state = () => game.state; const door = game.plan().door; const capAt = game.plan().cap;
   let intro = null; let later = []; let night = null; let woken = false; let sink = null; let cardIn = 0; let pushed = 0; let told = false; let page = null; let noted = false; let marked = false;
-  const wait = createWaitControl({ game, shell, drop: () => input.drop('wait') }); const lull = createLullControl({ game, shell, toDo: () => isPlan() || toDo(), root });
+  const wait = createWaitControl({ game, shell, drop: () => input.drop('wait') }); const lull = createLullControl({ game, shell, toDo: () => isPlan() || toDo(), hold: () => !isPlan() && offered(), root });
   const nextday = makeNextDay({ root, still, isAct: (code) => code === shell.settings.keys.interact, onDark: wake, onDone: () => { night = null; woken = false; cardIn = CARD_LATE; } });
 
   // --- Intro ---

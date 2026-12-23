@@ -1,0 +1,82 @@
+/* Une série (fp/trainview.js) et la réputation en jeu (fp/reputeview.js). Jetons : theme.css. L'anneau se lit sur un mur blanc comme dans le noir :
+   piste sombre, remplissage blanc cerné, zone orange. */
+.fp-train { position: absolute; inset: 0; } .fp-prompt-move { order: 2; } .fp-prompt-train { order: 1; }
+.tr-center { position: absolute; left: 50%; top: 36%; display: grid; justify-items: center; gap: .625rem; transform: translate(-50%, -5.25rem); transition: transform var(--vite) var(--courbe); }
+.tr-dial { position: relative; width: 10.5rem; height: 10.5rem; }
+.tr-ring { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.tr-ring circle { fill: none; } .tr-track { stroke: rgb(20 20 22 / .5); stroke-width: 17; } .tr-near { stroke: rgb(255 255 255 / .34); stroke-width: 11; }
+.tr-just { stroke: var(--orange); stroke-width: 17; } .tr-edge { stroke: #fff; stroke-width: 0; transition: stroke-width var(--presse); }
+.tr-fill { stroke: #fff; stroke-width: 7; } .tr-ring .tr-head { fill: #fff; stroke: rgb(20 20 22 / .55); stroke-width: 2; transform: rotate(90deg); transform-origin: 50% 50%; }
+.tr-center[data-hot="true"] .tr-just { stroke: var(--orange-vif); stroke-width: 24; } .tr-center[data-hot="true"] .tr-head { fill: var(--orange-vif); stroke: #fff; stroke-width: 3; }
+.tr-burst { position: absolute; inset: .5rem; border-radius: 50%; border: .375rem solid #fff; opacity: 0; }
+.tr-burst[data-v="juste"] { border-color: var(--orange-vif); box-shadow: 0 0 2.25rem rgb(255 125 48 / .8), inset 0 0 2.25rem rgb(255 125 48 / .55); }
+.tr-burst[data-v="juste"][data-turn="a"] { animation: tr-burst 520ms var(--courbe); } .tr-burst[data-v="juste"][data-turn="b"] { animation: tr-burst-b 520ms var(--courbe); }
+.tr-burst[data-v="presque"][data-turn="a"] { animation: tr-soft 420ms var(--courbe); } .tr-burst[data-v="presque"][data-turn="b"] { animation: tr-soft-b 420ms var(--courbe); }
+@keyframes tr-burst { 0% { opacity: 1; transform: scale(.94); } 100% { opacity: 0; transform: scale(1.42); } } @keyframes tr-burst-b { 0% { opacity: 1; transform: scale(.94); } 100% { opacity: 0; transform: scale(1.42); } }
+@keyframes tr-soft { 0% { opacity: .7; } 100% { opacity: 0; } } @keyframes tr-soft-b { 0% { opacity: .7; } 100% { opacity: 0; } }
+
+.tr-dots { display: flex; gap: .4375rem; padding: .4375rem .625rem; border-radius: var(--r-pilule); background: rgb(20 20 22 / .5); }
+.tr-dots i { width: .75rem; height: .75rem; border-radius: 50%; box-shadow: inset 0 0 0 2px rgb(255 255 255 / .5); }
+.tr-dots i[data-v="juste"] { background: var(--orange-vif); box-shadow: 0 0 .5rem rgb(255 125 48 / .85); } .tr-dots i[data-v="presque"] { background: #fff; box-shadow: none; } .tr-dots i[data-v="rate"] { background: rgb(255 255 255 / .3); box-shadow: none; transform: scale(.7); }
+.tr-dots i[data-turn] { animation: tr-pop var(--vite) var(--courbe); } @keyframes tr-pop { from { transform: scale(1.9); } }
+.fp-hud .tr-cue { display: flex; align-items: center; gap: .5rem; min-height: 2.5rem; padding: 0 .625rem 0 1rem; border-radius: var(--r-pilule); background: var(--plaque); box-shadow: var(--ombre-hud); font-size: 1.125rem; font-weight: 600; letter-spacing: -.01em; }
+.tr-cue:not(:has(kbd:not([hidden]))) { padding-right: 1rem !important; } .tr-cue:not(:has(> :not([hidden]))) { visibility: hidden; } .tr-cue:has(span[hidden]) { padding-left: .625rem !important; }
+.tr-center[data-cue="release"] .tr-cue { background: var(--orange); color: var(--sur-orange); }
+.tr-center[data-cue="hold"] .tr-cue { animation: tr-breathe 1.8s ease-in-out infinite; } @keyframes tr-breathe { 50% { transform: scale(1.04); } }
+
+/* La lumière monte avec les justes d'affilée : un cadre chaud, jamais un clignotement. */
+.tr-glow { position: absolute; inset: 0; opacity: 0; transition: opacity 700ms; background: radial-gradient(ellipse at 50% 46%, transparent 46%, rgb(255 138 48 / .2) 78%, rgb(255 106 19 / .5)); }
+.tr-glow[data-layer="1"] { opacity: .3; } .tr-glow[data-layer="2"] { opacity: .52; } .tr-glow[data-layer="3"] { opacity: .76; } .tr-glow[data-layer="4"] { opacity: 1; }
+
+/* Bas de l'écran : bilan, puis charge de la prochaine série. */
+.tr-panel { position: absolute; left: 50%; bottom: var(--marge); display: grid; gap: .75rem; width: 32rem; max-width: calc(100vw - 2 * var(--marge)); transform: translateX(-50%); animation: tr-up var(--ouvre) var(--courbe); } @keyframes tr-up { from { opacity: 0; transform: translate(-50%, 1rem); } }
+.tr-report, .tr-pick { padding: .875rem 1.25rem; border-radius: var(--r-carte); background: var(--plaque); box-shadow: var(--ombre-hud); }
+.tr-report { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .375rem 1.25rem; } .tr-title { font-size: 1.375rem; letter-spacing: -.02em; }
+.tr-stats { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .25rem 1.25rem; } .tr-stat { display: flex; align-items: baseline; gap: .4375rem; } .tr-stat strong { font-size: 1.25rem; color: var(--orange-texte); }
+.tr-next { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .875rem; color: var(--encre-2); } .tr-next .tr-bar { height: .75rem; }
+/* Le bilan est là : l'anneau remonte, sa consigne reste au-dessus. */ .fp-train:has(.tr-report:not([hidden])) .tr-center { transform: translate(-50%, -8rem); }
+.tr-bar { position: relative; height: .5rem; border-radius: var(--r-pilule); background: var(--rail); overflow: hidden; } .tr-bar i { position: absolute; inset: 0 auto 0 0; border-radius: var(--r-pilule); }
+.tr-was { width: var(--was); background: var(--encre); z-index: 1; } .tr-now { width: var(--now); min-width: .5rem; background: var(--orange); } .tr-report[data-turn="a"] .tr-now { animation: tr-grow 900ms var(--courbe); } .tr-report[data-turn="b"] .tr-now { animation: tr-grow-b 900ms var(--courbe); }
+@keyframes tr-grow { from { width: var(--was); } } @keyframes tr-grow-b { from { width: var(--was); } }
+.fp-hud .tr-news { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .375rem; } .tr-news:empty { display: none !important; } .tr-news li { padding: .1875rem .75rem; border-radius: var(--r-pilule); background: var(--fond); font-weight: 500; } .tr-news li[data-kind="big"] { background: var(--orange); color: var(--sur-orange); font-weight: 600; }
+.tr-what { display: flex; align-items: baseline; gap: .625rem; } .tr-what strong { font-size: 1.125rem; letter-spacing: -.015em; } .tr-machine { color: var(--encre-2); }
+.tr-loads { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .625rem; margin: .5rem 0 .625rem; } .fp-hud .tr-loads ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: .375rem; }
+.tr-loads li { display: grid; justify-items: center; padding: .4375rem .25rem; border-radius: var(--r-ligne); color: var(--encre-2); line-height: 1.2; transition: background var(--presse), color var(--presse); } .tr-loads li strong { font-size: 1.25rem; letter-spacing: -.02em; color: var(--encre); } .tr-loads li span { font-size: .875rem; }
+/* Ce qu'une série parfaite donnerait à cette charge. */ .tr-loads li small { min-height: 1.2em; font-size: .8125rem; } 
+.tr-loads li[aria-current="true"] { background: var(--encre); color: rgb(255 255 255 / .8); } .tr-loads li[aria-current="true"] strong { color: #fff; } .tr-loads kbd[data-off="true"] { opacity: .35; }
+.fp-hud .tr-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-size: .9375rem; } .tr-dose { color: var(--encre-2); } .tr-dose[data-id="full"] { color: var(--encre); font-weight: 500; }
+/* Pendant une série : la mission s'efface, les gens qui attendent restent. */
+:is(.goal-card, .fp-tool) { transition: opacity var(--vite), transform var(--vite); } body.training .goal-card { opacity: 0; } body.training .fp-reticle { visibility: hidden; } .fp-train:not([hidden]) ~ .fp-captions { bottom: calc(var(--marge) + 13.5rem); }
+@media (max-width: 80rem) { body.training .fp-waiting { bottom: calc(var(--marge) + 12.5rem); } }
+@media (max-height: 40rem) { .tr-center, .fp-train:has(.tr-report:not([hidden])) .tr-center { transform: translate(-50%, -7rem); } .tr-dial { width: 8.5rem; height: 8.5rem; } }
+@media (prefers-reduced-motion: reduce) { .tr-burst[data-v="juste"][data-turn] { animation-name: tr-soft; } .tr-burst[data-v="juste"][data-turn="b"] { animation-name: tr-soft-b; } .tr-center[data-cue="hold"] .tr-cue, .tr-dots i[data-turn], .tr-panel, .tr-report[data-turn] .tr-now { animation: none; } }
+
+/* --- Réputation (fp/reputeview.js) : sous la caisse, la pilule du niveau, puis la ligne du corps. --- */
+.rp-stack { position: absolute; right: var(--marge); top: calc(var(--marge) + 3.75rem); display: grid; justify-items: end; gap: .375rem; } .rp-row { display: flex; align-items: center; gap: .5rem; }
+.fp-repute { display: flex; align-items: center; gap: .5rem; height: 2.25rem; padding: 0 .9375rem 0 .3125rem; border-radius: var(--r-pilule); background: var(--plaque); box-shadow: var(--ombre-hud); font-size: .9375rem; white-space: nowrap; }
+.rp-sign { display: grid; place-items: center; width: 1.625rem; height: 1.625rem; border-radius: 50%; background: var(--orange); color: var(--sur-orange); } .rp-sign .ic { width: 1.0625rem; height: 1.0625rem; } .rp-level { font-size: 1.0625rem; }
+.rp-bar { position: relative; width: 4.5rem; height: .4375rem; border-radius: var(--r-pilule); background: var(--rail); overflow: hidden; } .rp-bar i { position: absolute; inset: 0 auto 0 0; width: var(--share, 0%); border-radius: var(--r-pilule); background: var(--orange); transition: width 600ms var(--courbe); }
+.rp-next { max-width: 13rem; overflow: hidden; text-overflow: ellipsis; color: var(--encre-2); } .fp-repute[data-turn="a"] .rp-sign { animation: rp-hop 420ms var(--courbe); } .fp-repute[data-turn="b"] .rp-sign { animation: rp-hop-b 420ms var(--courbe); } @keyframes rp-hop { 40% { transform: scale(1.35); } } @keyframes rp-hop-b { 40% { transform: scale(1.35); } }
+.rp-gain { padding: .125rem .625rem; border-radius: var(--r-pilule); background: var(--orange); color: var(--sur-orange); font-weight: 700; } .rp-gain[data-turn="a"] { animation: rp-gain 1900ms var(--courbe) both; } .rp-gain[data-turn="b"] { animation: rp-gain-b 1900ms var(--courbe) both; }
+@keyframes rp-gain { 0% { opacity: 0; transform: translateX(1rem) scale(.7); } 14% { opacity: 1; transform: scale(1.12); } 24%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; } } @keyframes rp-gain-b { 0% { opacity: 0; transform: translateX(1rem) scale(.7); } 14% { opacity: 1; transform: scale(1.12); } 24%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.rp-body { height: 1.9375rem; padding: 0 .875rem 0 .75rem; font-size: .875rem; color: var(--encre-2); } .rp-dots { display: flex; gap: .1875rem; } .rp-dots i { width: .5rem; height: .5rem; border-radius: 50%; background: var(--rail); } .rp-body[data-left="1"] .rp-dots i:nth-child(-n+1), .rp-body[data-left="2"] .rp-dots i:nth-child(-n+2), .rp-body[data-left="3"] .rp-dots i { background: var(--encre); }
+/* Le montant de la caisse et la touche du temps passent dessous. */
+.fp-hud:has(.rp-stack:not([hidden])) :is(.fp-amount, .fp-wait) { top: calc(var(--marge) + 6.5rem); } .fp-hud:has(.rp-stack:not([hidden]) .rp-body:not([hidden])) :is(.fp-amount, .fp-wait) { top: calc(var(--marge) + 8.75rem); }
+body.veiled .rp-stack, body.veiled .fp-level { visibility: hidden; } body.hushed .rp-stack { opacity: 0; } .fp-monitor:not([hidden]) ~ .rp-stack { visibility: hidden; } body.training .rp-body { visibility: hidden; }
+/* Un niveau gagné. */
+.fp-level { position: absolute; left: 50%; top: 5rem; display: flex; align-items: center; gap: 1.125rem; width: max-content; min-width: 18rem; max-width: min(30rem, calc(100vw - 2 * var(--marge))); padding: 1.125rem 1.75rem 1.125rem 1.125rem; border-radius: var(--r-panneau); background: var(--plaque); box-shadow: var(--ombre-hud), 0 0 4rem rgb(255 125 48 / .45); transform: translateX(-50%); animation: rp-level 520ms var(--courbe); }
+@keyframes rp-level { 0% { opacity: 0; transform: translate(-50%, 1.5rem) scale(.9); } 60% { transform: translate(-50%, 0) scale(1.03); } }
+.rp-badge { display: grid; place-items: center; flex: none; width: 4rem; height: 4rem; border-radius: 50%; background: var(--orange); color: var(--sur-orange); } .rp-badge .ic { width: 2.25rem; height: 2.25rem; } .fp-hud .rp-kicker { font-size: 1rem; font-weight: 600; color: var(--orange-texte); }
+.fp-level h2 { font-size: 1.75rem; font-weight: 600; line-height: 1.1; letter-spacing: -.028em; text-wrap: balance; } .fp-hud .rp-text { margin-top: .25rem; line-height: 1.35; color: var(--encre-2); text-wrap: pretty; } .fp-hud .fp-level ul { display: flex; flex-wrap: wrap; gap: .375rem; margin-top: .5rem; } .fp-level li { display: flex; align-items: center; gap: .375rem; padding: .1875rem .75rem .1875rem .5rem; border-radius: var(--r-pilule); background: var(--fond); font-size: .9375rem; font-weight: 500; } .fp-level li .ic { width: 1rem; height: 1rem; color: var(--orange-texte); }
+@media (max-width: 78rem) { .fp-level { top: 13.75rem; } } @media (max-width: 60rem) { .rp-next { display: none; } } @media (prefers-reduced-motion: reduce) { .fp-level, .fp-repute[data-turn] .rp-sign, .rp-gain[data-turn] { animation: none; } .rp-bar i { transition: none; } }
+
+/* --- Au PC (ui/pc/apps/repute.js). --- */
+.rp-head { display: flex; align-items: center; gap: 1rem; margin: .25rem 0 .5rem; } .rp-head > div { flex: 1; min-width: 0; } .rp-head strong { font-size: 1.25rem; letter-spacing: -.02em; } .rp-head small { display: block; font-size: .9375rem; color: var(--encre-2); }
+.rp-disc { display: grid; place-items: center; flex: none; width: 4rem; height: 4rem; border-radius: 50%; background: var(--orange); color: var(--sur-orange); font-size: 1.75rem; font-weight: 700; letter-spacing: -.04em; box-shadow: inset 0 0 0 .1875rem var(--orange), inset 0 0 0 .3125rem rgb(255 255 255 / .55); }
+.rp-pcbar { height: .625rem; margin: .375rem 0; border-radius: var(--r-pilule); background: var(--rail); overflow: hidden; } .rp-pcbar i { display: block; width: var(--share); height: 100%; min-width: .375rem; border-radius: inherit; background: var(--orange); }
+.pc .rp-up { margin: .25rem 0; color: var(--orange-texte); font-size: 1.0625rem; } .rp-gift { display: grid; place-items: center; flex: none; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--fond); color: var(--orange-texte); }
+.rp-names, .rp-forces { margin: 0; padding: 0; list-style: none; } .rp-names { display: flex; flex-wrap: wrap; gap: .375rem; } .rp-names li { padding: .25rem .875rem; border-radius: var(--r-pilule); background: var(--fond); font-weight: 500; }
+.rp-lines li strong { color: var(--vert); } .rp-lines li[data-up] { background: var(--orange); color: var(--sur-orange); font-weight: 600; }
+.rp-forces li { display: grid; grid-template-columns: 5.5rem 1fr 3rem; align-items: center; gap: .75rem; min-height: 2rem; } .rp-forces strong { text-align: right; } .rp-forces .rp-pcbar { margin: 0; } .rp-forces .rp-pcbar i { background: var(--encre); }
+.pc .rp-encore { margin-top: 1rem; padding: .25rem .875rem; border-radius: var(--r-carte); background: var(--fond); } .rp-encore .pc-mini { background: var(--papier); }
+body.training .fp-level { top: var(--marge); }

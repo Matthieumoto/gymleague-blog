@@ -16,6 +16,8 @@ Animations : Assets/Animations/<dossier>/<nom>.max.fbx -> <GENS_SOURCES>/animati
 Construire (Blender 5.3, sans fenêtre ; cwebp requis) :
   export GENS_SOURCES=/chemin/vers/les/sources
   Blender --background --factory-startup --python tools/blender/gens_corps.py            # assets/people/<personnage>/
+  Blender --background --factory-startup --python tools/blender/gens_tenues.py           # heros-tenues/ : tee-shirt, débardeur, bras nus, deux coupes (après gens_corps.py)
   Blender --background --factory-startup --python tools/blender/gens_animations.py       # animations.glb et mouvements.json
   node tools/gens-check.mjs                                                              # budgets, squelette, formes, licence
 Distribution des personnages (qui vient d'où, retouches) : gens_personnages.py.
+Le héros garde ici ses proportions d'origine : sa silhouette, continue, est calculée dans le jeu (ui/people-shape.js).

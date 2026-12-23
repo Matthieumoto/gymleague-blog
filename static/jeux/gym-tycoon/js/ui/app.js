@@ -26,6 +26,7 @@ import { createWhoCard } from './whocard.js';
 import { createGuideControl } from './guidectl.js';
 import { createRenovation } from './renovation.js';
 import { createStory, opensWithIntro } from './story.js';
+import { createProgress, progressViews } from './progress.js';
 import { bindLeave } from './leave.js';
 import { createCurtainControl } from './curtainctl.js';
 import { createLeaveNotes } from './leavenotes.js';
@@ -113,9 +114,10 @@ function run(entry, opening, intro) {
   const goal = createObjectiveCard({ el: $('objective'), ...cheers });
   // Bureau du PC : posé sous le voile et les messages. « Se lever », le jour suivant et une pose le referment ; la caméra ne revient
   // qu'une fois l'écran refermé.
-  const pc = createDesktop({ game, rid, still, ...cheers, face: thumbs.face, machine: thumbs.machine, say: (r, action, o) => tell(r, action, o), sound: () => shell.audio.play(SOUNDS.CLICK), settingsForm: () => shell.settingsForm(),
+  const pc = createDesktop({ game, rid, still, ...cheers, face: thumbs.face, machine: thumbs.machine, say: (r, action, o) => tell(r, action, o), sound: () => shell.audio.play(SOUNDS.CLICK), settingsForm: () => shell.settingsForm(), startTraining: (id) => startTraining(id),
     openPhoto: () => renov.openPhoto(), startPlacing: (p) => startPlacing(p), onLeave: () => sheets.close(), onClosed: () => { if (seat.seated) { seat.stand(); syncCursor(); } } });
-  const shell = createFpShell({ root: document.body, onResume: () => input.resume(), face: thumbs.face, machine: thumbs.machine, layers: [goal.banner, pc.el], still,
+  const growth = progressViews();      // série du héros, réputation de la salle
+  const shell = createFpShell({ root: document.body, onResume: () => input.resume(), face: thumbs.face, machine: thumbs.machine, layers: [goal.banner, ...growth.layers, pc.el], still,
     menuActions: [{ id: 'plan', label: 'Vue plan', key: 'plan', onClick: (e) => setView('toggle', { keyboard: e?.detail === 0 }) }, { id: 'intro', label: COPY.replay, onClick: () => story.replay() }, { id: 'quit', label: 'Sauvegarder et quitter', foot: true, onClick: quit }],
     onSaveError: (m) => tell({ ok: false, message: m }) });
   const { hud, audio } = shell;
@@ -123,7 +125,8 @@ function run(entry, opening, intro) {
   // Pendant le tutoriel et en fin de soirée, le joueur arrive face aux flèches ; sinon à l'entrée, face à la salle.
   const start = startPose({ spawn: game.spawn(), target: guideNow(st(), { plan }).target, path: (a, b) => game.playerPath(a, b) });
   const leaveNotes = createLeaveNotes({ game, hud });      // un client repart sans signer : sa raison, en une ligne
-  const fp = createFpView({ game, renderer, hud, audio, getSettings: () => shell.settings, start, onSaid: leaveNotes.said, onEvents: (list) => story.events(list) });
+  const fp = createFpView({ game, renderer, hud, audio, getSettings: () => shell.settings, start, onSaid: leaveNotes.said, onEvents: (list) => { story.events(list); progress.events(list); }, extra: (t, invite) => progress.invite(t, invite) });
+  const progress = createProgress({ views: growth, game, renderer, shell, fp, still, held: () => input.pressing, drop: () => dropHolds(), tell });
   renderer.present.then(() => thumbs.warm(['marc']));      // l'appel du début
   renderer.onEnter((id, name) => { thumbs.face(id, name); });      // les autres visages quand leur corps est déjà dans la salle : rien d'inutile n'est chargé
   window.addEventListener('pagehide', (e) => { if (!e.persisted) thumbs.dispose(); });
@@ -173,7 +176,7 @@ function run(entry, opening, intro) {
   // keyboard : la vue plan s'ouvre d'une touche sur un bouton ; le focus y va, et Tab passe d'un bouton à l'autre. Dans le noir du lendemain, seule
   // l'histoire change de vue (inDark).
   function setView(type, { keyboard = false, inDark = false } = {}) {
-    if (story.frozen && !inDark) return; const next = nextView(view, type); if (next === view) return;
+    if (story.frozen && !inDark) return; progress.reset(); const next = nextView(view, type); if (next === view) return;
     const changed = next.view !== view.view; view = next;
     if (changed) { renderer.setView(view.view); document.body.classList.toggle('fp', isFp()); hud.setPlanView(isPlan()); planView.hideTip(); hud.clearFlash(); renderer.resize(); }
     syncCursor(); navigating = keyboard && isPlan(); if (navigating) planView.land();
@@ -233,7 +236,7 @@ function run(entry, opening, intro) {
     call: () => pickUp(),
     // Main levée (D7) : choix en cercle sans libérer la souris ; en vue plan, la feuille de secours.
     decision: (r) => { if (isFp()) { hud.clearFlash(); radial.start(r.id); } else sheets.open('decision', { visitId: r.id }); },
-    item: () => hud.nudgePrompt(),      // l'état de la machine se lit déjà dans l'invite
+    item: (r) => { if (!progress.start(r.id, { wiping: true })) hud.nudgePrompt(); },      // propre et libre : on s'y entraîne ; sinon, son état se lit déjà dans l'invite
     person: (r) => who.show(r.id), take: (r) => startPlacing(r.take),
     // Ménage (J3a) : tenir E ou le clic ; le bruit de l'outil suffit, sans clic d'écran.
     renov: (r) => renov.begin('renov', r.id), wipe: (r) => renov.begin('wipe', r.id),
@@ -253,12 +256,13 @@ function run(entry, opening, intro) {
     return r;
   }
   // Souris : le cercle ouvert la prend (choix du secteur), assis au PC elle ne tourne pas la tête.
-  const lookRouter = (dx, dy) => { if (story.frozen) return; if (radial.open) radial.move(dx, dy); else if (!seat.busy) fp.look(dx, dy); };
+  const lookRouter = (dx, dy) => { if (story.frozen) return; if (radial.open) radial.move(dx, dy); else if (progress.busy) progress.look(dx, dy); else if (!seat.busy) fp.look(dx, dy); };
   // Écran modal sans curseur (souris capturée) : choix en cercle, pose en main.
   const isModal = () => radial.open || (place.active && isFp());
   const gesturing = () => renov.holding || curtain.holding;      // geste maintenu en cours
   function onAction(action, phase) {
-    const free = !radial.open && !seat.busy;
+    if (progress.busy) return; const free = !radial.open && !seat.busy;      // en pleine série, la touche tenue est celle du rythme (ui/trainctl.js)
+    if (action === 'train') { if (free && !place.active && !story.locked && !gesturing()) progress.start(fp.target, { aloud: true }); return; }
     if (action === 'cancel') { if (radial.open) radial.cancel(); else if (place.active) stopPlacing(); return; }   // clic droit
     if (action === 'plan') { if (free) setView('toggle'); return; }
     if (action === 'wait') { story.wait(phase); return; }
@@ -289,6 +293,8 @@ function run(entry, opening, intro) {
     place.start(p); game.pause('place'); planView.syncMagnet(); syncCursor();
     if (isFp()) input.click();
   }
+  // « Encore une série ? », au PC : devant la machine, d'un coup.
+  function startTraining(id) { if (!isFp()) setView('toggle'); seat.reset(); sheets.close({ instant: true }); progress.goTo(id); syncCursor(); input.click(); }
   // Annulée : la machine reparaît à sa place ; le joueur qui s'y tenait fait un pas de côté.
   function stopPlacing() { const id = place.state?.itemId ?? null; place.cancel(); const aside = game.standClear(fp.body, id); if (aside) fp.teleport(aside); planView.placing(false); game.resume('place'); syncCursor(); }
   // Clic de pose : Game.place (validatePlacement) ; la fabrication bleue joue dans le rendu. Refus : la raison est déjà écrite
@@ -307,9 +313,9 @@ function run(entry, opening, intro) {
     onPc: () => { if (story.locked) return; const r = game.pcAccess(); if (r.ok) sheets.open('pc'); else tell(r, 'pc'); }, onQuit: quit, onBack: () => { setView('toggle'); backToPlay(); } });
 
   input = bindInput({ target: canvas, getSettings: () => shell.settings, onChange: onInputChange, onAction, onLook: lookRouter,
-    onLockError: (m) => hud.flash(m, { tone: 'refusal' }), onKeySeen: shell.onKeySeen, onGesture: () => audio.unlock(), captureKey: (e) => placeKey(e) || radial.key(e.code), isModal });
+    onLockError: (m) => hud.flash(m, { tone: 'refusal' }), onKeySeen: shell.onKeySeen, onGesture: () => audio.unlock(), captureKey: (e) => placeKey(e) || progress.key(e.code) || radial.key(e.code), isModal });
   hud.show(describeMode(input.state)); followInput(input.state); document.body.classList.add('fp', 'veiled');
-  const story = createStory({ game, renderer, shell, still, input, fp, start, isPlan, toFirst: () => setView('toggle', { inDark: true }), onIntro: guide.hide, pageWaits: () => sheets.notebook.hasNew, toDo: () => toPlace(st()).length > 0 || Boolean(guide.target && guide.target.id !== 'counter') || Boolean(wipeable(game)) }); if (intro) story.play();
+  const story = createStory({ game, renderer, shell, still, input, fp, start, isPlan, toFirst: () => setView('toggle', { inDark: true }), onIntro: () => { progress.reset(); guide.hide(); }, pageWaits: () => sheets.notebook.hasNew, toDo: () => toPlace(st()).length > 0 || Boolean(guide.target && guide.target.id !== 'counter') || Boolean(wipeable(game)) || progress.toLearn, offered: () => progress.offered }); if (intro) story.play();
 
   document.addEventListener('pointerdown', () => { navigating = false; });
   document.addEventListener('keydown', (e) => {
@@ -348,11 +354,11 @@ function run(entry, opening, intro) {
     if (sheets.kind === 'decision' && sheets.visitId && !game.decisionView(sheets.visitId)) sheets.close();
     onSeat(seat.tick(dt));
     radial.sync();
-    const signals = game.signals(); const busy = Boolean(sheets.kind) || seat.busy || radial.open || renov.photoOpen;
+    const signals = game.signals(); const busy = Boolean(sheets.kind) || seat.busy || radial.open || renov.photoOpen || progress.busy;
     const playing = fpShown && input.state.mode === MODES.PLAY && !radial.open;
-    if (playing) fp.turn(input.turn, Math.min(0.1, dt));
-    fp.frame(dt, { actions: story.actions(input.actions), playing, visible: fpShown, quiet: !simRuns(input.state), camera: seat.camera(), signals, aim: !place.active && !story.locked, isGoal: guide.isGoal, gesture: gesturing() || renov.quiet, invite: renov.prompt });
-    if (playing && input.pressing && !gesturing() && !place.active && !story.locked) renov.slide(fp.target);      // appuyé trop tôt, puis amené dessus
+    if (playing && !progress.busy) fp.turn(input.turn, Math.min(0.1, dt)); progress.frame(dt, { playing, free: playing && goal.phase === 'idle' && !(busy && !progress.busy) && !story.locked && !renov.quiet });
+    fp.frame(dt, { actions: story.actions(input.actions), playing, visible: fpShown, quiet: !simRuns(input.state), camera: seat.camera() ?? progress.camera(), signals, aim: !place.active && !story.locked, isGoal: guide.isGoal, gesture: gesturing() || renov.quiet, invite: renov.prompt });
+    if (playing && input.pressing && !gesturing() && !place.active && !story.locked && !progress.busy) renov.slide(fp.target);      // appuyé trop tôt, puis amené dessus
     renov.frame(dt, { playing, target: playing ? fp.target : null, sight: fp.sight(), idle: goal.phase === 'idle' });
     const hushed = story.hushed(goal.phase); story.frame(dt, { playing, actions: input.actions, busy: busy || place.active || gesturing() || who.open || renov.quiet || input.state.mode === MODES.PAUSE, goal: goal.phase, photoOpen: renov.photoOpen, photoDue: renov.photoDue });
     ambience.update(s, { running: simRuns(input.state), screen: busy || story.waiting }); curtain.tick(dt, playing ? fp.target?.id : null); leaveNotes.update(now, { busy: busy || veiled });
@@ -384,7 +390,7 @@ function run(entry, opening, intro) {
   if (entry.local) {
     window.__tycoon.fp = createFpHooks({ fp, input, interact: interactAimed, paused: () => game.paused, onLook: lookRouter,
       setView: (v) => { if (view.view !== v) setView('toggle'); },
-      screens: () => ({ view: view.view, sheet: sheets.kind, placing: place.active, card: who.open, clean: { holding: renov.holding, tool: renov.tool, quiet: renov.quiet, photo: renov.photoOpen }, radial: radial.open, seat: seat.phase, story: { intro: story.intro?.phase ?? null, locked: story.locked, waiting: story.waiting, lull: story.lull }, guide: guide.target && { id: guide.target.id, shown: renderer.guide.visible },
+      screens: () => ({ view: view.view, sheet: sheets.kind, placing: place.active, card: who.open, clean: { holding: renov.holding, tool: renov.tool, quiet: renov.quiet, photo: renov.photoOpen }, radial: radial.open, train: progress.phase, seat: seat.phase, story: { intro: story.intro?.phase ?? null, locked: story.locked, waiting: story.waiting, lull: story.lull }, guide: guide.target && { id: guide.target.id, shown: renderer.guide.visible },
         place: place.active ? { def: place.state.def, x: place.state.x, z: place.state.z, rot: place.state.rot, step: place.step, tone: place.look?.tone ?? null, message: place.look?.message ?? null } : null }) });
   }
 }

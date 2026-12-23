@@ -138,6 +138,8 @@ people/                  Corps, visages, textures et une partie des animations :
                          converties en WebP, teints et tissus retouchés, dessins et textes effacés. Les mouvements d'exercice
                          (banc, vélo, pec deck, tirage, leg curl, curl, swing, portage, badge, comptoir) sont faits par Gym League.
                          Avatars et fichiers utilisés : tools/blender/gens_sources.txt
+people/heros-tenues/     Tee-shirt, débardeur, bras et coupes du héros : retaillés et repeints par Gym League (tools/blender/gens_tenues.py,
+                         gens_coupes.py) d'après deux avatars de la même bibliothèque, même licence.
 
 Code
 ----

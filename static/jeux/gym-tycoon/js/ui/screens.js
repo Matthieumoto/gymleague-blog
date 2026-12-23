@@ -12,13 +12,14 @@ const EVERY = 0.4;                   // s : au plus deux ou trois envois d'image
 
 const euros = (cents) => `${(cents / 100).toFixed(2).replace('.', ',')} €`;
 const text = (g, value, x, y, size, color = INK.text, weight = 600, align = 'left') => { g.font = `${weight} ${size}px ${FONT}`; g.fillStyle = color; g.textAlign = align; g.fillText(value, x, y); };
-function figure(g, value, unit, label, x, y, size) { text(g, label, x, y - size * 1.02, size * 0.34, INK.soft, 500); text(g, value, x, y, size); const w = g.measureText(value).width; text(g, unit, x + w + size * 0.14, y, size * 0.38, INK.soft, 500); }
+// room : largeur à ne pas dépasser ; un nombre plus long s'écrit plus petit, il ne passe jamais sous son voisin.
+function figure(g, value, unit, label, x, y, most, room = Infinity) { g.font = `600 ${most}px ${FONT}`; const wide = g.measureText(value).width; g.font = `500 ${most * 0.38}px ${FONT}`; const size = most * Math.min(1, room / (wide + most * 0.14 + g.measureText(unit).width)); text(g, label, x, y - size * 1.02, size * 0.34, INK.soft, 500); text(g, value, x, y, size); const w = g.measureText(value).width; text(g, unit, x + w + size * 0.14, y, size * 0.38, INK.soft, 500); }
 
 // Profil d'effort en barres : la part déjà faite est en couleur.
 function bars(g, x, y, w, h, done) { const n = 16; for (let i = 0; i < n; i += 1) { const k = 0.35 + 0.65 * Math.abs(Math.sin(i * 0.72 + 0.4)); g.fillStyle = i / n < done ? INK.accent : INK.line; g.fillRect(x + (w * i) / n, y - h * k, (w / n) * 0.72, h * k); } }
 
 const DRAW = {
-  tapis(g, w, h, { speed = 0, distance = 0, time = 0 }) { figure(g, speed.toFixed(1).replace('.', ','), 'km/h', 'Vitesse', w * 0.05, h * 0.62, h * 0.34); figure(g, distance.toFixed(2).replace('.', ','), 'km', 'Distance', w * 0.36, h * 0.62, h * 0.34); figure(g, minutes(time), '', 'Temps', w * 0.68, h * 0.62, h * 0.34); bars(g, w * 0.05, h * 0.93, w * 0.9, h * 0.2, Math.min(1, time / 1200)); },
+  tapis(g, w, h, { speed = 0, distance = 0, time = 0 }) { figure(g, speed.toFixed(1).replace('.', ','), 'km/h', 'Vitesse', w * 0.05, h * 0.62, h * 0.34, w * 0.285); figure(g, distance.toFixed(2).replace('.', ','), 'km', 'Distance', w * 0.36, h * 0.62, h * 0.34, w * 0.295); figure(g, minutes(time), '', 'Temps', w * 0.68, h * 0.62, h * 0.34, w * 0.29); bars(g, w * 0.05, h * 0.93, w * 0.9, h * 0.2, Math.min(1, time / 1200)); },
   velo(g, w, h, { cadence = 0, time = 0, power = 0 }) { figure(g, String(Math.round(cadence)), 'tr/min', 'Cadence', w * 0.07, h * 0.42, h * 0.24); figure(g, String(Math.round(power)), 'W', 'Puissance', w * 0.55, h * 0.42, h * 0.24); figure(g, minutes(time), '', 'Temps', w * 0.07, h * 0.86, h * 0.24); bars(g, w * 0.5, h * 0.86, w * 0.43, h * 0.24, Math.min(1, time / 1200)); },
   borne(g, w, h, { hello = false }) {
     if (hello) { g.fillStyle = INK.good; g.beginPath(); g.arc(w / 2, h * 0.36, w * 0.17, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#06130b'; g.lineWidth = w * 0.035; g.lineCap = 'round'; g.beginPath(); g.moveTo(w * 0.43, h * 0.365); g.lineTo(w * 0.485, h * 0.4); g.lineTo(w * 0.58, h * 0.32); g.stroke(); text(g, 'Bonne séance', w / 2, h * 0.68, w * 0.1, INK.text, 600, 'center'); return; }

@@ -6,9 +6,9 @@ import { createState, loadState, buyOffer, moveBlock, placeItem, pickUpItem, sel
 import { migrate } from './sim/migrate.js';
 import { clearPaths, storeMisplaced, NO_RELAYOUT } from './sim/relayout.js';
 import { beginDay, tick, closeDay, nextDay, proposeTrial, compareVisits } from './sim/day.js';
-import { serve, intervene, counterInfo, offerAt } from './sim/counter.js';
+import { serve, intervene, counterInfo } from './sim/counter.js';
 import { firstLull, shortestDay } from './sim/lull.js';
-import { capOnMat, curtainBlock, curtainView, firstEveningShown, lowerCurtain } from './sim/evening.js';
+import { capOnMat, curtainView, firstEveningShown } from './sim/evening.js';
 import { nameHero, repairNames } from './sim/names.js';
 import { reasonOf } from './sim/reasons.js';
 import { visitorsAtCounter, resetPathCache, motionOf } from './sim/visits.js';
@@ -20,7 +20,12 @@ import { openTarget, pcAccess, canPickUpPhone, pickUpPhone, badPosition, deskCli
 import { signalsOf, decisionView, thoughtsSince } from './sim/signals.js';
 import { cleanEverything, cleanZone, roomIsClean, wipePiece, wipeView, zonePercent, zonesLeft } from './sim/cleaning.js';
 import { ZONES } from './data/renov.js';
-import { openPreview } from './sim/preview.js';
+import { openPreview, setProgress } from './sim/preview.js';
+import { devFastForward } from './sim/devplay.js';
+import { bodyView, chooseStyle } from './sim/body.js';
+import { trainable, trainView, startSet, addRep, finishSet, wantedBy, oneMoreSet } from './sim/training.js';
+import { ensureProgress, reputationView, goalsOf, markSeen, hasSeen, photoStep, watchers } from './sim/reputation.js';
+import { REPS, TRAIN_TEXT } from './data/training.js';
 import { findPlayerPath } from './sim/playerpath.js';
 import { backTo, homeSpot, settle } from './sim/magnet.js';
 import { standClear } from './sim/standing.js';
@@ -29,7 +34,6 @@ import { PLAYER, playerSolids, stepPlayer } from './sim/player.js';
 import { aimAt, findTarget, actionTarget, targetDistance, REACH, REACH_MARGIN } from './sim/reach.js';
 
 const DEV_ONLY = Object.freeze({ ok: false, message: 'Réservé au développement.' });
-const LEAK_STEPS = Object.freeze(['leak_close', 'leak_clean', 'leak_open']);   // politique de test : la fuite du premier soir est réglée
 
 const SPEEDS = { normal: CFG.speeds.normal, fast: CFG.speeds.fast, calm: CFG.speeds.calm };      // vitesses que le joueur choisit
 const WAIT_STOPS = Object.freeze(['call', 'decision', 'counter', 'curtain']);      // quelqu'un, ou le rideau, a besoin du joueur : le temps reprend son pas
@@ -54,8 +58,9 @@ export class Game {
     this.leaping = null; this.leapt = false; this.spent = 0;      // horloge qui avance seule ; faite aujourd'hui ; secondes réelles jouées aujourd'hui
     this.stock = { key: null, slots: new Map(), list: [] };      // place de chaque carton dans la réserve (sim/storage.js) : en mémoire seulement
     this.capTaken = false;         // bonnet du lendemain ramassé : en mémoire seulement, il peut reparaître après un rechargement
+    this.set = null; this.lastSet = null; this.yieldFrom = null;      // série en cours, bilan de la dernière, heure où un client a voulu la machine : en mémoire seulement
     this.relayout = NO_RELAYOUT;   // objets rangés au chargement (plan du local changé) : voir restore()
-    this.state.flags ??= {}; normalizeContracts(this.state); normalizeDemo(this.state); replaceOldNeeds(this.state); repairWithoutBreakdowns(this.state); initQuests(this.state); refreshAggregates(this.state);
+    this.state.flags ??= {}; normalizeContracts(this.state); normalizeDemo(this.state); replaceOldNeeds(this.state); repairWithoutBreakdowns(this.state); ensureProgress(this.state); initQuests(this.state); refreshAggregates(this.state);
     if (this.state.quests.flags.clockRunning && !this.state.schedule) beginDay(this.state);
   }
   // preview : aperçu du mode développement (sim/preview.js), une partie neuve déjà menée jusqu'à un moment à montrer.
@@ -65,9 +70,9 @@ export class Game {
   // acceptait et que le plan actuel refuse sont rangés dans le stock (relayout).
   static restore(json, opts) {
     resetPathCache();
-    const loaded = loadState(migrate(json)); const state = repairNames(loaded); const g = new Game(state, opts);
+    const loaded = loadState(migrate(json)); const state = repairNames(loaded); const older = !state.body || !state.longue; const g = new Game(state, opts);
     g.relayout = storeMisplaced(g.state);
-    if (g.relayout.moved.length || state !== loaded) g.dirty = true;
+    if (g.relayout.moved.length || state !== loaded || older) g.dirty = true;
     return g;
   }
   // La file d'évènements à afficher est transitoire : jamais écrite dans la sauvegarde.
@@ -88,7 +93,7 @@ export class Game {
   // partie est la même au caractère près. heldBack : seule la durée minimale de la journée s'y oppose (owesTime) ; le joueur doit le savoir.
   canWait() { return this.waitable() && !this.owesTime(); }
   heldBack() { return this.waitable() && this.owesTime(); }
-  waitable() { const st = this.state; return this.running && !this.paused && st.phase !== 'closed' && (st.day > 1 || st.t < WAIT_UNTIL || firstEveningShown(st)) && !this.signals().some((x) => WAIT_STOPS.includes(x.kind)); }
+  waitable() { const st = this.state; return !this.set && this.running && !this.paused && st.phase !== 'closed' && (st.day > 1 || st.t < WAIT_UNTIL || firstEveningShown(st)) && !this.signals().some((x) => WAIT_STOPS.includes(x.kind)); }
   // Creux d'avant le premier client : l'horloge avance seule jusqu'à un peu avant lui, seconde par seconde comme d'habitude (sim/lull.js). La partie est
   // la même au caractère près. lull() : ce qui peut se passer, ou null ; leap() : c'est parti ; stopLeap() : le joueur a repris la main.
   lull() { return this.canWait() ? firstLull(this.state) : null; }
@@ -105,6 +110,7 @@ export class Game {
   // Vitesse réellement appliquée ('normal' | 'fast' | 'calm' | 'wait') : ×2 et Calme cèdent à ×1 quand une décision attend,
   // Calme n'est accepté que salle vide. Le choix du joueur (this.speed) est gardé et revient ensuite.
   get effectiveSpeed() {
+    if (this.set) return 'normal';      // pendant une série, l'horloge tourne à son pas
     if (this.waiting && this.canWait()) return 'wait'; if (this.owesTime()) return 'normal';
     if (this.speed === 'normal' || this.decisionPending) return 'normal';
     return this.speed === 'calm' && !this.calmAllowed() ? 'normal' : this.speed;
@@ -121,7 +127,7 @@ export class Game {
       this.acc -= 1; n += 1; tick(st, 1); scriptedEvents(st);
       if (this.slowsFrom(speed)) { this.acc -= Math.floor(this.acc); break; }   // le reste du lot rapide est abandonné
     }
-    if (n) { updateQuests(st); this.notify('tick'); }
+    if (n) { updateQuests(st); this.yieldSet(); this.notify('tick'); }
     return n;
   }
   slowsFrom(speed) { return speed !== 'normal' && (this.effectiveSpeed === 'normal' || (speed === 'wait' && !this.canWait())); }
@@ -130,7 +136,7 @@ export class Game {
 
   // --- Commandes (toutes renvoient { ok, message }) ---
   // kind : 'cmd' part tout de suite au serveur, 'soft' attend l'envoi groupé ; ou une fonction du résultat.
-  run(fn, kind = 'cmd') { const r = fn(); updateQuests(this.state); this.notify(typeof kind === 'function' ? kind(r) : kind); return r; }
+  run(fn, kind = 'cmd') { const r = fn(); this.yieldSet(); updateQuests(this.state); this.notify(typeof kind === 'function' ? kind(r) : kind); return r; }
   interact(id) { return this.run(() => interact(this.state, id)); }
   interactions() { return availableInteractions(this.state); }
   // Lecture : l'action existe et serait acceptée maintenant (gestes tenus de la cabine WC).
@@ -153,6 +159,47 @@ export class Game {
       return result;
     }, sendWhenDone);
   }
+  // --- S'entraîner (R1 à R3, règles dans sim/training.js et sim/body.js) ---------------------------------------------------
+  // Machines posées où l'on s'entraîne : [{ itemId, def, name, machine, gains, ok, code, message }] ; trainView(id) : tout ce qu'il faut avant de commencer.
+  trainable() { return trainable(this.state, { held: this.carried }); }
+  trainView(itemId) { return trainView(this.state, itemId, { held: this.carried }); }
+  // Commence une série : { ok, view } ou { ok: false, code, message }. load : 'light' | 'advised' | 'heavy' ; assist : série « sans rythme ».
+  startSet(itemId, { load = 'advised', assist = false } = {}) {
+    if (this.set) return { ok: false, code: 'already', message: TRAIN_TEXT.already };
+    const r = startSet(this.state, itemId, { load, assist, held: this.carried }); if (!r.ok) return r;
+    this.set = r.set; this.yieldFrom = null; this.lastSet = null; this.stopLeap(); return { ok: true, message: '', view: r.view };
+  }
+  // Série en cours, lecture : { itemId, def, load, assist, reps, left, streak, layer, wanted } ou null. wanted : un client attend, elle s'arrête après la répétition.
+  currentSet() { const s = this.set; return s && { itemId: s.itemId, def: s.def, load: s.load, assist: s.assist, reps: s.values.length, left: REPS - s.values.length, streak: s.streak, layer: s.layer, wanted: wantedBy(this.state, s.itemId) }; }
+  // Répétition finie, justesse de 0 à 1 : { ok, index, left, verdict, quality, streak, layer, end } ; end : bilan si la série vient de finir, sinon null.
+  rep(quality) {
+    if (!this.set) return { ok: false, code: 'none', message: TRAIN_TEXT.none };
+    const { set, rep } = addRep(this.set, quality); this.set = set; const over = !rep.left ? 'whole' : wantedBy(this.state, set.itemId) ? 'wanted' : null;
+    return { ok: true, ...rep, end: over ? this.endSet(over) : null };
+  }
+  // Fin de la série : bilan { ok, reason, reps, justesse, clean, gains, palier, reputation, record, fatigue, message } (sim/training.js finishSet).
+  endSet(reason = 'left') {
+    const { set } = this; if (!set) return { ok: false, code: 'none', message: TRAIN_TEXT.none };
+    this.set = null; this.yieldFrom = null; this.lastSet = this.run(() => finishSet(this.state, set, reason)); return this.lastSet;
+  }
+  // Un client veut la machine : le joueur finit sa répétition ; s'il ne bouge plus, ou si le client est là, la place est rendue. Machine partie : fin.
+  yieldSet() {
+    const { set } = this; if (!set) return; const it = this.state.items.find((i) => i.id === set.itemId && !i.stored);
+    if (!it) { this.endSet('gone'); return; } if (!wantedBy(this.state, set.itemId)) { this.yieldFrom = null; return; }
+    this.yieldFrom ??= this.state.t; if (it.occ || this.state.t - this.yieldFrom >= CFG.training.yieldSec) this.endSet('wanted');
+  }
+  oneMoreSet() { return oneMoreSet(this.state); }
+  // Le corps : { stats, series, palier, title, next, look, start, effects, fatigue, charges, style }. chooseStyle({ tenue, coupe }) : { ok, code, message }.
+  body() { return bodyView(this.state); }
+  chooseStyle(choice) { return this.run(() => chooseStyle(this.state, choice), 'soft'); }
+  // --- La réputation (R6 à R9, sim/reputation.js) : { level, points, from, to, share, left, next, sources, tonight, waiting, objects, wall, clean } ---
+  reputation() { return reputationView(this.state); }
+  watchers() { return watchers(this.state); }
+  goals() { return goalsOf(this.state, this.objective()); }
+  photoStep() { return photoStep(this.state); }
+  hasSeen(id) { return hasSeen(this.state, id); }
+  markSeen(id) { return this.run(() => markSeen(this.state, id), 'soft'); }
+  devProgress(arg) { return this.dev ? this.run(() => setProgress(this.state, arg)) : DEV_ONLY; }
   photoReady() { return Boolean(this.state.renov) && roomIsClean(this.state); }
   devCleanAll() { return this.dev ? this.run(() => { cleanEverything(this.state); return { ok: true, message: '' }; }) : DEV_ONLY; }
   paint(color, name) { return this.run(() => paintClub(this.state, { color, name })); }
@@ -219,6 +266,7 @@ export class Game {
 
   closeCash() { return this.run(() => { const r = closeDay(this.state); if (r.ok) { this.state.quests.flags.ticketFound = true; } return r; }); }
   nextDay() {
+    if (this.set) this.endSet('left');
     return this.run(() => { const r = nextDay(this.state); if (r.ok) { this.acc = 0; this.leaping = null; this.leapt = false; this.spent = 0; resetPathCache(); } return r; });
   }
   readReview(id) { return this.run(() => { const r = this.state.reviews.find((x) => x.id === id); if (!r) return { ok: false }; r.read = true; this.state.quests.flags.reviewRead = true; return { ok: true, review: r }; }); }
@@ -324,37 +372,4 @@ export class Game {
   }
 }
 
-// Comptoir de la politique de test : qui doit essayer essaie, les autres signent (ou essaient, le premier soir, si la vente est refusée).
-function devServe(state) {
-  for (const v of visitorsAtCounter(state)) {
-    if (offerAt(state, v) === 'try_first' || !serve(state, v.id, { type: 'sell', payment: 'card' }).ok) serve(state, v.id, { type: 'trial' });
-  }
-}
-// Politique de test : nettoie la salle d'office (sans rien annoncer ; aucune machine essuyée), répare au matin ce qui est en panne,
-// accueille tout le monde, vend à qui accepte, règle la fuite des WC, baisse le rideau dès que la salle est vide, clôture, passe au jour
-// suivant. Même graine, même résultat.
-// onSync(state, moment) : appelé là où une synchronisation peut partir ('pas' après chaque seconde de jeu et ses décisions,
-// 'cloture' après la clôture, 'jour' après le passage au jour suivant). Réservé aux tests des règles serveur 13 à 15.
-export function devFastForward(state, targetDay, { purge = true, onSync = null } = {}) {
-  const sync = (moment) => onSync?.(state, moment);
-  let guard = 0;
-  cleanEverything(state); state.quests.flags.clockRunning = true;
-  if (!state.schedule && state.day === 1) beginDay(state);
-  while (state.day < targetDay && guard++ < 400) {
-    let g2 = 0;
-    for (const it of state.items) if (it.status === 'broken') repairItem(state, it.id);
-    while (state.phase !== 'closed' && g2++ < 40000) {
-      tick(state, 1); scriptedEvents(state);
-      if (state.quests.flags.leakStarted && !state.quests.flags.leakFixed) for (const id of LEAK_STEPS) interact(state, id);
-      devServe(state);
-      const w = Object.values(state.visitors).find((x) => x.state === 'wait_decision'); if (w) intervene(state, w.id, w.decisionInfo?.canRotate ? 'rotate' : 'wait');
-      if (!curtainBlock(state)) lowerCurtain(state);
-      sync('pas');
-    }
-    closeDay(state); sync('cloture');
-    nextDay(state, { purge }); sync('jour');
-  }
-  updateQuests(state);
-  return { ok: true, day: state.day };
-}
-export { DEFS, at };
+export { DEFS, at, devFastForward };

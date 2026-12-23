@@ -66,6 +66,34 @@ def ceinture(m, axe):
     plus = len(neuf['p']); return {**m, **{c: np.concatenate([m[c], np.array(v)]) for c, v in neuf.items()}, 't': np.concatenate([m['t'], np.array(tri)]), 'piece': np.concatenate([m['piece'], np.full(plus, 2)]), 'formes': {c: np.concatenate([v, np.zeros((plus, 3))]) for c, v in m['formes'].items()}}
 
 
+ENCOLURE = {'bas': 0.016, 'large': 0.016, 'pas': 2, 'image': 0.022}      # m : la peau descend sous l'encolure des vêtements ; rangs ajoutés ; part d'image : couleur prise un peu plus haut que le bord
+
+
+def bord_du_cou(m):
+    """Points du bord du cou (pièce 0, les plus bas), rangés par angle autour du cou."""
+    _, soude = np.unique(np.round(m['p'], 5), axis=0, return_inverse=True); soude = soude.ravel(); compte = {}
+    for a, b, c in m['t'][m['piece'][m['t'][:, 0]] == 0]:
+        for i, j in ((a, b), (b, c), (c, a)): compte.setdefault(tuple(sorted((soude[i], soude[j]))), []).append((i, j))
+    seuls = {}
+    for v in compte.values():
+        if len(v) == 1 and max(m['p'][list(v[0])][:, 1]) < 1.56:
+            for i in v[0]: seuls.setdefault(soude[i], i)
+    ids = np.array(list(seuls.values())); return ids[np.argsort(np.arctan2(m['p'][ids, 0], -m['p'][ids, 2]))]
+
+
+def encolure(m, col):
+    """Prolonge la peau du cou jusque sous une encolure ronde (`col` : ses points) : le tee-shirt et le débardeur ne laissent pas voir un
+    corps creux. Couleur : celle du bord du cou, sans raccord."""
+    ids = bord_du_cou(m); z0 = m['p'][ids, 2].mean(); polaire = lambda q: (np.arctan2(q[:, 0], -(q[:, 2] - z0)), np.hypot(q[:, 0], q[:, 2] - z0)); a, r = polaire(m['p'][ids]); ac, rc = polaire(col); o = np.argsort(ac); tour = lambda v: np.interp(a, np.concatenate([ac[o] - 2 * np.pi, ac[o], ac[o] + 2 * np.pi]), np.tile(v[o], 3))
+    plus_bas = np.clip((m['p'][ids, 1] - tour(col[:, 1])) / 0.03, 0.15, 1)      # devant, la peau de la poitrine descend déjà sous l'encolure
+    m = {**m, 'uv': m['uv'].copy()}; soudes = np.nonzero((np.abs(m['p'][:, None] - m['p'][ids][None]).max(2) < 1e-5).any(1) & (m['piece'] == 0))[0]; m['uv'][soudes, 1] -= 0.4 * ENCOLURE['image']      # le bord de l'image est sombre
+    y1, r1 = np.minimum(m['p'][ids, 1], tour(col[:, 1])) - ENCOLURE['bas'] * plus_bas, np.maximum(r, tour(rc)) + ENCOLURE['large'] * plus_bas; n0, k = len(m['p']), len(ids); neuf = {c: [] for c in ('p', 'n', 'w', 'uv')}
+    for e in range(ENCOLURE['pas'] + 1):      # le premier rang double le bord : son image n'est pas celle du cou
+        t = e / ENCOLURE['pas']; rr = r + (r1 - r) * t; yy = m['p'][ids, 1] + (y1 - m['p'][ids, 1]) * t ** 1.5; neuf['p'].append(np.stack([np.sin(a) * rr, yy, z0 - np.cos(a) * rr], 1)); pente = 0.75 * t; n = np.stack([np.sin(a) * (1 - pente), np.full(k, pente), -np.cos(a) * (1 - pente)], 1); neuf['n'].append(n / np.linalg.norm(n, axis=1, keepdims=True)); neuf['w'].append(m['w'][ids]); neuf['uv'].append(np.stack([np.minimum(m['uv'][ids, 0], 0.5 - m['uv'][ids, 0]), m['uv'][ids, 1] - ENCOLURE['image'] * (0.4 + 0.6 * t)], 1))      # un seul côté du cou : aucune couture dans le dos
+    rang = lambda i, e: n0 + e * k + i % k; tri = [t for i in range(k) for e in range(ENCOLURE['pas']) for t in ((rang(i, e), rang(i + 1, e + 1), rang(i, e + 1)), (rang(i, e), rang(i + 1, e), rang(i + 1, e + 1)))]
+    plus = k * (ENCOLURE['pas'] + 1); return {**m, **{c: np.concatenate([m[c], np.concatenate(v)]) for c, v in neuf.items()}, 't': np.concatenate([m['t'], np.array(tri)]), 'piece': np.concatenate([m['piece'], np.zeros(plus, int)]), 'formes': {c: np.concatenate([v, np.zeros((plus, 3))]) for c, v in m['formes'].items()}}
+
+
 # --- tissus ----------------------------------------------------------------------------------------------------------
 def etendre(masque, valide, marge=3):
     """Prolonge un masque hors des îlots : le texel voisin d'une couture garde la teinte du vêtement, de près comme de loin."""

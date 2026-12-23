@@ -68,7 +68,7 @@ test('R2 : même nombre aléatoire, même ordre et même nombre de tirages qu’
     const attendu = await ancienTirage(copie(g.state));
     scheduleDay(g.state);
     assert.equal(g.state.rng, attendu.rng, `graine ${seed}, jour ${jour} : aléa après le tirage`);
-    const tirees = g.state.schedule.filter((a) => !a.fixed && !a.callback);
+    const tirees = g.state.schedule.filter((a) => !a.fixed && !a.callback && !a.personId.startsWith(`e${jour}_`));      // les curieux de la réputation viennent en plus, tirés à part
     const imposees = new Set(g.state.schedule.filter((a) => a.fixed || a.callback).map((a) => a.personId));
     const heures = new Map(tirees.map((a) => [a.personId, a.t]));
     for (const { id, u } of attendu.venus) if (!imposees.has(id)) assert.equal(heures.get(id), arrivalTime(u), `graine ${seed}, jour ${jour}, ${id}`);
@@ -220,7 +220,7 @@ test('ancienne partie du premier soir, chargée après 19 h à l’étape « clo
 
 // ---------- Sauvegarde ----------
 
-const CHAMPS = new Set('v seed rng day t phase clubName cashCents ledger items inventory orders nextUid people contracts visitors visits promises thoughts reviews calls messes queue reservations dayStats closedDays quests flags scenario eventsLog eventSeq paint nextDueDay activeMembers objective ledgerSeq layoutVersion schedule report callbacks purchaseSeq seq renov parcels body hero'.split(' '));
+const CHAMPS = new Set('v seed rng day t phase clubName cashCents ledger items inventory orders nextUid people contracts visitors visits promises thoughts reviews calls messes queue reservations dayStats closedDays quests flags scenario eventsLog eventSeq paint nextDueDay activeMembers objective ledgerSeq layoutVersion schedule report callbacks purchaseSeq seq renov parcels body hero longue'.split(' '));
 const CHAMPS_RAPPEL = new Set(['personId', 'day', 't', 'free', 'retryOf', 'need', 'request']);
 const CHAMPS_ARRIVEE = new Set(['t', 'personId', 'fixed', 'callback']);
 const CHAMPS_PENSEE = ['cause', 'day', 'id', 'need', 'personId', 't', 'text', 'visitId'];

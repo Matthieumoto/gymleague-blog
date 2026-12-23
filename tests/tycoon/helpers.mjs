@@ -90,6 +90,18 @@ export async function clubEquipe({ seed = 5 } = {}) {
   return g;
 }
 
+// Partie neuve menée par ses vraies commandes jusqu'à l'ouverture (Q01 à Q03, 18 h, 235 €) : aucun drapeau posé à la main.
+export function ouvrirParFacade(g) {
+  const doit = (r, quoi) => { if (!r?.ok) throw new Error(`ouverture, ${quoi} : ${r?.message ?? ''}`); };
+  for (const id of ['curtain', 'breaker']) doit(g.interact(id), id);
+  for (const c of g.state.calls.filter((x) => x.status === 'ringing')) g.answerCall(c.id, g.callView(c).answers[0].id);
+  menage(g); doit(g.interact('trolley'), 'chariot'); doit(g.buy('bench_kit'), 'kit'); doit(g.place({ itemId: 'i1', x: 3, z: 5, rot: 0 }), 'banc');
+  for (const o of ['lot_force', 'lockers_mod', 'wc_kit']) doit(g.buy(o), o);
+  for (const [def, x, z, rot] of POSE_SOIREE) doit(g.place({ uid: g.state.inventory.find((i) => i.def === def).uid, x, z, rot }), def);
+  for (const id of ['water', 'clean_wc', 'clean_sink']) doit(g.interact(id), id);
+  doit(g.paint('#ff6a13', 'Les Forges'), 'peinture'); doit(g.interact('hours'), 'horaires'); return g;
+}
+
 // Scène isolée : un club équipé à la main, des personnes déjà abonnées (elles passent par le portique), arrivées à l'heure voulue.
 let seq = 0;
 export async function scene({ items = [], people = [], day = 2, guided = false } = {}) {

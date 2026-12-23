@@ -1,8 +1,10 @@
 // Finances : la dernière journée clôturée, puis les dernières écritures du registre. Lecture seule.
 import { h } from '../../dom.js';
-import { heading, note, rows, row, tiles } from '../pieces.js';
+import { createPics, heading, note, rows, row, tiles } from '../pieces.js';
 import { eurText } from '../../../fp/status.js';
 import { signedEur } from '../../../fp/amounts.js';
+import { REP_UI } from '../../../data/train-text.js';
+import { encore, levelBar, tonightLine } from './repute.js';
 
 const SHOWN = 14;
 // Libellés des écritures que la simulation laisse sans note.
@@ -17,14 +19,17 @@ export function daySums(state, rep) {
   return { opening: rep.opening + sum('opening_float'), resale: sum('resale') };
 }
 
-export function createMoney({ game }) {
+export function createMoney({ game, machine, train = () => {} }) {
+  const thumb = createPics(machine ?? (() => null));
   return {
     draw() {
       const s = game.state; const rep = s.report?.[s.closedDays.at(-1)];
       const sums = rep && daySums(s, rep); const resale = sums?.resale ? [['Reventes', signed(sums.resale)]] : [];
       const summary = rep ? [heading(`Jour ${rep.day}, caisse clôturée`), tiles([['Ouverture', eurText(sums.opening)], ['Encaissements', signed(rep.collected)], ['Achats', signed(rep.purchases)], ...resale, ['Clôture', eurText(rep.closing)],
         ['Frais fixes', signed(rep.fixed)], ['Consommables', signed(rep.consumables)], ['Visites', String(rep.visits)], ['Repartis avant badge', String(rep.leftBeforeBadge ?? 0)]], 'pc-tiles-4')] : [note('Aucune journée clôturée pour l’instant.')];
-      return [...summary, heading('Dernières écritures'), rows([...s.ledger].reverse().slice(0, SHOWN).map((e) => row({ title: entryLabel(e), sub: `Jour ${e.day}` }, h('strong', { class: `pc-sum${e.cents > 0 ? ' plus' : ''}` }, signed(e.cents)))), { class: 'pc-rows tight' })];
+      // La feuille du soir : ce que la réputation a gagné aujourd'hui, une fois la caisse clôturée, puis « Encore une série ? ».
+      const standing = rep && rep.day === s.day && game.reputation ? game.reputation() : null; const evening = standing ? [heading(`${REP_UI.name}, ce soir`), levelBar(standing), ...tonightLine(standing), ...encore({ game, train, thumb: (def) => thumb(def, def) })] : [];
+      return [...summary, ...evening, heading('Dernières écritures'), rows([...s.ledger].reverse().slice(0, SHOWN).map((e) => row({ title: entryLabel(e), sub: `Jour ${e.day}` }, h('strong', { class: `pc-sum${e.cents > 0 ? ' plus' : ''}` }, signed(e.cents)))), { class: 'pc-rows tight' })];
     },
   };
 }

@@ -24,10 +24,13 @@ import { HERO } from './people-data.js';
 import { bodyOfClient } from './people-look.js';
 import { startFiles } from './assets-start.js';
 import { createPlayerReflection } from './mirror-player.js';
+import { START_LOOK, lookOf } from '../sim/body.js';
 import { createStill } from './motion.js';
 import { createFloorDust } from './dirt-floor.js';
 import { createDirtView } from './dirtview.js';
 import { createTool } from './tool.js';
+import { createLiftBody } from './liftbody.js';
+import { createGifts } from './gifts.js';
 import { createStoryProps } from './story-props.js';
 import { createScenery } from './intro/scenery.js';
 import { phoneHour } from '../fp/evening.js';
@@ -51,7 +54,7 @@ export function createRenderer(canvas, plan, { quality, onError, intro = false }
   let active = 'fp';
 
   // Posés par load(), une fois leurs fichiers reçus : mobilier, machines, clients, fantôme de pose, ombres de contact.
-  let props = null; let story = null; let items = null; let parcels = null; let hand = null; let dirt = null; let tool = null; let crowd = null; let ghost = null; let floor = null; let motion = new Map(); let blend = 0; let asked = null; let realBench = false;
+  let props = null; let story = null; let items = null; let parcels = null; let hand = null; let dirt = null; let tool = null; let lift = null; let gifts = null; let crowd = null; let ghost = null; let floor = null; let motion = new Map(); let blend = 0; let asked = null; let realBench = false;
   // Châssis rangé au chariot de la réserve : le banc seulement, les autres objets rangés ne se voient pas.
   const storedAt = (it) => { if (it.def !== 'bench') return null; const at = storedSpot(); return realBench ? { x: at.x, z: at.z + CHASSIS.z, y: STORED_Y, rot: 0, scale: CHASSIS.scale } : { x: at.x, z: at.z, y: STORED_Y, rot: 0, scale: STORED_SCALE }; };
   // Copie d'une machine pour le fantôme, dans le sens où elle sera posée : avec ses charges, ou en formes simples si son fichier n'est pas là.
@@ -61,7 +64,7 @@ export function createRenderer(canvas, plan, { quality, onError, intro = false }
   function furnish() {
     floor = createFloorShade(renderer); world.add(floor.mesh); fit();
     dirt = createDirtView(world, plan, { stage, camera: fpCam, dust, coverMirror: room.coverMirror, still, onChange: () => room.renewReflection() }); tool = createTool(world, { stage, layer: SIGNS_LAYER, still });
-    story = createStoryProps(world, { stage, room }); items = createItems(world, { stage, floor, plan, storedAt, dirtOf: dirt.itemDirt, onChange: () => room.renewReflection() }); items.setFixed(props.floor()); parcels = createParcels(world, { stage }); crowd = createCrowd(world, plan, { stage, items, layer: SIGNS_LAYER, onEnter: (...o) => welcome(...o) }); ghost = createGhost(world, { room: ROOM, layer: SIGNS_LAYER, hasModel: stage.assets.has, modelOf });
+    story = createStoryProps(world, { stage, room }); items = createItems(world, { stage, floor, plan, storedAt, dirtOf: dirt.itemDirt, onChange: () => room.renewReflection() }); items.setFixed(props.floor()); gifts = createGifts(world, plan, { stage, room, still }); lift = createLiftBody({ player, items, layer: SIGNS_LAYER, still }); parcels = createParcels(world, { stage }); crowd = createCrowd(world, plan, { stage, items, layer: SIGNS_LAYER, onEnter: (...o) => welcome(...o) }); ghost = createGhost(world, { room: ROOM, layer: SIGNS_LAYER, hasModel: stage.assets.has, modelOf });
     const engraved = stage.assets.sample(); engraved.visible = false; world.add(engraved);      // chiffres des haltères : leur matière est prête avant le premier râtelier
     setView(active);
   }
@@ -93,7 +96,7 @@ export function createRenderer(canvas, plan, { quality, onError, intro = false }
     Object.assign(eyeAt, { x, y, z, yaw }); fpCam.position.copy(P(x, z, y)); const e = cameraEuler(yaw, pitch); fpCam.rotation.set(e.x, e.y, e.z, e.order);
     if (fpCam.fov !== fov) { fpCam.fov = fov; fpCam.updateProjectionMatrix(); }
   }
-  function setView(v) { active = v; for (const o of [room, props, story, items, dirt, tool]) o?.setView(v); player.person.visible = v !== 'plan'; }
+  function setView(v) { active = v; for (const o of [room, props, story, gifts, items, dirt, tool]) o?.setView(v); player.person.visible = v !== 'plan'; }
   const camera = () => (active === 'plan' ? cam : fpCam);
 
   const ray = new THREE.Raycaster(); const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); const hit = new THREE.Vector3();
@@ -133,15 +136,19 @@ export function createRenderer(canvas, plan, { quality, onError, intro = false }
     advance(dt, Math.min(MAX_LATE, late)); picture();
   }
   function picture() { scenery.before(); tool.night(room.night ? 1 - Math.max(0, room.power) : 0, renderer.toneMappingExposure); stage.render(camera()); scenery.after(); }
+  // Le corps du héros a changé (une série, une tenue) : miroir, bras et ombre suivent. L'état garde un nouvel objet à chaque changement.
+  let figure;
+  function dressHero({ body }) { if (body === figure) return; figure = body; const look = body ? lookOf(body) : START_LOOK; player.wear(look); tool.wear(look); }
   // Une image sans la dessiner : machines, gens, salle, mobilier, puis places de tous les objets, puis rue et ombres.
   // walked : même durée que celle donnée à la simulation, pour que les corps ne prennent pas de retard sur un ordinateur lent.
   function advance(dt, walked = dt) {
     if (current) {
-      dirt.sync(current, dt, { hour: room.sky ?? undefined }); tool.update(dt, { camera: fpCam }); items.sync(current, dt); crowd.update(current, walked, { poses: motion, k: blend, asked });
+      dressHero(current); dirt.sync(current, dt, { hour: room.sky ?? undefined }); tool.update(dt, { camera: fpCam }); items.sync(current, dt); crowd.update(current, walked, { poses: motion, k: blend, asked, kept: lift.itemId }); if (lift.borrowed) items.lend(lift.borrowed.id, lift.borrowed.taken);
       renderer.setClearColor(room.update(current, dt, { doorOpen: crowd.near(doorCx, 0, DOOR_SENSOR) })); stage.screens.setPower(room.power);
-      props.update(current, dt, fpCam, { hour: room.clock, phone: phoneHour(current), shutter: room.shutter.open, hello: crowd.badged, dry: room.abandoned }); story.update(current, dt);
+      props.update(current, dt, fpCam, { hour: room.clock, phone: phoneHour(current), shutter: room.shutter.open, hello: crowd.badged, dry: room.abandoned }); story.update(current, dt); gifts.update(current, dt);
     }
-    if (active !== 'plan') player.update(eyeAt, dt, tool?.pose ?? null);
+    // Pendant une série, le corps du miroir est sur la machine, et la caméra dans ses yeux.
+    const seen = lift?.update(dt); if (seen) { if (active !== 'plan') setFp({ ...seen, fov: fpCam.fov }); } else if (active !== 'plan') player.update(eyeAt, dt, tool?.pose ?? null);
     stage.settle(walked, camera().position); room.live(dt);
   }
   // Vrais passants : jamais la nuit de l'intro, la rue est vide ; ensuite, appelés au premier regard vers la rue, ou après un moment, une fois les clients présents arrivés. En qualité basse, jamais ;
@@ -162,7 +169,7 @@ export function createRenderer(canvas, plan, { quality, onError, intro = false }
   // Fichiers reçus : tout est posé, puis les programmes de rendu sont préparés, y compris ceux d'un client et du fantôme. Rien n'est à
   // compiler ensuite. Le héros, chargé pour le miroir, sert de modèle : aucun corps de plus avant l'ouverture. Aucune attente n'est sans fin.
   async function prepare(state) {
-    if (!stage.photo) { await atMost(stage.standIn(), WAIT.photo); room.lights.setAmbient(stage.photo ? 1 : STUDIO_GAIN); } furnish(); story.prepare(); if (intro) await scenery.prepare(); await dirt.prepare(state); await tool.prepare(); api.sync(state); room.watch(emptyRoom); advance(0);
+    if (!stage.photo) { await atMost(stage.standIn(), WAIT.photo); room.lights.setAmbient(stage.photo ? 1 : STUDIO_GAIN); } furnish(); story.prepare(); if (intro) await scenery.prepare(); await dirt.prepare(state); await tool.prepare(); await atMost(lift.prepare(), WAIT.hero); api.sync(state); room.watch(emptyRoom); advance(0);
     await stage.people3d.warm({ scene, camera: fpCam, client: { model: HERO }, compile: stage.compile, patience: WAIT.hero }); await stage.compile(fpCam); advance(0); stage.render(fpCam); dirt.rehearse(stage.render); tool.stow(); if (intro) { scenery.rehearse(redraw); setFp(home); advance(0); }
   }
   // Une image entière hors de la boucle, pendant qu'un noir ou l'écran de chargement couvre la page.
@@ -181,7 +188,7 @@ export function createRenderer(canvas, plan, { quality, onError, intro = false }
     if (id === stage.quality) return; const done = stage.setQuality(id); room.setQuality(stage.level); resize(); await done; room.renewReflection();
   }
   const api = {
-    load, setQuality, stage, room, dust, glass, get dirt() { return dirt; }, get tool() { return tool; },
+    load, setQuality, stage, room, dust, glass, get dirt() { return dirt; }, get tool() { return tool; }, get lift() { return lift; }, get gifts() { return gifts; },
     get quality() { return stage.quality; },
     // Promesse : les clients présents à l'ouverture sont là, le reste peut se charger. onCard(f) : f('lost') carte graphique reprise, f('back') rendue.
     get present() { return present; }, onCard(f) { watchCard = f; },
@@ -204,7 +211,7 @@ export function createRenderer(canvas, plan, { quality, onError, intro = false }
     // Position affichée d'un client (il peut être assis sur une machine) : sert aux pastilles de nom et à la visée.
     anchorOf: (vid) => crowd?.anchorOf(vid) ?? null,
     get building() { return items?.building ?? 0; }, get items() { return items; }, get crowd() { return crowd; }, get props() { return props; },
-    dispose() { for (const o of [scenery, dirt, tool, dust, crowd, items, parcels, story, props, ghost, floor, room, player]) o?.dispose(); return stage.dispose(); },
+    dispose() { for (const o of [scenery, dirt, tool, lift, gifts, dust, crowd, items, parcels, story, props, ghost, floor, room, player]) o?.dispose(); return stage.dispose(); },
   };
   return api;
 }

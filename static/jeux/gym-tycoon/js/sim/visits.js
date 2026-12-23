@@ -12,6 +12,8 @@ import { visitScore, priceFit, nextMemory, repeatedMotive } from './satisfaction
 import { comeBackTomorrow } from './evening.js';
 import { reasonOf, comeBackLine } from './reasons.js';
 import { say, thought } from './thoughts.js';
+import { visitFinished } from './reputation.js';
+import { diceFor } from './curious.js';
 export { thought, resetPathCache, walkSpeed };
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -31,7 +33,7 @@ export function makePerson(spec, extra = {}) {
 export function spawnVisit(state, person, { callback = false } = {}) {
   const member = hasAccess(state, person.id);
   const v = {
-    id: nextId(state, 'visit'), personId: person.id, day: state.day, t0: Math.round(state.t), state: 'approach', x: OUTSIDE_SPAWN.x + (nextFloat(state) - 0.5), z: OUTSIDE_SPAWN.z,
+    id: nextId(state, 'visit'), personId: person.id, day: state.day, t0: Math.round(state.t), state: 'approach', x: OUTSIDE_SPAWN.x + (nextFloat(diceFor(state, person.id, state.day)) - 0.5), z: OUTSIDE_SPAWN.z,
     path: null, pathI: 0, timeline: [], steps: person.steps.map((s) => ({ ...s, status: 'todo', waitSec: 0, deferred: false, cause: null })), stepIdx: -1,
     waitSec: 0, cleanSamples: [], service: 0.8, noLocker: false, member, trial: false, badge: member, callback, stationId: null, lockerId: null, leaveBy: Math.round(state.t) + person.limitMin * 60,
     timer: 0, counterWait: 0, decision: null, closed: false, willing: false, promiseId: null, reserved: false, score: null,
@@ -344,7 +346,7 @@ export function closeVisit(state, v) {
   state.dayStats[state.day].entered += 1;
   log(state, v, 'close', { score: Math.round(res.score) });
   emit(state, 'VisitClosed', { visit: v.id, person: p.id, entered: true, score: Math.round(res.score), cause: worst?.cause ?? null });
-  resolvePromises(state, v, p);
+  resolvePromises(state, v, p); visitFinished(state, v);
 }
 
 function resolvePromises(state, v, p) {

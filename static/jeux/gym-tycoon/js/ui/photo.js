@@ -14,7 +14,7 @@ export function compose(canvas, { before, after }, info) {
   const { rects, texts } = layout(info, (text, font) => { g.font = css(font); return g.measureText(text).width; }); for (const r of rects) { g.fillStyle = r.color; g.beginPath(); if (r.r) g.roundRect(r.x, r.y, r.w, r.h, r.r); else g.rect(r.x, r.y, r.w, r.h); g.fill(); }
   g.textBaseline = 'middle'; for (const t of texts) { g.font = css(t.font); g.textAlign = t.align; g.fillStyle = t.color; g.fillText(t.text, t.x, t.y, t.max); } return canvas;
 }
-const toFile = (canvas, day) => new Promise((ok, ko) => { canvas.toBlob((blob) => { if (blob) ok(new File([blob], fileName(day), { type: PHOTO.type })); else ko(new Error('image vide')); }, PHOTO.type, PHOTO.quality); });
+export const toFile = (canvas, name) => new Promise((ok, ko) => { canvas.toBlob((blob) => { if (blob) ok(new File([blob], name, { type: PHOTO.type })); else ko(new Error('image vide')); }, PHOTO.type, PHOTO.quality); });
 
 // renderer : render.js (stage, room, items) ; dirt : dirtview.js.
 export function createPhoto({ renderer, dirt }) {
@@ -29,7 +29,7 @@ export function createPhoto({ renderer, dirt }) {
     try { stage.scene.updateMatrixWorld(); stage.batch.update(); room.lights.renew(); return darkroom.shoot(stage.scene, camera(halves()[which]), halves()[which], { back: 0xbfcad4 }); } finally { for (const f of undo.reverse()) f(); stage.scene.updateMatrixWorld(); stage.batch.update(); room.lights.renew(); }
   }
   async function shoot({ club, day }) {
-    darkroom ??= createDarkroom(stage.renderer); const sheets = await dirt.stageSheets(); try { sheets.show(true); const ready = stage.compile(camera(halves().before)); sheets.show(false); await ready; const images = { before: await side('before', sheets), after: await side('after', sheets) }; const canvas = compose(document.createElement('canvas'), images, { club, day }); return { canvas, file: await toFile(canvas, day) }; } finally { sheets.dispose(); room.renewReflection(); }
+    darkroom ??= createDarkroom(stage.renderer); const sheets = await dirt.stageSheets(); try { sheets.show(true); const ready = stage.compile(camera(halves().before)); sheets.show(false); await ready; const images = { before: await side('before', sheets), after: await side('after', sheets) }; const canvas = compose(document.createElement('canvas'), images, { club, day }); return { canvas, file: await toFile(canvas, fileName(day)) }; } finally { sheets.dispose(); room.renewReflection(); }
   }
   return {
     // Une seule prise à la fois : la seconde demande attend la première.

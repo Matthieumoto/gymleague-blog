@@ -1,6 +1,6 @@
 # Gym Tycoon : contrat de l'état sauvegardé v2
 
-Source unique des règles partagées par la simulation (`static/jeux/gym-tycoon/js/`) et le serveur (`includes/games_tycoon.php`, `includes/games_tycoon_renov.php` et `includes/games_tycoon_names.php` du dépôt de l'app, chargés par `includes/games.php`). Toute règle ajoutée ici est codée **des deux côtés dans le même lot de travail**, avec un test de chaque côté.
+Source unique des règles partagées par la simulation (`static/jeux/gym-tycoon/js/`) et le serveur (`includes/games_tycoon.php`, `includes/games_tycoon_renov.php`, `includes/games_tycoon_names.php` et `includes/games_tycoon_longue.php` du dépôt de l'app, chargés par `includes/games.php`). Toute règle ajoutée ici est codée **des deux côtés dans le même lot de travail**, avec un test de chaque côté.
 
 Mesure qui motive la v2 (graine 5, politique de `devSkipTo`) : l'état v1 pèse 25 Ko à J2, 1,55 Mo à J31, **9,5 Mo à J91**. Le serveur refuse au-delà de 1 Mo. Les deux postes lourds : `visits` (4,5 Mo) et `pendingEvents` (3,5 Mo, jamais vidé par l'interface).
 
@@ -25,7 +25,7 @@ Ce que fait la migration v1 → v2 :
 
 Le serveur refuse tout autre champ en v2.
 
-`v seed rng day t phase clubName cashCents ledger items inventory orders nextUid people contracts visitors visits promises thoughts reviews calls messes queue reservations dayStats closedDays quests flags scenario eventsLog eventSeq paint nextDueDay activeMembers objective ledgerSeq layoutVersion schedule report callbacks purchaseSeq seq renov parcels body hero`
+`v seed rng day t phase clubName cashCents ledger items inventory orders nextUid people contracts visitors visits promises thoughts reviews calls messes queue reservations dayStats closedDays quests flags scenario eventsLog eventSeq paint nextDueDay activeMembers objective ledgerSeq layoutVersion schedule report callbacks purchaseSeq seq renov parcels body hero longue`
 
 - `seq` (nouveau) : compteurs d'identifiants `{ visit, person, review, promise, call, contract }` (§5).
 - `pendingEvents` : interdit en v2 (toléré en v1).
@@ -38,14 +38,44 @@ Bornes de taille (serveur) : `people` ≤ 3 000 entrées, `contracts` ≤ 3 000,
 |---|---|---|---|
 | `renov` | `null` dans une partie d'avant (salle déjà propre) ; objet, toutes les zones à 0, dans une partie neuve | J3a (rénovation), **en service** | règle 18 du §4 |
 | `parcels` | `[]` | J3b (cartons du matin) | absent ou tableau vide |
-| `body` | `null` | J6 (corps du joueur) | absent ou `null` |
+| `body` | `null` dans une partie d'avant, posé au départ par la façade au chargement | corps du héros, **en service** | règle 20 du §4 |
 | `hero` | `null`, partie neuve comme partie d'avant | J3b-1 (prénom du héros), **en service** | règle 19 du §4 |
+| `longue` | absent dans une partie d'avant, posé par la façade au chargement | réputation de la salle, **en service** | règle 21 du §4 |
 
-Chaque jalon qui remplit un bloc ajoute sa règle serveur et son test PHP dans le même commit. `parcels` et `body` sont encore inertes.
+Chaque jalon qui remplit un bloc ajoute sa règle serveur et son test PHP dans le même commit. `parcels` est encore inerte.
 
 Forme de `renov` (251 octets) : `{ v: 1, zones: { <identifiant>: <entier de 0 à 100> } }`, 15 zones, liste fermée dans `data/renov.js` (`ZONES`). `createState()` le crée (`freshRenov()`), la migration et les parties d'avant gardent `null`. Règles du jeu : `sim/cleaning.js`.
 
 Forme de `hero` : `null`, ou exactement `{ v: 1, name: "Zoé" }`. Écrit par `Game.nameHero(texte)` ; un champ vidé remet `null`. Règle commune aux trois noms : `sim/names.js`.
+
+Forme de `body` (environ 160 octets) : `{ v: 1, depuis, force, endurance, mobilite, jour, reps, series, charges, tenue, coupe }`.
+
+| Champ | Forme | Sens |
+|---|---|---|
+| `depuis` | entier | Jour où le corps est entré dans la partie. Ne change plus |
+| `force`, `endurance`, `mobilite` | entiers de 500 à 10000 | Les trois forces, au centième (500 : 5). Ne baissent jamais |
+| `jour`, `reps` | entiers | Dernier jour d'entraînement, et répétitions faites ce jour-là (fatigue) |
+| `series` | entier | Séries faites en tout |
+| `charges` | `{ machine: nombre }` | Plus lourde charge d'une série juste, par exercice |
+| `tenue`, `coupe` | identifiants | Choix du joueur, ouverts par les paliers. `auto` : la tenue suit les paliers |
+
+Forme de `longue` (environ 330 octets, 700 avec quarante niveaux) : `{ v: 1, salle, perso }`. `salle` reste avec la salle, `perso` suit le joueur.
+
+| Partie | Champ | Forme | Sens |
+|---|---|---|---|
+| `salle` | `depuis` | entier | Jour où la réputation est entrée dans la partie. Ne change plus |
+| | `finies` | entier | Séances finies par les clients : aucun exercice manqué, remplacements compris |
+| | `avis`, `propre`, `heros` | entiers | Points des bons avis, de la salle tenue propre, des séries et des paliers du héros |
+| | `frise` | entier de 0 à 40 | Niveau dont les cadeaux sont donnés. En retard sur les points le premier jour d'une partie reprise |
+| | `mur` | liste d'entiers | Rangs des prénoms peints dans `WALL_NAMES` (`data/reputation.js`), dans l'ordre. Aucun texte |
+| | `soir` | `{ jour, finies, avis, propre, heros, devant }` | Les quatre totaux au matin (la feuille du soir en montre la différence), et les séries justes faites devant des clients aujourd'hui |
+| `perso` | `vus` | identifiants | Choses déjà montrées une fois, liste fermée (`SEEN_IDS`) |
+
+Points : `finies + avis + propre + heros`. Le niveau est le nombre de seuils atteints : 1, 3, 5, 9, 18, 29, 43, 60, 80, 110, 140, 180, 220, 270, 330, 390, 460, 530, 610, 700, 800, 900, 1000, 1150, 1250, 1400, 1550, 1700, 1900, 2050, 2250, 2450, 2650, 2850, 3100, 3350, 3600, 3850, 4100, 4400. Paliers du corps, sur la somme des trois forces au centième : 2100, 2800, 3600, 5700, 9000, 13500, 19500.
+
+**Parties commencées avant.** À l'ouverture par la façade, `body` et `longue` sont posés une fois : corps au départ, `finies` = visites déjà payées × 0,6, arrondi en dessous. Les cadeaux des niveaux gagnés arrivent au passage au jour suivant, en une seule annonce (`ReputationCatchUp`). Une partie menée sans la façade (tests de la simulation) n'a pas ces blocs : aucune règle ne s'applique.
+
+**Tirages.** Rien de tout cela ne touche `rng` ni `eventSeq`. Les curieux que la réputation amène ont un identifiant à eux (`e<jour>_<rang>`) et un dé à part (`sim/rng.js`, `sideDice`) : à niveau égal, les autres arrivées de la soirée sont les mêmes au caractère près.
 
 ## 4. Registre de caisse
 
@@ -58,6 +88,7 @@ Entrée : `{ id, type, ref, period, day, t, cents, note, offer?, def? }`. Montan
 | `subscription` | `4200` | `subscription:<contrat>:<période>` | une par contrat et par période ; `0 ≤ période ≤ floor((day - 1) / 30)` ; la période `p ≥ 1` exige l'écriture de la période `p − 1` du même contrat |
 | `fixed_costs` | `-1500` | `fixed_costs:club:d<jour>` | **exactement une par jour de `closedDays`**, aucune pour un jour non clôturé |
 | `consumables` | `≤ 0`, multiple de 50, `≥ -50000` | `consumables:visits:d<jour>` | une par jour au plus, jour clôturé |
+| `gift` | `0` | `gift:<ref>` | une par cadeau ; `def` obligatoire ; compte comme une livraison (règle 21) |
 | `resale` | `= GL_TYCOON_RESALE[def]` | `resale:<ref>` | `def` obligatoire en v2 ; reventes d'un `def` ≤ exemplaires possédés (banc de départ + livraisons des achats) ; le tapis de démonstration ne se revend jamais |
 
 Valeurs de revente (`DEFS[def].resale`, miroir serveur `GL_TYCOON_RESALE`) : `bench` 6000, `dumbbell_rack` 3500, `kettlebell_rack` 3000, `carry_lane` 2500, `bike_upright` 3500, `treadmill` 9000, `lockers` 3000, `wc` 2500, `pec_fly` 14000, `lat_pulldown` 18000, `leg_curl` 12000. Le test de parité compare ces valeurs aux deux endroits.
@@ -74,7 +105,7 @@ Règles d'écriture (serveur, `gl_games_assert_tycoon_delta($old, $new, $elapsed
 9. **Création** : une nouvelle partie est forcément une partie neuve : jour 1, registre réduit à `opening_float`, `contracts` vide, `items` réduit au banc de départ rangé (`i1`, `bench`, `stored: true`), `inventory` et `orders` vides, salle à nettoyer (règle 18).
 10. **Contrats** : chaque entrée de `contracts` a la forme `{ id, personId, formula: 'libre', priceCents: 4200, startDay, paidPeriods, status, cancelAt, payment }`, clé = `id`, `1 ≤ startDay ≤ day`, `paidPeriods` liste croissante d'entiers, `status` ∈ `active`, `ask`, `cancelling`, `ended`, `payment` ∈ `card`, `cash`. Une nouvelle écriture `subscription` de période `p` exige un contrat existant dont `paidPeriods[p]` existe, vaut `startDay + 30 × p` et ne dépasse pas le jour de l'écriture ; la période 0 est écrite le jour même de `startDay`.
 11. **Inscriptions par jour** : au plus **20** écritures `subscription` de période 0 par jour, et au plus 20 contrats de même `startDay` (la simulation fait arriver au plus 9 nouveaux visiteurs par jour, plus les retours d'essai ; mesuré : 6 au plus sur 365 jours).
-12. **Équipement possédé** : pour chaque `def`, les exemplaires présents dans `items`, `inventory` et `orders` (hors tapis de démonstration) ne dépassent pas les livraisons des achats du registre (`GL_TYCOON_OFFER_DELIVERS`, miroir de `OFFERS[].delivers`, vérifié par le test de parité) plus le banc de départ, moins les reventes. Un seul tapis de démonstration au plus, et seulement si l'achat `treadmill_demo` existe. Forme d'un objet : `id` texte, `def` connu, `x` dans [0, 12], `z` dans [0, 10], `rot` entier de 0 à 3, `stored` booléen, `status` ∈ `ok`, `broken`.
+12. **Équipement possédé** : pour chaque `def`, les exemplaires présents dans `items`, `inventory` et `orders` (hors tapis de démonstration) ne dépassent pas les livraisons des achats du registre (`GL_TYCOON_OFFER_DELIVERS`, miroir de `OFFERS[].delivers`, vérifié par le test de parité) plus les machines offertes (écritures `gift`) et le banc de départ, moins les reventes. Un seul tapis de démonstration au plus, et seulement si l'achat `treadmill_demo` existe. Forme d'un objet : `id` texte, `def` connu, `x` dans [0, 12], `z` dans [0, 10], `rot` entier de 0 à 3, `stored` booléen, `status` ∈ `ok`, `broken`.
 8. Statuts de contrat connus : `active`, `ask` (renouvellement à demander, ni débit ni accès, réponse du joueur au PC), `cancelling` (résiliation demandée, fin à l'échéance), `ended`.
 
 13. **Pas d'antidatage** : toute nouvelle écriture a `day ≥ ancien day` (le jour de l'état déjà enregistré) ; tout nouveau contrat a `startDay ≥ ancien day`.
@@ -93,6 +124,9 @@ Règles d'écriture (serveur, `gl_games_assert_tycoon_delta($old, $new, $elapsed
     - `hero` : absent, `null`, ou exactement `v` = 1 et `name`.
 
     À la création, `hero` est absent ou `null` (**400** `new_game`). Ensuite, le prénom se pose, change et s'enlève librement. L'état déjà enregistré n'est jamais rejugé. Le jeu nettoie ce qu'on tape (`cleanName`) et répare les trois noms ensemble au chargement, avant tout envoi (`repairNames`) ; le serveur ne nettoie rien : il admet exactement ce que `cleanName` rend inchangé. Un nom admis reste du texte brut (« <b> » compris) : l'affichage échappe. Le prénom n'entre jamais dans le résumé (`gl_games_summary`), et le message de refus ne répète pas le nom reçu. Miroir serveur : `includes/games_tycoon_names.php`, jugé par PHP lui-même dans `tests/tycoon/parite-noms.test.mjs`. Sans l'extension PHP `intl`, seule la forme NFC n'est pas vérifiée. Le client et le serveur de J3b-1 se déploient ensemble : le serveur d'avant refuse un prénom (`state_block`).
+
+20. **Corps du héros** (`body`) : absent, `null`, ou exactement les onze champs du §3 (**400** `body` sinon), entiers stricts, `charges` et styles en listes fermées, un style seulement à partir de son palier. Plafond absolu : un jour de jeu donne au plus 5,1 séries parfaites à la charge du dessus (trois à plein effet, trois à moitié, six au dixième ; poids de la charge dans le gain : 0,85, 1 ou 1,15) ; la somme, sur les trois forces, de `ln((120 − stat) / 115) / ln(1 − 0,95 × 1,15 / 120)` ne dépasse ni 5,1 × (`day` − `depuis` + 1), ni `series`. Chaque charge retenue est au plus un pas au-dessus du conseil pour les forces atteintes ; `reps` ≤ 8 × `series`. À l'écriture : les forces, `series`, `jour` et chaque charge ne baissent pas, `depuis` ne change pas, un corps qui apparaît a `depuis` ≥ ancien jour, un corps présent ne disparaît plus (**422** `body_regression`) ; cette même somme × 10 s ne dépasse pas le temps réel depuis le début de partie, plus une série, et `series` est borné par le même temps (**422** `body_rate`) : une série entière dure donc au moins 10 s réelles côté jeu. À la création : absent, ou au départ.
+21. **Réputation** (`longue`) : absent, `null`, ou exactement les champs du §3 (**400** `longue` sinon). Plafonds absolus : `finies` ≤ visites payées depuis `depuis` (consommables ÷ 0,50 €), plus 60 % de celles d'avant, plus les séances finies de la journée ouverte, lues dans `visits` et bornées ; `avis` ≤ 3 par matin et `propre` ≤ 2 par clôture depuis `depuis` ; `heros` ≤ 3 par jour, dans la limite de `series`, plus 6 par palier du corps ; `frise` ≤ niveau des points, et 0 le jour où la réputation entre dans une partie déjà commencée ; prénoms ≤ un au niveau 1, puis un par niveau après le douzième. À l'écriture, rien ne baisse ni ne disparaît (**422** `longue_regression`). Machines offertes, écriture `gift` à 0 €, une fois chacune, niveau atteint : `n4` (`kettlebell_rack`), `n9` (`carry_lane`), `n12` (`bike_upright`). Elles se rangent, mais ne se revendent pas (`sellItem`, et le registre côté serveur). À la création : absent, ou à zéro. Les deux blocs restent facultatifs : un ancien jeu encore ouvert dans un onglet envoie une partie sans eux, ou les renvoie tels qu'il les a reçus. Miroir serveur : `includes/games_tycoon_longue.php`, jugé par PHP lui-même dans `tests/tycoon/serveur-longue.test.mjs`. **Le serveur se met en ligne avant le jeu** : celui d'avant refuse ces blocs.
 
 Limites connues : les offres à usage unique (lots subventionnés, offres du tutoriel, ouverture du catalogue) ne sont contrôlées que par le client ; un client modifié peut racheter un lot à son prix, sans gain d'argent (la revente est inférieure au prix). L'omission des consommables (au plus 0,50 € par visite) n'est pas détectable par le serveur. Sans simulation côté serveur, un client modifié peut encore inventer des inscriptions dans les bornes ci-dessus (20 par jour, jours bornés par le temps réel) : le gain reste du même ordre qu'une partie très réussie et n'ouvre aucun classement.
 
@@ -117,4 +151,4 @@ Cibles testées (non-régression, mesurées après la mise en œuvre) : `devSkip
 
 ## 6. Ce qui reste hors sauvegarde
 
-Masque détaillé de la poussière (recréé du pourcentage, d'un seul tenant depuis un bord), pièces finies d'une machine en cours d'essuyage (seule sa saleté `items[].dirt` est gardée), photo avant / après. Le ménage n'émet aucun évènement : `eventSeq` et `eventsLog` ne bougent pas. Page quittée en plein geste : le pourcentage atteint est enregistré avant l'envoi de départ. L'histoire (J3b-1) : intro vue, première nuit (elle se déduit : jour 1, `renov` présent, Q01 pas finie), bonnet du lendemain ramassé, pages du carnet lues, fenêtre de Marc. Position du joueur, objet porté, caméra, réglages graphiques et sonores (ces derniers en `localStorage`, jamais de secret), aide à l'essuyage déjà dite (`wipeSeen`, même endroit). Le joueur réapparaît à l'entrée ; un objet porté retourne au stock.
+La série en cours (`Game.set`) : quittée en route, elle est perdue, comme un geste de ménage pas fini. Masque détaillé de la poussière (recréé du pourcentage, d'un seul tenant depuis un bord), pièces finies d'une machine en cours d'essuyage (seule sa saleté `items[].dirt` est gardée), photo avant / après. Le ménage n'émet aucun évènement : `eventSeq` et `eventsLog` ne bougent pas. Page quittée en plein geste : le pourcentage atteint est enregistré avant l'envoi de départ. L'histoire (J3b-1) : intro vue, première nuit (elle se déduit : jour 1, `renov` présent, Q01 pas finie), bonnet du lendemain ramassé, pages du carnet lues, fenêtre de Marc. Position du joueur, objet porté, caméra, réglages graphiques et sonores (ces derniers en `localStorage`, jamais de secret), aide à l'essuyage déjà dite (`wipeSeen`, même endroit). Le joueur réapparaît à l'entrée ; un objet porté retourne au stock.

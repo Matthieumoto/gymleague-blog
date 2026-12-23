@@ -29,8 +29,8 @@ export function createToday({ game, say, openApp, leave, redraw, timers }) {
   }
   return {
     draw() {
-      const s = game.state;
-      return [tiles([['Caisse', eurText(s.cashCents)], ['Membres', String(s.activeMembers)], ['Échéance', s.nextDueDay ? `Jour ${s.nextDueDay}` : 'Aucune']]), moment(s), ...renewals()];
+      const s = game.state; const tidy = canCloseCash(s) ? game.reputation?.().tidy : null;      // dit tant qu'on peut encore l'avoir, jamais après
+      return [tiles([['Caisse', eurText(s.cashCents)], ['Membres', String(s.activeMembers)], ['Échéance', s.nextDueDay ? `Jour ${s.nextDueDay}` : 'Aucune']]), ...(tidy ? [note(tidy)] : []), moment(s), ...renewals()];
     },
     closed() { fresh = false; timers.clearTimeout(timer); timer = null; },
   };

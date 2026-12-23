@@ -6,9 +6,9 @@ import { S, etatApresQ03, clubEquipe } from './helpers.mjs';
 
 const DT = 1 / 60; const servir = (g, type = 'sell') => { for (const v of g.atCounter()) if (!g.serve(v.id, type === 'sell' ? { type, payment: 'card' } : { type }).ok) g.serve(v.id, { type: 'trial' }); const w = g.waitingDecision(); if (w) g.intervene(w.id, 'wait'); const F = g.state.quests.flags; if (F.leakStarted && !F.leakFixed) for (const id of ['leak_close', 'leak_clean', 'leak_open']) g.interact(id); if (g.curtain().ready) g.interact('curtain_down'); };
 // Attente vraie, comme dans le jeu : la commande de l'interface, image par image. Renvoie les secondes réelles jusqu'au premier client.
-async function attente(g, { toDo = () => false, moving = false, max = 400 } = {}) {
+async function attente(g, { toDo = () => false, hold = () => false, moving = false, max = 400 } = {}) {
   const { installFakeDocument } = await import('./helpers/fake-dom.mjs'); const env = installFakeDocument(); try {
-    const { createLullControl } = await S('ui/lullctl.js'); const dits = []; const root = document.createElement('div'); const c = createLullControl({ game: g, shell: { hud: { announce: (t) => dits.push(t) }, audio: { soften() {} } }, toDo, root }); let s = 0; let debut = null; let fin = null;
+    const { createLullControl } = await S('ui/lullctl.js'); const dits = []; const root = document.createElement('div'); const c = createLullControl({ game: g, shell: { hud: { announce: (t) => dits.push(t) }, audio: { soften() {} } }, toDo, hold, root }); let s = 0; let debut = null; let fin = null;
     while (!g.visitorPoses().length && s < max) { g.advance(DT); c.frame(DT, { free: true, moving }); s += DT; if (c.active) debut ??= s; else if (debut && !fin) fin = s; } return { s, debut, fin, dits, texte: root.textContent };
   } finally { env.restore(); }
 }
@@ -16,6 +16,9 @@ async function attente(g, { toDo = () => false, moving = false, max = 400 } = {}
 test('jour 1 : la première cliente arrive 25 à 40 s après la dernière chose à faire, à 18 h 12, dans la même partie au caractère près', async (t) => {
   const g = await etatApresQ03(); const temoin = await etatApresQ03(); const r = await attente(g); assert.equal(g.state.t, 18 * 3600 + 12 * 60); assert.ok(r.s >= 25 && r.s <= 40, `${r.s.toFixed(1)} s`); t.diagnostic(`jour 1 : ${r.s.toFixed(1)} s (120 s avant)`);
   while (temoin.state.t < g.state.t) temoin.advance(DT); assert.equal(g.serialize(), temoin.serialize()); assert.ok(r.debut >= 2.9 && r.fin - r.debut < 2.6, `noir de ${(r.fin - r.debut).toFixed(1)} s`); assert.deepEqual(r.dits, ['Il est 18 h 09.']); assert.match(r.texte, /Tout est prêt.*premier client/);
+});
+test('« S’entraîner » sous les yeux : l’heure ne saute pas ; il détourne le regard, elle avance', async () => {
+  const g = await etatApresQ03(); const r = await attente(g, { hold: () => g.state.t < 18 * 3600 + 5 * 60 }); assert.ok(r.debut > 45, `${r.debut} s : la machine visée retient l’heure`);
 });
 test('jour 1 : la femme devant la vitre est là dès le retour de l’image, et regarde sa montre deux fois avant d’entrer', async () => {
   const { waiterNow, WAITER } = await S('fp/lingering.js'); const { CFG } = await S('data/config.js'); const g = await etatApresQ03(); await attente(g, { max: 6 }); let vue = 0; let montre = 0; let avant = 0; assert.ok(waiterNow(g.state), 'déjà là'); while (g.state.t < WAITER.to - 6) { g.advance(DT); const w = waiterNow(g.state); if (w) vue += DT; if (w?.watch > 0.5 && avant <= 0.5) montre += 1; avant = w?.watch ?? 0; } assert.ok(vue > 20 && montre === 2, `${vue.toFixed(0)} s, ${montre} fois`); assert.ok(CFG.lull.lead >= 120);

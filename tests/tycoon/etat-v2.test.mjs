@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { S, etatApresQ03, clubEquipe } from './helpers.mjs';
 
 const copie = (o) => JSON.parse(JSON.stringify(o));
-const LISTE_BLANCHE = new Set('v seed rng day t phase clubName cashCents ledger items inventory orders nextUid people contracts visitors visits promises thoughts reviews calls messes queue reservations dayStats closedDays quests flags scenario eventsLog eventSeq paint nextDueDay activeMembers objective ledgerSeq layoutVersion schedule report callbacks purchaseSeq seq renov parcels body hero'.split(' '));
+const LISTE_BLANCHE = new Set('v seed rng day t phase clubName cashCents ledger items inventory orders nextUid people contracts visitors visits promises thoughts reviews calls messes queue reservations dayStats closedDays quests flags scenario eventsLog eventSeq paint nextDueDay activeMembers objective ledgerSeq layoutVersion schedule report callbacks purchaseSeq seq renov parcels body hero longue'.split(' '));
 const numero = (id, prefixe) => Number(new RegExp(`^${prefixe}(\\d+)$`).exec(id)?.[1] ?? 0);
 
 // Une sauvegarde v1 fabriquée : on part d'un état v2 et on le rabaisse (étape numérique, file d'évènements, sans seq ni blocs).

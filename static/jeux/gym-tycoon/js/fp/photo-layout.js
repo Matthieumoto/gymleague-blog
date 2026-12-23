@@ -17,11 +17,11 @@ export const altText = (name) => PHOTO_TEXT.alt.replace('{nom}', () => clubLabel
 // Partie de l'image dessinée par chaque moitié : même caméra, deux fenêtres (camera.setViewOffset).
 export const halves = ({ w, h } = PHOTO) => Object.freeze({ before: Object.freeze({ x: 0, w: w / 2, h }), after: Object.freeze({ x: w / 2, w: w / 2, h }) });
 
-// Tout ce qui se dessine par-dessus la photo. measure(texte, police) : largeur en pixels. Renvoie { rects, texts }, dans l'ordre.
-export function layout({ club, day }, measure = (text, font) => text.length * font.size * 0.55) {
+// Tout ce qui se dessine par-dessus la photo. club : nom écrit en bas ; tags : étiquettes des deux moitiés. measure(texte, police) : largeur en pixels. Renvoie { rects, texts }, dans l'ordre.
+export function layout({ club, day, tags = [PHOTO_TEXT.before, PHOTO_TEXT.after] }, measure = (text, font) => text.length * font.size * 0.55) {
   const { w, h, foot, line } = PHOTO; const top = h - foot; const name = clubLabel(club); const date = dayLabel(day); const dateFont = { size: 44, weight: 500 }; const room = w - EDGE * 3 - measure(date, dateFont); let size = NAME_PX.most; while (size > NAME_PX.least && measure(name, { size, weight: 700 }) > room) size -= 2;
   const tag = (text, cx) => { const font = { size: TAG.px, weight: 600 }; const tw = measure(text, font) + TAG.pad * 2; return { rect: { x: cx - tw / 2, y: TAG.y, w: tw, h: TAG.h, r: TAG.h / 2, color: 'rgba(29,29,31,0.72)' }, text: { text, x: cx, y: TAG.y + TAG.h / 2 + 1, align: 'center', font, color: '#ffffff', max: tw } }; };
-  const [before, after] = [tag(PHOTO_TEXT.before, w / 4), tag(PHOTO_TEXT.after, (w * 3) / 4)];
+  const [before, after] = [tag(tags[0], w / 4), tag(tags[1], (w * 3) / 4)];
   return { rects: [{ x: w / 2 - line / 2, y: 0, w: line, h: top, r: 0, color: '#ffffff' }, { x: 0, y: top, w, h: foot, r: 0, color: '#1d1d1f' }, { x: 0, y: top, w, h: line, r: 0, color: '#ff6a13' }, before.rect, after.rect],
     texts: [before.text, after.text, { text: name, x: EDGE, y: top + (foot + line) / 2, align: 'left', font: { size, weight: 700 }, color: '#ffffff', max: room }, { text: date, x: w - EDGE, y: top + (foot + line) / 2, align: 'right', font: dateFont, color: '#e5e5ea', max: w / 3 }] };
 }

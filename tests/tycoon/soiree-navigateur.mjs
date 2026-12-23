@@ -370,10 +370,18 @@ async function faceVisitor(visit, distances, { aim = true } = {}) {
   }, [visit, distances, aim]);
 }
 
+// Une question peut venir pendant que la personne quitte sa machine : à l'écran, elle se lève et en fait le tour, main levée, avant de s'arrêter. Un
+// joueur la suit du regard (la visée lit la place affichée) ; le robot, qui se place puis appuie, attend qu'elle ne marche plus.
+const STILL_M = 0.01; const STILL_MS = 150; const ARRIVED_M = 0.5;
+async function standsStill(visit) {
+  const at = () => page.evaluate((id) => { const T = window.__tycoon; const p = T.renderer.anchorOf(id); const v = T.game.state.visitors[id]; return p && v ? { x: p.x, z: p.z, left: Math.hypot(p.x - v.x, p.z - v.z) } : null; }, visit); let was = await at();
+  // Deux images au moins entre deux relevés : en rendu lent, la même image ferait croire qu'elle s'est arrêtée.
+  await until(async () => { await pause(STILL_MS); await frames(); await frames(); const now = await at(); const still = Boolean(was && now) && now.left < ARRIVED_M && Math.hypot(now.x - was.x, now.z - was.z) < STILL_M; was = now; return still; }, 12000);
+}
 // Main levée : face au client, E ouvre le choix en cercle sans libérer la souris ; la première fois la souris choisit le secteur et le
 // clic valide, ensuite les touches 1 et 2.
 async function answerDecision(sig) {
-  const spot = await faceVisitor(sig.id, [1.5, 1.2, 0.9]);
+  await standsStill(sig.id); const spot = await faceVisitor(sig.id, [1.5, 1.2, 0.9]);
   if (!spot) { findings.add(`main levée de ${sig.name} : aucune place pour la viser`); return; }
   await pause(200);
   const view = await facade((g, id) => g.decisionView(id), sig.id);
@@ -546,7 +554,7 @@ async function firstPersonPart() {
   const screen = { visible: await monitor.isVisible(), pleinePage: Boolean(box) && box.width >= size.width - 1 && box.height >= size.height - 1, icones: await page.locator('.pc-desk [data-app]').count(), dock: await page.locator('.pc-dock [data-app]').count(), overlay: await page.locator('#sheet').isVisible() };
   out.pc = { assis: Boolean(seated), ...screen, tempsArrete: seated?.paused ?? null };
   if (opened?.result?.open !== 'pc' || !seated) miss(`PC : pas assis devant l'écran : ${JSON.stringify(opened?.result)} ${JSON.stringify(await fp('mode'))}`);
-  if (!screen.visible || !screen.pleinePage || screen.icones !== 7 || screen.dock !== 7 || screen.overlay) miss(`écran du PC : ${JSON.stringify(screen)}`);
+  if (!screen.visible || !screen.pleinePage || screen.icones !== 8 || screen.dock !== 8 || screen.overlay) miss(`écran du PC : ${JSON.stringify(screen)}`);
   if (seated && seated.paused !== true) miss('le temps court devant l’écran du PC');
   await capture('lieu-pc-assis');
   await openApp('settings'); await openApp('money');

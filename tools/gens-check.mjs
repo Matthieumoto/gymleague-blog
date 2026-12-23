@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { HERO, PEOPLE, moveName } from '../static/jeux/gym-tycoon/js/ui/people-data.js';
 
 const DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../static/jeux/gym-tycoon/assets/people');
-export const LIMITS = Object.freeze({ person: 1024 * 1024, total: 9 * 1024 * 1024, full: 10000, light: 2500, bones: 54, map: 2048 });
+export const LIMITS = Object.freeze({ person: 1024 * 1024, total: 9 * 1024 * 1024, full: 10000, light: 2500, bones: 54, map: 2048, outfits: 220 * 1024 });
 const COUNT = Object.freeze({ SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 });
 const ARRAYS = Object.freeze({ 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array });
 
@@ -27,14 +27,23 @@ function checkPerson(id) {
   const g = readGlb(join(folder, 'modele.glb')); const { json } = g; const mesh = (name) => json.meshes.find((m) => m.name === name); const triangles = (name) => (mesh(name) ? json.accessors[mesh(name).primitives[0].indices].count / 3 : 0);
   need(weight < LIMITS.person, `${Math.round(weight / 1024)} Ko, 1 Mo au plus`); need(!json.images?.length, 'image embarquée'); need(json.skins.length === 1 && json.skins[0].joints.length === LIMITS.bones, 'squelette incomplet'); need(json.asset.extras?.sexe === PEOPLE[id].sexe, 'sexe du squelette différent de la table');
   const hair = triangles('cheveux'); need(triangles('corps') + hair <= LIMITS.full, 'trop de triangles'); need(triangles('corps-leger') > 500 && triangles('corps-leger') + hair <= LIMITS.light, 'version légère trop lourde ou vide');
-  const shapes = mesh('corps').extras?.targetNames ?? []; for (const s of id === HERO ? ['clin', 'sourire', 'stade2', 'stade3'] : ['clin', 'sourire', 'carrure']) need(shapes.includes(s), `forme absente : ${s}`);
-  const far = mesh('corps-leger').extras?.targetNames ?? []; for (const s of id === HERO ? ['stade2', 'stade3'] : ['carrure']) need(far.includes(s), `forme absente de loin : ${s}`);
+  const shapes = mesh('corps').extras?.targetNames ?? []; for (const s of ['clin', 'sourire', 'carrure']) need(shapes.includes(s), `forme absente : ${s}`);
+  const far = mesh('corps-leger').extras?.targetNames ?? []; for (const s of ['carrure']) need(far.includes(s), `forme absente de loin : ${s}`);
   for (const m of json.meshes) {
     const { attributes } = m.primitives[0]; const w = values(g, attributes.WEIGHTS_0); let bad = 0; for (let i = 0; i < w.length; i += 4) if (Math.abs(w[i] + w[i + 1] + w[i + 2] + w[i + 3] - 255) > 1) bad += 1; need(bad === 0, `${m.name} : ${bad} sommets mal pondérés`);
     const p = values(g, attributes.POSITION); need(p.every(Number.isFinite), `${m.name} : position invalide`); if (m.name === 'corps') { let low = 9; let high = 0; for (let i = 1; i < p.length; i += 3) { low = Math.min(low, p[i]); high = Math.max(high, p[i]); } need(Math.abs(low) < 0.01 && high > 1.6 && high < 1.95, `taille ${low.toFixed(3)} à ${high.toFixed(2)} m`); }
   }
   for (const map of ['color', 'normal', 'orm', ...(hair ? ['cheveux'] : [])]) { const path = join(folder, `${map}.webp`); if (!existsSync(path)) { need(false, `${map}.webp absent`); continue; } need(Math.max(...webpSize(path)) <= LIMITS.map, `${map}.webp trop grand`); }
   return { id, weight, full: triangles('corps') + hair, light: triangles('corps-leger') + hair, faults };
+}
+
+// Tenues et coupes du héros (heros-tenues/), chargées à la demande : pièces complètes, coupes accordées à son corps, poids tenu.
+function checkOutfits() {
+  const faults = []; const need = (ok, text) => { if (!ok) faults.push(`tenues : ${text}`); }; const folder = join(DIR, 'heros-tenues'); const weight = readdirSync(folder).reduce((s, f) => s + statSync(join(folder, f)).size, 0); need(weight <= LIMITS.outfits, `${Math.round(weight / 1024)} Ko`);
+  const g = readGlb(join(folder, 'tenues.glb')); const at = (name) => g.json.meshes.find((m) => m.name === name)?.primitives[0]; for (const n of ['torse', 'epaule', 'bras', 'manche']) need(at(n), `pièce absente : ${n}`);
+  const hero = readGlb(join(DIR, HERO, 'modele.glb')).json; const body = hero.meshes.find((m) => m.name === 'corps').primitives[0]; const points = hero.accessors[body.attributes.POSITION].count; need(hero.asset.extras.sans_haut > 0 && hero.asset.extras.sans_haut * 3 < hero.accessors[body.indices].count, 'le sweat n’est pas à part');
+  for (const n of ['courte', 'degrade']) { const p = at(`coupe-${n}`); need(p && existsSync(join(folder, `coupe-${n}.webp`)), `coupe absente : ${n}`); if (p) need(Math.max(...values(g, p.attributes._RANG)) < points, `coupe ${n} : faite pour un autre corps`); }
+  return faults;
 }
 
 function checkMoves() {
@@ -47,7 +56,7 @@ function checkMoves() {
 
 export function checkAll() {
   const people = Object.keys(PEOPLE).map(checkPerson); const moves = checkMoves(); const total = readdirSync(DIR, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).reduce((s, e) => s + statSync(join(e.parentPath, e.name)).size, 0);
-  const faults = [...people.flatMap((p) => p.faults.map((f) => `${p.id} : ${f}`)), ...moves.faults, ...(total > LIMITS.total ? [`total ${(total / 1048576).toFixed(1)} Mo, ${LIMITS.total / 1048576} Mo au plus`] : [])];
+  const faults = [...people.flatMap((p) => p.faults.map((f) => `${p.id} : ${f}`)), ...moves.faults, ...checkOutfits(), ...(total > LIMITS.total ? [`total ${(total / 1048576).toFixed(1)} Mo, ${LIMITS.total / 1048576} Mo au plus`] : [])];
   return { people, moves, total, faults };
 }
 

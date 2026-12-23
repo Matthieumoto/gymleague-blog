@@ -57,7 +57,7 @@ async function introTwice() {
 }
 try {
   const cn = await browser.newContext(); await login(cn, other);
-  const N = await cn.newPage(); await N.goto(URL_GAME); await N.waitForSelector('#gt', { timeout: 15000 });
+  const N = await cn.newPage(); await N.goto(URL_GAME); await N.waitForFunction(() => ![undefined, 'Gym Tycoon'].includes(document.querySelector('#gt')?.textContent), null, { timeout: 15000 });      // l'écran « Connexion à ton compte… » passe d'abord
   ok((await N.textContent('#gt')) === 'Pas encore ouvert', 'compte non testeur : « Pas encore ouvert », aucune partie créée');
   ok(Number(sql(`SELECT COUNT(*) FROM game_saves WHERE user_id=${other.uid}`)) === 0, 'compte non testeur : rien écrit en base');
   await cn.close();

@@ -125,6 +125,7 @@ Contrat : `docs/jeux/J3A-RENOVATION.md` (§9 et 10 : ce que l'intégration et la
 |---|---|
 | Salle abandonnée | Une partie neuve commence sale : poussière, courrier près de la porte, vitrine terne, six toiles, trois draps, plafond taché, murs coulés. Murs et plafond pâlissent avec le ménage |
 | Miroir | Le drap tombe, l'affichage s'efface, le héros se voit pour la première fois. Il tient ensuite le même outil que le joueur |
+| Corps du héros | Silhouette continue, calculée dans le jeu (`ui/people-shape.js`) : miroir, bras, ombre au sol. Sweat, tee-shirt, débardeur, deux coupes (`assets/people/heros-tenues/`, chargés à la demande). Photo « avant / aujourd'hui » devant la glace à chaque palier, choix au PC dans Style |
 | Gestes | Balai (sol, toiles, fuite), chiffon (vitres, machines, cuvette, lavabo), main (draps). Tenir E ou le clic, même appuyé trop tôt. Réglage « Nettoyage assisté » |
 | Missions | Deux étapes à la fin de Q01. La carte dit ce qui reste, la balise reste jusqu'à ce que le joueur trouve |
 | Machines | Essuyées pièce par pièce, plusieurs à la fois ; un client qui s'installe passe avant. Dit une fois dans « En attente » |
@@ -206,6 +207,34 @@ Demandes de Matt après sa première partie en ligne. Aucune donnée sauvegardé
 - Point d'accès d'une machine tournée d'un quart de tour : il tombait dans la machine ou trop loin (largeur lue au lieu de la profondeur). Corrigé, soldes inchangés.
 - Rideau, dès le jour 2 : au plus tôt 13 min après le premier client, s'il vient après 18 h 17. La journée la plus courte reste à 150 s réelles, le serveur en exige 120.
 - Dans le vrai jeu, sans touche F : 32,6 s au jour 1 (120 avant), 39 s au plus ensuite quand une étape reste à faire.
+
+## S'entraîner, et la réputation de la salle : codés le 23/12/2026 (pas encore en ligne)
+| Élément | Ce qui est branché |
+|---|---|
+| Lancer une série | Machine propre et libre : E (ou clic) ; machine à essuyer : R (réglable). « Encore une série ? » sur la feuille du soir mène droit à la machine |
+| La série | Maintenir pour descendre, relâcher dans la zone orange pour pousser (`fp/rhythm.js`). Seul ce moment se juge. Charge aux flèches, fatigue dite avant de commencer. Un client qui veut la machine passe avant. Pause en plein geste : rien n'est perdu |
+| Ce qu'on voit | Le vrai corps du héros sur la machine, le même que dans le miroir, vu par ses yeux (`fp/herolift.js`, `ui/liftbody.js`). Neuf mouvements |
+| Ce qu'on entend | Une note de plus par répétition juste, et quatre instruments qui entrent l'un après l'autre (`fp/sounds-train.js`, aucun fichier) |
+| Aides | Réglage « Série sans rythme » (Souris et gestes), « Basculer », clavier seul, animations réduites |
+| Réputation | Pilule sous la caisse, fête de niveau, application Réputation au PC, bilan sur la feuille du soir (`ui/reputectl.js`, `ui/pc/apps/repute.js`) |
+| Cadeaux | Deux lampes, une applique, deux plantes, photo, fanions, tapis, prénoms peints au mur (`ui/gifts.js`). Au sol, une machine posée là les pousse au coin suivant. 4 à 12 appels de dessin, aucune lampe de plus. Une machine offerte se range, elle ne se revend pas |
+| Curieux | Un de plus par soir aux niveaux 6, 10, 14… (`sim/curious.js`), tirés à part. Ils viennent quand il y a de la place, avant la pointe le plus souvent ; salle débordée (plus de 6,5 personnes par machine dans la soirée) : aucun, et l'application dit qu'il manque une machine |
+
+Relecture du 23/12/2026 : 11 constats, tous corrigés, et un défaut trouvé par le robot du mode compte.
+
+| Sujet | Maintenant |
+|---|---|
+| Curieux promis | Autant de venus que de promis dans une salle de 4 à 9 machines (jours 8 à 29, cinq graines). L'écran lit les venues réelles |
+| Charge | Poids dans le gain : 0,85, 1 ou 1,15 (`LOADS[].gain`). Ce que chaque charge rapporte est écrit dessous |
+| Regard pendant l'effort | Les mains restent à l'image au moment de relâcher : banc, pec deck, haltères (`fp/herolift.js`, regard en haut et en bas) |
+| Tapis | Vitesse choisie, temps compté en secondes réelles (`fp/gauges.js`), chiffres qui ne se chevauchent plus |
+| Bilan d'une série | Barre du prochain palier, qui avance d'environ un septième au début |
+| Première série | « Entraîne-toi : vise le banc, touche E » dès que le banc est posé. L'heure ne saute pas tant que « S'entraîner » est affiché |
+| Salle propre | Dit avant de clôturer, jamais après |
+| Machine à moitié essuyée | La touche qui essuie ne lance plus de série en visant une pièce déjà propre ; R le fait toujours |
+| Serveur | Bornes du corps et de la réputation resserrées, règles 20 et 21 de `etat-v2.md` |
+
+**Mise en ligne : le serveur avant le jeu**, sinon les nouvelles parties sont refusées. Le manifeste (`tools/publication/gym-tycoon.json`) se refait après le commit.
 
 ## Ce qui est en production
 | Élément | Où | État |

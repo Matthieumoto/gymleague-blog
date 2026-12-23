@@ -33,6 +33,8 @@ export const CFG = Object.freeze({
   // la vitre a ce moment à elle), si l'attente en vaut la peine (least). calm : secondes réelles sans rien à faire avant de partir ; hold : s'il
   // reste une machine à poser ou une étape à faire, joueur immobile ; sec : durée du passage. floor : durée réelle minimale gardée à la journée.
   lull: Object.freeze({ lead: 150, least: 60, calm: 3, hold: 9, sec: 1.6, floor: 150 }),
+  // Série du héros : secondes de jeu laissées pour finir sa répétition quand un client veut la machine (4 s réelles à ×1).
+  training: Object.freeze({ yieldSec: 24 }),
   stepSec: 1,
   satisfaction: Object.freeze({ weightProgram: 45, weightWait: 20, weightClean: 15, weightService: 10, weightPrice: 10, promiseKept: 5, promiseBroken: -15, impossibleCap: 45, signThreshold: 60, memoryStart: 70, memoryKeep: 0.65 }),
   renewal: Object.freeze({ repeatedPenalty: 10, rivalPenalty: 8, rivalCheaper: 0.2, fixedBonus: 5, keepAt: 70, askAt: 50 }),

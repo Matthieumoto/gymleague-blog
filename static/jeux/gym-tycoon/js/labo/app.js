@@ -42,7 +42,9 @@ export async function start() {
   const room = furnish({ renderer, pbr, assets, batch, screens, quality: state.quality }); const shell = buildShell(pbr); const samples = buildSamples(pbr);
   const people = createPeople3d({ assets, batch, renderer, quality: query.get('gens') ?? (state.quality === 'bas' ? 'bas' : 'moyen'), anisotropy: 8, onError });
   const mirror = createMirror({ width: PLACES.mirror.w, height: PLACES.mirror.h, frame: pbr.get('acier-brosse'), quality: state.quality }); mirror.group.position.copy(P(PLACES.mirror.x, ROOM.d, PLACES.mirror.y));
-  const outside = buildOutside(renderer, { quality: state.quality, hour: number('heure', 17), onError }); const player = createPlayerReflection(renderer, { people3d: people, stade: number('stade', 1) });
+  // Héros du miroir : ?forme=0 à 1, ?tenue=, ?coupe=.
+  const figure = (k) => ({ ...Object.fromEntries(['forme', 'posture', 'ventre', 'epaules', 'bras', 'jambes', 'visage'].map((n) => [n, k])), palier: 0, tenue: query.get('tenue') ?? 'sweat', coupe: query.get('coupe') ?? 'origine' });
+  const outside = buildOutside(renderer, { quality: state.quality, hour: number('heure', 17), onError }); const player = createPlayerReflection(renderer, { people3d: people, corps: figure(number('forme', 0)) });
   after.add(outside.group, shell.group, room.group, samples, mirror.group, player.group, people.shade.mesh, lights.group, batch.group); after.updateMatrixWorld(true); batch.add(shell.trims); batch.add(samples);
   const old = buildBefore(renderer); old.group.add(old.lights); scene.add(after, old.group);
   const camera = new THREE.PerspectiveCamera(70, 1, NEAR, FAR); camera.rotation.order = 'YXZ'; scene.add(camera);
