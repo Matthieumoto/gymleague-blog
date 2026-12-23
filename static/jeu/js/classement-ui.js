@@ -86,7 +86,7 @@ export async function initDashboard({ root, getState, member, storage = window.l
 
   const refresh = async () => {
     if (member && !removed) { await send(); return; }
-    if (!member) message.textContent = MESSAGES[403];
+    if (!member) message.textContent = 'Inscription au classement indisponible pour l’instant.';
     paint((await call()).data);
   };
   every(() => { if (!document.hidden) refresh(); }, SEND_EVERY_MS);

@@ -48,10 +48,10 @@ try {
         scores_reply(400, ['error' => 'body']);
     }
     $member = scores_is_member($input, scores_secret(SCORES_SECRET_FILE));
-    if ($member === null) {
+    $status = scores_update(SCORES_FILE, static fn(array $store): array => scores_apply($visible($store), $input, $member, time()));
+    if ($member === null && $status === 503) {
         error_log('scores : secret du classement absent ou illisible, aucune nouvelle inscription');
     }
-    $status = scores_update(SCORES_FILE, static fn(array $store): array => scores_apply($visible($store), $input, $member, time()));
     scores_reply($status, $status === 200 ? scores_public($visible(scores_read(SCORES_FILE)), $input['id']) : ['error' => 'refused']);
 } catch (Throwable $e) {
     error_log('scores : ' . $e->getMessage());

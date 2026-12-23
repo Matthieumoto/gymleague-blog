@@ -93,11 +93,11 @@ test('changer de pseudo : envoyé, et un pseudo pris est signalé sans perdre sa
   assert.equal(mine().length, 1);
 });
 
-test('identité absente : il se voit, on lui dit de recharger, aucun envoi', async () => {
+test('identité absente : il se voit, l’indisponibilité est dite, aucun envoi', async () => {
   const { calls, mine, root } = await mount(() => ({ status: 200, data: board(top10) }), { member: null });
   assert.deepEqual(calls, [undefined]);
   assert.equal(mine().length, 1);
-  assert.match(root.querySelector('.dash-message').textContent, /Recharge la page/);
+  assert.match(root.querySelector('.dash-message').textContent, /indisponible/);
 });
 
 test('score retiré à sa demande : dit clairement, sans sa ligne, et plus aucun envoi', async () => {
