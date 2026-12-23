@@ -1,15 +1,14 @@
 // Ménage, machines du quotidien : essuyer pièce par pièce en tenant la touche. Une commande par pièce finie. Un client qui s'installe passe avant : le
 // geste s'arrête, les pièces finies restent acquises. Aucune règle ici : game.wipe dit ce qui reste, game.wipePiece compte.
-import { REACH_OF, isDirty } from '../data/renov.js';
+import { isDirty } from '../data/renov.js';
 import { WIPE_TEXT } from '../data/renov-text.js';
-import { pieceAt, rubStep } from '../fp/rub.js';
+import { BY_HAND, pieceAt, rubStep } from '../fp/rub.js';
 import { LOOPS, SOUNDS } from '../fp/audio.js';
 
 const FULL_SPEED = 0.6;                     // m/s de chiffon pour un son plein
 const IDLE_SOUND = 0.22; const ASSIST_SOUND = 0.6;
 const WIPE_R = Object.freeze({ cloth: 0.13, broom: 0.32 });          // m : trace sur la machine
 const SPREAD = 0.62;                        // m : la trace gagne toute la pièce à mesure que le pourcentage monte ; l'image et le chiffre disent la même chose
-const ARM = 0.4;                            // m : marge au-delà de la portée avant de suspendre le geste
 const MIN_DT = 1e-3; const SMOOTH = 10; const HAND_Y = 0.7;
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const along = ({ eye, dir }, d) => ({ x: eye.x + dir.x * d, y: eye.y + dir.y * d, z: eye.z + dir.z * d });
@@ -36,7 +35,9 @@ export function beginMachine(kit, id, half) {
     tick(dt) {
       const item = itemOf(); const wipe = item ? game.wipe(id, { going: true }) : { ok: false }; if (!wipe.ok) { refused(wipe); return; }
       const look = kit.look(); const piece = pieceAt(item, wipe, look.eye, look.dir); if (!piece) { kit.stop(true); return; }
-      const d = gap(piece.point, look.eye); if (d > REACH_OF[tool] + ARM) { last = null; loop?.set(0); kit.tool.point(null); return; }
+      const d = gap(piece.point, look.eye);
+      // Plus rien à portée d'ici : le geste s'arrête, et l'invite dit de quoi s'approcher.
+      if (piece.far || d > BY_HAND[tool]) { kit.stop(true); return; }
       const tip = along(look, d); const from = last ?? tip; last = tip;
       speed += (gap(tip, from) / Math.max(dt, MIN_DT) - speed) * Math.min(1, dt * SMOOTH);
       const assist = Boolean(kit.getSettings().assist); const spec = wipe.pieces.find((p) => p.id === piece.id);
@@ -56,7 +57,8 @@ export function machinePrompt(game, target, look) {
   const w = game.wipe(target.id); const item = game.state.items.find((i) => i.id === target.id); if (!item || w.code === 'unknown') return null;
   const told = (text) => ({ text: text.replace('{nom}', target.label), info: true });
   if (w.ok) {
-    const at = (look && pieceAt(item, w, look.eye, look.dir)?.id) ?? w.next; const piece = w.pieces.find((p) => p.id === at);
+    const seen = look && pieceAt(item, w, look.eye, look.dir); const at = seen?.id ?? w.next; const piece = w.pieces.find((p) => p.id === at);
+    if (piece && seen?.far) return { text: WIPE_TEXT.closer.replace('{piece}', piece.name), info: true };
     return piece ? { text: `${WIPE_TEXT.verb[w.tool]} ${piece.name}`, hold: true } : null;
   }
   if (w.code === 'clean') return item.status === 'broken' || item.closed || item.occ ? null : told(WIPE_TEXT.clean);

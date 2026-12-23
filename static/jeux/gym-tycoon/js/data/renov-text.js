@@ -10,6 +10,7 @@ export const AIM_FLOOR = 'Vise le sol pour balayer';
 export const HINT_TEXT = F({ floor: 'Tourne la tête ou avance pour balayer plus loin.', glass: 'Tourne la tête pour frotter plus loin.' });
 export const WIPE_TEXT = F({
   verb: F({ broom: 'Balayer', cloth: 'Essuyer' }), clean: '{nom}, propre', busy: '{nom}, occupé : à essuyer après', reserved: '{nom}, réservé : à essuyer après',
+  closer: 'Approche-toi : {piece}',
   zoneDone: '{nom} : c’est propre.', pieceDone: '{nom} : propre.', machineDone: 'Machine propre.',
   waiting: ' peut être essuyé',      // liste « En attente », après le nom de la machine : dit une seule fois
 });
