@@ -113,3 +113,4 @@ Le port 8765 est pris par une autre appli : garder 8791 pour les tests serveur.
 - Attente : « il faut que le temps se passe beaucoup, beaucoup plus rapidement, c'est vraiment long quand tu attends ». Accélération automatique, bien plus forte que la touche F actuelle (×3).
 - Clochette du comptoir : pouvoir la faire sonner, et entendre un vrai son quand elle sonne.
 - Caisse enregistreuse : modèle à refaire entièrement, trop laid par rapport au reste.
+- Collisions : le couloir de portage se glisse sous les WC ; plus aucun objet ne doit en recouvrir un autre.
