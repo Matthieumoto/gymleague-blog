@@ -8,14 +8,14 @@ const BAR = Object.freeze([[1, 1, 0.95], [3.93, 0.2, 0.28], [9.6, 0.06, 0.09]]);
 const LEVEL = 0.13; const SPREAD = 0.045;                   // s entre deux notes d'un accord
 const CHORD = Object.freeze([0, 4, 7, 12]);                 // demi-tons
 const ROOM = Object.freeze([-12, -5, 0, 4, 7, 12, 16]);
-const REVEAL = Object.freeze({ wait: 0.5, gap: 0.42, notes: [7, 12], sec: 1.9 });      // le silence d'abord, puis deux notes
+const REVEAL = Object.freeze({ breath: 0.18, wait: 1.4, gap: 0.42, notes: [7, 12], sec: 1.9 });      // le silence, un souffle long et calme, puis deux notes
 const SILENT = 0.0001; const FADE_SEC = 0.05;
 
 // Fréquence de la note de rang n (0 : do4), bornée à la gamme.
 export function noteHz(n) { const k = Math.min(RANKS - 1, Math.max(0, Math.floor(Number.isFinite(n) ? n : 0))); return DO4 * 2 ** ((SCALE[k % SCALE.length] + 12 * Math.floor(k / SCALE.length)) / 12); }
 const semitone = (n) => DO4 * 2 ** (n / 12);
 
-export function cleanRecipes({ hit, tone, noise, filter, envelope }) {
+export function cleanRecipes({ hit, tone, noise, filter, envelope, calm }) {
   function bar(v, t, env, f0, { level = LEVEL, long = 1 } = {}) {
     hit(v, t, env, { type: 'bandpass', freq: Math.min(5200, f0 * 4), q: 1.2, peak: level * 0.35, attack: 0.001, decay: 0.018 });
     for (const [ratio, amp, sec] of BAR) tone(v, t, f0 * ratio, 'sine', sec * long + 0.05).connect(envelope(v, t, level * amp, 0.003, sec * long)).connect(v.out);
@@ -23,8 +23,11 @@ export function cleanRecipes({ hit, tone, noise, filter, envelope }) {
   const note = (v, t, env) => bar(v, t, env, noteHz(env.note));
   const chord = (v, t, env) => CHORD.forEach((n, i) => bar(v, t + i * SPREAD, env, semitone(n + 12), { level: LEVEL * 0.8, long: 1.25 }));
   const room = (v, t, env) => ROOM.forEach((n, i) => bar(v, t + i * SPREAD * 1.6, env, semitone(n), { level: LEVEL * 0.75, long: 2 }));
-  // Miroir découvert : rien pendant une demi-seconde, puis deux notes tenues, sans attaque.
-  const reveal = (v, t) => REVEAL.notes.forEach((n, i) => { const at = t + REVEAL.wait + i * REVEAL.gap; tone(v, at, semitone(n), 'sine', REVEAL.sec + 0.1).connect(envelope(v, at, 0.075, 0.09, REVEAL.sec)).connect(v.out); tone(v, at, semitone(n + 12), 'sine', REVEAL.sec * 0.7).connect(envelope(v, at, 0.014, 0.12, REVEAL.sec * 0.55)).connect(v.out); });
+  // Miroir découvert : le silence, le joueur respire, puis deux notes tenues, sans attaque.
+  function reveal(v, t, env) {
+    calm(v, t + REVEAL.breath, env);
+    REVEAL.notes.forEach((n, i) => { const at = t + REVEAL.wait + i * REVEAL.gap; tone(v, at, semitone(n), 'sine', REVEAL.sec + 0.1).connect(envelope(v, at, 0.075, 0.09, REVEAL.sec)).connect(v.out); tone(v, at, semitone(n + 12), 'sine', REVEAL.sec * 0.7).connect(envelope(v, at, 0.014, 0.12, REVEAL.sec * 0.55)).connect(v.out); });
+  }
   // Toile prise au balai : souffle bref et sec.
   function web(v, t, env) { const f = filter(v, 'bandpass', 2600, 0.8); f.frequency.setValueAtTime(3600, t); f.frequency.exponentialRampToValueAtTime(1300, t + 0.3); noise(v, t, 0.32, env).connect(f).connect(envelope(v, t, 0.13, 0.05, 0.26)).connect(v.out); hit(v, t + 0.04, env, { type: 'highpass', freq: 5200, q: 0.7, peak: 0.05, attack: 0.004, decay: 0.05 }); }
   return { note, chord, room_clean: room, reveal, web };

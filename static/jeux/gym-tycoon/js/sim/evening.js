@@ -29,16 +29,28 @@ export function comeBackTomorrow(state, visit, need) {
   state.callbacks = [...(state.callbacks ?? []), { personId: visit.personId, day, t: visit.t0, free: false, need }];
 }
 
-// --- Rideau ---------------------------------------------------------------------------
+// --- Première nuit et lendemain ----------------------------------------------------------
+// Se déduisent de la partie : aucun champ sauvegardé, et la simulation n'en sait rien (jour 1, 17 h 30, horloge arrêtée).
 const flag = (state, k) => Boolean(state.quests.flags[k]);
+// L'horloge du jeu a démarré : soirée du premier jour lancée, ou jours suivants.
+export const clockStarted = (state) => state.day > 1 || flag(state, 'clockRunning');
+// Du début à la fin de Q01, dans une partie qui a une salle à nettoyer.
+export const firstNight = (state) => state.day === 1 && Boolean(state.renov) && !state.quests.done?.Q01;
+// Le bonnet est revenu sur le paillasson : du lendemain à l'ouverture.
+export const capOnMat = (state) => state.day === 1 && Boolean(state.renov) && Boolean(state.quests.done?.Q01) && !clockStarted(state);
+
+// --- Rideau ---------------------------------------------------------------------------
 const presentCount = (state) => Object.values(state.visitors).filter((v) => v.state !== 'gone').length;
 const expectedCount = (state) => (state.schedule ?? []).filter((a) => state.people[a.personId]).length;
 // Horloge lancée et rideau levé.
-export const eveningRunning = (state) => (state.day > 1 || flag(state, 'clockRunning')) && state.phase !== 'closed';
+export const eveningRunning = (state) => clockStarted(state) && state.phase !== 'closed';
 // Salle vide (comptoir compris) et plus personne à venir.
 export const emptyForGood = (state) => Array.isArray(state.schedule) && expectedCount(state) === 0 && presentCount(state) === 0;
 // La fuite du premier soir retient le rideau tant qu'elle n'est pas réglée, même avant de couler. Sans cabine WC, elle n'aura pas lieu.
 const leakLeft = (state) => state.day === 1 && !flag(state, 'leakFixed') && (flag(state, 'leakStarted') || state.items.some((i) => i.def === 'wc' && !i.stored));
+// Premier soir, tout est montré : les quatre personnes ont eu leur réponse au comptoir, la fuite est réglée. Il ne reste que des séances à finir.
+const UNSERVED = Object.freeze(['approach', 'counter_wait']);
+export const firstEveningShown = (state) => state.day === 1 && Array.isArray(state.schedule) && expectedCount(state) === 0 && !leakLeft(state) && !Object.values(state.visitors).some((v) => UNSERVED.includes(v.state));
 
 // Heure la plus tôt pour baisser le rideau (durée réelle minimale d'une journée, voir CFG.open).
 export const curtainFrom = (day) => (day === 1 ? CFG.open.preopenCurtain : CFG.open.dayCurtain);

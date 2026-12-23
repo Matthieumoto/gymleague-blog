@@ -134,6 +134,7 @@ export const CURTAIN_TEXT = Object.freeze({
 export const SIGNAL_TEXT = Object.freeze({
   call: 'le téléphone du bureau', counter: 'attend au comptoir', counterBack: 'revient pour s’inscrire', unknownName: 'Un client',
   wrongSide: 'Passe derrière le comptoir pour servir.', phoneSilent: 'Le téléphone ne sonne pas.', phoneElsewhere: 'Le téléphone sonne au bureau.',
+  noPower: 'L’écran reste noir : il n’y a pas de courant.',
 });
 export const DECISION_CHOICES = Object.freeze({
   rotate: Object.freeze({ label: 'Alterner', hint: 'Un autre exercice en attendant {equip}' }),

@@ -1,5 +1,6 @@
 // Lumière du soir, partie pure : allumage des néons au retour du courant, heure du dehors.
 import { HOURS } from '../ui/street-time.js';
+import { clockStarted, firstNight } from '../sim/evening.js';
 
 const HOUR = 3600;
 export const NEON_START = 1.42;      // s : la lumière est alors stable
@@ -18,8 +19,12 @@ export function neonLevel(t, { still = false } = {}) {
 
 // Heure décimale de la partie, bornée aux heures que la rue sait montrer.
 export const hourOf = (state) => { const h = state?.t / HOUR; return Number.isFinite(h) ? Math.min(HOURS.max, Math.max(HOURS.min, h)) : HOURS.min; };
-// Heure du dehors : celle du jeu ; rideau baissé, la soirée est finie et il fait nuit.
-export const skyHour = (state) => (state?.phase === 'closed' ? HOURS.max : hourOf(state));
+// Heure du dehors : celle du jeu ; la première nuit, et une fois le rideau baissé sur la soirée, il fait nuit.
+export const skyHour = (state) => (state?.phase === 'closed' || (state?.renov && firstNight(state)) ? HOURS.max : hourOf(state));
+// Horloges de la salle : arrêtées tant que celle du jeu ne tourne pas. Au mur, l'heure de la pointe ; au téléphone, 0 h 00, comme après une coupure.
+const STOPPED_AT = 18.2;             // 18 h 12
+export const wallHour = (state) => (clockStarted(state) ? hourOf(state) : STOPPED_AT);
+export const phoneHour = (state) => (clockStarted(state) ? hourOf(state) : 0);
 const HOURS_PER_SEC = 1.5;           // le lendemain, le jour revient en deux secondes
 // Heure montrée : suit celle du jeu, sans saut quand on passe au jour suivant. current null : première image.
 export function approachHour(current, target, dt) {

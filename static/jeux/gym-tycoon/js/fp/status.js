@@ -7,6 +7,8 @@ import { AMOUNT, signedEur, spokenAmount, mergeAmount, rollCents } from './amoun
 const NB = '\u00a0';
 const setText = (el, v) => { const t = String(v ?? ''); if (el.textContent !== t) el.textContent = t; };
 export const eurText = (cents) => `${(cents / 100).toFixed(2).replace('.', ',')}${NB}€`;
+const setHidden = (el, off) => { if (el.hidden !== off) el.hidden = off; };
+const HOUR = /^\d/;                        // « 18 h 12 » ; « Avant l'ouverture » n'est pas une heure
 const clamp01 = (v) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0);
 
 // Caisse qui défile et montant qui paraît quand elle bouge : la même pièce sert à la pilule du HUD et à la barre de menus du PC.
@@ -54,27 +56,28 @@ export function createStatusView({ timers = globalThis, still = () => false } = 
   const paused = h('span', { class: 'fp-day-pause', 'aria-hidden': 'true' }, icon('pause'));
   const daySr = h('span', { class: 'fp-sr' });
   const day = h('span', { class: 'fp-day' }, h('span', { class: 'fp-day-core' }, dayText, paused), daySr);
-  const clock = h('span', { class: 'fp-clock' });
-  const el = h('div', { class: 'fp-status' }, day, h('span', { class: 'fp-sr' }, 'Heure\u00a0:'), clock, h('i', { class: 'fp-status-rule', 'aria-hidden': 'true' }), h('span', { class: 'fp-sr' }, 'Caisse\u00a0:'), cash);
-  day.hidden = true; el.hidden = true; paused.hidden = true;
+  const clock = h('span', { class: 'fp-clock' }); const clockSr = h('span', { class: 'fp-sr' }); const rule = h('i', { class: 'fp-status-rule', 'aria-hidden': 'true' }); const cashSr = h('span', { class: 'fp-sr' }, 'Caisse\u00a0:');
+  const el = h('div', { class: 'fp-status' }, day, clockSr, clock, rule, cashSr, cash);
+  day.hidden = true; el.hidden = true; paused.hidden = true; let till = true;      // la caisse se montre-t-elle ?
 
   return {
     el, amount, live,
-    // { clock, cash (texte) ou cashCents avec now (ms), day (numéro), share (part de la soirée, 0 à 1), stopped, quiet (le PC couvre la
-    // salle et annonce lui-même les montants) }
+    // { clock (texte ; '' : rien), cash (texte), ou cashCents avec now (ms) et cash (montrer la caisse ou non), day (numéro ; null : aucun), share (part
+    // de la soirée, 0 à 1), stopped, quiet (le PC couvre la salle et annonce lui-même les montants) } : fp/moment.js donne clock, day et cash.
     set({ clock: c, cash: text, cashCents, now = 0, day: d, share, stopped, quiet: off = false } = {}) {
       quiet = Boolean(off);
-      if (c !== undefined) setText(clock, c);
-      if (text !== undefined) setText(cash, text);
-      if (Number.isFinite(cashCents)) meter.set(cashCents, now);
-      if (d !== undefined) {
-        day.hidden = false; setText(dayText, `J${d}`);
+      if (c !== undefined) { setText(clock, c); setText(clockSr, HOUR.test(c) ? 'Heure\u00a0:' : ''); setHidden(clock, !c); }
+      if (typeof text === 'boolean') till = text; else if (text !== undefined) setText(cash, text);
+      if (Number.isFinite(cashCents) && till) meter.set(cashCents, now);      // cachée, la caisse ne défile pas non plus
+      if (d === null) setHidden(day, true); else if (d !== undefined) {
+        setHidden(day, false); setText(dayText, `J${d}`);
         const halted = Boolean(stopped); dayText.hidden = halted; paused.hidden = !halted;
         setText(daySr, `${halted ? 'Temps arrêté, jour' : 'Jour'} ${d}`);
         const part = String(Math.round(clamp01(share) * 1000) / 1000);
         if (day.dataset.share !== part) { day.dataset.share = part; day.style.setProperty?.('--share', part); }
       }
-      el.hidden = !(clock.textContent || cash.textContent);
+      const money = till && Boolean(cash.textContent); for (const e of [cash, cashSr]) setHidden(e, !money);
+      setHidden(rule, !(money && clock.textContent)); setHidden(el, !(clock.textContent || money));
     },
     reset: meter.reset, dispose: meter.dispose,
   };

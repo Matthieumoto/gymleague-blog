@@ -18,13 +18,13 @@ async function panneau(env, game) {
 test('appel : répliques sans guillemets, réponses numérotées, touche 1, puis « Raccrocher »', () => dom(async (env) => {
   const { Game } = await S('game.js'); const g = Game.fresh({ dev: true }); g.interact('curtain'); g.interact('breaker');
   const t = await panneau(env, g); t.sheets.open('call');
-  const panel = t.root.querySelector('.talk'); assert.equal(panel.getAttribute('role'), 'dialog'); assert.match(panel.getAttribute('aria-label'), /Marc/);
+  const panel = t.root.querySelector('.talk'); assert.equal(panel.getAttribute('role'), 'dialog'); assert.match(panel.getAttribute('aria-label'), /Quelqu’un/);
   const answers = t.root.querySelectorAll('.talk-answer'); assert.ok(answers.length >= 2); assert.equal(env.doc.activeElement, answers[0], 'première réponse au focus');
   assert.deepEqual(answers.map((b) => b.querySelector('.key').textContent), answers.map((_, i) => String(i + 1)));
   assert.equal(bouton(t.root, 'Fermer'), undefined, 'un appel attend une réponse'); assert.equal(t.sheets.closable, false); assert.equal(g.paused, true);
   panel.fire('keydown', { code: 'Digit9' }); assert.equal(g.ringing()?.callId, 'marc_intro', 'touche sans réponse : rien');
   panel.fire('keydown', { code: 'Digit1' }); assert.equal(g.ringing(), null, 'décroché');
-  const bye = bouton(t.root, 'Raccrocher'); assert.equal(env.doc.activeElement, bye); bye.click();
+  const bye = bouton(t.root, 'Raccrocher'); assert.equal(env.doc.activeElement, t.root.querySelector('#talk-name'), 'premier appel : le champ du prénom a le focus'); bye.click();
   assert.deepEqual([t.root.hidden, g.paused], [true, false]);
   t.sheets.open('call'); assert.equal(t.root.hidden, true, 'plus d’appel : le panneau se referme');
 }));

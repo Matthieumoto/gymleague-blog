@@ -43,11 +43,13 @@ Inspirations de Matt : *Supermarket Simulator*, *House Flipper*, *PowerWash Simu
 ## 3. L'histoire
 
 ### Ce qui est jouable aujourd'hui (arc A1 « Les clés », Q01 à Q08)
-- **Marc Delmas**, le directeur, a sauvé le bail et 600 euros. Il appelle au téléphone (appels sous-titrés, deux à quatre phrases, réponses au choix). À 19 h, il veut savoir combien il reste.
-- **Jo**, l'homme à tout faire, a laissé un banc derrière la porte grise (la réserve).
+- **L'intro** : un soir d'octobre, deux garçons barrent le trottoir au héros. Il court, se cache dans une salle fermée depuis un an. Q01 se joue de nuit, la salle ouvre le lendemain. Contrat complet : `docs/jeux/J3B-HISTOIRE.md`.
+- **Marc**, l'ancien gérant, habite juste en face. Il appelle quand la lumière revient : un camion devait tout vider, ses 600 euros restent dans la caisse. Appels sous-titrés, trois répliques au plus, réponses au choix. Après la clôture, il demande combien il reste.
+- **Louise**, sa mère, a tenu la salle 28 ans. Son carnet est sur le bureau : dix pages, ouvertes par les missions.
+- **Jo**, femme à tout faire, a caché le banc bleu derrière la porte grise (la réserve).
 - **Inès** compte les entrées à la porte (le logiciel disait 38, elle en a compté 52). **Yann** : maintenance. **Élodie** : réseau **Axial** (franchise rivale), propose un groupe de 24 salariés. **Suzanne** : reçoit le dossier final.
 - Les quatre premiers clients, scriptés : **Nora** (18 h 12, banc obligatoire, fidèle), **Malik** (18 h 14, banc, écrit un avis), **Lucie** (18 h 17, course, accepte un vélo), **Sami** (18 h 21, portage, accepte haltères ou kettlebells).
-- Q01 Les clés (rideau, courant, chariot) · Q02 Le banc bleu · Q03 Ouvrir à l'heure (lot de spécialité, casiers, WC, eau, horaires) · Q04 18 h 12 · Q05 Le premier embouteillage · Q06 La caisse · Q07 « J'ai payé pour courir » · Q08 La deuxième visite.
+- Q01 Les clés (rideau, courant, appel, draps, ménage) · Q02 Le banc bleu · Q03 Ouvrir à l'heure (lot de spécialité, casiers, WC, eau, horaires) · Q04 18 h 12 · Q05 Le premier embouteillage · Q06 La caisse · Q07 « J'ai payé pour courir » · Q08 La deuxième visite.
 
 ### La suite, écrite mais pas jouable
 - Arcs A2 « Le prix de la pointe » (J3 à J14), A3 « Les premiers départs » (J15 à J32), A4 « Le contrat des Forges » (J33 à J60), A5 « Ce que vaut la salle » (J61 à J90). Les missions **Q09 à Q40** sont en données dans `js/data/campaign.js` (déclencheur, objectif, validation, conséquence, repli ; statut « écrit »).
@@ -55,7 +57,7 @@ Inspirations de Matt : *Supermarket Simulator*, *House Flipper*, *PowerWash Simu
 
 ### La vision de Matt (à intégrer, décrite dans `docs/jeux/gym-tycoon-design.md`)
 - **Protagoniste** : un jeune homme en situation d'obésité, bousculé et moqué dans la rue. Il s'enfuit en pleurant et se réfugie par hasard dans une **vieille salle abandonnée**.
-- **Cinématique d'intro** : pièce sombre, poussière, toiles d'araignée, machines sous des draps blancs.
+- **Intro** : faite (J3b-1), jouée en vue subjective, 80 s, jamais imposée.
 - **Rénovation** (esprit PowerWash / House Flipper) : enlever les draps, nettoyer poussière et toiles, réparer les machines, remettre le courant, puis choisir le **nom de l'enseigne** et ouvrir.
 - **Pas de vengeance, une révélation** : les anciens harceleurs reviennent plus tard comme clients ; le joueur les accueille comme n'importe qui. Le carnet de l'ancienne gérante (nom proposé : « le carnet de Louise ») sert de fil rouge émotionnel jusqu'à la scène finale.
 - **Corps du joueur** : il commence en surpoids et s'entraîne sur ses propres machines. Stats Force, Endurance, Charisme, Mobilité, Réputation du coach. Il doit atteindre un niveau pour devenir coach et inspirer ses clients.
@@ -139,11 +141,13 @@ Dehors : trottoir et rue. Dedans : dalles de caoutchouc (texture dessinée en ca
 
 | Domaine | État |
 |---|---|
-| Simulation, caisse, comptoir, appels, Q01 à Q08 | fait ; 26 tests de simulation verts |
+| Simulation, caisse, comptoir, appels, Q01 à Q08 | fait ; état et tests à jour dans `docs/jeux/ETAT.md` |
+| Intro, première nuit, carnet, prénom, touche « laisser passer le temps » | fait (J3b-1, 22/12/2026) |
 | Sauvegarde sur le compte, bail d'écriture, accès test, revalidation de la caisse | fait ; 57 tests serveur, 8 tests navigateur de bout en bout (création, reprise sur un autre navigateur, perte du bail) |
 | Rendu 3D : machines, fabrication, personnages assis sur les machines, décor, vue orientable, murs coupés, grille et aimant, bulles de pensée, fiche client, infobulle | fait et vérifié en captures en mode local ; non mesuré en images par seconde |
 | Campagne Q09 à Q40 et trois fins | écrites en données, **aucune jouable** |
-| Vision de Matt : première personne, rénovation, corps du joueur, série à rythme, peinture, sols, personnel, prêts, distributeurs | **rien de codé**, conception dans `docs/jeux/gym-tycoon-design.md` |
+| Vision de Matt : première personne, rénovation, histoire | fait (J1 à J3b-1) |
+| Vision de Matt : corps du joueur, série à rythme, peinture, sols, personnel, prêts, distributeurs | **rien de codé**, conception dans `docs/jeux/gym-tycoon-design.md` |
 | Mise en ligne de Gym Tycoon | **non faite**, attend l'accord de Matt |
 
 Mesure de charge (simulation seule) : 0,007 ms par pas en moyenne, 13 personnes présentes au pic, 28 ms de calcul pour une heure de jeu.
@@ -154,7 +158,7 @@ Mesure de charge (simulation seule) : 0,007 ms par pas en moyenne, 13 personnes 
 
 1. **Reprendre proprement** : `git fetch` puis travailler sur `claude/project-thread-hjd822` (ou une branche qui en part). Lancer tous les tests. Ouvrir le jeu en mode local et **jouer la première soirée complète** (Q01 à Q08). Noter et corriger tout ce qui accroche : lisibilité, caméra, clics, textes, rythme, feuilles qui cachent la salle, appels qui interrompent trop.
 2. **Beau et plaisant** : sons synthétisés en WebAudio (clic, caisse, fabrication, néon, pas ; jamais de fichier protégé), retour visuel à chaque action (pièces à l'encaissement, étincelles en fin de fabrication), files d'attente lisibles, caméra qui suit un client sélectionné, personnages plus variés (silhouettes, tenues), modèles de machines plus détaillés et pièces mobiles. Garder la charte du site : clair, plat, pilules, lignes fines, accent orange `#ff6a13`, police système type SF Pro.
-3. **La rénovation d'intro** (vision de Matt) : machines sous des draps à retirer, poussière et toiles à nettoyer (jet ou chiffon, avec un pourcentage qui monte), machines à réparer, courant à remettre, nom de l'enseigne à choisir, puis ouverture. Refaire Q01 à Q03 dans ce sens sans casser Q04 à Q08 ni la caisse.
+3. **La rénovation d'intro** (vision de Matt), **faite en J3a et J3b-1** : machines sous des draps à retirer, poussière et toiles à nettoyer (jet ou chiffon, avec un pourcentage qui monte), machines à réparer, courant à remettre, nom de l'enseigne à choisir, puis ouverture. Refaire Q01 à Q03 dans ce sens sans casser Q04 à Q08 ni la caisse.
 4. **Le corps du joueur et la série à rythme** : stats, sélecteur de charge avec recommandation, anneau de rythme, fatigue, apparence qui évolue en trois états, verrou « coach ». Le corps s'ajoute à l'état sauvegardé ; le serveur borne ces valeurs comme la caisse (`gl_games_validate_tycoon`).
 5. **La campagne** : Q09 à Q40 une par une, en commençant par l'arc A2. Pour chaque mission : déclenchement dans la simulation, validation jugée sur l'état (pas sur un clic), repli si la solution existe déjà, **un test automatique qui la joue** avant de passer à la suivante. Puis les trois fins.
 6. **Première personne** : seulement quand 1 à 5 tiennent. Prototype d'abord (déplacement ZQSD, regard à la souris, interaction en visant), en gardant la vue de dessus pour la gestion.
@@ -171,6 +175,7 @@ Mesure de charge (simulation seule) : 0,007 ms par pas en moyenne, 13 personnes 
 | Simulation Tycoon | `node --test tests/tycoon/*.test.mjs` (blog) | 26 réussis |
 | Bench Clicker | `node --test tests/jeu/*.test.mjs` (blog) | 296 réussis |
 | Serveur des jeux | `php scripts/test_games.php --db=GymLeague_test` (app, MariaDB locale) | 57 réussis |
+| Intro et première nuit | `GL_PORT=8164 node tests/tycoon/intro-navigateur.mjs` (blog) | aucun écart |
 | Tycoon de bout en bout | `GL_APP_DIR=/chemin/gymleague node tests/e2e-compte/tycoon-e2e.mjs` (blog) | 8 réussis |
 | Bench de bout en bout | `GL_APP_DIR=/chemin/gymleague node tests/e2e-compte/account-e2e.mjs` (blog) | 15 réussis |
 | Charge | `node tests/tycoon/charge.mjs` (blog) | tableau de mesures |

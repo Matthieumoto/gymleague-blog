@@ -210,7 +210,7 @@ Une fonction pure les donne toutes : `fp/moment.js`, `momentOf(state)` → `{ cl
 **H22. Cinq détails qui rendent le lieu vrai.**
 1. Les deux vantaux vitrés restent écartés tant que le courant est coupé. C'est par là qu'il est passé.
 2. La commande du rideau devient un **treuil à manivelle**, même endroit, même point visé (x 9 ; y 1,3). Aujourd'hui c'est un boîtier à boutons, utilisé avant le retour du courant.
-3. L'horloge du mur est arrêtée à **18 h 12**. Elle repart avec l'horloge du jeu (`quests.flags.clockRunning`), pas avant : les horaires peuvent se poser dès la première seconde de la partie. Aucun texte ne le dit. L'écran du téléphone affiche « 0 h 00 » jusque-là, comme après une coupure.
+3. L'horloge du mur est arrêtée à **18 h 12**. Elle repart avec l'horloge du jeu (`quests.flags.clockRunning`), pas avant. Aucun texte ne le dit. L'écran du téléphone affiche « 0 h 00 » jusque-là, comme après une coupure.
 4. Sans courant, le PC répond : « L'écran reste noir : il n'y a pas de courant. » Fonction pure `pcAccess(state)` dans `sim/places.js` : `{ ok, open }`, ou `{ ok: false, code: 'no_power', message }`. La touche E **et** le bouton « PC du bureau » de la vue plan la lisent. Aujourd'hui, les deux ouvrent le PC dans le noir.
 5. Le trottoir n'est pas praticable avant J3b-3 : le joueur s'arrête à z 0,3, même rideau à moitié levé. Pendant la première nuit, s'il pousse vers la rue plus d'une seconde, une ligne discrète, une seule fois : **« Pas tout de suite. »**
 
@@ -443,7 +443,7 @@ Textes d'étapes de J3b-2, mêmes identifiants : Q02 `place` « Monte le banc »
 |---|---|
 | S'arrête, à la seconde de jeu près | appel, main levée, client au comptoir, rideau à baisser |
 | Continue | machine sale ou client mécontent : le joueur est libre |
-| Premier soir | **jusqu'à 18 h 11, jamais après.** L'horloge reprend son pas une minute avant la première cliente. Les deux minutes vides deviennent 47 s (mesuré). |
+| Premier soir | **jusqu'à 18 h 11, puis de nouveau quand tout est montré** : quatre réponses au comptoir, fuite réglée, aucune main levée (`firstEveningShown`, `sim/evening.js`). Entre les deux, jamais : l'horloge reprend son pas une minute avant la première cliente. Les deux minutes vides deviennent 47 s (mesuré), et la fin de soirée, jusqu'à 203 s sans rien à faire, 68 s (mesuré). |
 | Réglage « Basculer » | un appui lance, un appui arrête |
 | Image et son | l'heure grossit un peu, sons étouffés. Animations réduites : l'heure seule. |
 | Sauvegarde | rien. Même partie au caractère près avec et sans la touche. |
@@ -520,7 +520,7 @@ Changer de prénom ou l'enlever est permis. Le prénom n'entre pas dans `gl_game
 | Courant remis avant le rideau | L'appel part quand les deux sont faits, comme aujourd'hui. La fenêtre s'allume avec le courant. |
 | Banc sorti avant l'appel | Même appel, toutes les phrases restent justes. |
 | Salle nettoyée avant l'appel | Même chose. L'appel est la seule étape qui reste, la nuit dure jusque-là. |
-| Horaires posés pendant la nuit | Le geste compte pour Q03. L'horloge du mur ne bouge pas. |
+| Horaires, pendant la nuit | La porte ne les propose pas : il vient de se cacher (§ 21). Une partie où c'est déjà fait garde son geste, et l'horloge du mur ne bouge pas. |
 | Prénom laissé vide | Tout se lit sans. |
 | Prénom « $& » ou « <b> » | Affiché tel quel. |
 | Appel de Marc jamais décroché | Q01 attend, il fait nuit. Aucun reproche. |
@@ -640,6 +640,8 @@ Mesuré en faisant tourner les tests d'aujourd'hui sur les textes et les règles
 | `hud-j1c` l. 45, 56, 59, 61 | « Regarde s'ils sont partis », « Cherche de la lumière » |
 | `respect`, `essai-dabord` | listes de fichiers et de prénoms |
 | `bureau-pc` l. 14 | « Jour 1, avant l'ouverture » : prévu, pas mesuré |
+| `histoire-nuit`, `intro`, `intro-decor`, `visee`, `plan-aile` | horaires : plus proposés la première nuit (relecture finale) |
+| `relecture-gestes` | « Vise le sol pour balayer » (relecture finale) |
 
 ---
 
@@ -687,6 +689,40 @@ Décidé sans attendre, à lui signaler :
 - Q01 se joue de nuit et la salle ouvre le lendemain (affichage seulement).
 - Dans J3b-2, un achat du soir arrive le lendemain avant l'ouverture (déjà dans le plan validé).
 - Le fourgon ne passera que 2 à 11 jours sur 30, selon ce que le joueur achète. À peser avant de coder J3b-3.
+
+---
+
+## 21. Après l'intégration de J3b-1 (22/12/2026)
+
+Ce que le code fait autrement que ce document, et pourquoi. En cas de doute, le code fait foi.
+
+| Point | Dans le jeu |
+|---|---|
+| H14 | De vrais corps habillés, éclairés par la rue (encadré du début). Aucun fichier de plus : ils portent le corps d'un passant |
+| H22.5 | « Pas tout de suite. » attend que le rideau soit à moitié levé : avant, on ne pousse que du métal |
+| H24.4 | Le regard s'arrête à −0,70 et non −0,66 : l'invite passait sur le bonnet et le cachait |
+| H24.4 | Vue plan ouverte quand la nuit finit : on revient en première personne sous le noir |
+| H24.6 | La carte arrive une seconde après le retour de la lumière, comme après l'intro |
+| H39 | Le matin, la page s'annonce après le bonnet ramassé, ou neuf secondes plus tard |
+| H52 | Quand quelqu'un arrive, la touche s'arrête et il faut rappuyer, dans les deux réglages |
+| H53 | Elle s'éloigne deux fois de trois pas et regarde sa montre cinq fois ; à 18 h 12, la visite reprend le même corps |
+| Robots | `intro=non` coupe l'intro sur l'hôte de développement ; `intro-navigateur.mjs` la joue |
+| H22, H43 | **Les vitrines sont blanchies** au blanc de vitrier jusqu'à 2,1 m, comme celles d'une boutique fermée. Sans cela, il se cachait derrière une grande vitre, face à eux. Le blanc fait partie de la crasse (`ui/dirt-glass.js`) : le chiffon l'enlève. Pendant l'intro, deux formes y passent. Le trumeau du treuil a une face côté rue |
+| H10, annexe D | Le bonnet traverse la chaussée et finit vraiment sous la première voiture garée en face ; le regard le suit (0,36 rad). L'autre s'arrête à x 7,4 au lieu de 8,15 : la borne le cachait |
+| H14 | Mains au fond des poches ; pas de liseré sur les capuches, il bordait le visage de points clairs |
+| H22.4, H24 | Horaires proposés à partir du lendemain. La vue plan ne s'ouvre pas dans le noir, et son bouton du PC reste fermé tant que E et T le sont |
+| H25 | La fenêtre de Marc est plus chaude et plus forte que ses voisines : 0,61 contre 0,46 et 0,53 à travers la vitre sale. À clarté égale, elle ne se voyait pas |
+| H26 | Tant que les répliques de Marc arrivent, le premier appui sur Entrée les montre toutes ; le suivant raccroche |
+| H37 | E referme aussi le carnet. Fermer un écran rend la souris au jeu, sans passer par « Clique pour reprendre » quand le navigateur l'accepte. La première nuit, cet écran est sombre |
+| H39 | Chaque page neuve montre six secondes un petit carnet près de l'heure, sans un mot. Le ruban du carnet posé est orange tant qu'une page attend |
+| H40, page 3 | L'assise du banc est bleue |
+| H42 | L'aide du balai dit « Vise le sol pour balayer », et jamais quand le regard tombe sur la glace |
+| H52 | Voir plus haut : la touche revient en fin de premier soir |
+| H9, H60 | Touche d'action réglée sur Entrée : pendant l'intro, Espace fait les gestes et l'invite le dit |
+| H17 | Partie ouverte ailleurs, session finie ou envoi refusé : l'intro finit sur-le-champ, la carte est devant. Une panne du décor ne coûte que l'intro |
+| Première nuit | Les plantes sont sèches et reverdissent le lendemain. Personne n'en parle |
+| Hors contrat | Finances : l'ouverture du jour 1 compte les 600 € du départ (affichage seul) |
+| Hors contrat | Q08 finit au jour 5 au plus tard (`sim/retry.js`), chiffon dès 0,05, porte de la cabine WC |
 
 ---
 

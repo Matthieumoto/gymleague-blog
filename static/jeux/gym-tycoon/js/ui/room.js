@@ -6,8 +6,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { facadePiers } from '../fp/layout.js';
 import { DOOR_HEAD } from '../fp/room-plan.js';
-import { NEON_START, approachHour, hourOf, neonLevel, skyHour } from '../fp/evening.js';
+import { NEON_START, approachHour, hourOf, neonLevel, skyHour, wallHour } from '../fp/evening.js';
 import { lampsOf, shutterLevel } from '../fp/closing.js';
+import { firstNight } from '../sim/evening.js';
 import { createMirror } from './mirror.js';
 import { createStreet } from './street.js';
 import { P, std, slab } from './materials.js';
@@ -18,6 +19,7 @@ import { buildWing } from './room-wing.js';
 import { SHUTTER, buildShutter } from './room-shutter.js';
 import { createRoomLights, shadowScreen } from './room-lights.js';
 import { buildSimpleOutside } from './room-outside.js';
+import { ROOM_NIGHT } from './room-night.js';
 
 const PLAN_MID = 2.6;                // vue plan : hauteur des murs extérieurs (m)
 const PLAN_LOW = 0.45;               // vue plan : hauteur d'un mur face à la caméra
@@ -32,6 +34,7 @@ const EYE = 1.5;                     // m : d'où la salle est photographiée po
 const REFLECT_SEC = 20;              // le reflet de la salle dans la vitre est repris de temps en temps
 const HOUR_STEP = 0.004;             // h : en dessous, la lumière du dehors n'est pas recalculée (quinze secondes de jeu)
 const CALM_RATE = 0.8; const CALM_STEP = 0.01;      // 1/s : la salle baisse ses néons en douceur, puis s'arrête net
+const FAST = 8; const AT_ONCE = 1e3;  // l'intro pose le rideau à la hauteur voulue, presque sans retard ; rendue au jeu, la salle reprend sa place d'un coup
 const STREET_GAZE = -0.35;           // cosinus : le joueur regarde vers la rue
 const CLUB = '#ff6a13';
 
@@ -61,7 +64,7 @@ export function buildRoom(world, plan, { renderer, scene, pbr, batch, quality, r
   // Drap devant la glace : glace, profilé et plaque attendent qu'il tombe.
   let covered = false; const mirrorShown = () => { mirror.group.visible = reflections && !covered; plate.visible = !covered && (view === 'plan' || !reflections); };
   const coverMirror = (on) => { if (covered === Boolean(on)) return; covered = Boolean(on); mirrorShown(); };
-  let view = 'fp'; let powerT = null; let level = -1; let calm = null; let hour = null; let sky = null; let shownSky = null; let day = 1; let wait = 0; let color = ''; const behind = new THREE.Color(); const fresh = { wanted: false };
+  let view = 'fp'; let powerT = null; let level = -1; let calm = null; let hour = null; let clock = null; let sky = null; let shownSky = null; let day = 1; let wait = 0; let color = ''; const behind = new THREE.Color(); const fresh = { wanted: false };
   function show() {
     const plan3d = view === 'plan'; inside.visible = !plan3d; street.mesh.visible = !plan3d && streetOk; simple.visible = plan3d || !streetOk; facade.model.visible = plan3d; mirrorShown(); wing.tops.visible = plan3d; for (const wl of walls) if (wl.solid) wl.solid.visible = plan3d;
   }
@@ -88,14 +91,24 @@ export function buildRoom(world, plan, { renderer, scene, pbr, batch, quality, r
     calm = calm === null || Math.abs(low - calm) < CALM_STEP ? low : calm + (low - calm) * (1 - Math.exp(-dt * CALM_RATE)); if (next === level && calm === before) return;
     level = next; lights.setPower(next, calm); neons.setLevel(next * calm); sign.setPower(next); if ((next === 0 || next === 1) && calm === low) fresh.wanted = true;
   }
-  // L'horloge montre l'heure du jeu ; dehors, la nuit tombe avec le rideau.
+  // Nuit : la première, gardée jusqu'à l'écran du lendemain (holdNight), ou celle de l'intro (setScene). La rue est vide tant qu'elle dure.
+  // sudden : le changement se fait sous un noir, le ciel saute ; sinon le jour revient en deux secondes (fp/evening.js).
+  let night = null; let left = false; let held = false; let posed = null; let slats = null; let sudden = true; let handed = false;
+  function updateNight(state) {
+    left = held || Boolean(state.renov && firstNight(state)); const next = posed ?? (left ? ROOM_NIGHT : null); if (next === night) { sudden = false; return; }
+    if (night?.dark || next?.dark) { powerT = null; level = -1; } if (sudden || next) { sky = null; shownSky = null; } else shownSky = null;
+    sudden = false; night = next; lights.setNight(night); street.setEmpty(Boolean(night)); fresh.wanted = true;
+  }
+  // L'horloge du mur ne tourne qu'avec celle du jeu ; dehors, la nuit tombe avec le rideau.
   function updateHour(state, dt) {
-    hour = approachHour(hour, hourOf(state), dt); sky = approachHour(sky, skyHour(state), dt); if (shownSky !== null && Math.abs(sky - shownSky) < HOUR_STEP) return;
+    hour = approachHour(hour, hourOf(state), dt); clock = approachHour(clock, wallHour(state), dt); sky = approachHour(sky, night ? night.hour : skyHour(state), dt); if (shownSky !== null && Math.abs(sky - shownSky) < HOUR_STEP) return;
     shownSky = sky; street.setHour(sky); day = lights.setHour(sky); facade.setDaylight(day); sign.setDusk(day); lights.renew();
   }
-  // Courant, heure, rideau, porte. Renvoie la couleur du ciel, vue seulement si la rue manque et en vue plan.
+  // Courant, heure, rideau, porte. Renvoie la couleur du ciel, vue seulement si la rue manque et en vue plan. Sans courant, la porte automatique
+  // reste ouverte : le loueur l'a laissée ainsi, et c'est par là que le joueur est passé.
   function update(state, dt, { doorOpen = false } = {}) {
-    updatePower(Boolean(state.quests.flags.power), lampsOf(state), dt); updateHour(state, dt); facade.leaves.update(doorOpen ? 1 : 0, Boolean(state.quests.flags.hours), dt); street.setOpening(0, facade.leaves.open * facade.leaves.half, DOOR_HEAD); shutter.update(SHUTTER[shutterLevel(state)], dt);
+    updateNight(state); const { flags } = state.quests; updatePower(Boolean(flags.power) && !night?.dark, lampsOf(state), dt); updateHour(state, dt); const pace = handed ? AT_ONCE : dt; handed = false; facade.leaves.update(doorOpen || posed || !flags.power ? 1 : 0, Boolean(flags.hours), pace); street.setOpening(0, facade.leaves.open * facade.leaves.half, DOOR_HEAD); shutter.update(slats ?? SHUTTER[shutterLevel(state)], slats === null ? pace : dt * FAST);
+    if (night && view !== 'plan') return behind.setRGB(0.004, 0.005, 0.012);
     return view === 'plan' ? behind.set(0xeceef2) : behind.setHSL(0.6, 0.33, 0.24 + 0.58 * day);
   }
   // Après les places de l'image : la rue avance, et la vitre reprend le reflet de la salle quand il a changé.
@@ -107,7 +120,12 @@ export function buildRoom(world, plan, { renderer, scene, pbr, batch, quality, r
   function fullLight() { const [k, c] = [Math.max(0, level), calm ?? 1]; lights.setPower(1, 1); neons.setLevel(1); sign.setPower(1); return () => { lights.setPower(k, c); neons.setLevel(k * c); sign.setPower(k); }; }
   return {
     coverMirror, fullLight, setView, planWalls, update, live, addDeco, dropDeco, lights, mirror, street, ready, shutter,
-    get hour() { return hour; }, get power() { return level; }, get streetOk() { return streetOk; },
+    // hour : heure du jeu ; clock : celle de l'horloge du mur, parfois arrêtée ; sky : celle du dehors et de la crasse des vitres ; staged : l'intro tient la salle ;
+    // abandoned : la première nuit dure, rien n'a encore vécu ici.
+    get hour() { return hour; }, get clock() { return clock; }, get sky() { return sky; }, get night() { return Boolean(night); }, get staged() { return Boolean(posed); }, get abandoned() { return left; }, get power() { return level; },
+    holdNight(on) { if (held && !on) sudden = true; held = Boolean(on); },
+    // Intro : réglages de nuit imposés (room-night.js) et hauteur du rideau (m), ou null pour rendre la salle à la partie.
+    setScene(next, height = null) { if (posed !== next) { sudden = true; handed = !next; } posed = next; slats = next ? height : null; }, get streetOk() { return streetOk; },
     paintSign(name, next) { if (!sign.paint(name, next)) return; if (next !== color) { color = next; for (const wl of walls) if (wl.stripe) wl.stripe.material = surfaces.panelMaterial('mur-peint', { color: next }); } fresh.wanted = true; },
     // Partie ouverte : si la rue arrive ensuite, compile() prépare ses programmes avant qu'elle ne se montre.
     opened(compile) { rehearse = compile; },

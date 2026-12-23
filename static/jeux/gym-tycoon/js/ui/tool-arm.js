@@ -27,12 +27,24 @@ function armGeometry(source, names) {
   const ix = source.index.array; const list = []; for (let t = 0; t < ix.length; t += 3) if ([0, 1, 2].every((c) => share[ix[t + c]] > ARM_SHARE)) list.push(ix[t], ix[t + 1], ix[t + 2]); g.setIndex(list); return g;
 }
 
-// people : bibliothèque des personnages (stage.people3d.people). Renvoie { group, hold, press, dispose }. Échoue si le corps du héros manque :
+// Courant coupé, le lampadaire seul, très orange, rendait la peau brun-rouge : on aurait cru le bras d'un autre. Un œil habitué au noir voit la force
+// d'une lumière mieux que sa couleur : sa force et ses ombres restent, sa teinte revient vers le gris, et le ciel de la nuit éclaire un peu le tout.
+const NIGHT_SKIN = `
+  if ( uPenombre > 0.0 ) { const vec3 CLARTE = vec3( 0.2126, 0.7152, 0.0722 ); float force = dot( outgoingLight, CLARTE ) / max( dot( diffuseColor.rgb, CLARTE ), 0.02 );
+    outgoingLight = diffuseColor.rgb * ( vec3( 1.0, 0.90, 0.80 ) * force * 2.2 + vec3( 0.86, 0.94, 1.08 ) * ( 0.62 + 0.38 * normal.y ) * uPenombre ); }
+  #include <opaque_fragment>`;
+function nightSkin(material) {
+  const uniforms = { uPenombre: { value: 0 } }; const dress = material.onBeforeCompile;
+  material.onBeforeCompile = (shader, renderer) => { dress(shader, renderer); Object.assign(shader.uniforms, uniforms); shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uPenombre;').replace('#include <opaque_fragment>', NIGHT_SKIN); }; material.customProgramCacheKey = () => 'gl-bras';
+  return (v) => { uniforms.uPenombre.value = v; };
+}
+
+// people : bibliothèque des personnages (stage.people3d.people). Renvoie { group, night, hold, press, dispose }. Échoue si le corps du héros manque :
 // l'outil reste alors seul.
 export async function createArm(people) {
   const [model, hero] = await Promise.all([people.load(HERO), people.create(HERO, { stade: 1 })]); const { corps } = hero.parts; const { bones } = hero; const names = corps.skeleton.bones.map((b) => b.name);
   const fingers = names.filter((name) => name.startsWith('RFinger')); const flat = new Map(fingers.map((name) => [name, bones[name].quaternion.clone()])); hero.play('portage', { fade: 0 }); hero.mixer.update(0.01); const closed = new Map(fingers.map((name) => [name, bones[name].quaternion.clone()]));
-  const geometry = armGeometry(corps.geometry, names); const material = bodyMaterial(model.maps, model.info.clartes ?? [0.1, 0.1]); const group = new THREE.Group(); group.name = 'bras'; const mesh = new THREE.SkinnedMesh(geometry, material); mesh.name = 'bras'; mesh.frustumCulled = false; mesh.receiveShadow = true; group.add(mesh); mesh.bind(corps.skeleton, corps.bindMatrix);
+  const geometry = armGeometry(corps.geometry, names); const material = bodyMaterial(model.maps, model.info.clartes ?? [0.1, 0.1]); const night = nightSkin(material); const group = new THREE.Group(); group.name = 'bras'; const mesh = new THREE.SkinnedMesh(geometry, material); mesh.name = 'bras'; mesh.frustumCulled = false; mesh.receiveShadow = true; group.add(mesh); mesh.bind(corps.skeleton, corps.bindMatrix);
   const [clavicle, upper, fore, hand] = ['Clavicle', 'UpperArm', 'Forearm', 'Hand'].map((p) => bones[`R${p}`]); clavicle.quaternion.identity(); clavicle.position.set(0, 0, 0); group.add(clavicle); upper.position.set(0, 0, 0);
   const u = fore.position.length(); const v = hand.position.length(); const restBend = new THREE.Vector3(0, 0, 1); const upRest = basis(fore.position, restBend, new THREE.Quaternion()).invert(); const foreRest = basis(hand.position, restBend, new THREE.Quaternion()).invert(); const handRest = hand.quaternion.clone();
   // Repère de la main : doigts, travers de la paume, creux de la paume (du côté de l'objet tenu).
@@ -49,6 +61,8 @@ export async function createArm(people) {
   }
   return {
     group, mesh, names,
+    // Pénombre, courant coupé : lumière que le ciel ajoute (0 : lumière ordinaire).
+    night,
     // Main refermée sur un manche. at : milieu de la prise ; axis : sens du manche ; roll : tour de la main autour de lui ; from : épaule.
     hold({ at, axis, roll = 0, from, pole, squeeze = 1 }) {
       curlTo(squeeze); const ref = Math.abs(axis.y) > 0.92 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0); const socket = basis(axis, ref, new THREE.Quaternion()).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), roll));

@@ -17,7 +17,7 @@ export const SILENT_ACTIONS = Object.freeze({
   serve: quiet(), intervene: quiet(), readReview: quiet(), closeCash: quiet(), nextDay: quiet(), paint: quiet(null, SOUNDS.CLICK),
 });
 // Mots ajoutés à l'affichage quand la simulation réussit sans rien dire.
-const ADDED = Object.freeze({ proposeTrial: 'Essai prévu demain.' });
+const ADDED = Object.freeze({ proposeTrial: (r) => (r.early ? 'Essai prévu demain, dès l’ouverture.' : 'Essai prévu demain.') });
 // Refus qui informent sans gronder : le téléphone sonne ailleurs, ou ne sonne pas.
 const PHONE_CODES = Object.freeze(['not_here', 'silent']);
 
@@ -29,7 +29,7 @@ export const NO_FEEDBACK = make({});
 // 'refusal' | 'phone' | 'leave' | 'info', effect: 'halo' | 'check' | null, sound }.
 export function feedbackFor(action, result, { written = false } = {}) {
   if (!result || result.noop) return NO_FEEDBACK;
-  const message = result.message || (result.ok ? ADDED[action] : '') || '';
+  const message = result.message || (result.ok ? ADDED[action]?.(result) : '') || '';
   if (result.ok === false) {
     if (!message) return NO_FEEDBACK;
     if (PHONE_CODES.includes(result.code) && !written) return make({ text: message, tone: 'phone' });

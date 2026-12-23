@@ -4,7 +4,8 @@
 import { CLIENTS, PEOPLE } from './people-data.js';
 import { BODIES, OUTFITS } from '../data/bodies.js';
 
-// Prénoms du jeu (data/people.js) : le personnage doit ressembler à son prénom. Camille et Alix restent libres.
+// Prénoms du jeu (data/people.js) : le personnage doit ressembler à son prénom. Camille et Alix restent libres. Enzo n'est plus tiré au hasard,
+// mais reste ici : les clients des parties en cours gardent leur corps.
 const WOMEN = new Set(`
   Léa Inaya Manon Sarah Jade Chloé Zoé Clara Emma Gaëlle Iris Lina Nadia Nora Lucie Agathe Aïcha Alice Amandine Amélie Amina Anaïs Angèle Astrid Aurélie
   Aya Béatrice Brigitte Caroline Catherine Céline Charlotte Christelle Claire Coralie Delphine Diane Élise Éloïse Émilie Estelle Eva Fanny Fatima
@@ -13,7 +14,7 @@ const WOMEN = new Set(`
   Sandrine Sofia Solène Sophie Valérie Virginie Yasmine Yvette
 `.trim().split(/\s+/));
 const MEN = new Set(`
-  Hugo Théo Yanis Kévin Louis Rayan Enzo Adam Bruno Fabien Hamid Jules Karim Mathis Ahmed Alain Alexandre André Anthony Antoine Arnaud Arthur Axel
+  Hugo Théo Yanis Kévin Louis Rayan Loris Enzo Adam Bruno Fabien Hamid Jules Karim Mathis Ahmed Alain Alexandre André Anthony Antoine Arnaud Arthur Axel
   Baptiste Bastien Benjamin Benoît Bertrand Bilal Cédric Christophe Clément Corentin Damien Daniel David Denis Didier Driss Édouard Émile Éric Étienne
   Farid Florian Franck François Frédéric Gabriel Gauthier Gérard Gilles Grégory Guillaume Hakim Henri Ibrahim Ilyès Ismaël Jacques Jean Jérémy Jérôme
   Joël Jordan Julien Kamel Laurent Léo Léon Loïc Lucas Ludovic Mamadou Martin Matthieu Maxime Mehdi Mickaël Mohamed Moussa Nabil Nathan Nicolas Noé

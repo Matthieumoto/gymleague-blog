@@ -72,6 +72,8 @@ export const FURNITURE = Object.freeze([
   KIOSK,
 ]);
 export const PC = box('pc', 0.625, 1.175, 1.91, 1.96, { name: 'le PC du bureau', y0: 0.8, y1: 1.15 });
+// Le carnet de Louise, posé sur la table, à gauche du clavier.
+export const NOTEBOOK = box('notebook', 0.31, 0.51, 1.5, 1.78, { name: 'le carnet', room: 'office', y0: 0.75, y1: 0.79 });
 // Téléphone fixe posé sur la table, à droite du PC : il sonne là (son positionnel) et se décroche là (E ou T).
 export const PHONE = box('phone', 1.22, 1.44, 1.58, 1.78, { name: 'le téléphone du bureau', room: 'office', y0: 0.75, y1: 0.84 });
 // Zones du personnel, murs compris : solides pour les clients, interdites à la pose, ouvertes au joueur.
@@ -95,6 +97,8 @@ export const QUEUE_SPOTS = Object.freeze([COUNTER_QUEUE, ...[1.75, 1.1, 0.45].ma
 export const QUEUE_OVERFLOW = Object.freeze({ x0: 5.95, z0: 1.75, step: 0.7, perRow: 8, rowStep: 0.65, zMax: ROOM.d - 0.5 });
 // Le joueur apparaît dans la zone de la porte (jamais encombrée) et voit le comptoir et la salle (cap 0 = +z, négatif = gauche).
 export const PLAYER_SPAWN = point({ x: 6.4, z: 0.6, yaw: -0.62 });
+// Le bonnet revenu le lendemain, au bord du paillasson, à bout de bras depuis le seuil. reach : il se vise de l'endroit où le joueur se réveille.
+export const CAP = point({ x: 6, y: 0.06, z: 0.35, r: 0.22, reach: 2.6 });
 // Points d'appui que la validation de pose garde atteignables depuis le point d'apparition.
 export const PLAYER_ACCESS = Object.freeze([
   point({ id: 'pc', name: 'au PC du bureau', x: 1.625, z: 1.125 }),

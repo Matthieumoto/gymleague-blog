@@ -51,10 +51,12 @@ test('cabine WC : cuvette, lavabo et fuite se tiennent ; une seule commande, à 
   F.cleanWc = true; F.cleanSink = true; assert.equal(c.begin('action', 'clean_wc'), false, 'déjà fait'); Object.assign(F, { leakClosed: true, leakCleaned: false }); assert.equal(c.begin('action', 'leak_clean'), true); assert.equal(outils.at(-1), 'broom', 'la flaque, au balai');
 });
 
-test('premier sol : debout dessus, regard trop haut, l’invite dit de baisser les yeux ; plus jamais après le premier coup de balai', async () => {
-  const { LOOK_DOWN } = await S('data/renov-text.js'); const jeu = await fauxJeu(); let dessus = false; const { createCleanControl } = await S('ui/cleanctl.js');
-  const monte = (game) => createCleanControl({ game, view: { paint() {}, puff() {}, finish() {}, burst() {} }, tool: { name: null, set(n) { this.name = n; }, point() {} }, hud: { setHold() {}, setClean() {}, setTool() {} }, audio: { play() {}, loop: () => ({ set() {}, move() {}, stop() {} }) }, getSettings: () => ({}), onFloor: () => dessus });
-  const c = monte(jeu); assert.equal(c.prompt(null), null, 'ailleurs : rien'); dessus = true; assert.deepEqual(c.prompt(null), { text: LOOK_DOWN, info: true }); assert.equal(c.prompt({ id: 'pc', kind: 'pc' }), null);
+test('premier sol : debout dessus, regard trop haut, l’invite dit de viser le sol ; jamais sur le reflet du héros ; plus jamais après le premier coup de balai', async () => {
+  const { AIM_FLOOR } = await S('data/renov-text.js'); assert.equal(AIM_FLOOR, 'Vise le sol pour balayer'); const jeu = await fauxJeu(); let dessus = false; const { createCleanControl } = await S('ui/cleanctl.js');
+  const monte = (game) => createCleanControl({ game, view: { paint() {}, puff() {}, finish() {}, burst() {} }, tool: { name: null, set(n) { this.name = n; }, point() {} }, hud: { setHold() {}, setClean() {}, setTool() {} }, audio: { play() {}, loop: () => ({ set() {}, move() {}, stop() {} }) }, getSettings: () => ({}), onFloor: () => dessus, glass: { x0: 4.4, x1: 10.8, y0: 0.33, y1: 2.33, z: 12 } });
+  const c = monte(jeu); assert.equal(c.prompt(null), null, 'ailleurs : rien'); dessus = true; assert.deepEqual(c.prompt(null), { text: AIM_FLOOR, info: true });
+  const glace = (z, y) => { const o = { x: 8, y: EYE, z: 9 }; c.tick(1 / 60, { playing: true, eye: o, dir: vers(o, { x: 8, y, z }) }); return c.prompt(null)?.text ?? null; }; jeu.percent.sheet_mirror = 100; assert.equal(glace(12, 1.4), null, 'son reflet : aucun mot'); assert.equal(glace(12, 3.4), AIM_FLOOR, 'le mur au-dessus'); assert.equal(glace(0, 1.4), AIM_FLOOR, 'dos à la glace'); jeu.percent.sheet_mirror = 0; assert.equal(glace(12, 1.4), AIM_FLOOR, 'encore sous son drap');
+  assert.equal(c.prompt({ id: 'pc', kind: 'pc' }), null);
   const oeil = { x: 8, y: EYE, z: 2 }; c.begin('renov', 'floor_entry'); c.tick(1 / 60, { playing: true, target: { id: 'floor_entry', kind: 'renov' }, eye: oeil, dir: vers(oeil, { x: 8, y: 0, z: 3.4 }) }); c.end(); jeu.percent.floor_entry = 0; assert.equal(c.prompt(null), null, 'il sait');
   assert.equal(monte(await fauxJeu({ zones: { floor_desk: 12 } })).prompt(null), null, 'partie reprise en cours de balayage : il sait déjà');
 });
@@ -92,7 +94,7 @@ test('carte de mission : pendant que la fête attend, l’ancienne étape reste 
 
 test('« peut être essuyé » : une ligne avec le nom de la machine, quand personne n’attend ; une seule fois, sans minute ni repère', async () => {
   const { createWipeNote, NOTE_SEC } = await S('fp/wipenote.js'); const { formatSignal, placeIndicators, waitingLines } = await S('fp/indicators.js'); const g = await etatApresQ03(); const it = g.state.items.find((i) => i.def === 'bench'); let vu = false; let retenu = 0; const n = createWipeNote({ game: g, seen: () => vu, onSeen: () => { vu = true; retenu += 1; } });
-  const image = (o = {}) => n.update(0.5, { signals: [], playing: true, wiping: false, ...o }); it.dirt = 0.1; assert.deepEqual(image(), [], 'rien à essuyer'); it.dirt = 0.2; const [ligne] = image(); assert.deepEqual([ligne.kind, ligne.id], ['wipe', it.id]);
+  const image = (o = {}) => n.update(0.5, { signals: [], playing: true, wiping: false, ...o }); it.dirt = 0.05; assert.deepEqual(image(), [], 'rien à essuyer'); it.dirt = 0.06; const [ligne] = image(); assert.deepEqual([ligne.kind, ligne.id], ['wipe', it.id]);
   const f = formatSignal(ligne); assert.match(f.text, /^Banc .* peut être essuyé$/); assert.equal(f.time, ''); assert.equal(f.urgent, false); assert.equal(waitingLines([ligne]).lines.length, 1); assert.deepEqual(placeIndicators([ligne], { x: 6, y: EYE, z: 2, yaw: Math.PI, pitch: 0, fov: 75 }, { width: 1280, height: 720 }), [], 'personne n’attend : aucun repère au bord');
   const appel = [{ kind: 'call', id: 'c', x: 1, z: 1 }]; assert.equal(image({ signals: appel }), appel, 'quelqu’un attend : il passe seul'); it.occ = 'v1'; assert.deepEqual(image(), [], 'prise'); it.occ = null; image(); image(); assert.equal(image().length, 1);
   assert.deepEqual(image({ wiping: true }), []); assert.deepEqual([vu, retenu], [true, 1]); for (let i = 0; i < 20; i += 1) assert.deepEqual(image(), [], 'jamais redite');

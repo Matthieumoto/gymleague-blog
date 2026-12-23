@@ -7,9 +7,9 @@ Document de game design, version 1. Il part de ce qui existe (quêtes Q01 à Q40
 | Sujet | Aujourd'hui | Avec ta base |
 |---|---|---|
 | Vue | Dessus incliné, panneaux | Première personne. Gros chantier : déplacement, interactions en main, pose à la souris. La simulation (clients, caisse, quêtes) ne change pas. |
-| Intro | Marc donne les clés d'une salle vide | Fuite, salle abandonnée, rénovation. Q01 à Q03 se refont en rénovation. Les achats guidés deviennent des découvertes (draps, courant, eau). |
+| Intro | **Fait (J3b-1)** : la rue, la fuite, la première nuit | Fuite, salle abandonnée, rénovation. Q01 à Q03 se refont en rénovation. Les achats guidés deviennent des découvertes (draps, courant, eau). |
 | Protagoniste | Neutre, sans corps | Un corps avec des stats. Nouveau système, branché sur la caisse et la réputation. |
-| Marc | Directeur qui lâche l'affaire | Ancien gérant de la salle, retrouvé en cours de route (voir §1). Q01 et ses appels restent. |
+| Marc | **Fait** : ancien gérant, il habite en face | Il appelle le premier soir ; il ne passe la porte que dans la dernière scène (voir §1). |
 | Ton de la campagne | Gestion lucide, pas de vengeance | Émotion portée par les harceleurs qui reviennent et par les membres. Pas de revanche (voir §1). |
 | Revenus | Abonnements | Abonnements, plus distributeurs de marque, publicité, prêts. Les prêts existent déjà dans la campagne (Q21, Q30). |
 
@@ -22,11 +22,11 @@ Document de game design, version 1. Il part de ce qui existe (quêtes Q01 à Q40
 **Personnage.** Prénom au choix du joueur. Il ne s'est jamais senti à sa place dans une salle. Moteur : « personne ne m'a jamais dit où commencer ». C'est ce que sa salle fera pour les autres (Q17 « Un programme entier », Q18 « Le coach »).
 
 **Actes (calés sur les arcs existants).**
-1. **La fuite et la salle (intro, Q01 à Q03).** Poussière, draps, toiles. Il trouve le carnet de la gérante d'avant dans le bureau : des noms, des progrès, des mots d'encouragement. Fil rouge : le carnet est la mémoire de la salle. Marc apparaît par téléphone (ancien gérant, il vend le bail) : conservé tel quel.
-2. **Ouvrir (Q04 à Q08).** Premiers clients, premiers départs. Premier regard moqueur d'un client : il tient. Le « 18 h 12 » reste le moment pivot.
+1. **La fuite et la salle (intro, Q01 à Q03).** Poussière, draps, toiles. Il trouve le carnet de Louise, la gérante d'avant, dans le bureau : les gens qui sont passés, ce qui marchait. Fil rouge : le carnet est la mémoire de la salle. Marc, son fils et l'ancien gérant, appelle d'en face : un camion doit tout vider demain. « Ne le faites pas venir. » Il laisse la nuit, puis les clés dans le bonnet retrouvé. Textes et règles : `J3B-HISTOIRE.md`.
+2. **Ouvrir (Q04 à Q08).** Premiers clients, premiers départs. Aucun client ne se moque : ils ne réagissent qu'à la salle et au service. Le « 18 h 12 » reste le moment pivot.
 3. **Le miroir (Arc 2, Q09 à Q16, J3 à J14).** Première séance du joueur : il ne tient pas deux minutes sur le tapis. Un client le voit et ne dit rien d'humiliant. Le carnet de la gérante donne la première règle : « personne ne compte tes répétitions ». Il se met à s'entraîner la nuit, salle fermée.
-4. **Les anciens visages (Arc 3, Q17 à Q24).** Premier harceleur (Dylan, repéré par sa voix au téléphone à J20 environ) prend un essai. Le joueur peut le reconnaître ou non. Choix : le dire à Dylan (scène courte, sans punition), ou le garder. Dans les deux cas Dylan voit la salle et ce que l'équipe fait pour les débutants. Effet de jeu : sa satisfaction compte comme n'importe quel client. Si le service est mauvais, il repart. Le joueur ne peut pas le « battre » en le servant mal.
-5. **Le contrat des Forges (Arc 4, Q25 à Q32).** Le groupe d'Élodie contient le deuxième harceleur. Pic d'émotion : vingt-quatre personnes à 18 h 12. Le joueur est maintenant coach débutant (stat Charisme, voir §3) : il présente le circuit lui-même. Le harceleur se retrouve dans la file derrière quelqu'un que la salle a aidé.
+4. **Les anciens visages (Arc 3, Q17 à Q24).** Premier harceleur (Dylan, vers J20) : à 18 h 12, trois notes sifflées devant la porte, qui s'arrêtent. Il entre et demande un essai. Le joueur peut le reconnaître ou non. Choix : le dire à Dylan (scène courte, sans punition), ou le garder. Dans les deux cas Dylan voit la salle et ce que l'équipe fait pour les débutants. Effet de jeu : sa satisfaction compte comme n'importe quel client. Si le service est mauvais, il repart. Le joueur ne peut pas le « battre » en le servant mal.
+5. **Le contrat des Forges (Arc 4, Q25 à Q32).** Le groupe d'Élodie contient le deuxième, Enzo : celui qui disait « Laisse. Viens. » Pic d'émotion : vingt-quatre personnes à 18 h 12. Le joueur est maintenant coach débutant (stat Charisme, voir §3) : il présente le circuit lui-même. Le harceleur se retrouve dans la file derrière quelqu'un que la salle a aidé.
 6. **Le vote (Arc 5, Q33 à Q40).** Suzanne tranche le sort de la salle. Le joueur est devenu coach référent : les trois fins existantes se jouent avec lui devant la salle. Dernière scène : le carnet reprend, avec le nom de chaque personne passée par la salle. Le joueur y ajoute le sien en dernière ligne, avec sa première répétition.
 
 **Réputation de la salle.** Une jauge publique (avis, bouche-à-oreille) alimentée par ce que les clients ont terminé, pas par la pub. Elle est lue par Axial (Q36) et par Suzanne (Q40). Elle ne baisse que si des promesses sont rompues. Cela garde l'émotion : la salle est bonne parce qu'elle est juste.
@@ -115,7 +115,7 @@ Le joueur ne s'ennuie pas parce que chaque palier ajoute une contrainte (capacit
 - **Le protagoniste en obésité** : à traiter avec respect. Pas de moquerie dans le jeu en dehors des flash-backs courts de l'intro, pas de « gros » comme insulte, et les clients ne jugent que ce que tu fais. Les harceleurs ne sont pas punis par la violence.
 - **Aucun achat de stats** : les stats ne s'achètent pas, elles se jouent. Sinon l'émotion disparaît.
 - **Sauvegarde** : le corps (stats, fatigue, apparence) s'ajoute à l'état enregistré sur le compte. Le serveur borne ces valeurs comme la caisse.
-- **À trancher** : le nom du carnet (« Le carnet de Louise »), le nom des deux harceleurs, et si Marc reste directeur ou devient l'ancien gérant retrouvé.
+- **Tranché le 22/12/2026** : le carnet de Louise, Dylan et Enzo, Marc ancien gérant et fils de Louise.
 
 ## 6. Ordre de travail proposé
 1. Rénovation en première personne (draps, poussière, courant, peinture) : Q01 à Q03 jouables.

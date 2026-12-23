@@ -92,7 +92,7 @@ Dernière mise à jour : 22/12/2026. Branche de travail `feat/tycoon-premiere-pe
 - Aucun champ nouveau dans la sauvegarde, aucun changement serveur. 7 514 états successifs admis par les vraies règles PHP.
 
 Ce qui reste :
-- **Creux de plus de 3 min** presque chaque soir. Le chiffon (J3a) n'y suffit pas : mesures et décision à prendre dans la section J3a.
+- Creux de plus de 3 min presque chaque soir : la touche F (J3b-1) les ramène à une minute environ.
 - **Casiers** : les clients s'en plaignent, le joueur ne peut pas acheter un deuxième module.
 - Pec deck et leg curl : aucun client ne les demande. Ne rien acheter laisse Q07 ouverte (la fin de soirée reste guidée).
 - Jour 2 court : 12 à 13 min en médiane, 11 min avec la graine du jeu. Peu de monde ce soir-là. Panneau du comptoir compté (8 s par client), les soirées passent 16 min après J15.
@@ -144,11 +144,47 @@ Contrat : `docs/jeux/J3A-RENOVATION.md` (§9 et 10 : ce que l'intégration et la
 | Balai contre pas | −36 dB contre −45 dB pendant le geste (−38 dB sinon) |
 
 Ce qui reste :
-- **Creux du soir : décidé le 22/12, seuil à 0,05 et touche F, dans J3b-1.** Au seuil de 0,15 (D5), le chiffon n'occupe que 11 à 62 s par soir. Mesuré sur 20 parties, jours 2 à 8, bon joueur : plus long creux médian de 195 à 240 s ; avec un seuil de 0,05, 166 à 213 s ; avec 0,02, 122 à 185 s. Le seuil seul ne suffit pas : il faut un second petit geste (idée 16).
-- **Q08 peut ne pas finir** : la personne à qui on offre un essai revient à la même heure, en pleine pointe. Règle d'avant J3a (`proposeTrial`), à traiter à part.
-- La cuvette se nettoie devant la porte fermée. Un néon éteint n'a pas été fait.
+- **Creux du soir : réglé dans J3b-1, seuil à 0,05 et touche F.** Mesures d'avant : au seuil de 0,15 (D5), le chiffon n'occupe que 11 à 62 s par soir. Mesuré sur 20 parties, jours 2 à 8, bon joueur : plus long creux médian de 195 à 240 s ; avec un seuil de 0,05, 166 à 213 s ; avec 0,02, 122 à 185 s. Le seuil seul ne suffit pas : il faut un second petit geste (idée 16).
+- Q08 sans fin et porte de la cabine : réglés dans J3b-1. Un néon éteint n'a pas été fait.
 - Sons mesurés, jamais écoutés. Vraie capture de la souris à revérifier (`GL_REQUIRE_LOCK=1`).
 - Le client et le serveur de J3a partent ensemble (`400 new_game` sinon).
+
+## Jalon J3b-1, l'histoire : codé le 22/12/2026
+Contrat : `docs/jeux/J3B-HISTOIRE.md` (H1 à H66). Six lots : textes et règles, serveur, scène, écrans, intégration, temps morts.
+
+| Élément | Ce qui est branché |
+|---|---|
+| Intro | 80 s dans la rue, trajet guidé, tête libre, trois gestes. Partie vierge seulement. « Passer » à tout moment, « Revoir l'intro » dans le menu pause (en noir à partir de 51 s une fois la partie commencée) |
+| Première nuit | Q01 se joue de nuit : rue vide, horloge à 18 h 12, PC noir sans courant, téléphone à 0 h 00, treuil à manivelle, fenêtre de Marc, vitrines blanchies qui se nettoient, plantes sèches |
+| Appels | Un inconnu appelle, puis Marc dit son nom. Le prénom du joueur se demande au téléphone |
+| Le lendemain | Fête, photo, noir, « Le lendemain. ». Le bonnet est sur le paillasson, avec les clés et un mot |
+| Carnet de Louise | Dix pages, ouvertes par les missions finies. Écriture simple au choix |
+| Touche F | Le temps passe trois fois plus vite tant que personne n'attend ; premier soir : jusqu'à 18 h 11, puis de nouveau quand les quatre clients ont eu leur réponse et que la fuite est réglée. Un joueur qui a déjà pris F garde ses touches |
+| Devant la vitre | De 18 h 02 à 18 h 12, une femme attend dehors : c'est Nora |
+| Sauvegarde et serveur | Une seule donnée : `hero`. Règle 19, `includes/games_tycoon_names.php`. Client et serveur partent ensemble |
+
+- Un seul module relie tout au jeu : `ui/story.js` (règles pures : `fp/nightend.js`, `fp/intro.js`, `fp/moment.js`, `fp/notebook.js`, `fp/lingering.js`). `ui/gate.js` porte les cartes d'arrêt, sorties de `ui/app.js`.
+- Relecture finale du 23/12 : vingt et un constats vérifiés, tous corrigés. Le détail est au § 21 du contrat.
+- `?intro=non` coupe l'intro, sur l'hôte de développement seulement : robots.
+- Suites de J3a réglées : chiffon dès 0,05 de saleté, visible dès ce seuil ; la porte de la cabine s'ouvre pendant qu'on nettoie la cuvette ; **Q08 finit toujours**.
+- Q08 : la carte fait inviter la personne pour qui la salle peut faire mieux, et un essai raté est suivi d'un essai à l'ouverture, salle vide (`sim/retry.js`). Mesuré sur 4 000 parties : jour 3 ou 4, deux fois jour 5, jamais plus. Aucun tirage ajouté.
+
+| Mesure (Mac M6, Moyenne, 22/12/2026) | Résultat |
+|---|---|
+| Intro en 1080p, dans le vrai jeu | 80 s, 60 images par seconde, 16,8 ms au pire |
+| Image en jeu, 14 machines et 13 clients, contre le jeu d'avant | +0 à +0,6 ms, 7 appels de dessin de plus au pire |
+| Poids au départ | 14,71 Mo (limite du chantier 14,85) ; club complet 14,95 |
+| Attente avant la première cliente, touche F tenue | moins de 50 s au lieu de 120 |
+| Fin du premier soir, plus personne à servir, touche F tenue | 68 s au lieu de 203 |
+| Journée la plus courte, touche F tenue | 200 s (le serveur exige 120) |
+| Soldes figés | 235, 386, 344 et 218 €, inchangés |
+
+Ce qui reste :
+- **Aucun son écouté** : notes sifflées, souffle, rideau, rue, trousseau. À faire en premier par Matt.
+- Personne d'autre que les auteurs n'a joué l'intro : « tu vois qui ? » devant les deux garçons, mal des transports, longueur.
+- Relecture sécurité indépendante des noms (H59) avant toute mise en ligne.
+- Safari, Firefox, téléphone, ordinateur modeste : pas essayés. Capture réelle de la souris à revérifier (`GL_REQUIRE_LOCK=1`).
+- Q07 reste ouverte si le joueur n'achète rien.
 
 ## Ce qui est en production
 | Élément | Où | État |
@@ -173,11 +209,12 @@ Ce qui reste :
 ## Tests (commandes)
 | Quoi | Commande | Résultat (22/12/2026 ; 21/12 sinon) |
 |---|---|---|
-| Simulation et première personne Tycoon | `GL_APP_DIR=… node --test tests/tycoon/*.test.mjs` | 1 011 réussis (22/12) |
-| Serveur des jeux | `GL_TEST_PORT=8791 php -d error_reporting='E_ALL & ~E_DEPRECATED' scripts/test_games.php --db=GymLeague_test` (dépôt gymleague) | 383 réussis (22/12) |
-| Tycoon, navigateur, A→B, accès test | `GL_APP_DIR=… GL_DB_USER=$(whoami) node tests/e2e-compte/tycoon-e2e.mjs` | 17 réussis (22/12), ménage à la souris et au clavier, page quittée en plein geste |
+| Simulation et première personne Tycoon | `GL_APP_DIR=… node --test tests/tycoon/*.test.mjs` | 1 195 réussis (23/12) |
+| Serveur des jeux | `GL_TEST_PORT=8791 php -d error_reporting='E_ALL & ~E_DEPRECATED' scripts/test_games.php --db=GymLeague_test` (dépôt gymleague) | 501 réussis (23/12) |
+| Tycoon, navigateur, A→B, accès test | `GL_APP_DIR=… GL_DB_USER=$(whoami) node tests/e2e-compte/tycoon-e2e.mjs` | 27 réussis (23/12), ménage à la souris et au clavier, page quittée en plein geste, lendemain ; intro rechargée au milieu, après le rideau, dans le noir du lendemain, et ouverte dans deux onglets |
 | Bench, navigateur, A→B | `GL_APP_DIR=… GL_DB_USER=$(whoami) node tests/e2e-compte/account-e2e.mjs` | 15 réussis |
-| Robot de la première soirée | `node tests/tycoon/soiree-navigateur.mjs` (Playwright) | Ménage, photo enregistrée, machine essuyée un soir, Q01 à Q08 validées en passant par les icônes et fenêtres du PC, machines posées en main, 4 ventes, caisse juste, renouvellements, partie première personne (visée, mur, PC, pause) vérifiés (22/12) |
+| Intro et première nuit | `GL_PORT=8164 node tests/tycoon/intro-navigateur.mjs` | Intro entière, nuit, prénom, photo, lendemain, bonnet ; passer ; revoir avant et après le rideau : vert (22/12, environ 4 min, carte graphique) |
+| Robot de la première soirée | `node tests/tycoon/soiree-navigateur.mjs` (Playwright) | Ménage, photo enregistrée, lendemain et bonnet, machine essuyée un soir, Q01 à Q08 validées en passant par les icônes et fenêtres du PC, machines posées en main, 4 ventes, caisse juste, renouvellements, partie première personne (visée, mur, PC, pause) vérifiés (22/12) |
 | Première personne, vraie souris | `node tests/tycoon/fp-e2e.mjs` (Chromium avec écran) | marche, regard, PC (fenêtre déplacée, clavier, Échap), Q07 et Q08, salle abandonnée, photo, machine : vert (22/12, 97 s). Session du Mac verrouillée ce jour-là : capture de la souris simulée, à repasser avec `GL_REQUIRE_LOCK=1` |
 | Labo du rendu | `LABO_PORT=8163 node tests/tycoon/labo-navigateur.mjs` | 12 contrôles réussis (22/12) |
 | Bench, unitaires | `node --test tests/jeu/*.test.mjs` | 296 réussis |
@@ -188,7 +225,7 @@ Préparer la base de test : MariaDB locale (Homebrew, socket `/tmp/mysql.sock`, 
 ## Décisions
 - La partie vit sur le serveur ; le navigateur n'a jamais de sauvegarde de référence. Un seul onglet écrit (bail), toute écriture est rejouable sans double effet.
 - Gym Tycoon est fermé par défaut côté serveur (`403 tycoon_closed`). Accès test : `config/tycoon.php` hors dépôt, `return ['open' => false, 'testers' => [id, …]];`.
-- Le registre de caisse de Tycoon est validé par le serveur selon `docs/jeux/etat-v2.md` (§4, règles 0 à 18). Les prix et livraisons sont dupliqués entre `catalog.js` et `includes/games_tycoon.php` : le test de parité les compare.
+- Le registre de caisse de Tycoon est validé par le serveur selon `docs/jeux/etat-v2.md` (§4, règles 0 à 19). Les prix et livraisons sont dupliqués entre `catalog.js` et `includes/games_tycoon.php` : le test de parité les compare.
 - Les oracles de caisse de la première soirée (386 €, 344 €, 218 €, 235 €) ne changent pas sans l'accord de Matt. Ils tiennent avec la marche réaliste des clients comme avec l'ancienne.
 - Position et regard du joueur ne sont jamais sauvegardés. Une commande par geste terminé.
 - Instantanés Bench « déclarés » : le serveur ne peut pas les vérifier, il les borne seulement. Les droits (achats) ne s'importent jamais.
@@ -213,4 +250,4 @@ Limite : avec cette salle et ces patiences, les gens repartent avant d'être 60 
 - Aucun test HTTPS inter-origines réel avant déploiement (CORS testé par en-têtes). Images par seconde mesurées sur Mac seulement (ni ordinateur modeste ni téléphone).
 
 ## Prochaine action
-J3b-1, l'intro et l'histoire : contrat prêt, `docs/jeux/J3B-HISTOIRE.md` (Marc ancien gérant, Dylan, Enzo, carnet de Louise, confirmés par Matt). Il règle aussi les creux du soir (touche F, seuil du chiffon à 0,05), Q08 et la porte de la cabine. Ensuite : livraisons, puis contenu long. Matt laisse la session décider (22/12) ; seule la mise en ligne attend son accord.
+Matt joue l'intro et la première soirée, son allumé. Ensuite : J3b-2, les cartons et le matin (contrat `docs/jeux/J3B-HISTOIRE.md`, H45 à H49 et H54), puis J3b-3, le camion, puis le contenu long. Matt laisse la session décider (22/12) ; seule la mise en ligne attend son accord.

@@ -1,10 +1,11 @@
 // Lieux de la première personne (module pur, aucun DOM) : ce qu'ouvre la touche E sur une cible à portée (comptoir, téléphone,
-// PC, décision, fiche) et la touche T du téléphone. On ne sert que depuis l'arrière du comptoir (passage ou portillon).
+// PC, carnet, bonnet, décision, fiche) et la touche T du téléphone. On ne sert que depuis l'arrière du comptoir (passage ou portillon).
 // Chaque résultat suit la façade : { ok, message } avec open (et id) quand un écran s'ouvre, code quand c'est refusé.
 import { CFG } from '../data/config.js';
 import { SIGNAL_TEXT } from '../data/texts.js';
 import { PHONE, queueSpot, roomAt, behindCounterAt } from './geometry.js';
 
+const UNIQUE = Object.freeze(['notebook', 'cap']);      // un seul exemplaire : le nom de l'écran suffit, sans identifiant
 const COUNTER_STATES = Object.freeze(['counter_wait', 'counter_return']);
 // Point du téléphone au sol (centre du combiné) : sonnerie positionnelle, indicateur et distance de la touche T.
 export const PHONE_POINT = Object.freeze({ x: (PHONE.x0 + PHONE.x1) / 2, z: (PHONE.z0 + PHONE.z1) / 2 });
@@ -33,6 +34,9 @@ export function deskClient(state) {
 }
 export const ringingCall = (state) => state.calls.find((c) => c.status === 'ringing') ?? null;
 
+// Le PC s'allume avec le courant : même réponse pour la touche E et pour le bouton de la vue plan.
+export const pcAccess = (state) => (state.quests.flags.power ? opened('pc') : fail('no_power', SIGNAL_TEXT.noPower));
+
 function phoneResult(state) {
   const call = ringingCall(state);
   return call ? opened('call', call.id) : fail('silent', SIGNAL_TEXT.phoneSilent);
@@ -45,7 +49,8 @@ export function openTarget(state, t, pos) {
   if (t.kind === 'counter') return opened('counter');
   if (atCounter) return opened('counter', t.id);
   if (t.kind === 'phone') return phoneResult(state);
-  if (t.kind === 'pc') return opened('pc');
+  if (t.kind === 'pc') return pcAccess(state);
+  if (UNIQUE.includes(t.kind)) return opened(t.kind);
   if (t.kind === 'person' && isDecision(state.visitors[t.id])) return opened('decision', t.id);
   return opened(t.kind, t.id);
 }

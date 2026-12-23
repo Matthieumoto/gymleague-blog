@@ -56,6 +56,8 @@ export function createGuideControl({ game, view3d, beacon, still = () => false }
 
   return {
     get target() { return target; },
+    // Plus rien au sol ni en l'air, tout de suite (l'intro se joue) ; l'image de jeu suivante remontre ce qu'il faut.
+    hide,
     // Fin de soirée (rideau, caisse, jour suivant) ou null : la carte d'objectif dit la même chose que les flèches.
     get closing() { return closing; },
     // Étape telle qu'elle se présente ce soir (fp/stepnow.js) : son texte, pour la carte.

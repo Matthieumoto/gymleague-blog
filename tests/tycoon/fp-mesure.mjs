@@ -65,7 +65,7 @@ const gpuName = (page) => page.evaluate(() => {
 });
 
 async function scene(page, kind) {
-  await page.goto(`${BASE}?local=1${kind === 'ménage' ? '&apercu=salle' : ''}`);
+  await page.goto(`${BASE}?local=1&intro=non${kind === 'ménage' ? '&apercu=salle' : ''}`);
   await page.waitForFunction(() => window.__tycoon && document.getElementById('gate').hidden, null, { timeout: 30000 });
   if (kind !== 'ménage') await prepare(page);
   const fp = (name, ...a) => page.evaluate(([n, x]) => window.__tycoon.fp[n](...x), [name, a]);
@@ -73,6 +73,7 @@ async function scene(page, kind) {
   await fp('teleport', 6, 1.3, 0.25, -0.12);
   const visitors = await fillRoom(page);
   await page.waitForTimeout(800);
+  if (await page.evaluate(() => window.__tycoon.fp.mode().story.locked || !document.querySelector('.nextday').hidden)) throw new Error('l’écran du lendemain part d’un état préparé');
   return visitors;
 }
 
@@ -85,7 +86,7 @@ try {
       const browser = await chromium.launch({ headless: render.headless, args: [...render.args, ...(capped ? [] : UNCAPPED), '--window-size=1300,860'] });
       try {
         const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-        const gpu = await (async () => { await page.goto(`${BASE}?local=1`); return gpuName(page); })();
+        const gpu = await (async () => { await page.goto(`${BASE}?local=1&intro=non`); return gpuName(page); })();
         for (const kind of ['soirée', 'ménage']) {
           const visitors = await scene(page, kind);
           report.push({ rendu: render.nom, plafond: capped ? 'synchronisé' : 'sans plafond', scene: kind, clients: visitors, carte: gpu, ...stats(await sample(page)) });

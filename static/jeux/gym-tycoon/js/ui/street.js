@@ -25,7 +25,7 @@ function skyDome() { const g = new THREE.SphereGeometry(1, 32, 12, 0, Math.PI * 
 // Renvoie { mesh, ready, memory, setHour, setDay, setQuality, update, dispose, … }. Poser mesh au pied de la vitrine, au milieu.
 // day : clarté générale (1 = juste) ; hour : heure décimale ; url : dossier des fichiers.
 export function createStreet(renderer, { url = STREET_URL, hour = HOURS.min, day = 1, quality = 'moyen', onError = () => {} } = {}) {
-  const group = new THREE.Group(); group.name = 'rue'; let q = qualityOf(quality).id; let light = streetLight(hour); let pictures = null; let textures = null; let dead = false; let time = 0; let still = false;
+  const group = new THREE.Group(); group.name = 'rue'; let q = qualityOf(quality).id; let light = streetLight(hour); let pictures = null; let textures = null; let dead = false; let time = 0; let still = false; let empty = false;
   const blank = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); blank.needsUpdate = true;
   const shared = {
     uSky: vec(), uSun: vec(), uLamps: vec(), uShops: vec(), uZenith: vec(), uHorizon: vec(), uHaze: vec(), uGain: vec([day, day, day]), uDensity: num(), uLit: num(), uGlow: num(), uEye: vec(), uTime: num(), uUv: num(1), uFull: { value: new THREE.Vector4(1, 1, 1, 1) },
@@ -54,7 +54,7 @@ export function createStreet(renderer, { url = STREET_URL, hour = HOURS.min, day
     o.castShadow = false; o.receiveShadow = false; return o;
   }
   const dome = track(new THREE.Mesh(skyDome(), heaven)); dome.frustumCulled = false; dome.renderOrder = 1; group.add(dome);
-  const car = createCar(); const vehicle = new THREE.Group(); vehicle.visible = false; group.add(vehicle); let walkers = null; let crowd = null; let close = null;
+  const car = createCar(); const vehicle = new THREE.Group(); vehicle.visible = false; group.add(vehicle); let walkers = null; let crowd = null; let close = null; let lamps = [];
 
   function paint() {
     const l = light; for (const [u, v] of [['uSky', l.sky], ['uSun', l.sun], ['uLamps', l.lamps], ['uShops', l.shops], ['uZenith', l.zenith], ['uHorizon', l.horizon], ['uHaze', l.haze], ['uSkyGain', l.skyGain]]) set(shared[u], v);
@@ -66,15 +66,15 @@ export function createStreet(renderer, { url = STREET_URL, hour = HOURS.min, day
   }
   // Passants : une silhouette articulée par le programme de rendu, un seul appel de dessin.
   function people(geometry) {
-    if (crowd) { group.remove(crowd); crowd.dispose(); } walkers = createWalkers(LIFE[q]); const n = walkers.people.length; crowd = track(new THREE.InstancedMesh(geometry, walker, n)); crowd.name = 'passants'; crowd.frustumCulled = false;
+    if (crowd) { group.remove(crowd); crowd.dispose(); } walkers = createWalkers(LIFE[q]); const n = walkers.people.length; crowd = track(new THREE.InstancedMesh(geometry, walker, n)); crowd.name = 'passants'; crowd.frustumCulled = false; crowd.visible = !empty;
     const fill = (name, size, value) => geometry.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(walkers.people.flatMap(value)), size)); fill('pace', 4, (p) => [p.pace, p.phase, p.bag, p.tone]); fill('top', 3, (p) => p.top); fill('low', 3, (p) => p.low); group.add(crowd); stroll();
   }
   const pose = new THREE.Object3D();
-  function stroll(dt = 0) { if (!crowd) return; if (q === 'bas') close?.rest(); walkers.people.forEach((p, i) => { const a = walkers.place(p, time); const real = q !== 'bas' && close?.lend(i, a, dt); pose.position.set(a.x, PAVEMENT, a.z); pose.rotation.y = a.turn; pose.scale.setScalar(real ? 0 : a.size); pose.updateMatrix(); crowd.setMatrixAt(i, pose.matrix); }); crowd.instanceMatrix.needsUpdate = true; }
+  function stroll(dt = 0) { if (!crowd || empty) return; if (q === 'bas') close?.rest(); walkers.people.forEach((p, i) => { const a = walkers.place(p, time); const real = q !== 'bas' && close?.lend(i, a, dt); pose.position.set(a.x, PAVEMENT, a.z); pose.rotation.y = a.turn; pose.scale.setScalar(real ? 0 : a.size); pose.updateMatrix(); crowd.setMatrixAt(i, pose.matrix); }); crowd.instanceMatrix.needsUpdate = true; }
   function drive(p) { vehicle.visible = Boolean(p); if (!p) return; vehicle.position.set(p.x, ROAD, p.z); vehicle.rotation.y = p.turn; set(painted.uniforms.uPaint, p.paint); painted.uniforms.uWheel.value = p.wheel; }
 
   function assemble({ head, geometries }) {
-    shared.uFull.value.set(...head.plein); shared.uUv.value = 1 / head.uvParCarreau; const add = (name, material, parent = group) => { const o = track(new THREE.Mesh(geometries[name], material)); o.name = `rue-${name}`; parent.add(o); return o; };
+    lamps = head.lampes; shared.uFull.value.set(...head.plein); shared.uUv.value = 1 / head.uvParCarreau; const add = (name, material, parent = group) => { const o = track(new THREE.Mesh(geometries[name], material)); o.name = `rue-${name}`; parent.add(o); return o; };
     add('fixe', solid); add('decoupes', leaves); const body = add('voiture', painted, vehicle); body.frustumCulled = true;
     const floor = new THREE.PlaneGeometry(22, 9); floor.rotateX(-Math.PI / 2); floor.translate(-4, 0.02, 0); const ground = track(new THREE.Mesh(floor, trail)); ground.renderOrder = 2; vehicle.add(ground);
     const points = new THREE.BufferGeometry(); points.setAttribute('position', new THREE.Float32BufferAttribute(head.lampes.flat(), 3)); const lights = track(new THREE.Points(points, halo)); lights.renderOrder = 2; group.add(lights); people(geometries.passant);
@@ -106,7 +106,11 @@ export function createStreet(renderer, { url = STREET_URL, hour = HOURS.min, day
     setDay(k, color = 0xffffff) { const c = new THREE.Color(color); set(shared.uGain, [c.r * k, c.g * k, c.b * k]); },
     setQuality(id) { const next = qualityOf(id).id; if (next === q || !LEVELS[next]) return; q = next; room.setQuality(q); if (!pictures) return; dress(); if (crowd) people(crowd.geometry); paint(); },
     // Avance la rue de dt secondes : feuillage, passants, voiture.
-    update(dt) { room.update(); if (still) return; time += dt; shared.uTime.value = time; stroll(dt); drive(car.update(dt)); },
+    update(dt) { room.update(); if (still) return; time += dt; shared.uTime.value = time; if (empty) return; stroll(dt); drive(car.update(dt)); },
+    // Rue vide : ni passants, ni voiture (la première nuit et l'intro).
+    setEmpty(on) { empty = Boolean(on); if (crowd) crowd.visible = !empty; if (empty) { close?.rest(); vehicle.visible = false; } },
+    // Pour ce qui se pose dans la rue avec sa lumière : les immeubles de notre côté, les deux garçons, la fenêtre de Marc (ui/intro/, story-props.js).
+    parts: { group, track, solid, leaves, shared, ground: PAVEMENT, get lamps() { return lamps; } },
     // Fige ou relance la vie de la rue (écran de pause, réglage « animations réduites »).
     setStill(on) { still = Boolean(on); },
     // Fait passer la voiture tout de suite, à `meters` mètres du départ (captures, tests).

@@ -92,7 +92,7 @@ const META_CODES = Object.freeze(['MetaLeft', 'MetaRight']);
 const NOOP = () => {};
 
 // Liant DOM : écoute clavier, souris et capture ; ne contient aucune règle de jeu.
-// onChange(view, state, previous) à chaque changement de mode ; onAction(action, phase) pour 'interact' et 'use'
+// onChange(view, state, previous) à chaque changement de mode ; onAction(action, phase) pour 'interact', 'use' et 'wait'
 // ('start' / 'end', une fois par appui), 'plan', 'phone' et 'cancel' ('press') ; onLook(dx, dy) en jeu seulement ;
 // onLockError(message) ; onGesture() dans chaque clic de l'utilisateur, avant la demande de capture (y débloquer le son :
 // audio.unlock()) ; captureKey(e) en jeu, avant tout : un écran modal sans curseur (choix en cercle, pose en main) qui prend
@@ -103,9 +103,10 @@ const NOOP = () => {};
 // (captureKey l'a déjà fermé, ce qui est noté ici). Le clic droit envoie 'cancel' et garde la souris capturée.
 export function bindInput({ target, doc = globalThis.document, win = globalThis.window, getSettings, onChange = NOOP, onLook = NOOP, onAction = NOOP, onLockError = NOOP, onKeySeen = NOOP, onGesture = NOOP, captureKey = () => false, isModal = () => false }) {
   let state = INITIAL_INPUT;
+  let quiet = false;           // reprise tentée après coup (écran fermé par Échap) : refusée, le voile suffit, sans message
   let escapeInModal = false;   // Échap pressé pendant un écran modal : la perte de capture qui suit vient de lui
   let held = Object.freeze([]);
-  const holds = { interact: false, use: false };
+  const holds = { interact: false, use: false, wait: false };
   const settings = () => getSettings?.() ?? {};
   const keys = () => settings().keys ?? DEFAULT_KEYS;
   const listeners = [];
@@ -118,7 +119,7 @@ export function bindInput({ target, doc = globalThis.document, win = globalThis.
   }
   function releaseAll() {
     held = Object.freeze([]);
-    setHold('interact', 'release'); setHold('use', 'release');
+    for (const action of Object.keys(holds)) setHold(action, 'release');
   }
   function requestLock() {
     try {
@@ -133,7 +134,7 @@ export function bindInput({ target, doc = globalThis.document, win = globalThis.
     requestLock,
     releaseLock: () => { if (doc.pointerLockElement === target) doc.exitPointerLock?.(); },
     releaseKeys: releaseAll,
-    lockFailed: () => onLockError(LOCK_ERROR_MESSAGE),
+    lockFailed: () => { if (!quiet) onLockError(LOCK_ERROR_MESSAGE); },
   };
 
   function dispatch(event) {
@@ -158,13 +159,15 @@ export function bindInput({ target, doc = globalThis.document, win = globalThis.
     if (e.code === k.plan) { e.preventDefault(); if (!e.repeat) onAction('plan', 'press'); return; }
     if (e.code === k.phone) { e.preventDefault(); if (!e.repeat) onAction('phone', 'press'); return; }
     if (e.code === k.interact) { if (!e.repeat) setHold('interact', 'down'); return; }
+    if (e.code === k.wait) { if (!e.repeat) setHold('wait', 'down'); return; }
     if (e.metaKey && !META_CODES.includes(e.code)) return; // raccourci Cmd du système, pas un déplacement
     held = keyDown(held, e.code);
   }
   function onKeyUp(e) {
     // macOS n'envoie pas le relâchement d'une touche pressée avec Cmd : relâcher Cmd libère tout.
     held = META_CODES.includes(e.code) ? Object.freeze([]) : keyUp(held, e.code);
-    if (state.mode === MODES.PLAY && e.code === keys().interact) setHold('interact', 'up');
+    if (state.mode !== MODES.PLAY) return;
+    for (const action of ['interact', 'wait']) if (e.code === keys()[action]) setHold(action, 'up');
   }
   function onMouse(edge) {
     return (e) => {
@@ -180,7 +183,7 @@ export function bindInput({ target, doc = globalThis.document, win = globalThis.
     dispatch({ type: 'lockLost', modal });
   }
 
-  const gesture = (type) => { onGesture(); dispatch({ type }); };
+  const gesture = (type, soft = false) => { quiet = soft; onGesture(); dispatch({ type }); };
   listen(target, 'click', () => gesture('click'));
   listen(doc, 'pointerlockchange', onLockChange);
   listen(doc, 'pointerlockerror', () => dispatch({ type: 'lockError' }));
@@ -201,7 +204,8 @@ export function bindInput({ target, doc = globalThis.document, win = globalThis.
     // E ou le bouton gauche est tenu, et aucune action immédiate ne l'a pris (drop).
     get pressing() { return holds.interact || holds.use; },
     // À appeler depuis un gestionnaire de clic (voile « Clique pour reprendre », bouton Reprendre) : demande la capture.
-    click: () => gesture('click'),
+    // quiet : la capture est tentée sans être sûre, un refus ne dit rien.
+    click: ({ quiet: soft = false } = {}) => gesture('click', soft),
     resume: () => gesture('resume'),
     openSheet: () => dispatch({ type: 'openSheet' }),
     closeSheet: () => dispatch({ type: 'closeSheet' }),

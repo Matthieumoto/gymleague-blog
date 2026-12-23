@@ -33,7 +33,7 @@ export function createCatalog({ game, say, rid, machine, redraw, announce, timer
     tools: () => segments({ label: 'Rayons', items: SHELVES, selected: shelfId, onSelect: (id) => { shelfId = id; redraw(); } }),
     draw() {
       const all = shelf(game.state, { objective: game.objective(), order }); order = all.map((v) => v.id);
-      if (!all.length) return [empty('catalog', 'Aucune offre pour l’instant. Marc t’appellera.')];
+      if (!all.length) return [empty('catalog', 'Aucune offre pour l’instant.')];
       // Une seule offre demandée : son bouton est orange. Plusieurs au choix (les lots) : le contour suffit.
       const solo = all.filter((v) => v.wanted).length === 1; const shown = all.filter(SHELVES.find((s) => s.id === shelfId).has);
       if (!shown.length) return [empty('catalog', 'Rien dans ce rayon pour l’instant.')];

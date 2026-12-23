@@ -2,7 +2,7 @@
 // - les zones de la salle abandonnée (data/renov.js), dans le bloc renov de la sauvegarde ; renov null : salle déjà propre (parties d'avant) ;
 // - les machines du quotidien, pièce par pièce (data/pieces.js), par leur saleté it.dirt, qui existait déjà et compte dans la satisfaction.
 // Aucun tirage au hasard, aucun argent, aucune statistique : la propreté des zones n'entre dans aucun calcul.
-import { ZONES, ZONE_BY_ID, ZONE_DONE, isBinary, DIRT_CLEAN, RENOV_TEXT } from '../data/renov.js';
+import { ZONES, ZONE_BY_ID, ZONE_DONE, isBinary, isDirty, RENOV_TEXT } from '../data/renov.js';
 import { PIECES } from '../data/pieces.js';
 import { reservedAgainst } from './stations.js';
 
@@ -64,7 +64,7 @@ export function wipeView(state, itemId, session = null, { going = false } = {}) 
   const work = live(it, session); const total = spec.pieces.reduce((a, p) => a + p.sec, 0);
   const pieces = spec.pieces.map((p) => ({ id: p.id, name: p.name, sec: p.sec, part: p.sec / total, done: Boolean(work?.done.includes(p.id)) }));
   const view = { dirt: it.dirt, shown: work?.base ?? it.dirt, tool: spec.tool, pieces, next: pieces.find((p) => !p.done)?.id ?? null };
-  if (!work && it.dirt < DIRT_CLEAN) return refuse('clean', { ...view, next: null });
+  if (!work && !isDirty(it)) return refuse('clean', { ...view, next: null });
   const code = wipeBlock(state, it, going);
   return code ? refuse(code, view) : done(view);
 }

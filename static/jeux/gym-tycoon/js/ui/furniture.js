@@ -14,6 +14,9 @@ const SHADED = Object.freeze(['counter', 'desk', 'office_chair', 'shelf', 'kiosk
 const AJAR = 0.62;                   // porte du tableau, ouverte tant que le courant est coupé
 const SALE_SEC = 5; const DRAWER_SEC = 1.6; const RING_SEC = 0.3; const VALVE_TURN = Math.PI * 3;
 const CHAIR = 0.35;                  // rad : un fauteuil qu'on vient de quitter
+// Plantes de la salle fermée depuis onze mois : feuilles sèches, tassées et penchées. Le lendemain, elles ont repris : personne n'en parle.
+const PLANTS = Object.freeze(['plante-comptoir', 'plante-bureau']); const DRY = Object.freeze({ wide: 0.86, high: 0.74, lean: 0.1 });
+const DEAD = Object.freeze({ 'metal-peint.feuille': new THREE.Color(0x6e5232), 'metal-peint.feuille-jeune': new THREE.Color(0x8d7040), 'metal-peint.tige': new THREE.Color(0x4c3b28) });
 const byId = (list, id) => list.find((e) => e.id === id);
 const glide = (from, to, dt, rate) => (Math.abs(to - from) < 1e-3 ? to : from + (to - from) * (1 - Math.exp(-rate * dt)));
 
@@ -26,11 +29,16 @@ export function buildGateReal(pbr, plan) {
   for (const y of [y0 + 0.12, y1 - 0.14]) g.add(rod(pbr, 'acier-brosse', P(x1 + 0.008, (z0 + z1) / 2, y), P(x1 + 0.008, (z0 + z1) / 2, y + 0.07), 0.009));
   return g;
 }
-// Commande du rideau : boîtier jaune à deux boutons sur le trumeau, câble dans sa gaine vers le coffre.
+// Commande du rideau : un treuil à manivelle sur le trumeau, sa tringle vers le coffre. Il marche sans courant. La manivelle tourne avec le rideau.
+export const WINCH = Object.freeze({ turns: 4, arm: 0.15, half: 1.1 });      // tours pour lever le rideau à moitié ; m : bras ; m : rideau à moitié levé
 export function buildCurtainReal(pbr, plan) {
-  const c = HOTSPOTS.curtain; const g = new THREE.Group(); g.name = 'commande-rideau'; const front = 0.062;
-  g.add(block(pbr, 'metal-peint.jaune', c.x - 0.04, c.x + 0.04, 0, front, c.y - 0.075, c.y + 0.075), block(pbr, 'metal-peint.gomme', c.x - 0.043, c.x + 0.043, 0, 0.012, c.y - 0.08, c.y + 0.08), rod(pbr, 'metal-peint.gris', P(c.x, 0.018, c.y + 0.075), P(c.x, 0.018, plan.room.h - 0.35), 0.008));
-  for (const [dy, name] of [[0.032, 'metal-peint.blanc'], [-0.032, 'metal-peint.noir']]) g.add(rod(pbr, 'acier-brosse', P(c.x, front, c.y + dy), P(c.x, front + 0.003, c.y + dy), 0.019), rod(pbr, name, P(c.x, front, c.y + dy), P(c.x, front + 0.011, c.y + dy), 0.014));
+  const c = HOTSPOTS.curtain; const g = new THREE.Group(); g.name = 'commande-rideau'; const [plate, box2, axle] = [0.022, 0.072, 0.098]; const dark = 'metal-peint.anthracite';
+  g.add(block(pbr, dark, c.x - 0.055, c.x + 0.055, 0, plate, c.y - 0.12, c.y + 0.13), rod(pbr, 'metal-peint.gris', P(c.x, plate, c.y), P(c.x, box2, c.y), 0.05), rod(pbr, 'acier-brosse', P(c.x, box2, c.y), P(c.x, box2 + 0.006, c.y), 0.03));
+  for (const dx of [-0.04, 0.04]) for (const dy of [-0.105, 0.115]) g.add(rod(pbr, 'acier-brosse', P(c.x + dx, plate, c.y + dy), P(c.x + dx, plate + 0.006, c.y + dy), 0.007));
+  g.add(rod(pbr, 'metal-peint.gris', P(c.x, 0.044, c.y + 0.045), P(c.x, 0.044, plan.room.h - 0.35), 0.009)); for (const y of [c.y + 0.16, plan.room.h - 0.62]) g.add(block(pbr, dark, c.x - 0.018, c.x + 0.018, 0, 0.058, y, y + 0.03));
+  // Repère de la manivelle : son axe. Le bras part vers le bas ; la poignée de bois est au bout, tournée vers la salle.
+  const crank = new THREE.Group(); crank.name = 'manivelle'; crank.position.copy(P(c.x, 0, c.y)); const end = -WINCH.arm; g.add(crank);
+  crank.add(rod(pbr, 'acier-brosse', P(0, box2, 0), P(0, axle, 0), 0.012), block(pbr, 'acier-brosse', -0.011, 0.011, axle - 0.012, axle, end - 0.014, 0.016), rod(pbr, 'bois-comptoir', P(0, axle, end), P(0, axle + 0.095, end), 0.017), rod(pbr, 'acier-brosse', P(0, axle + 0.095, end), P(0, axle + 0.1, end), 0.009));
   return g;
 }
 // Chariot de la réserve : plateau de contreplaqué sur cadre d'acier bleu, arceau, quatre roulettes. Renvoie ses morceaux, dans l'ordre
@@ -55,15 +63,20 @@ export function createFurniture(world, plan, { stage, floor }) {
       if (f.y === 0 && (SHADED.includes(f.model) || f.model === 'plant')) { floor.imprint(f.model, assets.create(f.model)); shades.push({ name: f.model, object: o }); }
     }
   }
-  const own = [buildGateReal(pbr, plan), buildCurtainReal(pbr, plan)]; holder.add(...own); holder.updateMatrixWorld(true);
+  const own = [buildGateReal(pbr, plan), buildCurtainReal(pbr, plan)]; const crank = own[1].getObjectByName('manivelle'); holder.add(...own); holder.updateMatrixWorld(true);
   for (const o of holder.children) batch.add(o); rigs.get('fauteuil')?.set('assise', CHAIR);
 
-  const now = { door: null, lever: 0, valve: 0, ring: 0, sale: 0, drawer: 0, waiting: null, entries: null, total: 0 };
+  const now = { dry: false, door: null, lever: 0, valve: 0, ring: 0, sale: 0, drawer: 0, waiting: null, entries: null, total: 0 };
   // Dernière vente : le tiroir s'ouvre, le total s'affiche, puis la caisse revient à zéro.
   function till({ ledger }, dt) {
     for (let i = now.entries ?? ledger.length; i < ledger.length; i += 1) if (ledger[i].type === 'subscription') { now.total = ledger[i].cents; now.sale = SALE_SEC; }
     now.entries = ledger.length; now.sale = Math.max(0, now.sale - dt); now.drawer = glide(now.drawer, now.sale > SALE_SEC - DRAWER_SEC ? 1 : 0, dt, 9); rigs.get('caisse')?.set('tiroir', now.drawer);
     const total = now.sale > 0 ? now.total : 0; lit.get('caisse')?.set({ total }); lit.get('client')?.set({ total }); lit.get('terminal')?.set({ paid: total > 0 });
+  }
+  // dry : salle abandonnée. Sous son drap, la plante du comptoir se cache : ses feuilles le perçaient.
+  function plants({ renov }, dry) {
+    const covered = (renov?.zones?.sheet_counter ?? 100) < 100; const pot = objects.get(PLANTS[0]); if (pot) pot.visible = !covered; if (dry === now.dry) return; now.dry = dry;
+    for (const id of PLANTS) { const o = objects.get(id); if (!o) continue; const s = o.scale.x / (o.userData.dry ? DRY.wide : 1); o.userData.dry = dry; o.scale.set(s * (dry ? DRY.wide : 1), s * (dry ? DRY.high : 1), s * (dry ? DRY.wide : 1)); o.rotation.z = dry ? DRY.lean : 0; batch.recolor(o, dry ? DEAD : null); }
   }
   // Tableau, vanne et clochette : la partie dit leur état, la pièce y va en douceur. Au chargement, elle y est déjà.
   function controls(state, dt) {
@@ -75,10 +88,11 @@ export function createFurniture(world, plan, { stage, floor }) {
   return {
     groups, holder, floorList: () => shades.map(({ name, object }) => ({ name, matrix: object.matrixWorld })), object: (id) => objects.get(id) ?? null, gate: own[0], curtain: own[1],
     setView(v) { for (const id of HIGH) { const o = objects.get(id); if (o) o.visible = v !== 'plan'; } },
-    // Une image : state de la partie ; hour : heure montrée (room.hour) ; hello : une carte est sur le lecteur ; dt secondes.
-    update(state, dt, { hour = 17, hello = false } = {}) {
-      const clock = Math.floor(hour * 60) / 60; controls(state, dt); till(state, dt); rigs.get('horloge')?.setClock(clock); lit.get('borne')?.set({ hello });
-      lit.get('ordinateur')?.set({ name: state.clubName, color: state.paint?.color ?? '#ff6a13' }); lit.get('telephone')?.set({ hour: clock, ringing: state.calls.some((c) => c.status === 'ringing') });
+    // Une image : state de la partie ; hour : heure de l'horloge du mur (room.clock) ; phone : celle du téléphone ; shutter : hauteur du rideau (m) ;
+    // hello : une carte est sur le lecteur ; dry : salle abandonnée, plantes sèches ; dt secondes.
+    update(state, dt, { hour = 17, phone = hour, shutter = 0, hello = false, dry = false } = {}) {
+      const minute = (h) => Math.floor(h * 60) / 60; controls(state, dt); till(state, dt); plants(state, dry); crank.rotation.z = (-shutter / WINCH.half) * WINCH.turns * Math.PI * 2; rigs.get('horloge')?.setClock(minute(hour)); lit.get('borne')?.set({ hello });
+      lit.get('ordinateur')?.set({ name: state.clubName, color: state.paint?.color ?? '#ff6a13' }); lit.get('telephone')?.set({ hour: minute(phone), ringing: state.calls.some((c) => c.status === 'ringing') });
     },
     dispose() { for (const o of holder.children) batch.remove(o); for (const s of lit.values()) s.release(); for (const r of rigs.values()) r.dispose(); holder.removeFromParent(); },
   };

@@ -13,9 +13,10 @@ export const SCRIPTED = Object.freeze([
     steps: [{ need: 'carry', min: 15, required: true, alts: { dumbbells: 0.75, kettlebells: 0.75 } }] },
 ]);
 
-// Prénoms des inconnus : un seul tirage par personne, quel que soit leur nombre. Aucun prénom d'un personnage de l'histoire.
+// Prénoms des inconnus : un seul tirage par personne, quel que soit leur nombre. Aucun prénom d'un personnage de l'histoire (en retirer un : le
+// remplacer à la même place, sinon tous les tirages glissent).
 export const FIRST_NAMES = Object.freeze([
-  'Léa', 'Hugo', 'Inaya', 'Théo', 'Camille', 'Yanis', 'Manon', 'Kévin', 'Sarah', 'Louis', 'Jade', 'Rayan', 'Chloé', 'Enzo', 'Zoé', 'Adam', 'Alix', 'Bruno', 'Clara', 'Emma',
+  'Léa', 'Hugo', 'Inaya', 'Théo', 'Camille', 'Yanis', 'Manon', 'Kévin', 'Sarah', 'Louis', 'Jade', 'Rayan', 'Chloé', 'Loris', 'Zoé', 'Adam', 'Alix', 'Bruno', 'Clara', 'Emma',
   'Fabien', 'Gaëlle', 'Hamid', 'Iris', 'Jules', 'Karim', 'Lina', 'Mathis', 'Nadia', 'Agathe', 'Ahmed', 'Aïcha', 'Alain', 'Alexandre', 'Alice', 'Amandine', 'Amélie', 'Amina', 'Anaïs', 'André',
   'Angèle', 'Anthony', 'Antoine', 'Arnaud', 'Arthur', 'Astrid', 'Aurélie', 'Axel', 'Aya', 'Baptiste', 'Bastien', 'Béatrice', 'Benjamin', 'Benoît', 'Bertrand', 'Bilal', 'Brigitte', 'Caroline', 'Catherine', 'Cédric',
   'Céline', 'Charlotte', 'Christelle', 'Christophe', 'Claire', 'Clément', 'Corentin', 'Coralie', 'Damien', 'Daniel', 'David', 'Delphine', 'Denis', 'Diane', 'Didier', 'Driss', 'Édouard', 'Élise', 'Éloïse', 'Émile',

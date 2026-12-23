@@ -125,7 +125,7 @@ test('ticket et interrupteur au mur du bureau, chariot et vanne dans la réserve
 
 test('étape 9 : chaque point d’action du tutoriel est visé depuis son point d’appui, quand il est disponible', async () => {
   const { aimAt, findTarget } = await R(); const { HOTSPOTS } = await S('data/hotspots.js');
-  const state = await fresh(); state.quests.flags.ticketFound = true;
+  const state = await fresh(); state.quests.flags.ticketFound = true; assert.equal(findTarget(state, 'hours'), null, 'la première nuit, la porte n’annonce rien'); state.quests.done.Q01 = 1;
   for (const id of Object.keys(HOTSPOTS)) {
     const target = findTarget(state, id); assert.ok(target, `${id} disponible`);
     const eye = eyeAt(HOTSPOTS[id].stand);

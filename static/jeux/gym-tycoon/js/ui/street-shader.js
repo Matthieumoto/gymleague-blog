@@ -62,6 +62,7 @@ const PANES = `
   vec3 apartment( vec2 uv, vec3 view, float id ) {
     vec2 size = vec2( 1.1, 1.9 ); vec2 c = uv * size + view.xy / max( view.z, 0.18 ) * 0.10; vec2 deep = uv * size + view.xy / max( view.z, 0.18 ) * 2.4;
     float kind = hash( id * 17.0 ); float on = smoothstep( -0.02, 0.02, uLit - id ); vec3 warm = mix( vec3( 1.0, 0.58, 0.26 ), vec3( 1.0, 0.76, 0.48 ), hash( id * 7.0 ) ) * ( 0.75 + 0.75 * hash( id * 29.0 ) );
+    float own = max( 0.0, uLit - 1.0 ); on *= 1.0 + 4.5 * own; warm = mix( warm, vec3( 1.15, 0.70, 0.30 ), min( 1.0, own ) );      // au-delà de 1 : une fenêtre qui doit se remarquer (story-props.js)
     float ceiling = smoothstep( 0.6, 2.4, deep.y ); vec3 room = uSky * ( 0.018 + 0.02 * ceiling ) + on * warm * ( 0.20 + 0.55 * ceiling ) * ( 0.75 + 0.25 * smoothstep( 1.4, 0.0, abs( deep.x - size.x * ( 0.2 + 0.6 * hash( id * 5.0 ) ) ) ) );
     float open = kind < 0.22 ? 0.0 : kind < 0.72 ? 0.20 + 0.22 * hash( id * 3.0 ) : 0.52; float x = c.x / size.x; float side = min( x, 1.0 - x ); float edge = open * ( 0.82 + 0.18 * smoothstep( 0.2, 1.0, uv.y ) );
     float veil = 1.0 - smoothstep( edge - 0.012, edge + 0.012, side ); float folds = 0.80 + 0.20 * sin( c.x * 46.0 + 3.0 * sin( c.x * 9.0 + id * 20.0 ) ); vec3 cloth = mix( vec3( 0.62, 0.60, 0.55 ), vec3( 0.55, 0.50, 0.42 ), hash( id * 11.0 ) ) * folds;
@@ -168,7 +169,8 @@ const SKY_FRAGMENT = `
   uniform sampler2D uSkies; uniform vec3 uSkyGain; varying vec3 vRay;
   ${COMMON}
   void main() {
-    vec3 r = normalize( vRay ); float az = degrees( atan( -r.x, r.z ) ); float el = degrees( asin( clamp( r.y, -1.0, 1.0 ) ) ); vec2 uv = vec2( clamp( az / 200.0 + 0.5, 0.001, 0.999 ), clamp( el / 70.0, 0.004, 0.996 ) );
+    vec3 r = normalize( vRay ); float az = degrees( atan( -r.x, r.z ) ); if ( abs( az ) > 90.0 ) az = sign( az ) * ( 180.0 - abs( az ) );      // derrière la salle, la photo se retourne : aucune couture
+    float el = degrees( asin( clamp( r.y, -1.0, 1.0 ) ) ); vec2 uv = vec2( clamp( az / 200.0 + 0.5, 0.001, 0.999 ), clamp( el / 70.0, 0.004, 0.996 ) );
     vec3 day = texture2D( uSkies, vec2( uv.x, 0.5 + uv.y * 0.5 ) ).rgb; vec3 dusk = texture2D( uSkies, vec2( uv.x, uv.y * 0.5 ) ).rgb; vec3 c = mix( day, dusk, uDusk ) * uSkyGain;
     c = mix( uHaze, c, smoothstep( -2.0, 16.0, el ) * 0.75 + 0.25 ); c += ( hash2( gl_FragCoord.xy ) - 0.5 ) / 255.0 * 0.6;
     gl_FragColor = vec4( guard( glass( c * uGain, uEye + r * 200.0 ) ), 1.0 );

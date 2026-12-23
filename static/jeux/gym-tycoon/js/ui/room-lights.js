@@ -18,6 +18,7 @@ const BOUNCE = Object.freeze({ on: 0.3, off: 0.08 });
 const LAMP = 17;                     // cd : une lampe pour deux néons
 const OVERHEAD = 0.75;               // part des plafonniers qui porte une ombre
 const NOON = 2.2;                    // plein jour, avant l'heure
+const SUN = Object.freeze({ high: 7, side: 3.2, out: -6.4 });      // m : hauteur, décalage à gauche du milieu, recul dans la rue
 const DARK = 0.004;                  // en dessous, l'ombre d'une lampe n'est plus recalculée
 const WARM = 0xfff8ee;
 const mix = (a, b, t) => a + (b - a) * t;
@@ -35,23 +36,27 @@ export function createRoomLights(renderer, scene, plan, { quality, power }) {
   const caster = (color, from, to, { radius, bias, normalBias, top }) => {
     const l = new THREE.DirectionalLight(color, 0); l.position.copy(from); l.target.position.copy(to); l.castShadow = true; l.shadow.autoUpdate = false; l.shadow.mapSize.set(size, size); Object.assign(l.shadow, { radius, bias, normalBias }); fitShadow(l, plan.room, top); g.add(l, l.target); return l;
   };
-  const sun = caster(0xfff1de, P(w / 2 - 3.2, -6.4, 7), P(w / 2 + 0.4, 2, 0), { radius: 3, bias: -0.0004, normalBias: 0.012, top: h + 0.15 });
+  const sun = caster(0xfff1de, P(w / 2 - SUN.side, SUN.out, SUN.high), P(w / 2 + 0.4, 2, 0), { radius: 3, bias: -0.0004, normalBias: 0.012, top: h + 0.15 });
   // Plafonniers réunis : le champ de leur ombre commence sous le plafond, qui sinon l'arrêterait.
   const overhead = caster(WARM, P(w / 2 - 0.8, d / 2 - 0.9, 30), P(w / 2, d / 2, 0), { radius: 7, bias: -0.0006, normalBias: 0.02, top: h - 0.6 });
   const spots = lampSpots(plan); const lamps = spots.map((f) => { const s = new THREE.SpotLight(WARM, 0, 0, 1.45, 0.8, 2); s.position.copy(P(f.x, f.z, h - 0.1)); s.target.position.copy(P(f.x, f.z, 0)); g.add(s, s.target); return s; });
   const bounce = new THREE.HemisphereLight(0xffffff, 0xb9b2a8, 0); g.add(bounce); const casters = [sun, overhead]; let turn = 0;
-  let level = 0; let hall = 1; let ambient = 1; const renew = () => { for (const l of casters) l.shadow.needsUpdate = true; }; renew();
+  let level = 0; let hall = 1; let ambient = 1; let night = null; const renew = () => { for (const l of casters) l.shadow.needsUpdate = true; }; renew();
   // k : courant ; calm : part gardée par les néons de la salle en fin de soirée. Les pièces fermées restent à pleine lumière.
   function setPower(k, calm = hall) {
-    level = k; hall = calm; const soft = k * calm; power.value = soft; lamps.forEach((l, i) => { l.intensity = LAMP * spots[i].power * (spots[i].room === 'hall' ? soft : k); }); overhead.intensity = OVERHEAD * soft; bounce.intensity = mix(BOUNCE.off, BOUNCE.on, soft); scene.environmentIntensity = mix(AMBIENT.off, AMBIENT.on, soft) * ambient; renderer.toneMappingExposure = mix(EXPOSURE.off, EXPOSURE.on, k);
+    level = k; hall = calm; const soft = k * calm; power.value = soft; lamps.forEach((l, i) => { l.intensity = LAMP * spots[i].power * (spots[i].room === 'hall' ? soft : k); }); overhead.intensity = OVERHEAD * soft; bounce.intensity = mix(BOUNCE.off, BOUNCE.on, soft); scene.environmentIntensity = mix(AMBIENT.off * (night?.ambient ?? 1), AMBIENT.on, soft) * ambient; renderer.toneMappingExposure = mix(night?.exposure ?? EXPOSURE.off, EXPOSURE.on, k);
   }
-  return { group: g, sun, overhead, lamps, bounce, renew, setPower,
+  return { group: g, sun, overhead, lamps, bounce, renew, setPower, refresh: () => setPower(level),
     // Environnement de repli (photo illisible) : il éclaire plus que la photo, on le baisse.
     setAmbient(k) { ambient = k; setPower(level); },
     // À chaque image : une seule carte d'ombre refaite. À 60 images par seconde, l'ombre des gens reste fluide.
     tick() { turn = (turn + 1) % casters.length; const l = casters[turn].intensity > DARK ? casters[turn] : casters.find((c) => c.intensity > DARK); if (l) l.shadow.needsUpdate = true; },
     // Lumière qui entre par la vitrine à l'heure du jeu. Renvoie sa part du plein jour (0 à 1).
-    setHour(hour) { const { intensity, color } = roomDaylight(hour); sun.intensity = NOON * intensity; sun.color.set(color); return intensity; },
+    setHour(hour) { const { intensity, color } = roomDaylight(hour); if (!night) { sun.intensity = NOON * intensity; sun.color.set(color); } return intensity; },
+    // Nuit (room-night.js) ou null : la même lampe, posée à la hauteur du lampadaire. Au retour du jour, setHour lui rend sa force et sa couleur.
+    setNight(next) {
+      night = next; const { high, side } = next ?? SUN; sun.position.copy(P(w / 2 - side, SUN.out, high)); if (next) { sun.color.set(next.color); sun.intensity = next.lamp; } fitShadow(sun, plan.room, h + 0.15); setPower(level); renew();
+    },
     setQuality(id) { const s = qualityOf(id).shadow; for (const l of casters) { if (l.shadow.mapSize.x === s) continue; l.shadow.mapSize.set(s, s); l.shadow.map?.dispose(); l.shadow.map = null; } renew(); },
     dispose() { for (const l of casters) l.dispose(); } };
 }

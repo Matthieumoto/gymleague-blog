@@ -11,7 +11,7 @@ async function jouerPremierSoir({ ventes = 4, ordre = 'normal' } = {}) {
   if (ordre === 'explorateur') ok(g.interact('trolley'), 'chariot avant l’appel');
   ok(g.interact('curtain'), 'rideau'); ok(g.interact('breaker'), 'courant');
   const call = g.ringing(); assert.ok(call, 'le téléphone sonne');
-  assert.equal(g.callView(call).lines[0].startsWith(ordre === 'explorateur' ? 'Tu as déjà trouvé' : 'Tu vois'), true);
+  assert.equal(g.callView(call).lines[0].startsWith('Allô ?'), true);
   ok(g.answerCall(call.id, 'equipped'), 'réponse'); menage(g);
   if (ordre !== 'explorateur') ok(g.interact('trolley'), 'chariot');
   ok(g.buy('bench_kit'), 'kit');
@@ -45,7 +45,7 @@ test('Q01 à Q03 : la caisse tombe à 235 € et la soirée ne démarre qu’une
   assert.equal(g.state.t, 18 * 3600);
 });
 
-test('Q01 : un joueur qui a déjà sorti le banc voit l’étape reconnue et un autre dialogue', async () => {
+test('Q01 : un joueur qui a déjà sorti le banc voit l’étape reconnue, avec le même appel', async () => {
   const g = await jouerPremierSoir({ ordre: 'explorateur' });
   assert.ok(g.state.quests.done.Q02);
 });

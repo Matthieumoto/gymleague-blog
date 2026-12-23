@@ -120,7 +120,8 @@ Chaque étape numérotée finit par des tests verts, un commit et `git push -u`.
 4. **Mains et avant-bras du héros** (silhouette large, grand sweat) dans `hands.js`, et son ombre portée.
 
 ### J3b. Intro, cartons, matin et Q01 à Q03 (8 à 10 j)
-1. **Intro en vue subjective** : rue le soir, souffle, pas lourds, harceleurs à contre-jour et sans visage, sous-titres, fuite jusqu'à la salle. Moquerie limitée à ce flash-back, sans insulte sur le corps.
+**Découpé par le contrat `J3B-HISTOIRE.md`.** J3b-1, l'histoire : fait le 22/12/2026 (points 1, 2, 3, 5, 6 et 7). J3b-2, les cartons et le matin (point 4) : à faire. J3b-3, le camion : ensuite.
+1. **Intro en vue subjective** : rue le soir, pas, souffle à partir de la bousculade, deux garçons dont on ne voit jamais le visage, sous-titres, fuite jusqu'à la salle. Moquerie limitée à ce flash-back, sans insulte sur le corps.
 2. Prénom du héros et nom de l'enseigne : 28 points de code des deux côtés, normalisation NFC, caractères de contrôle et d'inversion refusés, affichage échappé partout (enseigne, PC, `mes-jeux.php`). Tests JS et PHP (emoji en limite, bidi, balises).
 3. Réécrire l'appel `marc_intro` et ses variantes (les machines sont sous des draps) ; retirer les prénoms des harceleurs des prénoms tirés au hasard.
 4. **Phase du matin** : portes fermées, horloge arrêtée. Tout achat est livré en carton sur un emplacement fixe hors du passage. On porte, on ouvre, la machine se monte sur place avec l'animation de fabrication bleue (demande de Matt). La saleté du quotidien se nettoie avec le même geste. On ouvre en levant le rideau. Règle serveur « objets posés + stock + cartons ≤ livraisons − reventes » dans le même commit.
@@ -191,5 +192,5 @@ Durée jusqu'au premier jalon visible (fin de J3b) : environ 45 à 55 jours de t
 1. Ce plan et l'ordre des jalons.
 2. **Téléchargements** (sources officielles, licences vérifiées) : addons Three.js r187 du paquet npm officiel (~1 Mo, MIT) ; sons Kenney (~2 Mo, CC0, dès J1a) ; textures Poly Haven et ambientCG en 1K (~10 à 15 Mo, CC0, J2) ; personnages Quaternius (~5 Mo, CC0, J4).
 3. **Installations sur le Mac** : MariaDB via Homebrew (base de test locale, J0) et Playwright avec son navigateur de test (~150 Mo, J0).
-4. **Histoire, à trancher avant J3b** (propositions) : Marc devient l'ancien gérant, qui appelle sur le fixe de la salle quand le courant revient ; carnet nommé « le carnet de Louise » ; prénoms des deux harceleurs à choisir.
+4. **Histoire : tranchée le 22/12/2026.** Marc est l'ancien gérant, il appelle sur le fixe de la salle quand le courant revient ; le carnet de Louise ; les deux garçons s'appellent Dylan et Enzo.
 5. **Changements de règles** : une décision ne fige plus la salle (×1 et 120 s) ; ×2 seulement salle vide ; tout achat livré en carton le matin.

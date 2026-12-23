@@ -17,8 +17,8 @@ test('dernière pièce : un accord de quatre notes ; salle entière : un accord 
   const { joue, ctx } = await monte(); const graves = (n) => new Set(hautes(n).filter((f, i, l) => i % 3 === 0).map((f) => Math.round(f))); const [c, s] = [graves(joue('chord')), graves(joue('room_clean'))]; assert.equal(c.size, 4); assert.ok(s.size > c.size && Math.min(...s) < Math.min(...c)); for (const n of ctx.nodes.filter((x) => ['oscillator', 'buffer'].includes(x.kind))) assert.ok(n.started !== null && n.stopped > n.started);
 });
 
-test('miroir découvert : une demi-seconde de silence, puis deux notes sans attaque', async () => {
-  const { joue, ctx } = await monte(); const n = joue('reveal').filter((x) => x.kind === 'oscillator'); assert.ok(Math.min(...n.map((x) => x.started)) >= ctx.currentTime + 0.5); assert.equal(new Set(n.map((x) => x.started)).size, 2);
+test('miroir découvert : 1,4 s où l’on n’entend qu’un souffle, puis deux notes sans attaque', async () => {
+  const { joue, ctx } = await monte(); const n = joue('reveal').filter((x) => x.kind === 'oscillator'); assert.ok(Math.min(...n.map((x) => x.started)) >= ctx.currentTime + 1.4); assert.equal(new Set(n.map((x) => x.started)).size, 2);
 });
 
 test('balai et chiffon sur la vitre : boucles réglées sur la vitesse, coupées net au relâchement', async () => {

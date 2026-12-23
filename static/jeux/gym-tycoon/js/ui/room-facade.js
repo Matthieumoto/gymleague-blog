@@ -19,6 +19,7 @@ const HOURS_Y = 1.5;                 // horaires collés à hauteur des yeux
 const FILM = Object.freeze({ day: 0.75, night: 0.015 });          // lumière du jour à travers le film du bureau
 const SIGN = Object.freeze({ out: { half: 1.15, y0: 2.86, y1: 3.3, face: [2.2, 0.4] }, in: { half: 1.45, y0: 2.72, y1: 3.32, face: [2.8, 0.51] } });
 const LETTERS = Object.freeze({ on: 1.5, off: 0.16 });
+const NAME = Object.freeze({ px: 92, small: 40, margin: 40 });    // pixels : lettres, et au plus petit pour un nom de 28 signes ; marge du caisson
 const BACK = -0.2;                   // m : dos de l'enseigne extérieure, le seul côté que le joueur voit
 const EDGE = 0.03;                   // m : cadre du caisson
 const HALO = Object.freeze({ out: 0.3, power: 0.85, blur: 34 });      // m autour du caisson, éclat le soir, flou (pixels)
@@ -31,8 +32,8 @@ function frame(pbr, bars) { const o = new THREE.Mesh(mergeGeometries(bars), pbr.
 function buildLeaves(g, { pbr, plan }) {
   const { door } = plan; const half = (door.x1 - door.x0) / 2; const top = DOOR_HEAD - 0.02; const group = new THREE.Group(); group.name = 'vantaux'; g.add(group); const at = { d: LEAF.d, z: -LEAF.z };
   const leaf = (x0) => { const l = new THREE.Group(); l.add(frame(pbr, [bar(x0, x0 + LEAF.w, 0.02, top, at), bar(x0 + half - LEAF.w, x0 + half, 0.02, top, at), bar(x0 + LEAF.w, x0 + half - LEAF.w, 0.02, 0.11, at), bar(x0 + LEAF.w, x0 + half - LEAF.w, top - 0.055, top, at)])); return l; };
-  const left = leaf(door.x0); const right = leaf(door.x0 + half); group.add(left, right); const notice = hoursNotice(); notice.position.copy(P(door.x0 + half + 0.24, LEAF.z + LEAF.d / 2 + 0.004, HOURS_Y)); right.add(notice); let open = 0;
-  return { group, half, get open() { return open; }, update(target, hours, dt) { open += (target - open) * Math.min(1, dt * RATE); if (Math.abs(target - open) < 0.002) open = target; left.position.x = -open * (half - 0.05); right.position.x = open * (half - 0.05); notice.visible = hours; } };
+  const left = leaf(door.x0); const right = leaf(door.x0 + half); group.add(left, right); const notice = hoursNotice(); notice.position.copy(P(door.x0 + half + 0.24, LEAF.z + LEAF.d / 2 + 0.004, HOURS_Y)); right.add(notice); let open = null;
+  return { group, half, get open() { return open ?? 0; }, update(target, hours, dt) { open = open === null ? target : open + (target - open) * Math.min(1, dt * RATE); if (Math.abs(target - open) < 0.002) open = target; left.position.x = -open * (half - 0.05); right.position.x = open * (half - 0.05); notice.visible = hours; } };
 }
 
 export function buildFacade(world, { pbr, plan, surfaces }) {
@@ -40,6 +41,7 @@ export function buildFacade(world, { pbr, plan, surfaces }) {
   const bars = panels.flatMap((s) => [bar(s.x0, s.x1, 0, KICK, at), bar(s.x0, s.x1, DOOR_HEAD, DOOR_HEAD + 0.05, at), bar(s.x0, s.x1, h - 0.06, h, at), ...[s.x0, s.x1, ...mullionXs(s)].map((x) => bar(x - w, x + w, KICK, h, at))]);
   bars.push(bar(door.x0, door.x1, DOOR_HEAD, DOOR_HEAD + 0.05, at), bar(door.x0, door.x1, h - 0.06, h, at)); const trims = new THREE.Group(); trims.name = 'ossature'; g.add(trims); trims.add(frame(pbr, bars));
   trims.add(block(pbr, 'metal-peint.noir', door.x0 - 0.03, door.x1 + 0.03, LEAF.z - 0.025, LEAF.z - 0.025 + RAIL.d, DOOR_HEAD - 0.01, DOOR_HEAD - 0.01 + RAIL.h), block(pbr, 'acier-brosse', door.x0, door.x1, -0.1, 0.05, 0, 0.012));
+  for (const p of piers) trims.add(block(pbr, 'metal-peint.blanc', p.x0, p.x1, PIER.back - 0.01, PIER.back, 0, h));      // côté rue : sans elle, le trumeau est un trou dans la façade
   // Trumeaux : la face et ses deux retours.
   const faces = piers.flatMap((p) => [{ n: { x: 0, z: 1 }, origin: { x: p.x1, z: PIER.front }, w: p.x1 - p.x0 }, { n: { x: 1, z: 0 }, origin: { x: p.x1, z: PIER.back }, w: PIER.front - PIER.back }, { n: { x: -1, z: 0 }, origin: { x: p.x0, z: PIER.front }, w: PIER.front - PIER.back }]);
   mergePanels(g, faces.map((f) => surfaces.wall({ ...f, y0: 0, h }, 'mur-peint', { glow: (p) => 1 + 0.6 * Math.max(0, p.y - 1.5) / (h - 1.5) })));
@@ -83,7 +85,9 @@ export function buildSign(outside, inside, { pbr, plan }) {
     front, back,      // back : à confier aux lots de dessin
     paint(name, color) {
       const next = `${name}|${color}`; if (next === key) return false; key = next; for (const o of boards) o.material = pbr.get('metal-peint', { color }); halo.color.set(color);
-      const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.fillStyle = '#fff'; g.font = '700 92px -apple-system, "Helvetica Neue", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((name || 'Ma salle').toUpperCase().slice(0, 18), c.width / 2, c.height / 2 + 4, c.width - 40); ink.needsUpdate = true;
+      const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; const word = (name || 'Ma salle').toUpperCase(); const font = (px) => { g.font = `700 ${px}px -apple-system, "Helvetica Neue", Arial, sans-serif`; }; const fits = c.width - NAME.margin;
+      // Un nom long garde toutes ses lettres : elles rapetissent, elles ne se tassent pas.
+      font(NAME.px); const wide = g.measureText(word)?.width ?? 0; if (wide > fits) font(Math.max(NAME.small, Math.floor((NAME.px * fits) / wide))); g.fillText(word, c.width / 2, c.height / 2 + 4, fits); ink.needsUpdate = true;
       return true;
     },
     setPower(k) { letters.color.setScalar(LETTERS.off + (LETTERS.on - LETTERS.off) * k); lit = k; glow(); },

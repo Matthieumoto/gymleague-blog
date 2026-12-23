@@ -9,24 +9,29 @@ export const SOUNDS = Object.freeze({ STEP_RUBBER: 'step_rubber', STEP_PARQUET: 
   // Retours d'action sans phrase (fp/feedback.js) : recettes dans fp/sounds-actions.js.
   POWER: 'power', SHUTTER: 'shutter', SHUTTER_DOWN: 'shutter_down', WATER: 'water', DOOR: 'door', SCRUB: 'scrub', PAPER: 'paper', THUD: 'thud', REFUSE: 'refuse', STEP_DONE: 'step_done',
   // Ménage (fp/sounds-clean.js) : pièce ou zone finie (une note, de plus en plus haute), dernière pièce, salle entière, miroir découvert, toile.
-  NOTE: 'note', CHORD: 'chord', ROOM_CLEAN: 'room_clean', REVEAL: 'reveal', WEB: 'web' });
+  NOTE: 'note', CHORD: 'chord', ROOM_CLEAN: 'room_clean', REVEAL: 'reveal', WEB: 'web',
+  // Intro et lendemain (fp/sounds-intro.js). note : effort du souffle (0 à 1), nombre de notes sifflées (3 ou 2).
+  PAVE: 'pave', BREATH: 'breath', WHISTLE: 'whistle', SOLE: 'sole', CLOTH: 'cloth', KEYS: 'keys' });
 // Sons en boucle (audio.loop) : joués tant que le geste dure.
 export const LOOPS = Object.freeze({ RUB: 'rub', SHEET: 'sheet', BROOM: 'broom', GLASS: 'glass',
-  STREET: 'street', NEON: 'neon' });      // fond de la salle (fp/sounds-ambient.js), sans légende : il ne dit rien au joueur
+  STREET: 'street', NEON: 'neon', OUTDOOR: 'outdoor' });      // fonds de la salle (fp/sounds-ambient.js) et de la rue (fp/sounds-intro.js), sans légende : ils ne disent rien au joueur
 export const CAPTIONS = Object.freeze({
   step_rubber: 'Pas sur le caoutchouc', step_parquet: 'Pas sur le parquet', click: 'Clic',
   bell: 'Clochette du comptoir', phone: 'Le téléphone sonne', till: 'Tiroir-caisse',
   phone_pickup: 'Tu décroches le téléphone', sheet_slide: 'Le drap glisse', chime: 'Carillon de fin', hand_raise: 'Un client lève la main', badge: 'Un abonné badge',
   rub: 'Frottement du chiffon', sheet: 'Le drap glisse',
   power: 'Le courant revient', shutter: 'Le rideau se lève', shutter_down: 'Le rideau se baisse', water: 'L’eau coule', door: 'Porte de la cabine', scrub: 'Coup de chiffon',
-  paper: 'Papier qu’on colle', thud: 'Choc sourd au sol', refuse: 'Refus', step_done: 'Étape finie',
+  paper: 'Bruit de papier', thud: 'Choc sourd au sol', refuse: 'Refus', step_done: 'Étape finie',
   note: 'Une note claire : c’est propre', chord: 'Accord : machine propre', room_clean: 'Accord : toute la salle est propre', reveal: 'Deux notes douces', web: 'La toile se détache',
   broom: 'Coups de balai', glass: 'Chiffon sur la vitre',
+  pave: 'Pas sur le trottoir', breath: 'Respiration', whistle: 'Trois notes, sifflées', sole: 'Semelle au sol', cloth: 'Tissu froissé', keys: 'Un trousseau tinte',
 });
-const MINOR = new Set([SOUNDS.STEP_RUBBER, SOUNDS.STEP_PARQUET, SOUNDS.CLICK, SOUNDS.REFUSE, SOUNDS.STEP_DONE, SOUNDS.BADGE, LOOPS.RUB, LOOPS.BROOM, LOOPS.GLASS, SOUNDS.WEB]);
+const MINOR = new Set([SOUNDS.STEP_RUBBER, SOUNDS.STEP_PARQUET, SOUNDS.CLICK, SOUNDS.REFUSE, SOUNDS.STEP_DONE, SOUNDS.BADGE, LOOPS.RUB, LOOPS.BROOM, LOOPS.GLASS, SOUNDS.WEB, SOUNDS.PAVE, SOUNDS.BREATH, SOUNDS.CLOTH]);
 export const RING_CYCLE_MS = 4000;           // une sonnerie de RING_ON_SEC toutes les 4 s
 const LEAD_SEC = 0.01;                        // petite avance pour ne jamais planifier dans le passé
 const VOLUME_SMOOTH_SEC = 0.02;
+const WIDE_HZ = 20000;                        // filtre de la rue grand ouvert : rien n'est étouffé
+const SOFT_HZ = 900; const SOFT_SEC = 0.15;   // le temps passe vite : il ne reste que les graves
 const NEAR_METERS = 0.75;                     // en deçà, pas de direction dans la légende
 const QUARTER = Math.PI / 4;
 const NOOP = () => {};
@@ -75,6 +80,7 @@ function placePanner(p, at) {
 
 export function createAudio({ createContext = defaultContext, volume = 0.8, onCaption = NOOP, random = Math.random, timers = globalThis } = {}) {
   let ctx = null; let master = null; let noise = null; let failed = false;
+  let outside = null; let muffled = WIDE_HZ; let tone = null; let way = null;      // tone : filtre du temps qui passe vite ; way : ce qui suit le volume maître      // ce qui vient de la rue passe par un filtre : derrière la vitre et le rideau, il ne reste que les graves
   let level = clampVolume(volume, 0.8);
   let listener = { x: 0, y: 1.6, z: 0, yaw: 0 };
   const rings = new Set();
@@ -92,6 +98,7 @@ export function createAudio({ createContext = defaultContext, volume = 0.8, onCa
     master = ctx.createGain();
     master.gain.value = level * level;
     if (comp) master.connect(comp).connect(ctx.destination); else master.connect(ctx.destination);
+    way = comp ?? ctx.destination;
     noise = makeNoiseBuffer(ctx, random);
     applyListener(ctx, listener);
   }
@@ -109,18 +116,21 @@ export function createAudio({ createContext = defaultContext, volume = 0.8, onCa
     }
   }
 
-  function output(at) {
-    if (!at) return { out: master, extra: null };
+  // Filtre de la rue, créé à son premier son.
+  function fromStreet() { if (!outside) { outside = ctx.createBiquadFilter(); outside.type = 'lowpass'; outside.frequency.value = muffled; outside.connect(master); } return outside; }
+
+  function output(at, street = false) {
+    const into = street ? fromStreet() : master; if (!at) return { out: into, extra: null };
     const p = ctx.createPanner();
     Object.assign(p, { panningModel: 'HRTF', distanceModel: 'inverse', refDistance: 1, rolloffFactor: 1, maxDistance: 30 });
     placePanner(p, at);
-    p.connect(master);
+    p.connect(into);
     return { out: p, extra: p };
   }
 
-  function synth(name, at, note, gain) {
+  function synth(name, at, note, gain, street) {
     if (!ctx || level === 0) return false;
-    const { out, extra } = output(at);
+    const { out, extra } = output(at, street);
     const soft = gain === 1 ? null : ctx.createGain(); if (soft) { soft.gain.value = gain; soft.connect(out); }
     const voice = createVoice(ctx, soft ?? out);
     for (const n of [extra, soft]) if (n) voice.track(n);
@@ -129,11 +139,11 @@ export function createAudio({ createContext = defaultContext, volume = 0.8, onCa
   }
 
   // Joue un son ; renvoie true si des nœuds ont été planifiés. La légende est toujours donnée (équivalent visuel). note : rang dans la gamme,
-  // pour les sons qui montent ; gain : force, de 0 à 1 (les pas s'effacent sous le balai).
-  function play(name, { at = null, note = 0, gain = 1 } = {}) {
+  // pour les sons qui montent ; gain : force, de 0 à 1 (les pas s'effacent sous le balai) ; street : le son vient de la rue (voir muffle).
+  function play(name, { at = null, note = 0, gain = 1, street = false } = {}) {
     if (!Object.hasOwn(RECIPES, name)) return false;
     caption(name, at);
-    return synth(name, at, note, clampVolume(gain, 1));
+    return synth(name, at, note, clampVolume(gain, 1), street);
   }
 
   function ring(pos) {
@@ -153,11 +163,11 @@ export function createAudio({ createContext = defaultContext, volume = 0.8, onCa
 
   // Boucle positionnelle (frottement du chiffon) : poignée { active, set(intensité 0..1), move(position), stop() }.
   // Avant le premier geste ou au volume 0 : légende seulement, poignée inerte. Nom inconnu : null.
-  function loop(name, { at = null, intensity = 1 } = {}) {
+  function loop(name, { at = null, intensity = 1, street = false } = {}) {
     if (!Object.hasOwn(LOOP_RECIPES, name)) return null;
     if (CAPTIONS[name]) caption(name, at);
     if (!ctx || level === 0) return INERT_LOOP;
-    const { out, extra } = output(at);
+    const { out, extra } = output(at, street);
     const voice = createVoice(ctx, out);
     if (extra) voice.track(extra);
     const ctl = LOOP_RECIPES[name](voice, ctx.currentTime + LEAD_SEC, { noise, random, intensity: clampVolume(intensity, 1) });
@@ -180,6 +190,21 @@ export function createAudio({ createContext = defaultContext, volume = 0.8, onCa
     else master.gain.value = gain;
   }
 
+  // Étouffe ce qui vient de la rue : hz, fréquence de coupure ; sans valeur, le filtre se rouvre.
+  function muffle(hz = WIDE_HZ) {
+    muffled = Number.isFinite(hz) ? Math.min(WIDE_HZ, Math.max(100, hz)) : WIDE_HZ; if (outside) outside.frequency.setTargetAtTime(muffled, ctx.currentTime, VOLUME_SMOOTH_SEC);
+  }
+
+  // Le temps passe vite (touche « laisser passer le temps ») : tout s'étouffe un peu. Le filtre se pose au premier usage.
+  function soften(on) {
+    if (!ctx || (!tone && !on)) return;
+    if (!tone) { tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = WIDE_HZ; master.disconnect(); master.connect(tone); tone.connect(way); }
+    tone.frequency.setTargetAtTime(on ? SOFT_HZ : WIDE_HZ, ctx.currentTime, SOFT_SEC);
+  }
+
+  // Pause de l'intro : tout le son s'arrête net et reprend où il en était.
+  function hold(on) { if (!ctx) return; (on ? ctx.suspend?.() : ctx.resume?.())?.catch?.(NOOP); }
+
   function setListener(l) {
     listener = { x: l.x, y: l.y ?? 1.6, z: l.z, yaw: l.yaw ?? 0 };
     if (ctx) applyListener(ctx, listener);
@@ -189,12 +214,12 @@ export function createAudio({ createContext = defaultContext, volume = 0.8, onCa
     [...rings].forEach((r) => r.stop());
     [...loops].forEach((l) => l.stop());
     ctx?.close?.()?.catch?.(NOOP);
-    ctx = null; master = null;
+    ctx = null; master = null; outside = null; tone = null;
   }
 
   return {
     get unlocked() { return ctx !== null; },
     get volume() { return level; },
-    unlock, play, ring, loop, setVolume, setListener, dispose,
+    unlock, play, ring, loop, muffle, soften, hold, setVolume, setListener, dispose,
   };
 }

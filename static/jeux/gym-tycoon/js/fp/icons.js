@@ -24,6 +24,7 @@ export const ICONS = Object.freeze({
   point: bold(3, p('M14.5 6.5 9 12l5.5 5.5')),
   pause: bold(2.6, p('M9 6.5v11M15 6.5v11')),
   mouse: line(MOUSE[0], p('M12 7v3.2')),
+  book: line(r(5.2, 3.8, 13.6, 16.4, 2), p('M8.7 4v16'), p('M14.6 4v6.6', { stroke: 'var(--orange)', 'stroke-width': 3, 'stroke-linecap': 'butt' })),
   'click-left': line(p('M12 3.5H11.5A4.8 4.8 0 0 0 6.7 8.3V10.5H12z', { fill: 'currentColor', stroke: 'none' }), ...MOUSE),
   'click-right': line(p('M12 3.5H12.5A4.8 4.8 0 0 1 17.3 8.3V10.5H12z', { fill: 'currentColor', stroke: 'none' }), ...MOUSE),
   sound: line(p('M4.5 10v4h3.2l4.3 3.8V6.2L7.7 10z'), p('M15.5 9.3a4 4 0 0 1 0 5.4M18 6.8a7.5 7.5 0 0 1 0 10.4')),

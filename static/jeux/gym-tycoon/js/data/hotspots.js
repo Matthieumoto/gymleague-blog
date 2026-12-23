@@ -30,6 +30,8 @@ export const WC_HOTSPOTS = Object.freeze({
   leak_clean: Object.freeze({ side: 0, fwd: 1.25, y: 0.05, r: 0.35, stand: 1.9 }),
   leak_open: Object.freeze({ side: 0, fwd: 0.85, y: 1.2, r: 0.25, stand: 1.5 }),
 });
+// Milieu de la cuvette, derrière la porte : là où passe le chiffon une fois la porte ouverte.
+export const WC_BOWL = Object.freeze({ side: -0.345, fwd: -0.33, y: 0.44 });
 // Ce qui cache un point de la cabine, dans le même repère : le compartiment fermé par la porte, et le mur du fond.
 export const WC_SCREENS = Object.freeze([
   Object.freeze({ side0: -0.8, side1: 0.06, fwd0: -0.8, fwd1: 0.8, y0: 0, y1: 2.05 }), Object.freeze({ side0: -0.8, side1: 0.8, fwd0: -0.8, fwd1: -0.77, y0: 0, y1: 2.05 }),

@@ -196,7 +196,7 @@ test('R8 : un client hybride d’une ancienne partie ne demande plus de rameur',
 test('R9 : environ 200 prénoms, sans doublon ni personnage de l’histoire', async () => {
   const { FIRST_NAMES } = await S('data/people.js'); const nu = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   assert.ok(FIRST_NAMES.length >= 190 && FIRST_NAMES.length <= 220, `${FIRST_NAMES.length}`); assert.equal(new Set(FIRST_NAMES.map(nu)).size, FIRST_NAMES.length, 'aucun doublon, accents compris');
-  for (const p of ['Dylan', 'Nora', 'Malik', 'Lucie', 'Sami', 'Marc', 'Jo', 'Inès', 'Yann', 'Élodie', 'Suzanne', 'Louise']) assert.equal(FIRST_NAMES.map(nu).includes(nu(p)), false, p);
+  for (const p of ['Dylan', 'Enzo', 'Nora', 'Malik', 'Lucie', 'Sami', 'Marc', 'Jo', 'Inès', 'Yann', 'Élodie', 'Suzanne', 'Louise']) assert.equal(FIRST_NAMES.map(nu).includes(nu(p)), false, p);
   for (const p of FIRST_NAMES) assert.match(p, /^\p{Lu}[\p{Ll}]+(?:-\p{Lu}\p{Ll}+)?$/u, p);
 });
 

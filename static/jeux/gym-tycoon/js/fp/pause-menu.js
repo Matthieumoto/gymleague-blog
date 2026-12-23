@@ -8,6 +8,7 @@ import { createLoadBar } from './loadbar.js';
 import { trapTab } from './focus.js';
 import { BOUNDS } from './settings.js';
 import { ACTIONS, ACTION_LABELS } from './keys.js';
+import { BETA } from '../data/config.js';
 
 const NOOP = () => {};
 const PERCENT = 100;
@@ -159,7 +160,7 @@ export function createPauseMenu({ settings, keyLabel = (c) => c, onResume = NOOP
   const goal = h('div', { class: 'fp-pause-goal' }, mission, step, bar.el);
   goal.hidden = true;
   const el = h('div', { class: 'fp-pause', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'fp-pause-title' },
-    h('div', { class: 'fp-panel' }, h('div', { class: 'fp-pause-side' }, h('h2', { id: 'fp-pause-title' }, 'Pause'), where, h('div', { class: 'fp-menu-actions' }, resume, actions.filter((a) => !a.foot).map(button)), goal, actions.filter((a) => a.foot).map(button)),
+    h('div', { class: 'fp-panel' }, h('div', { class: 'fp-pause-side' }, h('h2', { id: 'fp-pause-title' }, 'Pause'), h('p', { class: 'fp-beta' }, BETA), where, h('div', { class: 'fp-menu-actions' }, resume, actions.filter((a) => !a.foot).map(button)), goal, actions.filter((a) => a.foot).map(button)),
       h('div', { class: 'fp-pause-main' }, form.el)));
   el.addEventListener('keydown', (e) => trapTab(el, e));
 

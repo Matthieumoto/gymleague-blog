@@ -120,9 +120,10 @@ function buildControls() {
   breaker.add(slab(0.1, 0.106, b.z - 0.07, b.z + 0.07, b.y - 0.1, b.y + 0.1, std(0xe1b12c, { roughness: 0.5 })));
   breaker.add(slab(0.106, 0.15, b.z - 0.02, b.z + 0.02, b.y - 0.06, b.y + 0.06, std(0xc8312f, { roughness: 0.45 })));
   breaker.add(slab(0, 0.035, b.z - 0.02, b.z + 0.02, b.y + 0.28, 2.5, grey));
-  const c = HOTSPOTS.curtain; const curtain = new THREE.Group();
-  curtain.add(slab(c.x - 0.07, c.x + 0.07, 0, 0.07, c.y - 0.11, c.y + 0.11, std(0xe1b12c, { roughness: 0.5 })));
-  curtain.add(mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.03, 16), std(0xb7bbc2, { metalness: 0.8, roughness: 0.3 }), P(c.x, 0.085, c.y)).rotateX(Math.PI / 2));
+  // Treuil du rideau : boîtier, bras de manivelle, poignée.
+  const c = HOTSPOTS.curtain; const curtain = new THREE.Group(); const steel = std(0xb7bbc2, { metalness: 0.8, roughness: 0.3 });
+  curtain.add(slab(c.x - 0.055, c.x + 0.055, 0, 0.07, c.y - 0.12, c.y + 0.13, std(0x3a3d43, { roughness: 0.5 })), slab(c.x - 0.011, c.x + 0.011, 0.07, 0.095, c.y - 0.16, c.y + 0.016, steel));
+  curtain.add(mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.095, 16), std(0x9a7448, { roughness: 0.6 }), P(c.x, 0.14, c.y - 0.15)).rotateX(Math.PI / 2));
   const w = HOTSPOTS.water; const pipe = std(0xb8bcc2, { roughness: 0.3, metalness: 0.8 }); const water = new THREE.Group();
   // Vanne d'eau : colonne au mur gauche de la réserve, volant rouge tourné vers la pièce, étiquette bleue.
   water.add(slab(0.01, 0.05, w.z - 0.02, w.z + 0.02, 0, 2.4, pipe), slab(0, 0.06, w.z - 0.035, w.z + 0.035, w.y - 0.06, w.y + 0.06, pipe));
@@ -157,7 +158,7 @@ export function hoursNotice() {
 }
 
 // tools : { stage, floor } une fois les fichiers chargés ; sans eux, tout est en formes simples (tests, fichiers absents).
-// Renvoie update(state, dt, camera, { hour, hello }) et mounts : objets accrochés à un mur extérieur (id du mur → objets), pour room.addDeco.
+// Renvoie update(state, dt, camera, { hour, phone, shutter, hello }) et mounts : objets accrochés à un mur extérieur (id du mur → objets), pour room.addDeco.
 // realBench : le banc rangé au chariot est-il le vrai modèle ?
 export function buildProps(world, plan, { stage = null, floor = null, realBench = false } = {}) {
   const g = new THREE.Group(); world.add(g); const real = stage ? createFurniture(g, plan, { stage, floor }) : null; const has = (name) => Boolean(real?.groups[name]);
@@ -170,9 +171,9 @@ export function buildProps(world, plan, { stage = null, floor = null, realBench 
   return {
     mounts: { facade, wall_left: left }, floor: () => real?.floorList() ?? [],
     get storedSheet() { return keeper.sheet; }, setView: (v) => real?.setView(v),
-    update(state, dt = 0, camera = null, { hour, hello } = {}) {
+    update(state, dt = 0, camera = null, { hour, phone, shutter, hello, dry } = {}) {
       const F = state.quests.flags; keeper.update(Boolean(F.chassisOut), dt, camera);
-      ticket.visible = Boolean(F.ticketHung); kiosk?.update(state); real?.update(state, dt, { hour, hello });
+      ticket.visible = Boolean(F.ticketHung); kiosk?.update(state); real?.update(state, dt, { hour, phone, shutter, hello, dry });
       screen?.show({ name: state.clubName, color: state.paint?.color ?? '#ff6a13', on: Boolean(F.power) });
     },
     // Un coin en formes simples dont les fichiers sont tous arrivés depuis : tout est à refaire.

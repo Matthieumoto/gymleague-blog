@@ -3,7 +3,7 @@
 // (WIPE_SLOTS), empilées dans une seule texture ; au-delà, la plus ancienne rend la sienne. Un trait efface le long du regard : la trace propre est
 // exactement sous le réticule, quelle que soit la forme de la machine.
 import * as THREE from 'three';
-import { DIRT_CLEAN } from '../data/renov.js';
+import { DIRT_CLEAN, isDirty } from '../data/renov.js';
 import { PIECES } from '../data/pieces.js';
 import { GROW, boxesOf, toModel } from '../fp/rub.js';
 import { rayBox } from '../fp/pick.js';
@@ -18,7 +18,7 @@ const CLEAR_SEC = Object.freeze({ full: 0.6, still: 0.2 }); const GLINT_SEC = 0.
 const CLEAN = 255;
 
 // Saleté montrée d'un objet : rien sous le seuil où il n'y a rien à faire.
-export const shownDirt = (item) => (item.dirt >= DIRT_CLEAN ? Math.round(Math.min(1, item.dirt) * STEPS) / STEPS : 0);
+export const shownDirt = (item) => (isDirty(item) ? Math.round(Math.min(1, item.dirt) * STEPS) / STEPS : 0);
 // Boîte de toutes les pièces d'une machine, un peu élargie, dans le repère du modèle.
 export function volumeOf(def) {
   const b = (PIECES[def]?.pieces ?? []).flatMap((p) => p.boxes); if (!b.length) return null; const lo = (k) => Math.min(...b.map((x) => x[k])) - MARGIN; const hi = (k) => Math.max(...b.map((x) => x[k])) + MARGIN;

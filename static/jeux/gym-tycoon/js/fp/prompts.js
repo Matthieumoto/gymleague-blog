@@ -1,6 +1,7 @@
 // Invites de la première personne : texte affiché sous le réticule pour la cible visée (sim/reach.js), et état d'une
 // machine (dans l'invite, ou l'infobulle de la vue plan). Fonctions pures, aucune règle : la cible et l'état viennent de la simulation.
 // Rien à faire (machine, téléphone muet, mauvais côté du comptoir) : invite d'information, info: true, sans touche.
+import { COPY } from '../data/intro.js';
 
 const PERSON_FALLBACK = 'du client';
 const WRONG_SIDE = 'Passe derrière le comptoir pour servir';
@@ -24,6 +25,8 @@ const TEXTS = Object.freeze({
     return wrongSide(o) ? told(WRONG_SIDE) : 'Servir le client au comptoir';
   },
   phone: (t, o) => (o.ringing ? 'Décrocher le téléphone' : told('Le téléphone ne sonne pas')),
+  notebook: () => 'Lire le carnet',
+  cap: () => COPY.cap,
   item: (t, o) => told(o.status ? `${t.label}, ${o.status.text.toLowerCase()}` : t.label),
   person: personText,
 });

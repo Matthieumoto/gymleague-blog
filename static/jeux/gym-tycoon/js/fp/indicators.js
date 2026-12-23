@@ -116,8 +116,9 @@ export function formatSignal(entry) {
   const short = kind === 'call' ? 'Téléphone' : time ? `${name} · ${time}` : name;
   return Object.freeze({ key: `${kind}:${entry.id}`, id: entry.id, person: personOf(entry), kind, name, label, time, urgent, parts, text: joined(parts), short });
 }
-// Qui montrer : la personne du signal ; pour un appel, celui qui appelle (« marc_intro » → « marc »).
-const personOf = (s) => (s.kind === 'call' ? String(s.callId ?? '').split('_')[0] : s.personId) || null;
+// Qui montrer : la personne du signal ; pour un appel, celui qui appelle (« marc_intro » → « marc »), ou personne tant qu'il n'a pas dit son nom.
+const callerOf = (s) => (clean(s.name) ? String(s.callId ?? '').split('_')[0] : '');
+const personOf = (s) => (s.kind === 'call' ? callerOf(s) : s.personId) || null;
 
 const waitOf = (s) => (finite(s.minutes) ? s.minutes : 0);
 const leftOf = (s) => (finite(s.realSecondsLeft) ? s.realSecondsLeft : Infinity);
@@ -222,7 +223,8 @@ function waitingRow(line, face) {
   const name = h('strong', {}); const before = h('span', {}); const after = h('span', {}); const sep = h('span', { class: 'fp-sr' }); const time = h('span', { class: 'fp-waiting-time' });
   const key = h('kbd', { class: 'key goal' }); const tail = h('span', { class: 'fp-sr' });
   const topic = icon(TOPICS[line.kind]);
-  const who = line.kind === 'wipe' ? h('span', { class: 'fp-waiting-thing', 'aria-hidden': 'true' }, topic) : h('span', { class: 'fp-waiting-who', 'aria-hidden': 'true' }, face(line.person, line.name), h('span', { class: 'fp-waiting-topic' }, topic));
+  // Machine, ou voix qui n'a pas encore dit son nom : le sujet seul, aucun visage.
+  const who = line.kind === 'wipe' || (line.kind === 'call' && !line.person) ? h('span', { class: 'fp-waiting-thing', 'aria-hidden': 'true' }, topic) : h('span', { class: 'fp-waiting-who', 'aria-hidden': 'true' }, face(line.person, line.name), h('span', { class: 'fp-waiting-topic' }, topic));
   const el = h('li', { class: 'fp-waiting-item' }, who, h('span', { class: 'fp-waiting-what' }, before, name, after), sep, time, key, tail);
   return {
     el,

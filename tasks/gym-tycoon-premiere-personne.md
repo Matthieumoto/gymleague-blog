@@ -4,13 +4,13 @@
 Passer Gym Tycoon en vue première personne, réaliste, machines modélisées par script dans Blender, ordinateur d'abord.
 
 ## État (2026-12-22)
-- J0, J1a, J1b, J1c, J3a terminés. Rendu réaliste (J2 et l'essentiel de J4) branché dans le vrai jeu.
+- J0, J1a, J1b, J1c, J3a, J3b-1 terminés. Rendu réaliste (J2 et l'essentiel de J4) branché dans le vrai jeu.
 - J3a, rénovation : salle abandonnée, draps, toiles, sol, vitrine, machines essuyées pièce par pièce, photo avant / après. Client et serveur partent ensemble (bloc `renov`, règle 18).
-- En cours : J3b-1, intro et histoire (`docs/jeux/J3B-HISTOIRE.md`). Ensuite : livraisons (J3b-2, J3b-3), puis contenu long.
+- J3b-1, intro et histoire : livrée (`docs/jeux/J3B-HISTOIRE.md`). Ensuite : sauvegarde longue durée, frise et fil des gestes, livraisons, corps du héros.
 - Règles de soirée de Matt (« Les deux règles », 22/12) : soirées de 13 à 16 min, essai avant signature dès le jour 2.
 - Oracles de caisse inchangés : 386 €, 344 €, 218 €, 235 €. Dépôt de l'app : règle 18 ajoutée en J3a.
 - Copies de travail : `/Users/matthieu/Projets/gymleague-blog-jeux` (`feat/tycoon-premiere-personne`), `/Users/matthieu/Projets/gymleague-blog-textures` (`feat/tycoon-textures`), app `/Users/matthieu/Projets/gymleague-jeux`.
-- Rien n'est en ligne.
+- **En ligne en bêta depuis le 23/12/2026, 1 h 38**, ouverte aux membres : https://gymleague.fr/jeux/gym-tycoon/ (accord de Matt du 22/12). Version : commit `f2ec139`, manifeste `tools/publication/gym-tycoon.json`. Détails et retour arrière : dépôt privé, `docs/jeux/MISE-EN-LIGNE.md`.
 
 ## Plan (détail : `docs/jeux/PLAN-PREMIERE-PERSONNE.md`)
 
@@ -22,7 +22,7 @@ Passer Gym Tycoon en vue première personne, réaliste, machines modélisées pa
 | J1c | Retours de Matt : affichage, PC façon bureau d'ordinateur, comptoir tourné, flèches au sol, borne, textures réelles | Fait |
 | J2 | Rendu réaliste de la salle, budget de performance | Fait |
 | J3a | Rénovation | Fait |
-| J3b | Intro, histoire, puis livraisons | Contrat prêt, J3b-1 en construction |
+| J3b | Intro, histoire, puis livraisons | J3b-1 fait et en ligne ; livraisons à faire |
 | J3c | Comptoir physique, monnaie à rendre | À faire |
 | Contenu long | Progression sur 30 à 40 h, puis mode sans fin (cible, pas vérifiée) | Étude en cours |
 | J4 à J9 | Machines et personnages (en grande partie faits), son, corps du joueur, campagne, gestion, ouverture test | À faire |

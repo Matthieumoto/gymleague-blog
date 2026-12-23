@@ -12,15 +12,15 @@ const pc = (app, more = {}) => Object.freeze({ place: 'pc', app, ...more });
 
 export const STEPS = Object.freeze({
   Q01: Object.freeze({
-    curtain: step('Lève le rideau', 'À moitié, pour l’instant.', { actions: ['curtain'] }),
-    breaker: step('Rétablis le courant', 'Au tableau électrique, {lieu}.', { actions: ['breaker'] }),
+    curtain: step('Regarde s’ils sont partis', 'Relève le rideau, à moitié. Pas plus.', { actions: ['curtain'] }),
+    breaker: step('Cherche de la lumière', 'Au tableau électrique, {lieu}.', { actions: ['breaker'] }),
     call: step('Décroche le téléphone', 'Il sonne au bureau.', { place: 'phone' }),
     sheets: step('Retire les draps', 'Le comptoir, le miroir et la borne.', { zones: 'sheet' }),
     room: step('Rends la salle propre', 'Le sol, la vitrine et les toiles d’araignée.', { zones: 'any' }),
   }),
   Q02: Object.freeze({
-    chassis: step('Sors le châssis du banc', 'Avec le chariot, {lieu}.', { actions: ['trolley'] }),
-    kit: step('Achète le kit du banc', '180\u00a0€, dans le catalogue du PC.', pc('catalog')),
+    chassis: step('Sors le banc bleu', 'Derrière la porte grise. Prends le chariot.', { actions: ['trolley'] }),
+    kit: step('Achète le kit du banc', 'La barre et les disques : 180\u00a0€, au catalogue du PC.', pc('catalog')),
     place: step('Place le banc dans la salle', 'Depuis Stock et salle, au PC.', pc('stock')),
   }),
   Q03: Object.freeze({
@@ -30,18 +30,18 @@ export const STEPS = Object.freeze({
     install: step('Installe ton matériel', 'Le lot, les casiers contre un mur, les WC.', pc('stock')),
     water: step('Ouvre l’arrivée d’eau', 'La vanne est {lieu}.', { actions: ['water'] }),
     clean: step('Nettoie les WC', 'La cuvette, puis le lavabo.', { actions: ['clean_wc', 'clean_sink'] }),
-    paint: step('Donne un nom à ta salle', 'Et une couleur, dans Style, au PC.', pc('style')),
+    paint: step('Donne un nom à ta salle', '«\u00a0Les Forges\u00a0», ou le tien. Dans Style, au PC.', pc('style')),
     hours: step('Pose les horaires', 'Sur la vitrine de la porte.', { actions: ['hours'] }),
   }),
-  Q04: Object.freeze({ nora: step('Reçois Nora au comptoir', 'Elle arrive à 18\u00a0h\u00a012.', { place: 'counter' }) }),
+  Q04: Object.freeze({ nora: step('Reçois ta première cliente', 'Elle arrive à 18\u00a0h\u00a012. Attends-la au comptoir.', { place: 'counter' }) }),
   Q05: Object.freeze({
-    serve: step('Reçois Malik, Lucie et Sami', 'Vendre, essai ou refus : à toi de décider.', { place: 'counter', when: 'waiting' }),
+    serve: step('Reçois les trois suivants', 'Vendre, essai ou refus : à toi de décider.', { place: 'counter', when: 'waiting' }),
     leak: step('Arrête la fuite des WC', 'Ferme la cabine, nettoie, puis rouvre.', { actions: ['leak_close', 'leak_clean', 'leak_open'] }),
   }),
   Q06: Object.freeze({
     close: step('Baisse le rideau', 'Quand le dernier client est sorti.', { actions: ['curtain_down'], when: 'empty' }),
-    pc: step('Clôture la caisse', 'Au PC, dans Aujourd’hui.', pc('today')),
-    ticket: step('Accroche le vieux ticket', '«\u00a018\u00a0h\u00a012 · repartis avant badge\u00a0»', { actions: ['ticket'] }),
+    pc: step('Clôture la caisse', 'Au PC. Marc veut savoir combien il reste.', pc('today')),
+    ticket: step('Accroche le vieux ticket', 'Au fond du tiroir : «\u00a018\u00a0h\u00a012 · repartis avant badge\u00a0».', { actions: ['ticket'] }),
   }),
   Q07: Object.freeze({
     next: step('Passe au jour 2', 'Au PC, dans Aujourd’hui.', pc('today')),
@@ -52,7 +52,7 @@ export const STEPS = Object.freeze({
   Q08: Object.freeze({
     propose: step('Propose un nouvel essai gratuit', 'Dans Avis, à la personne concernée.', pc('reviews')),
     recover: step('Compare les deux visites', 'Quand la personne est revenue, dans Avis.', pc('reviews', { when: 'returned' }), { unless: Object.freeze([
-      step('Propose un autre essai', 'Ce retour ne s’est pas mieux passé. Retente, dans Avis.', pc('reviews'), { when: 'retryFailed' })]) }),
+      step('Propose un autre essai', 'Dans Avis. Cette fois à l’ouverture, avant la pointe.', pc('reviews'), { when: 'retryFailed' })]) }),
   }),
 });
 // Machine en main, quand l'étape demande une pose.

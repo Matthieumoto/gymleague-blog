@@ -10,7 +10,7 @@
 //    gratuit, deuxième visite (avance de développement), comparaison. La caisse reste égale au registre.
 // 5. Salle abandonnée (?apercu=salle, robot-menage.mjs) : draps à la touche E réelle, balai au clic et à la souris réels, toile, réglage
 //    « Nettoyage assisté » coché dans la pause puis vitre finie sans bouger, photo enregistrée puis rouverte depuis Style, enfin une machine
-//    salie par ses clients, essuyée pièce par pièce. Ni la caisse, ni le hasard ne bougent ; aucun programme de rendu n'est compilé en jeu.
+//    salie par ses clients, essuyée pièce par pièce. Après la photo, l'écran du lendemain passe ; il ne part jamais d'un état préparé. Ni la caisse, ni le hasard ne bougent ; aucun programme de rendu n'est compilé en jeu.
 // Captures 1280 × 720 dans GL_SHOTS_DIR (dossier temporaire par défaut), rapport JSON, code de sortie 1 au moindre écart.
 //   GL_PORT=8164 GL_SHOTS_DIR=/chemin node tests/tycoon/fp-e2e.mjs      (GL_HEADLESS=1 : sans écran)
 import { spawn, execFileSync } from 'node:child_process';
@@ -19,7 +19,7 @@ import { mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { createCleaningRobot } from './robot-menage.mjs';
+import { createCleaningRobot, nextMorning } from './robot-menage.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -69,7 +69,7 @@ const noLockFlash = () => until(async () => !/souris n’a pas pu/.test((await f
 // Lecture ou avance de développement par la façade : fn(game, arg) évaluée dans la page.
 const game = (fn, arg = null) => page.evaluate(`(${fn.toString()})(window.__tycoon.game, ${JSON.stringify(arg)})`);
 async function openGame(query) {
-  await page.goto(`${BASE}?${query}`);
+  await page.goto(`${BASE}?${query}&intro=non`);      // l'intro a son propre robot (intro-navigateur.mjs)
   await page.waitForFunction(() => window.__tycoon && document.getElementById('gate').hidden, null, { timeout: 20000 });
   await page.bringToFront();
 }
@@ -153,6 +153,7 @@ const pcButton = (app, label, row = null) => {
   return scope.locator('button', { hasText: label }).first();
 };
 async function ePhase() {
+  await game((g) => g.interact('breaker').ok);      // sans courant, le PC reste noir (sim/places.js pcAccess)
   const r = await sitAtPc();
   report.toucheE = r;
   if (r.aimed !== 'pc' || !r.seated) miss(`touche E sur le PC : ${JSON.stringify(r)}`);
@@ -198,6 +199,8 @@ const prepare = ({ day, buy }) => page.evaluate(async ({ day, buy }) => {
   if (buy) g.buy(buy, 'e2e-achat');
   return { after03, day: g.state.day, quest: g.objective()?.quest ?? null, step: g.objective()?.step ?? null, ringing: g.ringing()?.callId ?? null };
 }, { day, buy });
+// État remplacé d'un coup : l'écran du lendemain ne part pas (il attend un évènement, pas une comparaison).
+async function noNextDay(where) { await pause(400); const s = (await mode()).story; const shown = await page.evaluate(() => !document.querySelector('.nextday').hidden); if (s.locked || shown) miss(`${where} : l'écran du lendemain part d'un état préparé`); }
 const quest = () => game((g) => ({ quest: g.objective()?.quest ?? null, step: g.objective()?.step ?? null, done: Object.keys(g.state.quests.done), day: g.state.day, cashOk: g.cashCheck(), flags: { reviewRead: Boolean(g.state.quests.flags.reviewRead) } }));
 
 // --- soirées ---
@@ -248,7 +251,7 @@ async function closeAtPc({ next }) {
   return out;
 }
 async function eveningsPhase() {
-  await openGame('local=1'); realLock = realLock && await tryRealLock(); await prepare({ day: 1, buy: null }); const r = report.soirees; await resume();
+  await openGame('local=1'); realLock = realLock && await tryRealLock(); await prepare({ day: 1, buy: null }); const r = report.soirees; await resume(); await noNextDay('premier soir préparé');
   // Premier soir : quatre ventes (façade), la fuite réglée, puis le rideau à la main. Soldes figés : 386 € à la clôture.
   r.rideau1 = await lowerCurtain('j1'); await game((g) => { g.interact('ticket'); }); r.cloture1 = await closeAtPc({ next: false });
   if (r.cloture1.caisse !== 38600 || !r.cloture1.juste) miss(`clôture du premier soir : ${JSON.stringify(r.cloture1)}`);
@@ -320,7 +323,7 @@ async function questsPhase() {
   await openGame('local=1');
   realLock = realLock && await tryRealLock();
   const prep = await prepare({ day: 2, buy: null });
-  report.q07.depart = prep;
+  report.q07.depart = prep; await noNextDay('jour 2 préparé');
   if (prep.after03.cash !== 23500 || prep.after03.quest !== 'Q04') miss(`état après Q03 : ${JSON.stringify(prep.after03)}`);
   if (prep.quest !== 'Q07') miss(`quête au jour 2 : ${JSON.stringify(prep)}`);
   // Q07 : Marc appelle (le téléphone sonne au bureau) ; T décroche depuis le bureau.
@@ -399,6 +402,7 @@ async function renovationPhase() {
   await game((g) => { for (const z of g.renov().zones) if (z.percent < 100 && z.id !== 'web_1') g.cleanZone(z.id, 100); }); check('web_1', await robot.holdOn('web_1'));
   out.programmes = (await programs()).filter((p) => !compiled.includes(p) && !/rue-gens/.test(p)); if (out.programmes.length) miss(`compilé pendant le ménage : ${out.programmes.join(' ; ')}`);
   check('photo', await robot.photo({ day: 1, during: () => capture('photo') })); const after = await luck(); if (JSON.stringify(after) !== JSON.stringify(before)) miss(`le ménage a touché la caisse ou le hasard : ${JSON.stringify([before, after])}`);
+  out.lendemain = await nextMorning(page); if (out.lendemain !== 'Le lendemain. Tu as dormi dans le bureau.') miss(`lendemain : ${out.lendemain}`); await until(async () => !(await mode()).story.locked, 5000); await capture('matin'); await resume();
   const q = await quest(); if (!q.done.includes('Q01') || q.step !== 'chassis') miss(`Q01 après le ménage : ${JSON.stringify(q)}`); check('style', await photoFromPc());
   // Deux soirées plus tard, les machines ont servi : la plus sale s'essuie à la touche E.
   await prepare({ day: 3, buy: null }); await game((g) => g.pause('e2e')); await pause(1200); const dirty = await game((g) => g.state.items.filter((i) => g.wipe(i.id).ok).sort((a, b) => b.dirt - a.dirt)[0]?.id ?? null);

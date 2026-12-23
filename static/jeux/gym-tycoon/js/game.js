@@ -1,19 +1,21 @@
 // Façade du jeu : une seule porte d'entrée pour l'interface (3D, panneaux, tests). Rien ici ne touche au DOM ni à Three.js.
 import { CFG, at } from './data/config.js';
 import { DEFS } from './data/catalog.js';
+import { SCRIPTED } from './data/people.js';
 import { createState, loadState, buyOffer, placeItem, pickUpItem, sellItem, repairItem, repairWithoutBreakdowns, normalizeDemo, replaceOldNeeds, drainEvents, emit, cashFromLedger } from './sim/state.js';
 import { migrate } from './sim/migrate.js';
 import { storeMisplaced, NO_RELAYOUT } from './sim/relayout.js';
 import { beginDay, tick, closeDay, nextDay, proposeTrial, compareVisits } from './sim/day.js';
 import { serve, intervene, counterInfo, offerAt } from './sim/counter.js';
-import { curtainBlock, curtainView, lowerCurtain } from './sim/evening.js';
+import { capOnMat, curtainBlock, curtainView, firstEveningShown, lowerCurtain } from './sim/evening.js';
+import { nameHero, repairNames } from './sim/names.js';
 import { reasonOf } from './sim/reasons.js';
 import { visitorsAtCounter, resetPathCache, motionOf } from './sim/visits.js';
 import { initQuests, updateQuests, answerCall, ignoreCall, callView, objectiveOf } from './sim/quests.js';
 import { interact, canInteract, paintClub, scriptedEvents, availableInteractions } from './sim/interactions.js';
 import { refreshAggregates, resolveRenewal, normalizeContracts, answerByDay } from './sim/contracts.js';
-import { ROOM, DOOR, WALLS, ROOMS, OPENINGS, FURNITURE, COUNTER, PC, PHONE, FIXED, STAFF_ZONES, PLAYER_SPAWN, PLAYER_ACCESS, validatePlacement, roomAt, behindCounterAt, playerGrid } from './sim/geometry.js';
-import { openTarget, canPickUpPhone, pickUpPhone, badPosition, deskClient } from './sim/places.js';
+import { ROOM, DOOR, WALLS, ROOMS, OPENINGS, FURNITURE, COUNTER, PC, PHONE, NOTEBOOK, CAP, FIXED, STAFF_ZONES, PLAYER_SPAWN, PLAYER_ACCESS, validatePlacement, roomAt, behindCounterAt, playerGrid } from './sim/geometry.js';
+import { openTarget, pcAccess, canPickUpPhone, pickUpPhone, badPosition, deskClient } from './sim/places.js';
 import { signalsOf, decisionView, thoughtsSince } from './sim/signals.js';
 import { cleanEverything, cleanZone, roomIsClean, wipePiece, wipeView, zonePercent, zonesLeft } from './sim/cleaning.js';
 import { ZONES } from './data/renov.js';
@@ -25,9 +27,11 @@ import { aimAt, findTarget, actionTarget, targetDistance, REACH, REACH_MARGIN } 
 const DEV_ONLY = Object.freeze({ ok: false, message: 'Réservé au développement.' });
 const LEAK_STEPS = Object.freeze(['leak_close', 'leak_clean', 'leak_open']);   // politique de test : la fuite du premier soir est réglée
 
-const SPEEDS = { normal: CFG.speeds.normal, fast: CFG.speeds.fast, calm: CFG.speeds.calm };
+const SPEEDS = { normal: CFG.speeds.normal, fast: CFG.speeds.fast, calm: CFG.speeds.calm };      // vitesses que le joueur choisit
+const WAIT_STOPS = Object.freeze(['call', 'decision', 'counter', 'curtain']);      // quelqu'un, ou le rideau, a besoin du joueur : le temps reprend son pas
+const WAIT_UNTIL = SCRIPTED[0].arrive - 60;                                        // premier soir : l'horloge reprend son pas une minute avant la première cliente
 // Plan du local pour le rendu en première personne : les exports de sim/geometry.js eux-mêmes, jamais une copie.
-const PLAN = Object.freeze({ room: ROOM, door: DOOR, walls: WALLS, rooms: ROOMS, openings: OPENINGS, furniture: FURNITURE, counter: COUNTER, pc: PC, phone: PHONE, fixed: FIXED, staffZones: STAFF_ZONES, spawn: PLAYER_SPAWN, access: PLAYER_ACCESS, player: PLAYER });
+const PLAN = Object.freeze({ room: ROOM, door: DOOR, walls: WALLS, rooms: ROOMS, openings: OPENINGS, furniture: FURNITURE, counter: COUNTER, pc: PC, phone: PHONE, notebook: NOTEBOOK, cap: CAP, fixed: FIXED, staffZones: STAFF_ZONES, spawn: PLAYER_SPAWN, access: PLAYER_ACCESS, player: PLAYER });
 const sendWhenDone = (r) => (r.done ? 'cmd' : 'soft');      // ménage : seule une fin mérite un envoi immédiat
 const finitePos = (p) => Boolean(p) && Number.isFinite(p.x) && Number.isFinite(p.z);
 // Point du trajet [pas précédent → position actuelle] le plus proche du joueur : le rendu interpole sur ce segment.
@@ -39,9 +43,10 @@ function nearestOnStep(m, from) {
 
 export class Game {
   constructor(state, { dev = false } = {}) {
-    this.state = state; this.dev = dev; this.speed = 'normal'; this.pauses = new Set(); this.acc = 0; this.listeners = new Set(); this.dirty = false;
+    this.state = state; this.dev = dev; this.speed = 'normal'; this.pauses = new Set(); this.acc = 0; this.listeners = new Set(); this.dirty = false; this.waiting = false;
     this.gridCache = { solids: null, grid: null };
     this.wipes = new Map();        // essuyages commencés, par machine (sim/cleaning.js) : en mémoire seulement, jamais sauvegardés
+    this.capTaken = false;         // bonnet du lendemain ramassé : en mémoire seulement, il peut reparaître après un rechargement
     this.relayout = NO_RELAYOUT;   // objets rangés au chargement (plan du local changé) : voir restore()
     this.state.flags ??= {}; normalizeContracts(this.state); normalizeDemo(this.state); replaceOldNeeds(this.state); repairWithoutBreakdowns(this.state); initQuests(this.state); refreshAggregates(this.state);
     if (this.state.quests.flags.clockRunning && !this.state.schedule) beginDay(this.state);
@@ -49,12 +54,13 @@ export class Game {
   // preview : aperçu du mode développement (sim/preview.js), une partie neuve déjà menée jusqu'à un moment à montrer.
   static fresh({ seed = 1812, clubName = 'Les Forges', dev = false, preview = null } = {}) { const g = new Game(createState({ seed, clubName }), { dev }); return dev ? openPreview(g, preview) : g; }
   // Toute sauvegarde passe par migrate() (v1 → v2, version inconnue ou trop récente : erreur explicite) avant d'être chargée.
-  // Puis les objets qu'un ancien plan du local acceptait et que le plan actuel refuse sont rangés dans le stock (relayout).
+  // Ses noms sont réparés si la règle d'aujourd'hui les refuse (sim/names.js), avant tout envoi. Puis les objets qu'un ancien plan du local
+  // acceptait et que le plan actuel refuse sont rangés dans le stock (relayout).
   static restore(json, opts) {
     resetPathCache();
-    const g = new Game(loadState(migrate(json)), opts);
+    const loaded = loadState(migrate(json)); const state = repairNames(loaded); const g = new Game(state, opts);
     g.relayout = storeMisplaced(g.state);
-    if (g.relayout.moved.length) g.dirty = true;
+    if (g.relayout.moved.length || state !== loaded) g.dirty = true;
     return g;
   }
   // La file d'évènements à afficher est transitoire : jamais écrite dans la sauvegarde.
@@ -70,9 +76,15 @@ export class Game {
 
   // Une décision posée au joueur attend (main levée) : le temps continue, à ×1 seulement (D3).
   get decisionPending() { return Object.values(this.state.visitors).some((v) => v.state === 'wait_decision' && v.askPlayer); }
-  // Vitesse réellement appliquée ('normal' | 'fast' | 'calm') : ×2 et Calme cèdent à ×1 quand une décision attend,
+  // « Laisser passer le temps » : la touche est tenue, et rien n'attend le joueur. Un client mécontent ou une machine sale n'arrêtent rien : il est
+  // libre. Le premier soir, elle attend entre 18 h 11 et la fin de ce qu'il faut voir : quatre arrivées et une fuite. Rien n'est sauvegardé, la
+  // partie est la même au caractère près.
+  canWait() { const st = this.state; return this.running && !this.paused && st.phase !== 'closed' && (st.day > 1 || st.t < WAIT_UNTIL || firstEveningShown(st)) && !this.signals().some((x) => WAIT_STOPS.includes(x.kind)); }
+  setWaiting(on) { this.waiting = Boolean(on); return this.waiting && this.canWait(); }
+  // Vitesse réellement appliquée ('normal' | 'fast' | 'calm' | 'wait') : ×2 et Calme cèdent à ×1 quand une décision attend,
   // Calme n'est accepté que salle vide. Le choix du joueur (this.speed) est gardé et revient ensuite.
   get effectiveSpeed() {
+    if (this.waiting && this.canWait()) return 'wait';
     if (this.speed === 'normal' || this.decisionPending) return 'normal';
     return this.speed === 'calm' && !this.calmAllowed() ? 'normal' : this.speed;
   }
@@ -82,15 +94,16 @@ export class Game {
     if (this.paused || !this.running || this.state.phase === 'closed') return 0;
     const st = this.state;
     const speed = this.effectiveSpeed;
-    this.acc += Math.min(realDt, 0.25) * SPEEDS[speed];
+    this.acc += Math.min(realDt, 0.25) * CFG.speeds[speed];
     let n = 0;
     while (this.acc >= 1 && n < 90) {
       this.acc -= 1; n += 1; tick(st, 1); scriptedEvents(st);
-      if (speed !== 'normal' && this.effectiveSpeed === 'normal') { this.acc -= Math.floor(this.acc); break; }   // le reste du lot rapide est abandonné
+      if (this.slowsFrom(speed)) { this.acc -= Math.floor(this.acc); break; }   // le reste du lot rapide est abandonné
     }
     if (n) { updateQuests(st); this.notify('tick'); }
     return n;
   }
+  slowsFrom(speed) { return speed !== 'normal' && (this.effectiveSpeed === 'normal' || (speed === 'wait' && !this.canWait())); }
   // Les périodes calmes sont accélérées, les pointes reviennent à vitesse normale.
   calmAllowed() { const vs = Object.values(this.state.visitors); return vs.length === 0 && (this.state.schedule?.[0]?.t ?? 1e9) - this.state.t > 120; }
 
@@ -122,6 +135,8 @@ export class Game {
   photoReady() { return Boolean(this.state.renov) && roomIsClean(this.state); }
   devCleanAll() { return this.dev ? this.run(() => { cleanEverything(this.state); return { ok: true, message: '' }; }) : DEV_ONLY; }
   paint(color, name) { return this.run(() => paintClub(this.state, { color, name })); }
+  // Prénom du héros : { ok, message } ; champ vide : hero revient à null. Aucun évènement.
+  nameHero(text) { return this.run(() => nameHero(this.state, text)); }
   buy(offerId, requestId) { return this.run(() => buyOffer(this.state, offerId, { requestId })); }
   // arg.player { x, z } (facultatif) : position du joueur, sur laquelle rien ne se pose.
   place(arg) {
@@ -169,6 +184,7 @@ export class Game {
   answerCall(id, answer) { return this.run(() => answerCall(this.state, id, answer)); }
   ignoreCall(id) { return this.run(() => ignoreCall(this.state, id)); }
   ringing() { return this.state.calls.find((c) => c.status === 'ringing') ?? null; }
+  // Appel à montrer, textes remplis : { id, callId, status, from, role, stranger, person, ask, lines, answers }. Voir sim/quests.js.
   callView(c) { return callView(this.state, c); }
   objective() { return objectiveOf(this.state); }
 
@@ -206,7 +222,7 @@ export class Game {
     return this.gridCache.grid;
   }
   playerPath(from, to) { return findPlayerPath(this.playerGrid(), from, to); }
-  aim(eye, dir, { persons = [] } = {}) { return aimAt(this.state, eye, dir, { persons }); }
+  aim(eye, dir, { persons = [] } = {}) { return aimAt(this.state, eye, dir, { persons, cap: !this.capTaken }); }
   // Visiteurs à dessiner : position du pas précédent (px, pz), position actuelle, cap. Interpoler avec interpolation().
   visitorPoses() {
     return Object.values(this.state.visitors).filter((v) => v.state !== 'gone')
@@ -230,10 +246,11 @@ export class Game {
   // { ok: false, code: 'silent' } ; client qui lève la main → { open: 'decision', id } ; machine ou client → { open: 'item' | 'person', id }.
   // opts.persons : [{ id, x, z }] positions affichées des clients (celles que la visée a utilisées). Une action déjà faite
   // reste mesurée à son point : rejouée à portée elle est sans effet, de loin elle est refusée.
+  // PC sans courant → { ok: false, code: 'no_power' } ; carnet → { open: 'notebook' } ; bonnet du lendemain → { open: 'cap' }.
   // Zone à nettoyer → { open: 'renov', id } ; machine sale → { open: 'wipe', id }, ou { ok: false, code, message } si elle est prise.
   interactAt(targetId, playerPos, { persons = null } = {}) {
     if (!finitePos(playerPos)) return badPosition();
-    const t = findTarget(this.state, targetId, { persons: this.personsSeen(playerPos, persons) }) ?? actionTarget(this.state, targetId);
+    const t = findTarget(this.state, targetId, { persons: this.personsSeen(playerPos, persons), cap: !this.capTaken }) ?? actionTarget(this.state, targetId);
     if (!t) return { ok: false, code: 'unknown', message: 'Rien à faire ici.' };
     const eye = { x: playerPos.x, y: playerPos.y ?? PLAYER.eyeHeight, z: playerPos.z };
     if (targetDistance(t, eye) > (t.reach ?? REACH) + REACH_MARGIN) return { ok: false, code: 'too_far', message: 'C’est trop loin : approche-toi.' };
@@ -245,6 +262,11 @@ export class Game {
     const w = this.wipe(itemId); if (w.ok) return { ok: true, message: '', open: 'wipe', id: itemId };
     return ['clean', 'unknown'].includes(w.code) ? null : { ok: false, code: w.code, message: w.message };
   }
+  // PC du bureau, lecture : { ok, open: 'pc' } ou { ok: false, code: 'no_power', message }. À lire avant toute ouverture, vue plan comprise.
+  pcAccess() { return pcAccess(this.state); }
+  // Bonnet du lendemain : se voit-il, et le ramasser { ok }. Rien n'est écrit dans la partie ; ensuite il ne se vise plus.
+  capShown() { return !this.capTaken && capOnMat(this.state); }
+  pickUpCap() { const ok = this.capShown(); if (ok) this.capTaken = true; return { ok }; }
   // Pièce du personnel où se tient le joueur : 'passage' | 'office' | 'reserve' | null.
   roomAt(pos) { return roomAt(pos); }
   // Côté personnel du comptoir (passage ou portillon) : là seulement on sert (D4).
