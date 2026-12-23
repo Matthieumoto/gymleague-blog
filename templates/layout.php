@@ -66,10 +66,9 @@ $siteName = $config['site_name'];
 ?>
         <li><a href="/<?= e((string) $key) ?>/"<?= $current ?>><?= e($rubrique['label']) ?></a></li>
 <?php endforeach; ?>
-<?php if (!empty($hasGames)): ?>
-        <li class="nav-game"><a href="/jeux/">Jeux</a></li>
-<?php elseif (!empty($hasGame)): ?>
-        <li class="nav-game"><a href="/jeu/">Jouer</a></li>
+<?php /* « Jouer » : Mes jeux, sur l'espace membre. On s'y connecte, puis on choisit son jeu. */ ?>
+<?php if (!empty($hasGames) || !empty($hasGame)): ?>
+        <li class="nav-game"><a href="https://app.gymleague.fr/mes-jeux.php">Jouer</a></li>
 <?php endif; ?>
         <li class="nav-member"><a href="https://app.gymleague.fr">Espace membre</a></li>
       </ul>
@@ -88,10 +87,8 @@ $siteName = $config['site_name'];
 <?php foreach ($config['rubriques'] as $key => $rubrique): ?>
         <li><a href="/<?= e((string) $key) ?>/"><?= e($rubrique['label']) ?></a></li>
 <?php endforeach; ?>
-<?php if (!empty($hasGames)): ?>
-        <li><a href="/jeux/">Jeux</a></li>
-<?php elseif (!empty($hasGame)): ?>
-        <li><a href="/jeu/">Jouer</a></li>
+<?php if (!empty($hasGames) || !empty($hasGame)): ?>
+        <li><a href="https://app.gymleague.fr/mes-jeux.php">Jouer</a></li>
 <?php endif; ?>
 <?php foreach ($config['footer_pages'] as $slug => $label): ?>
         <li><a href="/<?= e((string) $slug) ?>/"><?= e($label) ?></a></li>

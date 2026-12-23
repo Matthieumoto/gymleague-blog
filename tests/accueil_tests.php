@@ -101,7 +101,7 @@ test('accueil : article à la une, liens vers l\'application, le blog et à prop
 test('accueil : le jeu apparaît quand static/jeu existe', function (): void {
     $dom = plan_dom(plan_with_static(make_static_dir(STATIC_GAME_FILES)));
     assert_true($dom->getElementById('gl-jeu') !== null, 'section jeu');
-    assert_true($dom->querySelector('section[aria-labelledby="gl-jeu"] a[href="/jeu/"]') !== null, 'lien jeu');
+    assert_true($dom->querySelector('section[aria-labelledby="gl-jeu"] a[href="https://app.gymleague.fr/mes-jeux.php"]') !== null, 'lien Jouer vers Mes jeux');
 });
 
 test('accueil : un outil relié à un article apparaît avec une ancre qui existe', function (): void {
