@@ -1,6 +1,6 @@
 # Gym Tycoon : contrat de l'état sauvegardé v2
 
-Source unique des règles partagées par la simulation (`static/jeux/gym-tycoon/js/`) et le serveur (`includes/games_tycoon.php` et `includes/games_tycoon_renov.php` du dépôt de l'app, chargés par `includes/games.php`). Toute règle ajoutée ici est codée **des deux côtés dans le même lot de travail**, avec un test de chaque côté.
+Source unique des règles partagées par la simulation (`static/jeux/gym-tycoon/js/`) et le serveur (`includes/games_tycoon.php`, `includes/games_tycoon_renov.php` et `includes/games_tycoon_names.php` du dépôt de l'app, chargés par `includes/games.php`). Toute règle ajoutée ici est codée **des deux côtés dans le même lot de travail**, avec un test de chaque côté.
 
 Mesure qui motive la v2 (graine 5, politique de `devSkipTo`) : l'état v1 pèse 25 Ko à J2, 1,55 Mo à J31, **9,5 Mo à J91**. Le serveur refuse au-delà de 1 Mo. Les deux postes lourds : `visits` (4,5 Mo) et `pendingEvents` (3,5 Mo, jamais vidé par l'interface).
 
@@ -39,11 +39,13 @@ Bornes de taille (serveur) : `people` ≤ 3 000 entrées, `contracts` ≤ 3 000,
 | `renov` | `null` dans une partie d'avant (salle déjà propre) ; objet, toutes les zones à 0, dans une partie neuve | J3a (rénovation), **en service** | règle 18 du §4 |
 | `parcels` | `[]` | J3b (cartons du matin) | absent ou tableau vide |
 | `body` | `null` | J6 (corps du joueur) | absent ou `null` |
-| `hero` | `null` | J3b (nom du héros) | absent ou `null` |
+| `hero` | `null`, partie neuve comme partie d'avant | J3b-1 (prénom du héros), **en service** | règle 19 du §4 |
 
-Chaque jalon qui remplit un bloc ajoute sa règle serveur et son test PHP dans le même commit. `parcels`, `body` et `hero` sont encore inertes.
+Chaque jalon qui remplit un bloc ajoute sa règle serveur et son test PHP dans le même commit. `parcels` et `body` sont encore inertes.
 
 Forme de `renov` (251 octets) : `{ v: 1, zones: { <identifiant>: <entier de 0 à 100> } }`, 15 zones, liste fermée dans `data/renov.js` (`ZONES`). `createState()` le crée (`freshRenov()`), la migration et les parties d'avant gardent `null`. Règles du jeu : `sim/cleaning.js`.
+
+Forme de `hero` : `null`, ou exactement `{ v: 1, name: "Zoé" }`. Écrit par `Game.nameHero(texte)` ; un champ vidé remet `null`. Règle commune aux trois noms : `sim/names.js`.
 
 ## 4. Registre de caisse
 
@@ -85,6 +87,12 @@ Règles d'écriture (serveur, `gl_games_assert_tycoon_delta($old, $new, $elapsed
     - entier de 0 à 100 : `glass_left`, `glass_right`, `floor_desk`, `floor_entry`, `floor_left`, `floor_right`.
 
     À la création, l'objet est obligatoire et toutes les zones valent 0 (**400** `new_game`). Ensuite `null` (ou absent) reste `null` et un objet reste un objet (**422** `renov_switch`), et aucune zone ne baisse (**422** `renov_regression`). Une partie v1 passe en v2 avec `null`. Miroir serveur : `GL_TYCOON_RENOV_ZONES`, comparé par le test de parité. Le nettoyage ne donne ni argent ni statistique. Le client et le serveur de J3a se déploient ensemble : un client d'avant crée une partie sans ce bloc, que le serveur refuse.
+19. **Noms** (`clubName`, `paint.name`, `hero.name`) : 1 à 28 points de code, en forme NFC ; une seule sorte d'espace (U+0020), jamais deux de suite, jamais au bord ; au moins un signe visible autre qu'un accent seul ; jamais trois accents de suite ; jamais de liant d'emoji au bord ; aucun contrôle, signe invisible ou d'inversion du sens, usage privé ni demi-code (liste de plages écrite à la main). **400** `name` sinon :
+    - `clubName` : la règle, toujours ;
+    - `paint.name` : vide, ou la règle ; `paint` absent admis ;
+    - `hero` : absent, `null`, ou exactement `v` = 1 et `name`.
+
+    À la création, `hero` est absent ou `null` (**400** `new_game`). Ensuite, le prénom se pose, change et s'enlève librement. L'état déjà enregistré n'est jamais rejugé. Le jeu nettoie ce qu'on tape (`cleanName`) et répare les trois noms ensemble au chargement, avant tout envoi (`repairNames`) ; le serveur ne nettoie rien : il admet exactement ce que `cleanName` rend inchangé. Un nom admis reste du texte brut (« <b> » compris) : l'affichage échappe. Le prénom n'entre jamais dans le résumé (`gl_games_summary`), et le message de refus ne répète pas le nom reçu. Miroir serveur : `includes/games_tycoon_names.php`, jugé par PHP lui-même dans `tests/tycoon/parite-noms.test.mjs`. Sans l'extension PHP `intl`, seule la forme NFC n'est pas vérifiée. Le client et le serveur de J3b-1 se déploient ensemble : le serveur d'avant refuse un prénom (`state_block`).
 
 Limites connues : les offres à usage unique (lots subventionnés, offres du tutoriel, ouverture du catalogue) ne sont contrôlées que par le client ; un client modifié peut racheter un lot à son prix, sans gain d'argent (la revente est inférieure au prix). L'omission des consommables (au plus 0,50 € par visite) n'est pas détectable par le serveur. Sans simulation côté serveur, un client modifié peut encore inventer des inscriptions dans les bornes ci-dessus (20 par jour, jours bornés par le temps réel) : le gain reste du même ordre qu'une partie très réussie et n'ouvre aucun classement.
 
@@ -109,4 +117,4 @@ Cibles testées (non-régression, mesurées après la mise en œuvre) : `devSkip
 
 ## 6. Ce qui reste hors sauvegarde
 
-Masque détaillé de la poussière (recréé du pourcentage, d'un seul tenant depuis un bord), pièces finies d'une machine en cours d'essuyage (seule sa saleté `items[].dirt` est gardée), photo avant / après. Le ménage n'émet aucun évènement : `eventSeq` et `eventsLog` ne bougent pas. Page quittée en plein geste : le pourcentage atteint est enregistré avant l'envoi de départ. Position du joueur, objet porté, caméra, réglages graphiques et sonores (ces derniers en `localStorage`, jamais de secret), aide à l'essuyage déjà dite (`wipeSeen`, même endroit). Le joueur réapparaît à l'entrée ; un objet porté retourne au stock.
+Masque détaillé de la poussière (recréé du pourcentage, d'un seul tenant depuis un bord), pièces finies d'une machine en cours d'essuyage (seule sa saleté `items[].dirt` est gardée), photo avant / après. Le ménage n'émet aucun évènement : `eventSeq` et `eventsLog` ne bougent pas. Page quittée en plein geste : le pourcentage atteint est enregistré avant l'envoi de départ. L'histoire (J3b-1) : intro vue, première nuit (elle se déduit : jour 1, `renov` présent, Q01 pas finie), bonnet du lendemain ramassé, pages du carnet lues, fenêtre de Marc. Position du joueur, objet porté, caméra, réglages graphiques et sonores (ces derniers en `localStorage`, jamais de secret), aide à l'essuyage déjà dite (`wipeSeen`, même endroit). Le joueur réapparaît à l'entrée ; un objet porté retourne au stock.

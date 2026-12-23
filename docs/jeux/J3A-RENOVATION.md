@@ -322,7 +322,7 @@ Total attendu : **10 à 20 appels de plus** selon la vue, ombres et reflet compr
 
 - Invites (`clean.prompt`), geste à maintenir : « Retirer le drap », « Enlever la toile d'araignée », « Nettoyer la vitrine », « Balayer le sol », « Essuyer l'assise » (nom de la pièce ; « Balayer … » pour le couloir). Sans touche : « Banc bleu, propre », « Banc bleu, occupé : à essuyer après », « Banc bleu, réservé : à essuyer après ».
 - Appuyé trop tôt : la touche reste tenue, le geste part dès que la poussière passe sous le réticule.
-- Premier sol : debout dessus, regard trop haut, l'invite dit « Baisse les yeux pour balayer », jusqu'au premier coup de balai.
+- Premier sol : debout dessus, regard trop haut, l'invite dit « Vise le sol pour balayer », jusqu'au premier coup de balai ; jamais quand le regard tombe sur la glace découverte (J3b, H42).
 - Fond sonore très bas (`fp/sounds-ambient.js`) : rue étouffée, néons après le courant. Les pas s'effacent sous l'outil.
 - Outil : la main reste entre 0,55 et 0,75 m de l'œil, sur la droite qui va au point visé, et jamais plus loin que lui. Dans le miroir, le héros tient le même outil (`mirror-tool.js`). Le balai (manche de 1,35 m) touche vraiment le sol. Hors geste, l'outil reste en main 3 s puis descend.
 - Zones de sol et de vitre : on peut passer de l'une à l'autre sans relâcher. Relâcher enregistre le pourcentage.
@@ -404,4 +404,4 @@ Soldes à revérifier à chaque étape : **386, 344, 218 et 235 €**.
 | Page quittée en plein geste | Le geste finit d'abord, puis la partie part (`ui/leave.js`) |
 | Partie reprise | La part propre d'un sol ou d'une vitre est d'un seul tenant, depuis un bord |
 | Gestes | `ui/cleanctl.js` choisit et mène ; `clean-hold.js`, `clean-surface.js`, `clean-machine.js` font. Textes dans `data/renov-text.js`, relus par le garde-fou de respect |
-| Seuil de 0,15 (D5) | Inchangé. Mesuré, il ne suffit pas à remplir les creux : voir `ETAT.md` |
+| Seuil de 0,15 (D5) | Passé à **0,05** avec J3b-1 (`DIRT_CLEAN`, `isDirty`) : jusqu'à 0,05 compris, rien à faire ; une machine neuve et des WC nettoyés sont à 0,05. Les « 0,15 » de ce document datent d'avant |
