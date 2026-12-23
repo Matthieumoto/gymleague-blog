@@ -109,3 +109,5 @@ Le port 8765 est pris par une autre appli : garder 8791 pour les tests serveur.
 - Voix faites avec ElevenLabs, pour ne plus avoir à lire (« pour la Gen Z ») : intro, appels de Marc avec un son de téléphone, puis le reste. Revoir le son de l'intro.
 - « Jouer » sur gymleague.fr mène à Mes jeux : fait et en ligne, sauf trois pages à finir.
 - Vitesse de marche et de course plus élevées, et pouvoir sauter (« c’est horrible de pas pouvoir sauter »).
+- Achats : Matt s'attend à les récupérer dans la réserve, ou à voir un camion livrer. Les cartons en réserve sont en ligne depuis 13 h 29 ; à rendre évident, et ajouter la camionnette de livraison.
+- Attente : « il faut que le temps se passe beaucoup, beaucoup plus rapidement, c'est vraiment long quand tu attends ». Accélération automatique, bien plus forte que la touche F actuelle (×3).
