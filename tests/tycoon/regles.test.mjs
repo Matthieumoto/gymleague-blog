@@ -83,8 +83,8 @@ test('T7 : refus de pose explicites (hors du local, superposition, porte, casier
   assert.equal(refus('dumbbell_rack', 6.3, 6, 0).code, 'overlap');
   assert.equal(refus('bench', 6, 0.7, 0).code, 'door');
   assert.equal(refus('lockers', 8, 3, 0).code, 'wall');
-  assert.equal(refus('bench', 6, 4.8, 0).code, 'zone_blocked', 'la barre du banc est gênée par le support');
-  assert.equal(refus('treadmill', 11.5, 5, 0).code, 'zone_outside');
+  assert.equal(refus('bench', 6, 4.8, 0).code, 'zone_blocked', 'le support est à la place du client');
+  assert.equal(refus('treadmill', 11.5, 5, 0).ok, true, 'contre le mur, rien n’est réservé sur le côté'); assert.equal(refus('treadmill', 10.75, 5, 3).code, 'zone_outside', 'l’avant contre le mur : pas de place pour courir');
   assert.equal(refus('bench', 6, 9.3, 0).ok, false);
   for (const r of [refus('bench', 0.2, 5, 0), refus('lockers', 8, 3, 0)]) assert.ok(r.message.length > 10);
   assert.equal(refus('bench', 9, 4, 0).ok, true);

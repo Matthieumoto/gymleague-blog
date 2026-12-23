@@ -140,12 +140,14 @@ async function placeInHand([x, z, rot]) {
     for (const d of [2.4, 3, 1.9, 3.4]) for (let k = 0; k < 16; k += 1) { const a = (k * Math.PI) / 8; const px = tx + Math.sin(a) * d; const pz = tz + Math.cos(a) * d; if (free(px, pz)) out.push([px, pz]); }
     return out;
   }, [x, z]);
+  // Là où l'aimant pose la machine pour ce point visé : bord contre bord si un mur ou une voisine est à moins de 20 cm (sim/magnet.js).
+  const at = await page.evaluate(([tx, tz, r, def, step2]) => window.__tycoon.game.settle(def, { x: tx, z: tz }, r, { step: step2 }), [x, z, rot, (await fp('mode')).place?.def, step]);
   let seen = null;
   for (const [px, pz] of spots) {
     await lookFrom(px, pz, { x, y: 0, z });
     await frames();
     seen = (await fp('mode')).place;
-    if (!seen || Math.abs(seen.x - x) > 1e-6 || Math.abs(seen.z - z) > 1e-6 || seen.tone !== 'ok') continue;
+    if (!seen || Math.abs(seen.x - at.x) > 1e-6 || Math.abs(seen.z - at.z) > 1e-6 || seen.tone !== 'ok') continue;
     await fp('click'); await pause(60);
     if (!(await fp('mode')).place) return { ok: true };
   }

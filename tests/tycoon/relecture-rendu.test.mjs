@@ -16,7 +16,7 @@ async function lecteur() {
   const { createItemDirt, volumeOf } = await S('ui/dirt-items.js'); const { PIECES } = await S('data/pieces.js'); const { WIPE } = await S('ui/batch-cut.js'); const d = createItemDirt();
   const place = (it) => WIPE.uEssuieDe.value.findIndex((m) => { const p = new THREE.Vector3(it.x, 0.5, -it.z).applyMatrix4(m); return p.x > 0 && p.x < 1 && p.y > 0 && p.y < 1 && p.z > 0 && p.z < 1; });
   const propre = (it, id) => { const k = place(it); if (k < 0) return null; const b = volumeOf(it.def); const c = PIECES[it.def].pieces.find((p) => p.id === id).boxes[0]; const [i, j, l] = [['x', c.x0, c.x1], ['y', c.y0, c.y1], ['z', c.z0, c.z1]].map(([a, lo, hi]) => Math.min(31, Math.floor((((lo + hi) / 2 - b[`${a}0`]) / (b[`${a}1`] - b[`${a}0`])) * 32))); return d.data[((k * 32 + l) * 1024 + j * 32 + i) * 2]; };
-  const banc = (id, x) => ({ id, def: 'bench', x, z: 6, rot: 0, dirt: 0.9 }); const vue = (it, ...finies) => ({ shown: 0.9, pieces: PIECES[it.def].pieces.map((p) => ({ id: p.id, done: finies.includes(p.id) })) }); const o = { x: 0, y: 1.65, z: 5 }; const regard = (it) => { const v = [0, 0.45 - 1.65, 1]; const n = Math.hypot(...v); return { eye: { ...o, x: it.x }, dir: { x: 0, y: v[1] / n, z: v[2] / n } }; };
+  const banc = (id, x) => ({ id, def: 'bench', x, z: 6, rot: 0, dirt: 0.9 }); const vue = (it, ...finies) => ({ shown: 0.9, pieces: PIECES[it.def].pieces.map((p) => ({ id: p.id, done: finies.includes(p.id) })) }); const o = { x: 0, y: 1.65, z: 7 }; const regard = (it) => { const v = [0, 0.45 - 1.65, -1]; const n = Math.hypot(...v); return { eye: { ...o, x: it.x }, dir: { x: 0, y: v[1] / n, z: v[2] / n } }; };
   return { d, propre, banc, vue, regard };
 }
 

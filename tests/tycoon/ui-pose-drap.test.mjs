@@ -58,13 +58,13 @@ test('placectl : refus en rouge hachuré avec le message de validatePlacement ; 
   const pc = createPlaceControl({ game: g, renderer: env.renderer, hud: env.hud });
   pc.start({ uid: g.state.inventory[0].uid, def: 'treadmill' });
   const look = pc.frame({ view: 'fp', ...viewTo(10.6, 5, 11.9, 5), player: { x: 10.6, z: 5 } });
-  assert.deepEqual([look.ok, look.tone, look.hatched, look.message], [false, 'refused', true, 'Ça dépasse du local.']);
+  assert.deepEqual([look.ok, look.tone, look.hatched, look.message], [false, 'refused', true, 'Superposition avec Module de quatre casiers.'], 'collé au mur, il tombe sur les casiers');
   assert.equal(env.log.ghosts.at(-1).hatched, true);
   assert.equal(env.log.ghosts.at(-1).ok, false);
   const before = g.state.inventory.length;
   const r = pc.commit({ x: 10.6, z: 5 });
   assert.equal(r.ok, false);
-  assert.equal(r.message, 'Ça dépasse du local.');
+  assert.equal(r.message, 'Superposition avec Module de quatre casiers.');
   assert.equal(pc.active, true, 'la pose continue après un refus');
   assert.equal(g.state.inventory.length, before);
   // Sur le joueur : refusé aussi (le joueur est passé à validatePlacement).
