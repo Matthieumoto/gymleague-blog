@@ -40,7 +40,7 @@ try {
         scores_reply(400, ['error' => 'body']);
     }
     $status = scores_update(SCORES_FILE, static fn(array $store): array => scores_apply($store, $input, $_SERVER['REMOTE_ADDR'] ?? '', time()));
-    scores_reply($status, $status === 200 ? scores_public(scores_read(SCORES_FILE)) : ['error' => 'refused']);
+    scores_reply($status, $status === 200 ? scores_public(scores_read(SCORES_FILE), $input['id']) : ['error' => 'refused']);
 } catch (Throwable $e) {
     error_log('scores : ' . $e->getMessage());
     scores_reply(500, ['error' => 'server']);

@@ -460,7 +460,7 @@ function start() {
   const gain = loaded.offline;
   if (gain && gain.seconds >= OFFLINE_MIN_ANNOUNCE_SECONDS) showAway(gain, () => setTimeout(offerCalendar, 0)); else offerCalendar();
   syncEntitlements();
-  initDashboard({ root: doc.getElementById('dashboard'), getState: () => ctrl.state });
+  initDashboard({ root: doc.getElementById('dashboard'), getState: () => ctrl.state, accountRef: entry.accountRef });
   requestAnimationFrame(frame);
 }
 

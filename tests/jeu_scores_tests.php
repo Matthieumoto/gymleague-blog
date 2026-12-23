@@ -151,3 +151,77 @@ test('classement : écriture atomique, sans fichier temporaire restant', functio
     }
     assert_same($before, file_get_contents($file));
 });
+
+// Joueur connecté : pas de pseudo envoyé, le serveur le garde ou en donne un. Voir static/jeu/js/dashboard-ui.js.
+function score_account(array $extra = []): array
+{
+    return array_merge(['id' => SCORE_ID_2, 'totalKg' => 500, 'records' => 1, 'crates' => 0, 'rebirths' => 0], $extra);
+}
+
+test('classement connecté : inscrit sans pseudo, avec un nom neutre et sa place', function (): void {
+    [$status, $store] = scores_apply(scores_empty_store(), score_account(), 'ip', 1000);
+    assert_same(200, $status);
+    $me = scores_public($store, SCORE_ID_2)['me'];
+    assert_same(1, $me['rank']);
+    assert_true(preg_match('/^Athlète \d{4}$/Du', $me['name']) === 1, $me['name']);
+    assert_true(!array_key_exists('me', scores_public($store)), 'visiteur : pas de « me »');
+    assert_true(!array_key_exists('me', scores_public($store, SCORE_ID)), 'inconnu : pas de « me »');
+});
+
+test('classement connecté : place donnée même hors des dix premiers', function (): void {
+    $store = scores_empty_store();
+    for ($i = 1; $i <= 12; $i++) {
+        [, $store] = score_join($store, $i, "10.0.0.{$i}", 1000);
+    }
+    [, $store] = scores_apply($store, score_account(), 'ip', 1000);
+    $public = scores_public($store, SCORE_ID_2);
+    assert_same(10, count($public['top']));
+    assert_same(13, $public['me']['rank']);
+});
+
+test('classement connecté : rechargement rapide accepté sans écrire', function (): void {
+    [, $store] = scores_apply(scores_empty_store(), score_account(), 'ip', 1000);
+    [$status, $same] = scores_apply($store, score_account(['totalKg' => 900]), 'ip', 1005);
+    assert_same(200, $status);
+    assert_same($store, $same);
+});
+
+test('classement connecté : changer de pseudo tout de suite, puis il est gardé', function (): void {
+    [, $store] = scores_apply(scores_empty_store(), score_account(), 'ip', 1000);
+    [$status, $store] = scores_apply($store, score_account(['name' => 'Zoé']), 'ip', 1002);
+    assert_same(200, $status);
+    assert_same(429, scores_apply($store, score_account(['name' => 'Autre']), 'ip', 1004)[0], 'changements en rafale freinés');
+    [, $store] = scores_apply($store, score_account(['totalKg' => 900]), 'ip', 1100);
+    assert_same('Zoé', scores_public($store, SCORE_ID_2)['me']['name']);
+    assert_same(900.0, scores_public($store, SCORE_ID_2)['me']['totalKg']);
+});
+
+test('classement connecté : deux noms automatiques ne se répètent pas', function (): void {
+    $name = scores_auto_name([], hash('sha256', SCORE_ID_2));
+    $other = scores_auto_name(['x' => ['name' => $name]], hash('sha256', SCORE_ID_2));
+    assert_true($name !== $other);
+});
+
+test('classement connecté : l\'ancien pseudo du navigateur passe sur le compte, sans doublon', function (): void {
+    [, $store] = scores_apply(scores_empty_store(), score_payload(), 'ip', 1000);
+    [$status, $store] = scores_apply($store, score_account(['replaces' => SCORE_ID]), 'ip', 1001);
+    assert_same(200, $status);
+    $public = scores_public($store, SCORE_ID_2);
+    assert_same(1, $public['players']);
+    assert_same('Matthieu', $public['me']['name']);
+    assert_same(410, scores_apply($store, score_payload(), 'ip', 1100)[0], 'un ancien onglet ne recrée pas le doublon');
+    // Deuxième ordinateur, autre ancien pseudo : le compte garde le sien.
+    $third = str_repeat('c', 32);
+    [, $store] = scores_apply($store, score_payload(['id' => $third, 'name' => 'Matthieu2']), 'ip', 1200);
+    [, $store] = scores_apply($store, score_account(['replaces' => $third]), 'ip', 1201);
+    assert_same(['Matthieu'], array_column(array_values($store['players']), 'name'));
+});
+
+test('classement connecté : « replaces » invalide ou égal à soi est ignoré', function (): void {
+    [, $store] = scores_apply(scores_empty_store(), score_account(), 'ip', 1000);
+    foreach ([['x'], 'court', SCORE_ID_2, SCORE_ID] as $replaces) {
+        [$status, $next] = scores_apply($store, score_account(['replaces' => $replaces]), 'ip', 1100);
+        assert_same(200, $status);
+        assert_same(1, count($next['players']));
+    }
+});

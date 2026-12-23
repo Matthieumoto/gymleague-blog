@@ -1,7 +1,7 @@
-// Classement : données envoyées et mémoire du joueur. Rien n'est envoyé tant qu'aucun pseudo n'a été choisi.
+// Classement : données envoyées. Tout joueur connecté y figure ; sans pseudo choisi, le serveur lui donne un nom neutre.
 
 export const SCORES_URL = '/api-jeu/scores.php';
-const PLAYER_KEY = 'gl-clicker-dash'; // à part de la sauvegarde : « Recommencer » ne change pas de joueur
+const LEGACY_KEY = 'gl-clicker-dash'; // pseudo choisi avant les comptes : repris une fois sur le compte, puis retiré
 const NAME = /^[\p{L}\p{N}][\p{L}\p{N} _.\-]{0,14}[\p{L}\p{N}]$/u; // même règle que le serveur
 const MAX_COUNT = 1e9;
 
@@ -10,33 +10,38 @@ export function cleanName(raw) {
   return NAME.test(name) ? name : null;
 }
 
-export const newPlayerId = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+// Identifiant du classement tiré de la référence opaque du compte : le même sur tous les appareils, sans rien stocker.
+export async function accountPlayerId(accountRef) {
+  if (!accountRef || !globalThis.crypto?.subtle) return null;
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`bench-classement|${accountRef}`));
+  return [...new Uint8Array(digest)].slice(0, 16).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
 
 const count = (v) => (Number.isFinite(v) && v > 0 ? Math.min(MAX_COUNT, Math.floor(v)) : 0);
 
-export function scorePayload(state, player) {
+// name : seulement pour changer de pseudo. replaces : ancien identifiant de ce navigateur, à fondre dans le compte.
+export function scorePayload(state, { id, name, replaces }) {
   return {
-    id: player.id, name: player.name,
+    id, ...(name ? { name } : {}), ...(replaces ? { replaces } : {}),
     totalKg: Number.isFinite(state.totalKg) && state.totalKg > 0 ? state.totalKg : 0,
     records: count(state.records), crates: count(state.counters?.crates), rebirths: count(state.rebirths),
   };
 }
 
-export function loadPlayer(storage) {
+export function legacyPlayerId(storage) {
   try {
-    const data = JSON.parse(storage.getItem(PLAYER_KEY));
-    return /^[a-f0-9]{32}$/.test(data?.id) && cleanName(data.name) ? { id: data.id, name: data.name } : null;
+    const id = JSON.parse(storage.getItem(LEGACY_KEY))?.id;
+    return /^[a-f0-9]{32}$/.test(id) ? id : null;
   } catch {
-    return null; // stockage bloqué ou abîmé : on repart sans pseudo
+    return null; // stockage bloqué ou abîmé : rien à reprendre
   }
 }
 
-export function savePlayer(storage, player) {
+export function forgetLegacy(storage) {
   try {
-    if (player) storage.setItem(PLAYER_KEY, JSON.stringify(player));
-    else storage.removeItem(PLAYER_KEY);
+    storage.removeItem(LEGACY_KEY);
   } catch {
-    // stockage bloqué : le pseudo ne sera pas retenu
+    // stockage bloqué : la reprise sera simplement redemandée, sans effet
   }
 }
 

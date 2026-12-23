@@ -9,10 +9,11 @@ const SCORES_GUARD = "<?php exit; ?>\n";
 const SCORES_TOP = 10;
 const SCORES_MAX_PLAYERS = 2000;
 const SCORES_MIN_INTERVAL_S = 20;
-const SCORES_NEW_PER_HOUR = 5;
+const SCORES_NEW_PER_HOUR = 20; // tout joueur connecté est inscrit : une salle ou une école partage une adresse
 const SCORES_MAX_KG = 1.0e80;
 const SCORES_MAX_COUNT = 1000000000;
-const SCORES_NEW_PER_HOUR_ALL = 30;
+const SCORES_NEW_PER_HOUR_ALL = 120;
+const SCORES_AUTO_NAMES = 9000; // « Athlète 1000 » à « Athlète 9999 », plus que SCORES_MAX_PLAYERS
 const SCORES_RETENTION_S = 90 * 86400;
 const SCORES_EVICT_IDLE_S = 7 * 86400;
 
@@ -92,6 +93,19 @@ function scores_name_taken(array $players, string $key, string $name): bool
     return false;
 }
 
+/** Nom neutre d'un joueur connecté qui n'a pas choisi de pseudo : jamais son prénom, stable pour un même joueur. */
+function scores_auto_name(array $players, string $key): string
+{
+    $start = hexdec(substr($key, 0, 7));
+    for ($i = 0; $i < SCORES_AUTO_NAMES; $i++) {
+        $name = 'Athlète ' . (1000 + ($start + $i) % SCORES_AUTO_NAMES);
+        if (!scores_name_taken($players, $key, $name)) {
+            return $name;
+        }
+    }
+    throw new RuntimeException('Plus de nom automatique libre');
+}
+
 /** Nouvelle inscription : 200 (place réservée), 429 (trop d'inscriptions) ou 503 (classement plein). */
 function scores_signup(array $store, string $ip, int $now): array
 {
@@ -139,44 +153,56 @@ function scores_apply(array $store, array $input, string $ip, int $now): array
     if (isset($next['gone'][$key])) {
         return [410, $store];
     }
-    $score = scores_clean($input);
+    // Ancien pseudo de ce navigateur (d'avant les comptes) : son inscription passe sur le compte, jamais en double.
+    $old = $input['replaces'] ?? null;
+    $oldKey = scores_valid_id($old) && $old !== $input['id'] ? hash('sha256', $old) : '';
+    $legacy = $next['players'][$oldKey] ?? null;
+    if ($legacy !== null) {
+        unset($next['players'][$oldKey]);
+        $next['gone'][$oldKey] = $now;
+    }
+    $known = $next['players'][$key] ?? null;
+    $named = array_key_exists('name', $input);
+    $score = scores_clean($named ? $input : array_merge($input, [
+        'name' => $known['name'] ?? $legacy['name'] ?? scores_auto_name($next['players'], $key),
+    ]));
     if ($score === null) {
         return [400, $store];
     }
     if (scores_name_taken($next['players'], $key, $score['name'])) {
         return [409, $store];
     }
-    if (isset($next['players'][$key])) {
-        if ($now - $next['players'][$key]['at'] < SCORES_MIN_INTERVAL_S) {
-            return [429, $store];
-        }
-    } else {
+    $renames = $known !== null && $known['name'] !== $score['name'];
+    if ($known !== null && $legacy === null && $now - ($renames ? $known['named'] ?? 0 : $known['at']) < SCORES_MIN_INTERVAL_S) {
+        return [$named ? 429 : 200, $store]; // sans pseudo envoyé : simple rechargement de la page, rien à écrire
+    }
+    if ($known === null && $legacy === null) {
         [$status, $next] = scores_signup($next, $ip, $now);
         if ($status !== 200) {
             return [$status, $store];
         }
     }
-    $next['players'][$key] = array_merge($score, ['at' => $now]);
+    $next['players'][$key] = array_merge($known ?? [], $score, ['at' => $now], $renames ? ['named' => $now] : []);
 
     return [200, $next];
 }
 
-/** Ce que tout le monde peut voir : totaux et dix premiers. */
-function scores_public(array $store): array
+/** Ce que tout le monde peut voir : totaux et dix premiers. Avec l'identifiant d'un joueur : aussi sa propre place (« me »). */
+function scores_public(array $store, ?string $id = null): array
 {
-    $players = array_values($store['players']);
-    usort($players, static fn(array $a, array $b): int => $b['totalKg'] <=> $a['totalKg']);
+    $ranked = $store['players'];
+    uasort($ranked, static fn(array $a, array $b): int => $b['totalKg'] <=> $a['totalKg']);
+    $players = array_values($ranked);
+    $line = static fn(array $p): array => ['name' => $p['name'], 'totalKg' => $p['totalKg'], 'records' => $p['records']];
+    $place = $id === null ? false : array_search(hash('sha256', $id), array_map('strval', array_keys($ranked)), true);
 
-    return [
+    return array_merge([
         'players' => count($players),
         'totalKg' => (float) array_sum(array_column($players, 'totalKg')),
         'records' => (int) array_sum(array_column($players, 'records')),
         'crates' => (int) array_sum(array_column($players, 'crates')),
-        'top' => array_map(
-            static fn(array $p): array => ['name' => $p['name'], 'totalKg' => $p['totalKg'], 'records' => $p['records']],
-            array_slice($players, 0, SCORES_TOP),
-        ),
-    ];
+        'top' => array_map($line, array_slice($players, 0, SCORES_TOP)),
+    ], $place === false ? [] : ['me' => ['rank' => $place + 1] + $line($players[$place])]);
 }
 
 function scores_decode(string $raw): array

@@ -26,3 +26,8 @@
 ## Fichiers clés
 - static/jeu/js/{calendar,calendar-ui,perks,burst,scene-golden}.js, docs/jeu/game-design.md
 - Avant le prochain envoi du jeu : fusionner fix/semrush-audit (jeu/index.html en ligne a son JSON-LD « Game » ; manifeste à jour sur cette branche).
+
+## Classement lié au compte (2026-12-23, branche feat/bench-classement-compte)
+- Demande de Matt : un joueur connecté est toujours affiché dans le classement sous le jeu.
+- Choix : nom neutre « Athlète NNNN » attribué d'office (jamais le prénom du compte), modifiable ; ligne « (toi) » ajoutée si hors des dix premiers ; ancien pseudo du navigateur repris sur le compte ; bouton « Quitter » retiré.
+- Mise en ligne (accord de Matt requis) : d'abord `api-jeu/lib.php` et `scores.php`, puis `jeu/js/dashboard-api.js`, `dashboard-ui.js`, `main.js`, `jeu-ui.css`, enfin le paragraphe des mentions légales (modifier la page en ligne, en avance sur Git). Ne jamais toucher `api-jeu/data.php`.

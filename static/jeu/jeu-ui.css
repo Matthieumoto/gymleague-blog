@@ -490,6 +490,7 @@
 .dash-top { margin: 0; padding: 0; list-style: none; counter-reset: place; display: grid; gap: 4px; }
 .dash-top li { counter-increment: place; display: grid; grid-template-columns: 2em minmax(0, 1fr) auto auto; gap: 10px; align-items: baseline; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); }
 .dash-top li::before { content: counter(place); color: var(--muted); font-weight: 700; }
+.dash-top li[data-place]::before { content: attr(data-place); }
 .dash-top li.is-me { border: 2px solid var(--accent); }
 .dash-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dash-join { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
