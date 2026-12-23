@@ -24,7 +24,9 @@ export const CFG = Object.freeze({
   badgeStop: true,                // les abonnés s'arrêtent à la borne de badge ; state.flags.badgeStop = false les laisse passer sans s'arrêter (soldes inchangés dans les deux cas)
   badgeStopSec: 6,                // arrêt devant la borne, en secondes de jeu : une seconde réelle à ×1
   player: Object.freeze({ radius: 0.3, eyeHeight: 1.65, height: 1.8, walkSpeed: 1.5, runSpeed: 2.6 }), // joueur en première personne, m et m/s réels
-  speeds: Object.freeze({ normal: 6, fast: 12, calm: 18 }),   // secondes de jeu par seconde réelle ; calm : salle vide seulement (voir open.dayCurtain)
+  // Secondes de jeu par seconde réelle. calm : salle vide seulement (voir open.dayCurtain) ; wait : touche « laisser passer le temps », tant que
+  // personne n'a besoin du joueur (Game.canWait).
+  speeds: Object.freeze({ normal: 6, fast: 12, calm: 18, wait: 18 }),
   stepSec: 1,
   satisfaction: Object.freeze({ weightProgram: 45, weightWait: 20, weightClean: 15, weightService: 10, weightPrice: 10, promiseKept: 5, promiseBroken: -15, impossibleCap: 45, signThreshold: 60, memoryStart: 70, memoryKeep: 0.65 }),
   renewal: Object.freeze({ repeatedPenalty: 10, rivalPenalty: 8, rivalCheaper: 0.2, fixedBonus: 5, keepAt: 70, askAt: 50 }),
@@ -41,5 +43,7 @@ export const CFG = Object.freeze({
   grid: 0.25,
 });
 
+// Mention montrée au départ et dans le menu pause tant que le jeu est en bêta ouverte.
+export const BETA = 'Bêta';
 export const clockStr = (t) => `${String(Math.floor(t / 3600) % 24).padStart(2, '0')} h ${String(Math.floor((t % 3600) / 60)).padStart(2, '0')}`;
 export const eur = (c) => `${(c / 100).toFixed(2).replace('.', ',')} €`;

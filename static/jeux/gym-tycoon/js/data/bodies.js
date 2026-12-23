@@ -1,5 +1,5 @@
-// Corps choisis à la main pour les personnes écrites à l'avance : les quatre visiteurs du premier soir (data/people.js) et Marc, le
-// directeur, qu'on ne voit qu'au téléphone. Tous les autres : tirés de leur identifiant (ui/people-look.js). Clé : identifiant de la
+// Corps choisis à la main pour les personnes écrites à l'avance : les quatre visiteurs du premier soir (data/people.js) et Marc,
+// l'ancien gérant, qu'on ne voit qu'au téléphone. Tous les autres : tirés de leur identifiant (ui/people-look.js). Clé : identifiant de la
 // personne ; valeur : dossier de assets/people/. Rien de tout cela n'est sauvegardé.
 export const BODIES = Object.freeze({ nora: 'femme-afro', malik: 'homme-veste', lucie: 'femme-tshirt', sami: 'homme-survetement', marc: 'homme-mur' });
 // Leur tenue, choisie avec eux : teintes du haut et du bas (null : celle d'origine), nuance des cheveux [rouge, vert, bleu].

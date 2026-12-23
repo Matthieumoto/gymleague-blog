@@ -1,6 +1,6 @@
 // Moteur de quêtes en données. Chaque condition et chaque action est une fonction nommée et testée : aucune évaluation de chaînes de code.
 // Les quêtes jugent le résultat dans l'état, pas un clic : un joueur qui a déjà acheté le bon matériel voit l'étape reconnue d'office.
-import { CFG, at } from '../data/config.js';
+import { at, eur } from '../data/config.js';
 import { CALLS } from '../data/calls.js';
 import { DEFS } from '../data/catalog.js';
 import { emit, addEntry } from './state.js';
@@ -72,15 +72,15 @@ export const ACTIONS = Object.freeze({
 // Chaque étape : texte affiché, condition nommée [nom, argument], actions à l'entrée et à la validation.
 export const QUESTS = Object.freeze([
   { id: 'Q01', title: 'Les clés', requires: [], steps: [
-    { id: 'curtain', text: 'Lève le rideau de la façade à moitié.', cond: ['flag', 'curtain'] },
-    { id: 'breaker', text: 'Rétablis le courant : l’interrupteur général est au mur de ton bureau, derrière le comptoir.', cond: ['flag', 'power'], done: [['ring', 'marc_intro']] },
+    { id: 'curtain', text: 'Regarde s’ils sont partis : relève le rideau à moitié, pas plus.', cond: ['flag', 'curtain'] },
+    { id: 'breaker', text: 'Cherche de la lumière : le tableau électrique est au mur du bureau, derrière le comptoir.', cond: ['flag', 'power'], done: [['ring', 'marc_intro']] },
     { id: 'call', text: 'Décroche le téléphone qui sonne au bureau.', cond: ['callHandled', 'marc_intro'] },
     { id: 'sheets', text: 'Retire les draps : le comptoir, le miroir et la borne.', cond: ['zonesClean', 'sheet'] },
     { id: 'room', text: 'Rends la salle propre : le sol, la vitrine et les toiles d’araignée.', cond: ['zonesClean'] },
   ] },
   { id: 'Q02', title: 'Le banc bleu', requires: ['Q01'], start: [['shop', 'bench_kit']], steps: [
-    { id: 'chassis', text: 'Sors le châssis du banc de la réserve avec le chariot : la porte grise, à côté du bureau.', cond: ['flag', 'chassisOut'] },
-    { id: 'kit', text: 'Achète le kit de remise en service (180 €) au catalogue du PC.', cond: ['bought', 'bench_kit'] },
+    { id: 'chassis', text: 'Sors le banc bleu de la réserve avec le chariot : la porte grise, à côté du bureau.', cond: ['flag', 'chassisOut'] },
+    { id: 'kit', text: 'Achète la barre et les disques du banc : le kit de remise en service (180 €), au catalogue du PC.', cond: ['bought', 'bench_kit'] },
     { id: 'place', text: 'Place le banc dans la salle (R pour pivoter, clic pour confirmer).', cond: ['placedDef', 'bench'] },
   ] },
   { id: 'Q03', title: 'Ouvrir à l’heure', requires: ['Q02'], start: [['shop', 'all']], steps: [
@@ -90,20 +90,20 @@ export const QUESTS = Object.freeze([
     { id: 'install', text: 'Installe le lot, les casiers (contre un mur) et la cabine WC.', cond: ['installedAll'] },
     { id: 'water', text: 'Ouvre la vanne d’eau de la réserve.', cond: ['flag', 'water'] },
     { id: 'clean', text: 'Nettoie la cuvette puis le lavabo.', cond: ['flags', ['cleanWc', 'cleanSink']] },
-    { id: 'paint', text: 'Peins le panneau de façade à la couleur du club et nomme la salle.', cond: ['flags', ['painted', 'named']] },
+    { id: 'paint', text: 'Choisis la couleur de la façade et le nom de la salle : garde « Les Forges » ou trouve le tien.', cond: ['flags', ['painted', 'named']] },
     { id: 'hours', text: 'Pose les horaires sur la vitrine.', cond: ['flag', 'hours'], done: [['startClock'], ['openCatalog']] },
   ] },
   { id: 'Q04', title: '18 h 12', requires: ['Q03'], steps: [
-    { id: 'nora', text: 'Nora arrive à 18 h 12 : reçois-la au comptoir.', cond: ['personDecided', 'nora'] },
+    { id: 'nora', text: 'Ta première cliente arrive à 18 h 12 : reçois-la au comptoir.', cond: ['personDecided', 'nora'] },
   ] },
   { id: 'Q05', title: 'Le premier embouteillage', requires: ['Q04'], steps: [
-    { id: 'serve', text: 'Reçois Malik, Lucie et Sami. Décide pour chacun : vendre, essai ou refus.', cond: ['allDecided'] },
+    { id: 'serve', text: 'Reçois les trois personnes suivantes. Décide pour chacune : vendre, essai ou refus.', cond: ['allDecided'] },
     { id: 'leak', text: 'Fuite devant les WC : ferme la cabine, nettoie, rouvre-la.', cond: ['leakSettled'] },
   ] },
   { id: 'Q06', title: 'La caisse', requires: ['Q05'], steps: [
     { id: 'close', text: 'Laisse sortir les derniers clients, puis baisse le rideau.', cond: ['eveningOver'] },
-    { id: 'pc', text: 'Ouvre le PC du bureau et clôture la caisse.', cond: ['closedDay', 1], done: [['ringClose']] },
-    { id: 'ticket', text: 'Accroche le vieux ticket « 18 h 12 · repartis avant badge » au mur.', cond: ['flag', 'ticketHung'] },
+    { id: 'pc', text: 'Ouvre le PC du bureau et clôture la caisse : Marc veut savoir combien il reste.', cond: ['closedDay', 1], done: [['ringClose']] },
+    { id: 'ticket', text: 'Un vieux ticket était au fond du tiroir-caisse : « 18 h 12 · repartis avant badge ». Accroche-le au mur.', cond: ['flag', 'ticketHung'] },
   ] },
   { id: 'Q07', title: '« J’ai payé pour courir »', requires: ['Q06'], start: [['openCatalog']], steps: [
     { id: 'next', text: 'Passe au jour 2 depuis le PC.', cond: ['dayAtLeast', 2], done: [['ring', 'marc_axial']] },
@@ -195,22 +195,35 @@ export function objectiveOf(state) {
 }
 
 // --- Appels --------------------------------------------------------------------------
+// Mots du moment, dans une réplique, une réponse ou le mot de Marc (call null) : {caisse}, la caisse à la clôture du jour de l'appel, sinon celle du
+// moment ; {toi}, « , Samir » ou rien. Une seule passe et des fonctions : un prénom comme « $& » ou « {caisse} » reste ce qu'il est.
+const WORDS = Object.freeze({
+  caisse: (s, call) => eur(s.report?.[call?.day]?.closing ?? s.cashCents).replace(' ', '\u00a0'),
+  toi: (s) => (s.hero?.name ? `, ${s.hero.name}` : ''),
+});
+export const callText = (state, call, text) => text.replace(/\{(caisse|toi)\}/g, (_, word) => WORDS[word](state, call));
+const repliesOf = (state, call, answer) => answer.reply.map((l) => callText(state, call, l));
+const personOf = (call) => call.callId.split('_')[0];      // « marc_intro » → « marc » : son visage (data/bodies.js)
+
+// Appel tel que l'écran le montre, textes déjà remplis : { ...call, from, role, stranger, person, ask, lines, answers: [{ id, label, reply, set }] }.
+// stranger : il n'a pas encore dit son nom (from et role ne le disent pas, person vaut null) ; ask : 'name' si un champ suit la dernière réplique.
 export function callView(state, call) {
   const def = CALLS[call.callId]; if (!def) return null;
-  const v = (def.variants ?? []).find((x) => CONDITIONS[x.when]?.(state, x.arg ?? x.when) || F(state, x.when));
-  return { ...call, from: def.from, role: def.role, lines: v ? v.lines : def.lines, answers: def.answers };
+  const stranger = Boolean(def.stranger) && call.status !== 'answered'; const { from, role } = stranger ? def.stranger : def;
+  return { ...call, from, role, stranger, person: stranger ? null : personOf(call), ask: def.ask ?? null, lines: def.lines.map((l) => callText(state, call, l)),
+    answers: def.answers.map((a) => ({ ...a, label: callText(state, call, a.label), reply: repliesOf(state, call, a) })) };
 }
 export function answerCall(state, callId, answerId) {
   const call = state.calls.find((c) => c.id === callId); if (!call) return { ok: false, message: 'Appel introuvable.' };
   const def = CALLS[call.callId]; const ans = def.answers.find((a) => a.id === answerId);
   if (!ans) return { ok: false, message: 'Réponse inconnue.' };
-  if (call.status === 'answered') return { ok: true, replay: true, reply: ans.reply };           // rejouer ne refait aucun effet
+  if (call.status === 'answered') return { ok: true, replay: true, reply: repliesOf(state, call, ans) };           // rejouer ne refait aucun effet
   call.status = 'answered'; call.answer = answerId; call.answeredAt = Math.round(state.t);
   Object.assign(state.quests.flags, ans.set ?? {});
   if (ans.set?.pricesAsked) state.quests.flags.tutorialShop = state.quests.flags.tutorialShop ?? 'bench_kit';
   emit(state, 'CallAnswered', { call: call.id, answer: answerId });
   updateQuests(state);
-  return { ok: true, reply: ans.reply };
+  return { ok: true, reply: repliesOf(state, call, ans) };
 }
 export function ignoreCall(state, callId) { const c = state.calls.find((x) => x.id === callId); if (c && c.status === 'ringing') { c.status = 'missed'; updateQuests(state); } return { ok: Boolean(c) }; }
 export { addEntry };

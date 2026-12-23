@@ -20,9 +20,11 @@ const firstName = (full) => String(full ?? '').trim().split(/\s+/)[0];
 const byId = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 const visitorsOf = (state) => Object.values(state.visitors);
 
+// Qui appelle : rien tant qu'il n'a pas dit son nom, l'affichage écrit alors « Le téléphone sonne au bureau ».
+const callerName = (callId) => (CALLS[callId]?.stranger ? '' : firstName(CALLS[callId]?.from));
 function callSignals(state) {
   return state.calls.filter((c) => c.status === 'ringing').map((c) => ({
-    kind: 'call', id: c.id, callId: c.callId, name: firstName(CALLS[c.callId]?.from), label: SIGNAL_TEXT.call,
+    kind: 'call', id: c.id, callId: c.callId, name: callerName(c.callId), label: SIGNAL_TEXT.call,
     minutes: c.day === state.day ? minutes(state.t - c.t) : 0, x: PHONE_POINT.x, z: PHONE_POINT.z,
   }));
 }

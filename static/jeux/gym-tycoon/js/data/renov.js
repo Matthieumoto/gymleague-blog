@@ -37,7 +37,8 @@ const BINARY = F(['sheet', 'web']);
 export const isBinary = (zone) => BINARY.includes(zone.kind);               // drap et toile : 0 ou 100, rien entre les deux
 export const REACH_OF = F({ broom: 3.3, cloth: 2 });                        // m de l'œil au point touché : au balai, 2,8 m devant soi, tête baissée de 30° ; un drap se prend à la main : 2 m
 export const STROKE_R = F({ broom: 0.55, cloth: 0.22 });                    // m : rayon du trait
-export const DIRT_CLEAN = 0.15;                                             // saleté d'une machine (it.dirt) sous laquelle il n'y a rien à faire
+export const DIRT_CLEAN = 0.05;                                             // saleté d'une machine (it.dirt) jusqu'à laquelle il n'y a rien à faire : une machine neuve et des WC nettoyés sont à 0,05
+export const isDirty = (item) => item.dirt > DIRT_CLEAN;
 // Gestes d'une seule traite, rangés avec ceux du ménage : la commande du jeu (sim/interactions.js) part à la fin du maintien. sec : durée.
 export const HELD_ACTIONS = F({ clean_wc: F({ tool: 'cloth', sec: 1.8 }), clean_sink: F({ tool: 'cloth', sec: 1.8 }), leak_clean: F({ tool: 'broom', sec: 2 }) });
 
@@ -47,7 +48,7 @@ export const RENOV_TEXT = F({
   closed: 'La cabine est fermée.', first_water: 'Nettoie d’abord la cuvette et le lavabo.',
 });
 
-// Pour le rendu seulement : traces plus claires dans la poussière, là où étaient les machines (Marc en parle à l'appel). Centre x et z,
+// Pour le rendu seulement : traces plus claires dans la poussière, là où étaient les machines (le loueur les a reprises la veille). Centre x et z,
 // largeur w (sur x) et profondeur d (sur z).
 export const MARKS = F([
   { x: 3.2, z: 6.6, w: 1.3, d: 1.3 }, { x: 8.9, z: 6.9, w: 0.9, d: 2.1 }, { x: 10.4, z: 6.9, w: 0.9, d: 2.1 }, { x: 8.6, z: 2.7, w: 0.6, d: 1.1 },

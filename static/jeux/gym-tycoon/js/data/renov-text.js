@@ -4,8 +4,8 @@ const F = Object.freeze;
 
 // Invite d'une zone, par genre. Le geste se tient : l'interface ajoute « (maintenir) ».
 export const HOLD_TEXT = F({ sheet: 'Retirer le drap', web: 'Enlever la toile d’araignée', glass: 'Nettoyer la vitrine', floor: 'Balayer le sol' });
-// Debout sur le premier sol à balayer, regard trop haut : la poussière est à ses pieds.
-export const LOOK_DOWN = 'Baisse les yeux pour balayer';
+// Debout sur le premier sol à balayer, regard trop haut : la poussière est à ses pieds. On parle du sol, jamais de ses yeux (contrat J3b, H42).
+export const AIM_FLOOR = 'Vise le sol pour balayer';
 // Touche tenue, outil immobile, plus rien à nettoyer sous lui : dit une fois par genre.
 export const HINT_TEXT = F({ floor: 'Tourne la tête ou avance pour balayer plus loin.', glass: 'Tourne la tête pour frotter plus loin.' });
 export const WIPE_TEXT = F({

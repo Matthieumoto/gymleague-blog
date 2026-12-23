@@ -9,6 +9,7 @@ import { dayWindow, arrivalTime, promisedTime } from './evening.js';
 import { processDue, hasAccess, refreshAggregates } from './contracts.js';
 import { nextId } from './ids.js';
 import { purgeState } from './purge.js';
+import { trialTime } from './retry.js';
 
 // Les personnes scénarisées n'arrivent qu'au premier soir : une purge qui viderait `people` plus tard ne doit pas les recréer.
 export function ensurePeople(state) {
@@ -185,17 +186,18 @@ export function generateReviews(state, day) {
 // Un essai gratuit attend déjà cette personne : une seule venue par soir, un second serait perdu (onePerEvening).
 export const trialPlanned = (state, personId) => (state.callbacks ?? []).some((c) => c.free && c.personId === personId);
 
-// Q08 : proposer un nouvel essai gratuit à une personne, au créneau comparable à celui du problème.
+// Q08 : proposer un nouvel essai gratuit à une personne, au créneau comparable à celui du problème, puis à l'ouverture (sim/retry.js).
+// { ok, day, early } : early, elle vient dès l'ouverture.
 export function proposeTrial(state, reviewId) {
   const r = state.reviews.find((x) => x.id === reviewId);
   if (!r || !r.visitId) return { ok: false, message: 'Cet avis ne vient pas d’une visite identifiée.' };
   const first = state.visits[r.visitId]; const p = state.people[r.personId];
   if (!first || !p) return { ok: false, message: 'La visite de cet avis n’est plus dans le journal.' };
   if (trialPlanned(state, p.id)) return { ok: false, message: `Un essai est déjà prévu pour ${p.name}.` };
-  (state.callbacks ??= []).push({ personId: p.id, day: state.day + 1, t: first.t0, free: true, retryOf: r.visitId, need: r.need });
+  const { t, early } = trialTime(state, first); (state.callbacks ??= []).push({ personId: p.id, day: state.day + 1, t, free: true, retryOf: r.visitId, need: r.need });
   if (state.quests.flags.recoveryFailed) state.quests.flags.recoveryFailed = false;      // nouvel essai : l'ancien retour ne compte plus
   p.fixedVerified = false; emit(state, 'TrialProposed', { person: p.id, retryOf: r.visitId });
-  return { ok: true, day: state.day + 1 };
+  return { ok: true, day: state.day + 1, early };
 }
 
 // Comparaison « première visite / retour » à partir du journal.

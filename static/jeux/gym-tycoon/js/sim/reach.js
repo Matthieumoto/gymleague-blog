@@ -1,18 +1,19 @@
 // Visée en première personne (module pur) : depuis l'œil et une direction, la cible la plus proche à portée,
 // cachée par les murs intérieurs et les meubles. Cibles : points d'action du tutoriel disponibles (when()), PC et comptoir
-// (des lieux), téléphone du bureau, zones à nettoyer, machines posées et clients (à inspecter). La position des clients est fournie par
-// l'appelant (rendu interpolé).
+// (des lieux), téléphone et carnet du bureau, bonnet du lendemain, zones à nettoyer, machines posées et clients (à inspecter). La position des
+// clients est fournie par l'appelant (rendu interpolé).
 // Repère : x vers la droite, z s'éloigne de la façade, y vertical. Cap 0 = regard vers +z, cap positif vers +x.
 import { DEFS } from '../data/catalog.js';
-import { hotspotOf, WC_HOTSPOTS, WC_SCREENS, ITEM_HEIGHT, DEFAULT_ITEM_HEIGHT, PERSON } from '../data/hotspots.js';
+import { hotspotOf, WC_BOWL, WC_HOTSPOTS, WC_SCREENS, ITEM_HEIGHT, DEFAULT_ITEM_HEIGHT, PERSON } from '../data/hotspots.js';
 import { REACH_OF } from '../data/renov.js';
 import { INTERACTIONS } from './interactions.js';
 import { zonesLeft } from './cleaning.js';
-import { WALLS, FURNITURE, COUNTER, PC, PHONE, footprint, rotVec } from './geometry.js';
+import { capOnMat } from './evening.js';
+import { WALLS, FURNITURE, COUNTER, PC, PHONE, NOTEBOOK, CAP, footprint, rotVec } from './geometry.js';
 
 export const REACH = 2;                 // m, de l'œil à la cible ; une cible peut avoir la sienne (reach : un balai va plus loin que la main)
 export const REACH_MARGIN = 0.5;        // tolérance de interactAt (le rendu interpole, la simulation avance par pas)
-const PLACE_LABEL = Object.freeze({ pc: 'PC du bureau', counter: 'Comptoir', phone: 'Téléphone du bureau' });
+const PLACE_LABEL = Object.freeze({ pc: 'PC du bureau', counter: 'Comptoir', phone: 'Téléphone du bureau', notebook: 'Carnet', cap: 'Ton bonnet' });
 const PERSON_LABEL = 'Client';
 const OCCLUDERS = Object.freeze([...WALLS, ...FURNITURE]);
 const TIE = 1e-9;
@@ -40,6 +41,8 @@ const wcScreens = (it) => WC_SCREENS.map((s) => {
 const wcPlaced = (state) => state.items.find((i) => i.def === 'wc' && !i.stored) ?? null;
 // Où se tenir (x, z) pour atteindre un point de la cabine posée.
 export const wcStand = (state, id) => { const it = wcPlaced(state); const h = it && WC_HOTSPOTS[id]; if (!h) return null; const { x, z } = wcPoint(it, { side: h.side, fwd: h.stand }); return { x, z }; };
+// Milieu de la cuvette de la cabine posée, ou null.
+export const wcBowl = (state) => { const it = wcPlaced(state); return it && wcPoint(it, WC_BOWL); };
 // Forme d'un point d'action, disponible ou non (when() n'est pas lu) ; null s'il n'a aucun point (cabine WC absente, id inconnu).
 export function actionTarget(state, id) {
   if (!Object.hasOwn(INTERACTIONS, id)) return null;
@@ -75,13 +78,18 @@ const ZONE_SHAPE = Object.freeze({
 });
 const zoneTargets = (state) => zonesLeft(state).map((z) => ({ ...target(z.id, 'renov', z.name, ZONE_SHAPE[z.kind](z)), reach: REACH_OF[z.tool] ?? REACH }));
 
-// Cibles visables dans l'état : persons = [{ id, x, z, label? }] (positions du rendu).
-export function aimTargets(state, { persons = [] } = {}) {
+// Bonnet sur le paillasson, tant que personne ne l'a ramassé (cap : la mémoire du jeu, Game.capTaken).
+const capTargets = (state, cap) => (cap && capOnMat(state) ? [{ ...target('cap', 'cap', PLACE_LABEL.cap, sphere(CAP, CAP.r)), reach: CAP.reach }] : []);
+
+// Cibles visables dans l'état : persons = [{ id, x, z, label? }] (positions du rendu) ; cap : false une fois le bonnet ramassé.
+export function aimTargets(state, { persons = [], cap = true } = {}) {
   return [
     ...actionTargets(state),
     target('pc', 'pc', PLACE_LABEL.pc, box3(PC, PC.y0, PC.y1)),
     target('counter', 'counter', PLACE_LABEL.counter, box3(COUNTER, COUNTER.y0, COUNTER.y1)),
     target('phone', 'phone', PLACE_LABEL.phone, box3(PHONE, PHONE.y0, PHONE.y1)),
+    target('notebook', 'notebook', PLACE_LABEL.notebook, box3(NOTEBOOK, NOTEBOOK.y0, NOTEBOOK.y1)),
+    ...capTargets(state, cap),
     ...zoneTargets(state),
     ...itemTargets(state),
     ...personTargets(persons),
@@ -130,13 +138,13 @@ function hitsOf(targets, eye, d, reach) {
 }
 
 // Cible visée : { id, kind, label, dist } ou null (rien à portée, ou un mur ou un meuble devant).
-export function aimAt(state, eye, dir, { persons = [], reach = REACH } = {}) {
+export function aimAt(state, eye, dir, { persons = [], reach = REACH, cap = true } = {}) {
   if (!finite3(eye) || !finite3(dir)) return null;
   const len = Math.hypot(dir.x, dir.y, dir.z);
   if (len < 1e-9) return null;
   const d = { x: dir.x / len, y: dir.y / len, z: dir.z / len };
   let first = null;
-  for (const h of hitsOf(aimTargets(state, { persons }), eye, d, reach)) if (!first || h.rank < first.rank - TIE) first = h;
+  for (const h of hitsOf(aimTargets(state, { persons, cap }), eye, d, reach)) if (!first || h.rank < first.rank - TIE) first = h;
   if (!first) return null;
   const best = { id: first.t.id, kind: first.t.kind, label: first.t.label, dist: first.dist };
   const hidden = OCCLUDERS.some((b) => { const t = rayBox(eye, d, b, best.dist); return t !== null && t < best.dist - TIE; });
