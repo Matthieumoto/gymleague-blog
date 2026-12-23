@@ -1,8 +1,8 @@
 // Classement : ce qui est envoyé, et la ligne du joueur connecté, toujours affichée.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanName, scorePayload, accountPlayerId, legacyPlayerId } from '../../static/jeu/js/dashboard-api.js';
-import { initDashboard } from '../../static/jeu/js/dashboard-ui.js';
+import { cleanName, scorePayload, legacyPlayerId } from '../../static/jeu/js/classement-api.js';
+import { initDashboard } from '../../static/jeu/js/classement-ui.js';
 import { FakeNode, installFakeDom } from './helpers/fake-dom.mjs';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
@@ -16,31 +16,23 @@ test('pseudo : 2 à 16 lettres ou chiffres, espaces rognés', () => {
 
 test('envoi : seulement les champs prévus, en nombres entiers bornés', () => {
   const state = { totalKg: 2e27, records: 1500, rebirths: 3, counters: { crates: 42 }, kg: 5, levels: {} };
-  assert.deepEqual(scorePayload(state, { id }), { id, totalKg: 2e27, records: 1500, crates: 42, rebirths: 3 });
+  assert.deepEqual(scorePayload(state, { id, proof: 'p' }), { id, proof: 'p', totalKg: 2e27, records: 1500, crates: 42, rebirths: 3 });
   assert.equal(scorePayload(state, { id, name: 'Matt' }).name, 'Matt');
   assert.equal(scorePayload({ totalKg: Infinity, records: 1e12, counters: {} }, { id }).records, 1e9);
   assert.equal(scorePayload({ totalKg: Infinity, records: 0, counters: {} }, { id }).totalKg, 0);
 });
 
-test('identifiant : le même pour un compte sur tous les appareils, différent entre comptes, absent sans compte', async () => {
-  const a = await accountPlayerId('compte-a');
-  assert.match(a, /^[a-f0-9]{32}$/);
-  assert.equal(await accountPlayerId('compte-a'), a);
-  assert.notEqual(await accountPlayerId('compte-b'), a);
-  assert.equal(await accountPlayerId(''), null);
-});
-
 const board = (top, me) => ({ players: 12, totalKg: 1, crates: 1, records: 1, top, ...(me ? { me } : {}) });
 const top10 = Array.from({ length: 10 }, (_, i) => ({ name: `Joueur${i}`, totalKg: 1e6 - i }));
 
-async function mount(answers, { accountRef = 'compte-a', storage = memory() } = {}) {
+async function mount(answers, { member = { id: 'b'.repeat(32), proof: 'p' }, storage = memory() } = {}) {
   installFakeDom([]);
   const root = new FakeNode('section');
   root.hidden = true;
   const calls = [];
   let tick = null;
   const call = async (body) => { calls.push(body); return answers(body, calls.length); };
-  await initDashboard({ root, getState: () => ({ totalKg: 500, records: 1, counters: {} }), accountRef, storage, call, every: (fn) => { tick = fn; } });
+  await initDashboard({ root, getState: () => ({ totalKg: 500, records: 1, counters: {} }), member, storage, call, every: (fn) => { tick = fn; } });
   const settle = () => new Promise((r) => { setTimeout(r, 5); });
   return { root, calls, storage, mine: () => root.querySelectorAll('.is-me'), again: async () => { tick(); await settle(); }, settle };
 }
@@ -50,6 +42,7 @@ test('connexion : le joueur est inscrit et affiché tout de suite, sans rien sai
   const { root, calls, mine } = await mount(() => ({ status: 200, data: board([me], me) }));
   assert.equal(calls.length, 1);
   assert.equal(calls[0].name, undefined);
+  assert.equal(calls[0].proof, 'p');
   assert.equal(root.hidden, false);
   assert.equal(mine().length, 1);
   assert.match(mine()[0].textContent, /Athlète 4821 \(toi\)/);
@@ -65,7 +58,7 @@ test('envoi refusé : le joueur se voit quand même, puis est inscrit à l’ess
   let open = false;
   const { root, mine, again } = await mount((body) => {
     if (!body) return { status: 200, data: board(top10) };
-    return open ? { status: 200, data: board(top10, { rank: 11, name: 'Zoé', totalKg: 500 }) } : { status: 429, data: { error: 'refused' } };
+    return open ? { status: 200, data: board(top10, { rank: 11, name: 'Zoé', totalKg: 500 }) } : { status: 503, data: { error: 'refused' } };
   });
   assert.equal(mine().length, 1);
   assert.match(mine()[0].textContent, /Ta partie/);
@@ -100,9 +93,17 @@ test('changer de pseudo : envoyé, et un pseudo pris est signalé sans perdre sa
   assert.equal(mine().length, 1);
 });
 
-test('sans compte : classement en lecture, aucun envoi', async () => {
-  const { calls, mine, root } = await mount(() => ({ status: 200, data: board(top10) }), { accountRef: '' });
+test('identité absente : il se voit, on lui dit de recharger, aucun envoi', async () => {
+  const { calls, mine, root } = await mount(() => ({ status: 200, data: board(top10) }), { member: null });
   assert.deepEqual(calls, [undefined]);
+  assert.equal(mine().length, 1);
+  assert.match(root.querySelector('.dash-message').textContent, /Recharge la page/);
+});
+
+test('score retiré à sa demande : dit clairement, sans sa ligne, et plus aucun envoi', async () => {
+  const { calls, mine, root, again } = await mount((body) => (body ? { status: 410, data: { error: 'refused' } } : { status: 200, data: board(top10) }));
   assert.equal(mine().length, 0);
-  assert.equal(root.hidden, false);
+  assert.match(root.querySelector('.dash-message').textContent, /à ta demande/);
+  await again();
+  assert.equal(calls.filter(Boolean).length, 1);
 });

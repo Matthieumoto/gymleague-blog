@@ -6,19 +6,32 @@ import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import fs from 'node:fs';
+import os from 'node:os';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const here = path.dirname(fileURLToPath(import.meta.url));
 const APP = process.env.GL_APP_DIR ?? '/home/user/gymleague';
 const PORT = 8771; const BASE = `http://127.0.0.1:${PORT}`;
 const DB = 'GymLeague_test';
-const sql = (q) => execFileSync('mysql', ['-uroot', DB, '-N', '-e', q], { encoding: 'utf8' }).trim();
+const sql = (q) => execFileSync('mysql', [`-u${process.env.GL_DB_USER ?? 'root'}`, DB, '-N', '-e', q], { encoding: 'utf8' }).trim();
 const email = `e2e-${Date.now()}@test.invalid`;
 const hash = execFileSync('php', ['-r', "echo password_hash('motdepasse-test', PASSWORD_DEFAULT);"], { encoding: 'utf8' });
 sql(`INSERT INTO users (first_name,last_name,email,password_hash,weight_kg) VALUES ('E2E','','${email}','${hash}',70)`);
 const uid = sql(`SELECT id FROM users WHERE email='${email}'`);
 
-const server = spawn('php', ['-S', `127.0.0.1:${PORT}`, '-t', APP, path.join(here, 'router.php')], { env: { ...process.env, GYMLEAGUE_DB: DB }, stdio: 'ignore' });
+// Classement : copie à part, avec le même secret de test des deux côtés (comme en ligne : api-jeu/ à côté de app/).
+const boardDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gl-classement-'));
+const secretPhp = `<?php return ['secret' => '${'ab'.repeat(32)}'];`;
+const appSecret = path.join(APP, 'config/classement.php');
+assert.ok(!fs.existsSync(appSecret), 'config/classement.php existe déjà : test refusé pour ne pas l’écraser');
+fs.cpSync(path.join(here, '../../server/api-jeu'), path.join(boardDir, 'api-jeu'), { recursive: true });
+fs.mkdirSync(path.join(boardDir, 'app/config'), { recursive: true });
+fs.writeFileSync(path.join(boardDir, 'app/config/classement.php'), secretPhp);
+fs.writeFileSync(appSecret, secretPhp);
+const mine = (page) => page.waitForSelector('#dashboard .is-me .dash-name', { state: 'attached', timeout: 20000 }).then((n) => n.textContent());
+
+const server = spawn('php', ['-S', `127.0.0.1:${PORT}`, '-t', APP, path.join(here, 'router.php')], { env: { ...process.env, GYMLEAGUE_DB: DB, GL_SCORES_DIR: boardDir }, stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 800));
 const browser = await chromium.launch();
 const results = [];
@@ -55,6 +68,8 @@ try {
   await A.waitForSelector('#gate', { state: 'hidden' });
   await A.waitForFunction(() => /Enregistré à/.test(document.getElementById('sync-status').textContent), null, { timeout: 20000 });
   ok(true, 'A : « Enregistré à … » affiché après import');
+  const nameA = await mine(A);
+  ok(/^Athlète \d{4} \(toi\)$/.test(nameA), 'A : affiché dans le classement dès l’entrée, sans rien saisir');
   ok(sql(`SELECT origin FROM game_saves WHERE user_id=${uid}`) === 'import_local', 'A : origine « import_local » tracée');
   await A.waitForTimeout(600);
   for (let i = 0; i < 15; i += 1) await push(A);
@@ -93,6 +108,7 @@ try {
   await B.click('text=Reprendre sur cet appareil', { timeout: 8000 });
   await B.waitForSelector('#gate', { state: 'hidden', timeout: 25000 });
   ok(true, 'B : « Reprendre sur cet appareil » fonctionne');
+  ok(await mine(B) === nameA && await B.evaluate(() => document.querySelectorAll('.dash-top li').length) === 1, 'B : même joueur au classement, sans doublon');
   // ---------- réinitialisation ----------
   await closeDialogs(B); await jsClick(B, '#reset'); await jsClick(B, '#reset-confirm');
   await B.waitForTimeout(2500);
@@ -102,6 +118,7 @@ try {
 } finally {
   await browser.close();
   server.kill();
+  fs.unlinkSync(appSecret);
   sql(`DELETE FROM users WHERE id=${uid}`);
 }
 const failed = results.filter(([c]) => !c).length;

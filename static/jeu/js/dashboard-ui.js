@@ -1,25 +1,18 @@
-// Bloc « Classement » entre le jeu et le texte : totaux, dix premiers, et toujours la ligne du joueur connecté.
+// Bloc « Classement » entre le jeu et le texte : totaux, dix premiers, inscription par pseudo.
 // Caché si le serveur ne répond pas (partie jouée hors ligne ou en local sans PHP).
 import { h } from './dom.js';
 import { formatKg, formatInt } from './format.js';
 import { rankFor } from './ranks.js';
-import { cleanName, scorePayload, accountPlayerId, legacyPlayerId, forgetLegacy, callScores } from './dashboard-api.js';
+import { cleanName, scorePayload, loadPlayer, savePlayer, newPlayerId, callScores } from './dashboard-api.js';
 
 const SEND_EVERY_MS = 60_000;
-const UNREACHABLE = 'Classement injoignable, nouvel essai dans une minute.';
 const MESSAGES = { 400: 'Pseudo refusé : 2 à 16 lettres ou chiffres.', 409: 'Ce pseudo est déjà pris.', 429: 'Trop d’essais, réessaie dans un moment.', 503: 'Classement complet pour l’instant.' };
 
 const stat = (label, value) => h('div', { class: 'dash-stat' }, h('strong', { class: 'num' }, value), h('span', {}, label));
 
-const line = (p, { mine = false, place = null } = {}) => h('li', { class: mine ? 'is-me' : '', 'data-place': place },
-  h('span', { class: 'dash-name' }, mine ? `${p.name} (toi)` : String(p.name)), h('span', { class: 'muted' }, rankFor(p.totalKg).name),
-  h('strong', { class: 'num' }, `${formatKg(p.totalKg)} kg`));
-
-export async function initDashboard({ root, getState, accountRef, storage = window.localStorage, call = callScores, every = setInterval }) {
+export function initDashboard({ root, getState, storage = window.localStorage }) {
   if (!root) return;
-  const id = await accountPlayerId(accountRef);
-  let me = null; // dernière place confirmée par le serveur : { rank, name, totalKg }
-  let busy = false;
+  let player = loadPlayer(storage);
   const stats = h('div', { class: 'dash-stats' });
   const list = h('ol', { class: 'dash-top' });
   const form = h('div', { class: 'dash-join' });
@@ -32,50 +25,69 @@ export async function initDashboard({ root, getState, accountRef, storage = wind
     stats.replaceChildren(
       stat('joueurs', formatInt(data.players)), stat('kg soulevés ensemble', formatKg(data.totalKg)),
       stat('caisses ouvertes', formatInt(data.crates)), stat('records battus', formatInt(data.records)));
-    const rows = data.top.map((p) => line(p, { mine: me?.name === p.name }));
-    // Hors des dix premiers, ou pas encore accepté par le serveur : le joueur connecté se voit quand même.
-    if (id && !data.top.some((p) => p.name === me?.name)) {
-      rows.push(line(me ?? { name: 'Ta partie', totalKg: getState().totalKg }, { mine: true, place: me?.rank ?? '–' }));
-    }
-    list.replaceChildren(...(rows.length ? rows : [h('li', { class: 'muted' }, 'Personne pour l’instant.')]));
+    list.replaceChildren(...data.top.map((p) => h('li', { class: player?.name === p.name ? 'is-me' : '' },
+      h('span', { class: 'dash-name' }, String(p.name)), h('span', { class: 'muted' }, rankFor(p.totalKg).name),
+      h('strong', { class: 'num' }, `${formatKg(p.totalKg)} kg`))));
+    if (!data.top.length) list.replaceChildren(h('li', { class: 'muted' }, 'Personne pour l’instant : sois le premier.'));
   }
 
   function paintForm() {
-    const input = h('input', { type: 'text', class: 'dash-input', maxlength: '16', autocomplete: 'nickname', placeholder: 'Nouveau pseudo', 'aria-label': 'Nouveau pseudo pour le classement' });
-    const rename = () => {
+    if (player) {
+      form.replaceChildren(h('p', {}, `Tu apparais sous le nom « ${player.name} ».`),
+        h('button', { type: 'button', class: 'btn-quiet', onclick: leave }, 'Quitter et effacer mon score'));
+      return;
+    }
+    const input = h('input', { type: 'text', class: 'dash-input', maxlength: '16', autocomplete: 'nickname', placeholder: 'Ton pseudo', 'aria-label': 'Pseudo pour le classement' });
+    const join = () => {
       const name = cleanName(input.value);
       if (!name) { message.textContent = MESSAGES[400]; return; }
-      send(name);
+      send({ id: newPlayerId(), name });
     };
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') rename(); });
-    form.replaceChildren(input, h('button', { type: 'button', class: 'btn-solid', onclick: rename }, 'Changer de pseudo'),
-      h('p', { class: 'muted dash-note' }, `Tu apparais sous le nom « ${me.name} ». Ce nom et tes scores de jeu sont publics, jamais ton prénom ni ton e-mail. `, h('a', { href: '/mentions-legales/' }, 'En savoir plus')));
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); });
+    form.replaceChildren(input, h('button', { type: 'button', class: 'btn-solid', onclick: join }, 'Rejoindre'),
+      h('p', { class: 'muted dash-note' }, 'En rejoignant, ton pseudo et tes scores sont envoyés à gymleague.fr. Pas d’e-mail ni de compte. ', h('a', { href: '/mentions-legales/' }, 'En savoir plus')));
   }
 
-  // name : seulement quand le joueur en change. Sans lui, le serveur garde le nom connu ou en donne un.
-  async function send(name) {
-    if (busy) { if (name) message.textContent = 'Envoi en cours, réessaie dans un instant.'; return; }
-    busy = true;
-    try {
-      const replaces = legacyPlayerId(storage);
-      const { status, data } = await call(scorePayload(getState(), { id, name, replaces }));
-      if (status !== 200 || !data?.me) {
-        message.textContent = name ? MESSAGES[status] ?? UNREACHABLE : UNREACHABLE;
-        if (!name) paint((await call()).data);
-        return;
-      }
-      if (replaces) forgetLegacy(storage);
-      const renamed = me?.name !== data.me.name;
-      me = data.me;
-      message.textContent = '';
-      paint(data);
-      if (renamed) paintForm();
-    } finally {
-      busy = false;
+  async function send(who) {
+    const joining = player?.id !== who.id;
+    const { status, data } = await callScores(scorePayload(getState(), who));
+    if (status === 410) { // effacé ailleurs (autre onglet) : on oublie le pseudo
+      player = null;
+      savePlayer(storage, null);
+      paintForm();
+      return;
     }
+    if (!joining && player?.id !== who.id) return; // parti pendant l'envoi
+    if (status !== 200) {
+      if (player !== who || status === 409) message.textContent = MESSAGES[status] ?? 'Classement injoignable.';
+      return;
+    }
+    player = who;
+    savePlayer(storage, player);
+    message.textContent = '';
+    paint(data);
+    if (joining) paintForm();
   }
 
-  const refresh = async () => (id ? send() : paint((await call()).data));
-  every(() => { if (!document.hidden) refresh(); }, SEND_EVERY_MS);
-  await refresh();
+  async function leave() {
+    const { status, data } = await callScores({ action: 'delete', id: player.id });
+    if (status !== 200) { message.textContent = 'Impossible d’effacer pour l’instant, réessaie.'; return; }
+    player = null;
+    savePlayer(storage, null);
+    message.textContent = 'Ton score est effacé du classement.';
+    paintForm();
+    paint(data);
+  }
+
+  const refresh = async () => {
+    if (document.hidden) return;
+    const saved = loadPlayer(storage);
+    if (player && !saved) { player = null; paintForm(); } // quitté dans un autre onglet
+    if (player) await send(player);
+    else paint((await callScores()).data);
+  };
+
+  paintForm();
+  callScores().then(({ data }) => paint(data)).then(() => { if (player) send(player); });
+  setInterval(refresh, SEND_EVERY_MS);
 }
