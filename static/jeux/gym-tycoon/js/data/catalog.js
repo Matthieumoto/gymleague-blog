@@ -1,17 +1,19 @@
 // Catalogue : références stables. Dimensions en mètres (repères de conception, pas des cotes constructeur).
-// Chaque référence : emprise (w × d), zone d'usage devant la machine, disciplines fournies, capacité, durée d'usage.
+// Chaque référence : emprise hors tout du modèle (w × d, barre et disques compris : deux machines se collent à cette largeur), profondeur
+// utile depuis le dos (use.d : le client se tient devant ; rien n'est réservé sur les côtés), disciplines fournies, capacité, durée d'usage.
+// frame : largeur du châssis au sol, quand la machine est plus large que lui.
 export const DEFS = Object.freeze({
-  bench:        { id: 'bench', name: 'Banc bleu', family: 'Charges libres', w: 1.3, d: 1.32, use: { w: 1.9, d: 3.0 }, provides: { bench: 1 }, capacity: 1, color: 0x2457c5, resale: 6000 },
-  dumbbell_rack:{ id: 'dumbbell_rack', name: 'Support d’haltères', family: 'Charges libres', w: 1.2, d: 0.5, use: { w: 1.6, d: 1.6 }, provides: { dumbbells: 1 }, capacity: 1, color: 0x444b57, resale: 3500 },
-  bike_upright: { id: 'bike_upright', name: 'Vélo droit', family: 'Cardio', w: 0.6, d: 1.1, use: { w: 1.1, d: 1.7 }, provides: { bike: 1, cardio: 1 }, capacity: 1, color: 0x2f9d6a, resale: 3500 },
-  kettlebell_rack:{ id: 'kettlebell_rack', name: 'Rack de kettlebells', family: 'Charges libres', w: 1.0, d: 0.5, use: { w: 1.4, d: 1.5 }, provides: { kettlebells: 1 }, capacity: 1, color: 0xc2410c, resale: 3000 },
-  carry_lane:   { id: 'carry_lane', name: 'Couloir de portage', family: 'Circuit 8', w: 1.0, d: 4.0, use: { w: 1.0, d: 4.0 }, provides: { carry: 1 }, capacity: 1, walkable: true, color: 0xe6b422, resale: 2500 },
-  treadmill:    { id: 'treadmill', name: 'Tapis de course reconditionné', family: 'Cardio', w: 0.92, d: 2.09, use: { w: 1.4, d: 3.0 }, provides: { run: 1, cardio: 1 }, capacity: 1, color: 0x30343b, resale: 9000 },
-  lockers:      { id: 'lockers', name: 'Module de quatre casiers', family: 'Services', w: 2.0, d: 0.5, use: { w: 2.0, d: 1.2 }, provides: { locker: 4 }, capacity: 4, color: 0x8a9099, resale: 3000 },
-  pec_fly:      { id: 'pec_fly', name: 'Pec deck / oiseau à charge guidée', family: 'Machines guidées', w: 1.15, d: 1.35, use: { w: 1.9, d: 2.3 }, provides: { chest: 1 }, capacity: 1, color: 0x6b7280, resale: 14000 },
-  lat_pulldown: { id: 'lat_pulldown', name: 'Tirage vertical iso-latéral à disques', family: 'Machines à disques', w: 1.5, d: 1.9, use: { w: 2.2, d: 2.6 }, provides: { lat: 1 }, capacity: 1, color: 0x1f2a44, resale: 18000 },
-  leg_curl:     { id: 'leg_curl', name: 'Leg curl assis à disques', family: 'Machines à disques', w: 1.0, d: 1.9, use: { w: 1.5, d: 2.6 }, provides: { legs: 1 }, capacity: 1, color: 0x3b3f46, resale: 12000 },
-  wc:           { id: 'wc', name: 'Cabine WC et lavabo', family: 'Services', w: 1.6, d: 1.6, use: { w: 1.6, d: 2.4 }, provides: { wc: 1 }, capacity: 1, color: 0xdfe3e8, resale: 2500 },
+  bench:        { id: 'bench', name: 'Banc bleu', family: 'Charges libres', w: 1.9, d: 1.32, frame: 1.3, use: { d: 3.0 }, provides: { bench: 1 }, capacity: 1, color: 0x2457c5, resale: 6000 },
+  dumbbell_rack:{ id: 'dumbbell_rack', name: 'Support d’haltères', family: 'Charges libres', w: 1.17, d: 0.5, use: { d: 1.6 }, provides: { dumbbells: 1 }, capacity: 1, color: 0x444b57, resale: 3500 },
+  bike_upright: { id: 'bike_upright', name: 'Vélo droit', family: 'Cardio', w: 0.585, d: 1.1, use: { d: 1.7 }, provides: { bike: 1, cardio: 1 }, capacity: 1, color: 0x2f9d6a, resale: 3500 },
+  kettlebell_rack:{ id: 'kettlebell_rack', name: 'Rack de kettlebells', family: 'Charges libres', w: 1.0, d: 0.5, use: { d: 1.5 }, provides: { kettlebells: 1 }, capacity: 1, color: 0xc2410c, resale: 3000 },
+  carry_lane:   { id: 'carry_lane', name: 'Couloir de portage', family: 'Circuit 8', w: 1.0, d: 4.0, use: { d: 4.0 }, provides: { carry: 1 }, capacity: 1, walkable: true, color: 0xe6b422, resale: 2500 },
+  treadmill:    { id: 'treadmill', name: 'Tapis de course reconditionné', family: 'Cardio', w: 0.92, d: 2.09, use: { d: 3.0 }, provides: { run: 1, cardio: 1 }, capacity: 1, color: 0x30343b, resale: 9000 },
+  lockers:      { id: 'lockers', name: 'Module de quatre casiers', family: 'Services', w: 2.0, d: 0.5, use: { d: 1.2 }, provides: { locker: 4 }, capacity: 4, color: 0x8a9099, resale: 3000 },
+  pec_fly:      { id: 'pec_fly', name: 'Pec deck / oiseau à charge guidée', family: 'Machines guidées', w: 1.12, d: 1.35, use: { d: 2.3 }, provides: { chest: 1 }, capacity: 1, color: 0x6b7280, resale: 14000 },
+  lat_pulldown: { id: 'lat_pulldown', name: 'Tirage vertical iso-latéral à disques', family: 'Machines à disques', w: 1.5, d: 1.9, use: { d: 2.6 }, provides: { lat: 1 }, capacity: 1, color: 0x1f2a44, resale: 18000 },
+  leg_curl:     { id: 'leg_curl', name: 'Leg curl assis à disques', family: 'Machines à disques', w: 0.985, d: 1.9, use: { d: 2.6 }, provides: { legs: 1 }, capacity: 1, color: 0x3b3f46, resale: 12000 },
+  wc:           { id: 'wc', name: 'Cabine WC et lavabo', family: 'Services', w: 1.6, d: 1.6, use: { d: 2.4 }, provides: { wc: 1 }, capacity: 1, color: 0xdfe3e8, resale: 2500 },
 });
 
 // Offres : ce que le joueur achète. « delivers » = références livrées. Occasion : livrée tout de suite ; neuf : le lendemain.

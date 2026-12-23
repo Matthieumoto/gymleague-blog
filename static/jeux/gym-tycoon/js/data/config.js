@@ -13,7 +13,9 @@ export const CFG = Object.freeze({
   // Heures d'ouverture : premier soir 17 h 30–19 h (horloge lancée à 18 h), puis 17 h 30–19 h 30. preopenCurtain, dayCurtain : le rideau
   // ne se baisse pas plus tôt, même salle vide. Avec speeds.calm, chaque soirée dure ainsi au moins 150 s réelles, la première comprise :
   // le serveur refuse plus d'une journée par 120 s (docs/jeux/etat-v2.md §4 règle 2). Refaire la mesure avant de changer l'un ou l'autre.
-  open: Object.freeze({ preopenStart: at(17, 30), preopenEnd: at(19), preopenCurtain: at(18, 40), dayStart: at(17, 30), dayEnd: at(19, 30), dayCurtain: at(18, 30) }),
+  // afterFirst : dès le jour 2, le rideau attend aussi 13 min après le premier client. Un soir où il vient tard, l'horloge a déjà avancé
+  // jusqu'à lui (lull) : sans cela, la soirée passerait sous la durée que le serveur exige.
+  open: Object.freeze({ preopenStart: at(17, 30), preopenEnd: at(19), preopenCurtain: at(18, 40), dayStart: at(17, 30), dayEnd: at(19, 30), dayCurtain: at(18, 30), afterFirst: 13 * 60 }),
   // Pointe de 18 h 12, dès le jour 2 : [nombre aléatoire u, heure d'arrivée], droites entre les points. La moitié du monde arrive entre
   // 17 h 58 et 18 h 23, le dernier avant 18 h 27. Points réglés sur la durée des soirées (13 à 16 min à ×1) : le dernier client arrive
   // assez tard quand il y a peu de monde, pas trop quand il y en a beaucoup. Mesure à refaire : tests/tycoon/mesure-soirees.mjs.
@@ -27,6 +29,10 @@ export const CFG = Object.freeze({
   // Secondes de jeu par seconde réelle. calm : salle vide seulement (voir open.dayCurtain) ; wait : touche « laisser passer le temps », tant que
   // personne n'a besoin du joueur (Game.canWait).
   speeds: Object.freeze({ normal: 6, fast: 12, calm: 18, wait: 18 }),
+  // Avant le premier client, tout prêt : l'horloge avance d'elle-même jusqu'à lead s de jeu avant lui (25 s réelles : la première fois, la femme devant
+  // la vitre a ce moment à elle), si l'attente en vaut la peine (least). calm : secondes réelles sans rien à faire avant de partir ; hold : s'il
+  // reste une machine à poser ou une étape à faire, joueur immobile ; sec : durée du passage. floor : durée réelle minimale gardée à la journée.
+  lull: Object.freeze({ lead: 150, least: 60, calm: 3, hold: 9, sec: 1.6, floor: 150 }),
   stepSec: 1,
   satisfaction: Object.freeze({ weightProgram: 45, weightWait: 20, weightClean: 15, weightService: 10, weightPrice: 10, promiseKept: 5, promiseBroken: -15, impossibleCap: 45, signThreshold: 60, memoryStart: 70, memoryKeep: 0.65 }),
   renewal: Object.freeze({ repeatedPenalty: 10, rivalPenalty: 8, rivalCheaper: 0.2, fixedBonus: 5, keepAt: 70, askAt: 50 }),

@@ -127,6 +127,7 @@ export function placeItem(state, { uid: invUid = null, itemId = null, x, z, rot 
     item = state.items.find((i) => i.id === itemId);
     if (!item) return { ok: false, message: 'Objet introuvable.' };
     if (item.def === 'bench' && !item.serviceable) return { ok: false, message: 'Il faut d’abord le kit de remise en service.' };
+    const held = item.stored ? null : moveBlock(state, itemId); if (held) return { ok: false, ...held };
   } else {
     inv = state.inventory.find((i) => i.uid === invUid);
     if (!inv) return { ok: false, message: 'Cet objet n’est plus en stock.' };
@@ -148,6 +149,19 @@ export function placeItem(state, { uid: invUid = null, itemId = null, x, z, rot 
 
 // Une machine est occupée tant qu'un visiteur s'en sert (état « use » écrit par la simulation des visites).
 const inUse = (state, itemId) => Object.values(state.visitors ?? {}).some((v) => v.stationId === itemId && v.state === 'use');
+
+// Ce qui empêche de déplacer une machine posée : { code: 'busy' | 'claimed' | 'reserved' | 'unknown', message }, ou null si elle est libre. Une machine
+// vers laquelle quelqu'un marche ne bouge pas non plus : il s'installerait dans le vide.
+const CHANGING = Object.freeze(['to_locker', 'dressing', 'to_locker_back']);
+export function moveBlock(state, itemId) {
+  const it = state.items.find((i) => i.id === itemId); const all = Object.values(state.visitors ?? {}); const block = (code, message) => Object.freeze({ code, message });
+  if (!it || it.stored) return block('unknown', 'Rien à déplacer ici.');
+  if (inUse(state, itemId)) return block('busy', 'Quelqu’un s’en sert : attends la fin de sa séance.');
+  if (all.some((v) => v.lockerId === itemId && CHANGING.includes(v.state))) return block('busy', 'Quelqu’un est devant son casier : attends un instant.');
+  if (all.some((v) => v.stationId === itemId) || (it.queue ?? []).length) return block('claimed', 'Quelqu’un vient s’en servir : attends la fin de sa séance.');
+  if ((state.reservations ?? []).some((r) => r.itemId === itemId && r.until > state.t)) return block('reserved', 'Elle est réservée : attends la fin de la réservation.');
+  return null;
+}
 
 export function pickUpItem(state, itemId) {
   const it = state.items.find((i) => i.id === itemId);

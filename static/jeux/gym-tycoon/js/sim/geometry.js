@@ -24,19 +24,17 @@ export function footprint(def, x, z, rot) {
   const hw = (swap ? def.d : def.w) / 2; const hd = (swap ? def.w : def.d) / 2;
   return { x0: x - hw, x1: x + hw, z0: z - hd, z1: z + hd };
 }
+// Zone d'usage : la largeur de la machine (celle du châssis, si la barre dépasse), sur sa profondeur utile : du dos à la place du client. Rien n'est
+// réservé sur les côtés.
 export function useZone(def, x, z, rot) {
-  const [fx, fz] = rotVec(rot);
-  const off = (def.use.d - def.d) / 2;
-  const cx = x + fx * off; const cz = z + fz * off;
-  const swap = rot % 2 !== 0;
-  const hw = (swap ? def.use.d : def.use.w) / 2; const hd = (swap ? def.use.w : def.use.d) / 2;
-  return { x0: cx - hw, x1: cx + hw, z0: cz - hd, z1: cz + hd };
+  const [fx, fz] = rotVec(rot); const off = (def.use.d - def.d) / 2;
+  return footprint({ w: def.frame ?? def.w, d: def.use.d }, x + fx * off, z + fz * off, rot);
 }
+// Place du client, devant la machine : la demi-profondeur, quelle que soit la rotation, puis un pas.
+const STEP_BACK = 0.45;
 export function accessPoint(def, x, z, rot) {
-  const [fx, fz] = rotVec(rot);
-  const swap = rot % 2 !== 0;
-  const half = (swap ? def.w : def.d) / 2;
-  return { x: x + fx * (half + 0.45), z: z + fz * (half + 0.45) };
+  const [fx, fz] = rotVec(rot); const off = def.d / 2 + STEP_BACK;
+  return { x: x + fx * off, z: z + fz * off };
 }
 export const overlaps = (a, b) => a.x0 < b.x1 - EPS && a.x1 > b.x0 + EPS && a.z0 < b.z1 - EPS && a.z1 > b.z0 + EPS;
 const inside = (r) => r.x0 >= -EPS && r.z0 >= -EPS && r.x1 <= ROOM.w + EPS && r.z1 <= ROOM.d + EPS;
@@ -46,22 +44,25 @@ export function circleHitsBox(p, r, b) {
   return dx * dx + dz * dz < r * r;
 }
 
-// Emprises des machines posées et franchissables seulement si leur définition le dit (marquages au sol).
-function itemBoxes(items) {
+// Emprises des machines posées et franchissables seulement si leur définition le dit (marquages au sol). frames : le châssis seul, pour une
+// machine plus large que lui (la barre du banc) ; celle qu'on pose (NEW) compte toujours en entier.
+const NEW = '__new';
+const framed = (def) => (def.frame ? { ...def, w: def.frame } : def);
+function itemBoxes(items, { frames = false } = {}) {
   const out = [];
   for (const it of items) {
     const def = DEFS[it.def];
     if (!def || def.walkable || it.stored) continue;
-    out.push({ id: it.id, name: def.name, ...footprint(def, it.x, it.z, it.rot) });
+    out.push({ id: it.id, name: def.name, ...footprint(frames && it.id !== NEW ? framed(def) : def, it.x, it.z, it.rot) });
   }
   return out;
 }
 // Solides des chemins des clients (comptoir, borne de badge, zones du personnel, machines) ; pour la pose, sans les zones du personnel.
-function solids(items, { forVisitor = true } = {}) { return [COUNTER, KIOSK, ...(forVisitor ? STAFF_ZONES : []), ...itemBoxes(items)]; }
+function solids(items, { forVisitor = true, frames = false } = {}) { return [COUNTER, KIOSK, ...(forVisitor ? STAFF_ZONES : []), ...itemBoxes(items, { frames })]; }
 
 export function layoutVersion(items) {
   let h = 17;
-  for (const it of items) if (!it.stored) h = (h * 31 + Math.round(it.x * 4) * 7 + Math.round(it.z * 4) * 13 + it.rot * 5 + it.id.length) >>> 0;
+  for (const it of items) if (!it.stored) h = (h * 31 + Math.round(it.x * 1000) * 7 + Math.round(it.z * 1000) * 13 + it.rot * 5 + it.id.length) >>> 0;
   return h;
 }
 // Clé exacte d'une disposition (sans collision) : sert de clé de cache aux grilles et aux solides du joueur.
@@ -91,12 +92,20 @@ export function buildGrid(items, opts = {}) {
 const cellOf = (p) => ({ c: Math.min(COLS - 1, Math.max(0, Math.floor(p.x / G))), r: Math.min(ROWS - 1, Math.max(-OUT_ROWS, Math.floor(p.z / G))) });
 const centerOf = (c, r) => ({ x: (c + 0.5) * G, z: (r + 0.5) * G });
 
-function nearestFree(grid, c, r, maxK = 8) {
+// Case libre la plus proche. from : point enfermé dans un solide (machine posée ou élargie autour de lui) ; au-delà d'une case, la sortie est la plus
+// courte depuis ce point, pas la première de l'anneau : elle ne traverse pas le mur d'à côté.
+function nearestFree(grid, c, r, maxK = 8, from = null) {
   if (!grid.blocked[idx(c, r)]) return { c, r };
-  for (let k = 1; k <= maxK; k += 1) for (let dr = -k; dr <= k; dr += 1) for (let dc = -k; dc <= k; dc += 1) {
-    const cc = c + dc; const rr = r + dr;
-    if (cc < 0 || cc >= COLS || rr < -OUT_ROWS || rr >= ROWS) continue;
-    if (!grid.blocked[idx(cc, rr)]) return { c: cc, r: rr };
+  const far = (cc, rr) => { const p = centerOf(cc, rr); return Math.hypot(p.x - from.x, p.z - from.z); };
+  for (let k = 1; k <= maxK; k += 1) {
+    let best = null;
+    for (let dr = -k; dr <= k; dr += 1) for (let dc = -k; dc <= k; dc += 1) {
+      const cc = c + dc; const rr = r + dr;
+      if (cc < 0 || cc >= COLS || rr < -OUT_ROWS || rr >= ROWS || grid.blocked[idx(cc, rr)]) continue;
+      if (k === 1 || !from) return { c: cc, r: rr };
+      const d = far(cc, rr); if (!best || d < best.d - EPS) best = { c: cc, r: rr, d };
+    }
+    if (best) return { c: best.c, r: best.r };
   }
   return null;
 }
@@ -104,7 +113,7 @@ function nearestFree(grid, c, r, maxK = 8) {
 // Chemin en points (m) ou null si impossible. Jamais de téléportation : l'appelant gère l'impasse.
 export function findPath(grid, from, to) {
   const s0 = cellOf(from); const e0 = cellOf(to);
-  const s = nearestFree(grid, s0.c, s0.r); const e = nearestFree(grid, e0.c, e0.r, 1);   // l'arrivée ne se déplace pas : un poste muré reste inaccessible
+  const s = nearestFree(grid, s0.c, s0.r, 8, from); const e = nearestFree(grid, e0.c, e0.r, 1);   // l'arrivée ne se déplace pas : un poste muré reste inaccessible
   if (!s || !e) return null;
   const key = (c, r) => idx(c, r);
   const open = [[0, s.c, s.r]]; const g = new Map([[key(s.c, s.r), 0]]); const came = new Map();
@@ -165,13 +174,13 @@ const EXTERIOR = Object.freeze([
   box('facade', -1, ROOM.w + 1, -1, 0), box('wall_back', -1, ROOM.w + 1, ROOM.d, ROOM.d + 1),   // la façade est fermée pour le joueur
 ]);
 const PLAYER_STATIC = Object.freeze([...EXTERIOR, ...WALLS.filter((w) => w.y0 < CFG.player.height), COUNTER, ...FURNITURE]);
-// Solides du joueur (boîtes au sol) : murs extérieurs, murs intérieurs sous les linteaux, comptoir, meubles, machines posées.
-export const playerBlockers = (items) => [...PLAYER_STATIC, ...itemBoxes(items)];
+// Solides du joueur (boîtes au sol) : murs extérieurs, murs intérieurs sous les linteaux, comptoir, meubles, machines posées. frames : voir narrowed.
+export const playerBlockers = (items, { frames = narrowed(items) } = {}) => [...PLAYER_STATIC, ...itemBoxes(items, { frames })];
 
 const pidx = (c, r) => r * COLS + c;
 // extra : boîtes au sol hors simulation qui bloquent aussi le joueur. La grille garde ses solides (chemins lissés).
-export function playerGrid(items, extra = []) {
-  const list = [...playerBlockers(items), ...extra];
+export function playerGrid(items, extra = [], opts = {}) {
+  const list = [...playerBlockers(items, opts), ...extra];
   const blocked = new Uint8Array(COLS * ROWS);
   for (let r = 0; r < ROWS; r += 1) for (let c = 0; c < COLS; c += 1) {
     const p = centerOf(c, r);
@@ -199,19 +208,22 @@ export function reachableCells(grid, from) {
   return seen;
 }
 export const cellReached = (seen, p) => { const { c, r } = playerCell(p); return seen[pidx(c, r)] === 1; };
+// Le joueur peut se tenir contre un mur, dans une case bloquée : les cases voisines comptent.
+const nearReached = (seen, p) => [-1, 0, 1].some((dr) => [-1, 0, 1].some((dc) => { const x = p.x + dc * G; const z = p.z + dr * G; return x > 0 && z > 0 && x < ROOM.w && z < ROOM.d && cellReached(seen, { x, z }); }));
 
-const accessFor = (items) => { const seen = reachableCells(playerGrid(items), PLAYER_SPAWN); return PLAYER_ACCESS.map((a) => cellReached(seen, a)); };
-// Accès de la disposition en place, en cache (la pose en cours change à chaque image : elle n'est pas mise en cache).
-const accessCache = new Map();
-const ACCESS_CACHE_MAX = 8;
-function accessBefore(items) {
-  const key = layoutKey(items);
-  if (!accessCache.has(key)) {
-    if (accessCache.size >= ACCESS_CACHE_MAX) accessCache.clear();
-    accessCache.set(key, accessFor(items));
-  }
-  return accessCache.get(key);
+// Où va le joueur depuis le point d'apparition : { seen (cases atteintes), access (un booléen par point d'appui) }.
+function accessFor(items, frames = false) { const seen = reachableCells(playerGrid(items, [], { frames }), PLAYER_SPAWN); return { seen, access: PLAYER_ACCESS.map((a) => cellReached(seen, a)) }; }
+// Lecture d'une disposition en place, gardée par sa clé (la pose en cours change à chaque image : elle n'est pas mise en cache).
+const LAYOUT_CACHE_MAX = 8;
+function byLayout(read) {
+  const cache = new Map();
+  return (items) => {
+    const key = layoutKey(items);
+    if (!cache.has(key)) { if (cache.size >= LAYOUT_CACHE_MAX) cache.clear(); cache.set(key, read(items)); }
+    return cache.get(key);
+  };
 }
+const accessWide = byLayout((items) => accessFor(items));
 
 // --- Validation de pose -------------------------------------------------------
 // Renvoie { ok:true } ou { ok:false, code, message } : chaque refus nomme l'obstacle précis.
@@ -228,6 +240,12 @@ function overlapIssue(def, fp, items) {
   const staff = STAFF_ZONES.find((s) => overlaps(fp, s));
   return staff ? no('staff', `C’est l’espace du personnel (${staff.name}) : rien ne s’y pose.`, { with: staff.id }) : null;
 }
+// Place gardée devant une machine déjà posée : rien ne s'y pose. À côté et derrière elle, on se colle.
+function depthIssue(def, fp, items) {
+  if (def.walkable) return null;
+  const it = items.find((o) => !o.stored && DEFS[o.def] && !DEFS[o.def].walkable && overlaps(fp, useZone(DEFS[o.def], o.x, o.z, o.rot)));
+  return it ? no('zone_taken', `Laisse la place devant ${DEFS[it.def].name} : on s’en sert de ce côté.`, { with: it.id }) : null;
+}
 function roomIssue(def, x, z, rot, fp, items) {
   const doorBox = { x0: DOOR.x0 - 0.2, x1: DOOR.x1 + 0.2, z0: 0, z1: 1.4 };
   if (!def.walkable && overlaps(fp, doorBox)) return no('door', 'La sortie serait condamnée : laisse la porte dégagée.');
@@ -237,45 +255,66 @@ function roomIssue(def, x, z, rot, fp, items) {
   }
   if (def.walkable) return null;
   const zone = useZone(def, x, z, rot);
-  if (!inside(zone)) return no('zone_outside', def.id === 'bench' ? 'Le débattement de la barre dépasse du local.' : 'La zone d’utilisation dépasse du local.');
+  if (!inside(zone)) return no('zone_outside', 'Le client n’aurait pas la place devant : tourne-la, ou recule-la du mur.');
   const s = solids(items).find((b) => overlaps(zone, b));
-  return s ? no('zone_blocked', def.id === 'bench' ? `Le débattement de la barre est bloqué par ${s.name}.` : `La zone d’utilisation est obstruée par ${s.name}.`, { with: s.id }) : null;
+  return s ? no('zone_blocked', `Il faut de la place devant : ${s.name} gêne.`, { with: s.id }) : null;
 }
 // File au comptoir : une place est libre si le corps du client n'y touche aucune machine (l'arrivée d'un chemin peut tomber dans
 // une case bloquée, à côté d'une case libre : findPath seul ne suffit pas) et si un chemin y mène depuis la porte.
 const BODY_R = 0.2;
-export const spotHolder = (items, spot) => itemBoxes(items).find((b) => circleHitsBox(spot, BODY_R, b))?.id ?? null;
-const spotFree = (items, grid, spot) => spotHolder(items, spot) === null && Boolean(findPath(grid, DOOR_POINT, spot));
+export const spotHolder = (items, spot, opts) => itemBoxes(items, opts).find((b) => circleHitsBox(spot, BODY_R, b))?.id ?? null;
+const spotFree = (items, grid, spot, opts) => spotHolder(items, spot, opts) === null && Boolean(findPath(grid, DOOR_POINT, spot));
+const spotsFree = (items, opts) => { const grid = buildGrid(items, opts); return QUEUE_SPOTS.map((spot) => spotFree(items, grid, spot, opts)); };
 // Une pose ne prend ni ne rend injoignable aucune place encore libre (une file déjà gênée ne bloque pas les autres poses).
-function queueIssue(items, probeItems, probeGrid) {
+function queueIssue(items, probeItems, probeGrid, opts) {
   let before = null;
   for (const [i, spot] of QUEUE_SPOTS.entries()) {
-    if (spotFree(probeItems, probeGrid, spot)) continue;
-    before ??= buildGrid(items);
-    if (!spotFree(items, before, spot)) continue;
-    const taken = spotHolder(probeItems, spot) !== null;
+    if (spotFree(probeItems, probeGrid, spot, opts)) continue;
+    before ??= spotsFree(items, opts);
+    if (!before[i]) continue;
+    const taken = spotHolder(probeItems, spot, opts) !== null;
     return no('queue', `Cette pose ${taken ? 'gênerait' : 'couperait'} la file d’attente du comptoir (place ${i + 1}).`);
   }
   return null;
 }
-// Accessibilité des clients : le nouveau poste et tous les existants restent atteignables depuis la porte, la file aussi.
-function visitorIssue(probeItems, items = null) {
-  const grid = buildGrid(probeItems);
-  for (const it of probeItems) {
-    const d = DEFS[it.def];
-    if (!d || it.stored || d.walkable || !STATION_DEFS.includes(d.id)) continue;
-    if (!findPath(grid, DOOR_POINT, accessPoint(d, it.x, it.z, it.rot))) {
-      return no('unreachable', it.id === '__new' ? `Personne ne pourrait atteindre ${d.name} : aucun chemin jusqu’au poste.` : `Cette pose couperait l’accès à ${d.name}.`, { with: it.id });
-    }
-  }
-  return items ? queueIssue(items, probeItems, grid) : null;
+// Postes que les clients n'atteignent pas depuis la porte : [{ it, def }].
+const stationsOf = (items) => items.map((it) => ({ it, def: DEFS[it.def] })).filter(({ it, def }) => def && !it.stored && !def.walkable && STATION_DEFS.includes(def.id));
+const unreached = (items, grid) => stationsOf(items).filter(({ it, def }) => !findPath(grid, DOOR_POINT, accessPoint(def, it.x, it.z, it.rot)));
+// Le banc compte pour sa vraie largeur, barre comprise. Dans une partie d'avant cette règle, une machine peut être serrée contre ses disques, ou eux
+// contre la file : si un poste, un accès du joueur ou une place de la file se perdait, le châssis seul compte, comme avant.
+export const narrowed = byLayout((items) => {
+  if (!items.some((it) => !it.stored && DEFS[it.def]?.frame)) return false;
+  const lost = (now, was) => now.some((ok, i) => !ok && was[i]);
+  return unreached(items, buildGrid(items)).length > unreached(items, buildGrid(items, { frames: true })).length || lost(accessWide(items).access, accessFor(items, true).access) || lost(spotsFree(items), spotsFree(items, { frames: true }));
+});
+// La disposition en place, telle qu'on y circule : postes coupés, accès du joueur.
+const cutBefore = byLayout((items) => unreached(items, walkGrid(items)).map(({ it }) => it.id));
+const accessBefore = byLayout((items) => (narrowed(items) ? accessFor(items, true) : accessWide(items)));
+// Grille des clients pour la disposition en place.
+export const walkGrid = (items) => buildGrid(items, { frames: narrowed(items) });
+// Accessibilité des clients : le nouveau poste et tous les existants restent atteignables depuis la porte, la file aussi. Un poste déjà coupé (vieille
+// partie) ne bloque pas les autres poses.
+function visitorIssue(probeItems, items) {
+  const opts = { frames: narrowed(items) }; const grid = buildGrid(probeItems, opts); const known = cutBefore(items);
+  const cut = unreached(probeItems, grid).find(({ it }) => !known.includes(it.id));
+  if (cut) return no('unreachable', cut.it.id === NEW ? `Personne ne pourrait atteindre ${cut.def.name} : aucun chemin jusqu’au poste.` : `Cette pose couperait l’accès à ${cut.def.name}.`, { with: cut.it.id });
+  return queueIssue(items, probeItems, grid, opts);
 }
-// Accès du joueur : une pose ne coupe pas un point d'appui encore atteint depuis le point d'apparition.
-function playerAccessIssue(items, probeItems) {
-  const before = accessBefore(items); const after = accessFor(probeItems);
-  const lost = PLAYER_ACCESS.find((a, i) => before[i] && !after[i]);
-  return lost ? no('player_access', `Cette pose couperait ton accès ${lost.name}.`, { with: lost.id }) : null;
+// Accès du joueur : une pose ne coupe pas un point d'appui encore atteint depuis le point d'apparition, et ne l'enferme pas dans un coin.
+function playerAccessIssue(items, probeItems, player) {
+  const before = accessBefore(items); const after = accessFor(probeItems, narrowed(items));
+  const lost = PLAYER_ACCESS.find((a, i) => before.access[i] && !after.access[i]);
+  if (lost) return no('player_access', `Cette pose couperait ton accès ${lost.name}.`, { with: lost.id });
+  return player && nearReached(before.seen, player) && !nearReached(after.seen, player) ? no('player', 'Tu serais enfermé derrière : pose-la depuis l’autre côté.') : null;
 }
+
+// Un client se tient là : la machine tomberait sur lui. Le temps est arrêté pendant une pose, il ne passera pas tout seul.
+function personIssue(state, def, fp) {
+  const there = !def.walkable && Object.values(state.visitors ?? {}).some((v) => v.state !== 'gone' && circleHitsBox(v, BODY_R, fp));
+  return there ? no('person', 'Quelqu’un se tient là : pose-la à côté, ou annule et attends qu’il passe.') : null;
+}
+// Machine reprise puis reposée exactement où elle était : rien ne change dans la salle, même si une règle plus récente la refuserait là.
+const atHome = (state, id, x, z, rot) => id !== null && state.items.some((it) => it.id === id && !it.stored && it.x === x && it.z === z && it.rot === rot);
 
 // opts.player : position du joueur { x, z }, facultative ; une pose ne le recouvre pas.
 export function validatePlacement(state, defId, x, z, rot, ignoreId = null, opts = {}) {
@@ -283,32 +322,27 @@ export function validatePlacement(state, defId, x, z, rot, ignoreId = null, opts
   if (!def) return no('unknown', 'Référence inconnue.');
   const items = state.items.filter((it) => it.id !== ignoreId);
   const fp = footprint(def, x, z, rot);
+  const player = opts?.player; const onPlayer = player && !def.walkable && circleHitsBox(player, PLAYER_R, fp) ? no('player', 'Tu es juste à cet endroit : recule un peu pour poser ici.') : null;
+  const done = { ok: true, footprint: fp, zone: useZone(def, x, z, rot), access: accessPoint(def, x, z, rot) };
+  if (atHome(state, ignoreId, x, z, rot)) return onPlayer ?? done;
   if (!inside(fp)) return no('outside', 'Ça dépasse du local.');
-  const early = overlapIssue(def, fp, items);
-  if (early) return early;
-  const player = opts?.player;
-  if (player && !def.walkable && circleHitsBox(player, PLAYER_R, fp)) return no('player', 'Tu es juste à cet endroit : recule un peu pour poser ici.');
-  const issue = roomIssue(def, x, z, rot, fp, items);
+  const issue = overlapIssue(def, fp, items) ?? depthIssue(def, fp, items) ?? onPlayer ?? personIssue(state, def, fp) ?? roomIssue(def, x, z, rot, fp, items);
   if (issue) return issue;
-  const probeItems = [...items, { id: '__new', def: defId, x, z, rot, stored: false }];
-  const blocked = visitorIssue(probeItems, items) ?? (def.walkable ? null : playerAccessIssue(items, probeItems));
-  if (blocked) return blocked;
-  return { ok: true, footprint: fp, zone: useZone(def, x, z, rot), access: accessPoint(def, x, z, rot) };
+  const probeItems = [...items, { id: NEW, def: defId, x, z, rot, stored: false }];
+  return visitorIssue(probeItems, items) ?? (def.walkable ? null : playerAccessIssue(items, probeItems, player)) ?? done;
 }
 
 // --- Plan seul et disposition posée (chargement d'une sauvegarde d'avant le plan actuel : sim/relayout.js) -----------------
 // Défaut d'une pose vis-à-vis du plan seul, sans les autres machines : murs extérieurs, comptoir, pièces du personnel, porte,
-// zone d'usage. Une pose qu'un ancien plan acceptait peut être refusée par le plan actuel.
+// zone d'usage. Une pose qu'un ancien plan acceptait peut être refusée par le plan actuel. Une machine plus large que son châssis a pu être posée
+// quand lui seul comptait : c'est lui qu'on juge ici, jamais pour une nouvelle pose.
 export function planIssue(defId, x, z, rot) {
   if (!Object.hasOwn(DEFS, defId)) return no('unknown', 'Référence inconnue.');
-  const def = DEFS[defId]; const fp = footprint(def, x, z, rot);
+  const def = framed(DEFS[defId]); const fp = footprint(def, x, z, rot);
   if (!inside(fp)) return no('outside', 'Ça dépasse du local.');
   return overlapIssue(def, fp, []) ?? roomIssue(def, x, z, rot, fp, []);
 }
 // Premier poste posé injoignable depuis la porte ({ code: 'unreachable', with }) ou null.
-export const stationIssue = (items) => visitorIssue(items);
+export function stationIssue(items) { const [cut] = unreached(items, walkGrid(items)); return cut ? no('unreachable', `Personne ne peut atteindre ${cut.def.name}.`, { with: cut.it.id }) : null; }
 // Places de la file au comptoir libres et atteintes depuis la porte, dans l'ordre de la file.
-export function queueReach(items) {
-  const grid = buildGrid(items);
-  return QUEUE_SPOTS.map((spot) => spotFree(items, grid, spot));
-}
+export const queueReach = (items) => spotsFree(items, { frames: narrowed(items) });

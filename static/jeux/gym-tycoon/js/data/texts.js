@@ -134,8 +134,16 @@ export const CURTAIN_TEXT = Object.freeze({
 export const SIGNAL_TEXT = Object.freeze({
   call: 'le téléphone du bureau', counter: 'attend au comptoir', counterBack: 'revient pour s’inscrire', unknownName: 'Un client',
   wrongSide: 'Passe derrière le comptoir pour servir.', phoneSilent: 'Le téléphone ne sonne pas.', phoneElsewhere: 'Le téléphone sonne au bureau.',
-  noPower: 'L’écran reste noir : il n’y a pas de courant.',
+  noPower: 'L’écran reste noir : il n’y a pas de courant.', noKit: 'Il lui faut d’abord son kit : au PC, dans Catalogue.',
 });
+// La réserve : où attend un article acheté, livré ou rangé.
+export const PARCEL_TEXT = Object.freeze({
+  rack: 'sur l’étagère', pile: 'au sol, à côté du chariot', one: 'Dans la réserve, {ou} : {nom}.', many: '{n} cartons t’attendent dans la réserve.', aim: 'Vise une machine libre ou un carton pour le prendre.',
+  bought: '{nom} : {ou}, dans la réserve. Va chercher le carton, ou place-le d’ici, dans Stock.', tomorrow: '{nom} : livré demain, dans la réserve.', kit: 'La barre et les disques sont avec le banc, dans la réserve. Va le prendre, ou place-le d’ici, dans Stock.',
+});
+// L'horloge avance d'elle-même, avant le premier client.
+export const LULL_TEXT = Object.freeze({ top: 'Tout est prêt', idle: 'Personne n’attend', foot: 'Le temps passe jusqu’au premier client.', said: 'Il est {heure}.',
+  soon: 'Quelqu’un arrive : encore un instant.', early: 'La soirée commence à peine : encore un instant.' });
 export const DECISION_CHOICES = Object.freeze({
   rotate: Object.freeze({ label: 'Alterner', hint: 'Un autre exercice en attendant {equip}' }),
   wait: Object.freeze({ label: 'Attendre', hint: 'Garder sa place pour {equip}' }),

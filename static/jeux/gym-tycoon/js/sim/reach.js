@@ -1,6 +1,6 @@
 // Visée en première personne (module pur) : depuis l'œil et une direction, la cible la plus proche à portée,
 // cachée par les murs intérieurs et les meubles. Cibles : points d'action du tutoriel disponibles (when()), PC et comptoir
-// (des lieux), téléphone et carnet du bureau, bonnet du lendemain, zones à nettoyer, machines posées et clients (à inspecter). La position des
+// (des lieux), téléphone et carnet du bureau, bonnet du lendemain, zones à nettoyer, cartons et banc de la réserve, machines posées et clients (à inspecter). La position des
 // clients est fournie par l'appelant (rendu interpolé).
 // Repère : x vers la droite, z s'éloigne de la façade, y vertical. Cap 0 = regard vers +z, cap positif vers +x.
 import { DEFS } from '../data/catalog.js';
@@ -16,6 +16,7 @@ export const REACH_MARGIN = 0.5;        // tolérance de interactAt (le rendu in
 const PLACE_LABEL = Object.freeze({ pc: 'PC du bureau', counter: 'Comptoir', phone: 'Téléphone du bureau', notebook: 'Carnet', cap: 'Ton bonnet' });
 const PERSON_LABEL = 'Client';
 const OCCLUDERS = Object.freeze([...WALLS, ...FURNITURE]);
+const SHELF = 'shelves';                // un carton posé sur l'étagère se vise entre ses montants
 const TIE = 1e-9;
 
 export function viewDir(yaw, pitch) {
@@ -81,8 +82,16 @@ const zoneTargets = (state) => zonesLeft(state).map((z) => ({ ...target(z.id, 'r
 // Bonnet sur le paillasson, tant que personne ne l'a ramassé (cap : la mémoire du jeu, Game.capTaken).
 const capTargets = (state, cap) => (cap && capOnMat(state) ? [{ ...target('cap', 'cap', PLACE_LABEL.cap, sphere(CAP, CAP.r)), reach: CAP.reach }] : []);
 
-// Cibles visables dans l'état : persons = [{ id, x, z, label? }] (positions du rendu) ; cap : false une fois le bonnet ramassé.
-export function aimTargets(state, { persons = [], cap = true } = {}) {
+// Cartons de la réserve (sim/storage.js), et le banc rangé sur le chariot une fois sorti de son drap. ready : le banc se pose (kit acheté).
+const parcelTargets = (parcels) => (parcels ?? []).map((p) => ({ ...target(p.id, 'parcel', p.name, box3(p.slot.box, p.slot.box.y0, p.slot.box.y1)), through: SHELF, uid: p.uid, def: p.def }));
+const BENCH_ON_TROLLEY = Object.freeze({ half: 0.55, z0: -0.7, z1: 0.42, y0: 0.16, y1: 1.1 });      // m, autour du milieu du chariot
+function storedTargets(state) {
+  if (!state.quests?.flags?.chassisOut) return []; const { x, z } = hotspotOf('trolley'); const b = BENCH_ON_TROLLEY;
+  return state.items.filter((it) => it.stored && it.def === 'bench').slice(0, 1).map((it) => ({ ...target(it.id, 'stored', DEFS[it.def].name, box3({ x0: x - b.half, x1: x + b.half, z0: z + b.z0, z1: z + b.z1 }, b.y0, b.y1)), ready: Boolean(it.serviceable), def: it.def }));
+}
+
+// Cibles visables dans l'état : persons = [{ id, x, z, label? }] (positions du rendu) ; cap : false une fois le bonnet ramassé ; parcels : Game.parcels().
+export function aimTargets(state, { persons = [], cap = true, parcels = [] } = {}) {
   return [
     ...actionTargets(state),
     target('pc', 'pc', PLACE_LABEL.pc, box3(PC, PC.y0, PC.y1)),
@@ -91,6 +100,8 @@ export function aimTargets(state, { persons = [], cap = true } = {}) {
     target('notebook', 'notebook', PLACE_LABEL.notebook, box3(NOTEBOOK, NOTEBOOK.y0, NOTEBOOK.y1)),
     ...capTargets(state, cap),
     ...zoneTargets(state),
+    ...parcelTargets(parcels),
+    ...storedTargets(state),
     ...itemTargets(state),
     ...personTargets(persons),
   ];
@@ -137,16 +148,16 @@ function hitsOf(targets, eye, d, reach) {
   return seen.map((h) => { const box = h.t.host ? hits.find((o) => o.t.id === h.t.host) : null; return { ...h, rank: box ? Math.min(h.dist, box.dist - 2 * TIE) : h.dist }; });
 }
 
-// Cible visée : { id, kind, label, dist } ou null (rien à portée, ou un mur ou un meuble devant).
-export function aimAt(state, eye, dir, { persons = [], reach = REACH, cap = true } = {}) {
+// Cible visée : { id, kind, label, dist, ready? } ou null (rien à portée, ou un mur ou un meuble devant).
+export function aimAt(state, eye, dir, { persons = [], reach = REACH, cap = true, parcels = [] } = {}) {
   if (!finite3(eye) || !finite3(dir)) return null;
   const len = Math.hypot(dir.x, dir.y, dir.z);
   if (len < 1e-9) return null;
   const d = { x: dir.x / len, y: dir.y / len, z: dir.z / len };
   let first = null;
-  for (const h of hitsOf(aimTargets(state, { persons, cap }), eye, d, reach)) if (!first || h.rank < first.rank - TIE) first = h;
+  for (const h of hitsOf(aimTargets(state, { persons, cap, parcels }), eye, d, reach)) if (!first || h.rank < first.rank - TIE) first = h;
   if (!first) return null;
-  const best = { id: first.t.id, kind: first.t.kind, label: first.t.label, dist: first.dist };
-  const hidden = OCCLUDERS.some((b) => { const t = rayBox(eye, d, b, best.dist); return t !== null && t < best.dist - TIE; });
+  const best = { id: first.t.id, kind: first.t.kind, label: first.t.label, dist: first.dist, ...(first.t.kind === 'stored' ? { ready: first.t.ready } : {}) };
+  const hidden = OCCLUDERS.some((b) => { if (b.id === first.t.through) return false; const t = rayBox(eye, d, b, best.dist); return t !== null && t < best.dist - TIE; });
   return hidden ? null : best;
 }

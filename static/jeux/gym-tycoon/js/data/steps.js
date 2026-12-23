@@ -21,13 +21,13 @@ export const STEPS = Object.freeze({
   Q02: Object.freeze({
     chassis: step('Sors le banc bleu', 'Derrière la porte grise. Prends le chariot.', { actions: ['trolley'] }),
     kit: step('Achète le kit du banc', 'La barre et les disques : 180\u00a0€, au catalogue du PC.', pc('catalog')),
-    place: step('Place le banc dans la salle', 'Depuis Stock et salle, au PC.', pc('stock')),
+    place: step('Place le banc dans la salle', 'Depuis Stock et salle, au PC, ou dans la réserve.', pc('stock')),
   }),
   Q03: Object.freeze({
     lot: step('Choisis ta spécialité', 'Force, Cardio ou Hybride. Un seul lot, 80\u00a0€.', pc('catalog')),
     lockers: step('Commande les casiers', '60\u00a0€, dans le catalogue.', pc('catalog')),
     wckit: step('Remets les WC en service', '45\u00a0€, dans le catalogue.', pc('catalog')),
-    install: step('Installe ton matériel', 'Le lot, les casiers contre un mur, les WC.', pc('stock')),
+    install: step('Installe ton matériel', 'Cartons dans la réserve, ou Stock au PC. Casiers au mur.', pc('stock')),
     water: step('Ouvre l’arrivée d’eau', 'La vanne est {lieu}.', { actions: ['water'] }),
     clean: step('Nettoie les WC', 'La cuvette, puis le lavabo.', { actions: ['clean_wc', 'clean_sink'] }),
     paint: step('Donne un nom à ta salle', '«\u00a0Les Forges\u00a0», ou le tien. Dans Style, au PC.', pc('style')),
@@ -77,6 +77,6 @@ export const BEACONS = Object.freeze({
   clean_wc: beacon('Cuvette', 'spray'), clean_sink: beacon('Lavabo', 'spray'),
   leak_close: beacon('Cabine WC', 'drop'), leak_clean: beacon('Flaque', 'spray'), leak_open: beacon('Cabine WC', 'drop'),
   pc: beacon('PC du bureau', 'computer'), phone: beacon('Téléphone', 'phone'), counter: beacon('Comptoir', 'bell'),
-  zone: beacon('Salle d’entraînement', 'box'),
+  zone: beacon('Salle d’entraînement', 'box'), take: beacon('À placer', 'box'),
   sheet: beacon('Drap', 'cloth'), web: beacon('Toile d’araignée', 'spray'), glass: beacon('Vitre', 'cloth'), floor: beacon('Sol', 'spray'),      // par genre de zone
 });

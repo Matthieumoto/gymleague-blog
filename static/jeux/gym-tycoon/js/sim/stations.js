@@ -2,14 +2,14 @@
 // chaque réponse du joueur à une main levée. Lectures pures : sim/visits.js décide, sim/signals.js montre, avec les mêmes calculs.
 import { CFG } from '../data/config.js';
 import { DEFS } from '../data/catalog.js';
-import { buildGrid, findPath, accessPoint, layoutVersion, pathLength } from './geometry.js';
+import { walkGrid, findPath, accessPoint, layoutVersion, pathLength } from './geometry.js';
 
 const LEAVE_MARGIN_SEC = 120;       // s de jeu gardées entre la fin prévue de la séance et l'heure du départ
 
 const gridCache = new Map();
 export function gridFor(state) {
   const v = layoutVersion(state.items) + state.items.filter((i) => !i.stored).length * 1000003;
-  if (!gridCache.has(v)) { if (gridCache.size > 6) gridCache.clear(); gridCache.set(v, buildGrid(state.items)); }
+  if (!gridCache.has(v)) { if (gridCache.size > 6) gridCache.clear(); gridCache.set(v, walkGrid(state.items)); }
   return gridCache.get(v);
 }
 export const resetPathCache = () => gridCache.clear();

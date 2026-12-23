@@ -3,7 +3,7 @@
 // sur la porte, poste devenu injoignable, place de la file au comptoir prise ou coupée. Pur et déterministe ; aucun effet sur une
 // disposition valide. Rien de nouveau dans la sauvegarde (aucune version de plan) : refait à chaque chargement, il suffit.
 import { DEFS } from '../data/catalog.js';
-import { planIssue, stationIssue, queueReach, queueSpot, spotHolder, inStaffZone, buildGrid, findPath, COUNTER, COUNTER_QUEUE, KIOSK, STAFF_ZONES } from './geometry.js';
+import { planIssue, stationIssue, queueReach, queueSpot, spotHolder, inStaffZone, walkGrid, findPath, footprint, narrowed, COUNTER, COUNTER_QUEUE, KIOSK, STAFF_ZONES } from './geometry.js';
 import { pickUpItem } from './state.js';
 import { badgeTarget } from './visits.js';
 
@@ -18,7 +18,7 @@ const without = (items, id) => items.filter((it) => it.id !== id);
 function queueBlocker(state) {
   const cut = queueReach(state.items).indexOf(false);
   if (cut < 0) return null;
-  const list = placedItems(state).reverse(); const on = spotHolder(state.items, queueSpot(cut));
+  const list = placedItems(state).reverse(); const on = spotHolder(state.items, queueSpot(cut), { frames: narrowed(state.items) });
   const item = on !== null ? list.find((it) => it.id === on) : list.find((it) => queueReach(without(state.items, it.id))[cut]);
   return item ? { item, code: 'queue' } : null;
 }
@@ -45,7 +45,8 @@ function freeStrandedVisitors(state) {
 
 // Client en marche sur un chemin d'un ancien plan : l'abonné qui n'a pas encore badgé vise la borne d'aujourd'hui (chemin refait au
 // pas suivant) ; un chemin qui traverse un meuble ou une pièce du personnel est refait vers la même arrivée, sinon laissé tel quel
-// (jamais remis à null : aller aux casiers sans chemin prendrait un second casier). Un chemin du plan actuel ne change pas.
+// (jamais remis à null : aller aux casiers sans chemin prendrait un second casier). Un chemin du plan actuel ne change pas. extra : emprises à
+// contourner en plus, comme une machine qui vient d'être posée.
 const SKIN = 0.05;                                           // m : un chemin lissé peut raser un angle
 const SOLIDS = Object.freeze([COUNTER, KIOSK, ...STAFF_ZONES]);
 const EPS = 0.05;
@@ -58,18 +59,23 @@ function crosses(a, b, box) {
   }
   return t0 < t1;
 }
-const blockedPath = (v, rest) => rest.some((q, i) => SOLIDS.some((s) => crosses(i ? rest[i - 1] : v, q, s)));
-function rerouteWalkers(state) {
-  let grid = null; const badgeAt = badgeTarget(state);
+const blockedPath = (v, rest, solids) => rest.some((q, i) => solids.some((s) => crosses(i ? rest[i - 1] : v, q, s)));
+function rerouteWalkers(state, extra = []) {
+  let grid = null; const badgeAt = badgeTarget(state); const solids = [...SOLIDS, ...extra];
   for (const v of Object.values(state.visitors)) {
     const rest = v.path?.slice(v.pathI ?? 0) ?? []; if (!rest.length) continue;
     const end = rest[rest.length - 1];
     if (v.state === 'approach' && v.member && Math.hypot(end.x - badgeAt.x, end.z - badgeAt.z) > EPS) { v.path = null; v.pathI = 0; continue; }
-    if (!blockedPath(v, rest)) continue;
-    grid ??= buildGrid(state.items);
+    if (!blockedPath(v, rest, solids)) continue;
+    grid ??= walkGrid(state.items);
     const path = findPath(grid, { x: v.x, z: v.z }, end);
     if (path) { v.path = path; v.pathI = 0; }
   }
+}
+
+// Machine posée pendant que des clients marchent : ceux dont le chemin la traverse la contournent. Aucun tirage.
+export function clearPaths(state, item) {
+  const def = DEFS[item.def]; if (def && !def.walkable) rerouteWalkers(state, [footprint(def, item.x, item.z, item.rot)]);
 }
 
 // Range les objets mal placés. Renvoie { moved, stuck } : [{ id, def, name, code }] rangés, et ceux qu'on n'a pas pu ranger

@@ -52,8 +52,13 @@ const leakLeft = (state) => state.day === 1 && !flag(state, 'leakFixed') && (fla
 const UNSERVED = Object.freeze(['approach', 'counter_wait']);
 export const firstEveningShown = (state) => state.day === 1 && Array.isArray(state.schedule) && expectedCount(state) === 0 && !leakLeft(state) && !Object.values(state.visitors).some((v) => UNSERVED.includes(v.state));
 
+// Heure du premier client du jour, venu ou attendu ; null si personne.
+export function firstArrival(state) {
+  const came = Object.values(state.visits).filter((v) => v.day === state.day).map((v) => v.t0); const due = (state.schedule ?? []).filter((a) => state.people[a.personId]).map((a) => a.t);
+  return came.length + due.length ? Math.min(...came, ...due) : null;
+}
 // Heure la plus tôt pour baisser le rideau (durée réelle minimale d'une journée, voir CFG.open).
-export const curtainFrom = (day) => (day === 1 ? CFG.open.preopenCurtain : CFG.open.dayCurtain);
+export const curtainFrom = (state) => (state.day === 1 ? CFG.open.preopenCurtain : Math.max(CFG.open.dayCurtain, (firstArrival(state) ?? 0) + CFG.open.afterFirst));
 
 // Ce qui empêche de baisser le rideau maintenant : { code, message }, ou null si rien.
 export function curtainBlock(state) {
@@ -64,7 +69,7 @@ export function curtainBlock(state) {
   if (n > 0) return block('present', n === 1 ? CURTAIN_TEXT.present : fmt(CURTAIN_TEXT.presentMany, { n }));
   if (expectedCount(state) > 0) return block('expected', CURTAIN_TEXT.expected);
   if (leakLeft(state)) return block('leak', CURTAIN_TEXT.leak);
-  const from = curtainFrom(state.day);
+  const from = curtainFrom(state);
   return state.t < from ? block('early', fmt(CURTAIN_TEXT.early, { heure: clockStr(from) })) : null;
 }
 

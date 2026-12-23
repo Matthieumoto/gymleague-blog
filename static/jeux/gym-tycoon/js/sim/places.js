@@ -51,6 +51,9 @@ export function openTarget(state, t, pos) {
   if (t.kind === 'phone') return phoneResult(state);
   if (t.kind === 'pc') return pcAccess(state);
   if (UNIQUE.includes(t.kind)) return opened(t.kind);
+  // Carton de la réserve, ou banc du chariot : il passe en main (la pose, dans la salle, est une autre commande).
+  if (t.kind === 'parcel') return { ...opened('take', t.id), take: { uid: t.uid, def: t.def } };
+  if (t.kind === 'stored') return t.ready ? { ...opened('take', t.id), take: { itemId: t.id, def: t.def, rot: 0 } } : fail('no_kit', SIGNAL_TEXT.noKit);
   if (t.kind === 'person' && isDecision(state.visitors[t.id])) return opened('decision', t.id);
   return opened(t.kind, t.id);
 }

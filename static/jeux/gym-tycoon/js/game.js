@@ -2,11 +2,12 @@
 import { CFG, at } from './data/config.js';
 import { DEFS } from './data/catalog.js';
 import { SCRIPTED } from './data/people.js';
-import { createState, loadState, buyOffer, placeItem, pickUpItem, sellItem, repairItem, repairWithoutBreakdowns, normalizeDemo, replaceOldNeeds, drainEvents, emit, cashFromLedger } from './sim/state.js';
+import { createState, loadState, buyOffer, moveBlock, placeItem, pickUpItem, sellItem, repairItem, repairWithoutBreakdowns, normalizeDemo, replaceOldNeeds, drainEvents, emit, cashFromLedger } from './sim/state.js';
 import { migrate } from './sim/migrate.js';
-import { storeMisplaced, NO_RELAYOUT } from './sim/relayout.js';
+import { clearPaths, storeMisplaced, NO_RELAYOUT } from './sim/relayout.js';
 import { beginDay, tick, closeDay, nextDay, proposeTrial, compareVisits } from './sim/day.js';
 import { serve, intervene, counterInfo, offerAt } from './sim/counter.js';
+import { firstLull, shortestDay } from './sim/lull.js';
 import { capOnMat, curtainBlock, curtainView, firstEveningShown, lowerCurtain } from './sim/evening.js';
 import { nameHero, repairNames } from './sim/names.js';
 import { reasonOf } from './sim/reasons.js';
@@ -21,6 +22,9 @@ import { cleanEverything, cleanZone, roomIsClean, wipePiece, wipeView, zonePerce
 import { ZONES } from './data/renov.js';
 import { openPreview } from './sim/preview.js';
 import { findPlayerPath } from './sim/playerpath.js';
+import { backTo, homeSpot, settle } from './sim/magnet.js';
+import { standClear } from './sim/standing.js';
+import { assignSlots, parcelsOf } from './sim/storage.js';
 import { PLAYER, playerSolids, stepPlayer } from './sim/player.js';
 import { aimAt, findTarget, actionTarget, targetDistance, REACH, REACH_MARGIN } from './sim/reach.js';
 
@@ -46,6 +50,9 @@ export class Game {
     this.state = state; this.dev = dev; this.speed = 'normal'; this.pauses = new Set(); this.acc = 0; this.listeners = new Set(); this.dirty = false; this.waiting = false;
     this.gridCache = { solids: null, grid: null };
     this.wipes = new Map();        // essuyages commencés, par machine (sim/cleaning.js) : en mémoire seulement, jamais sauvegardés
+    this.carried = null;           // machine posée que le joueur a en main (pose en cours) : elle ne barre plus son chemin ; en mémoire seulement
+    this.leaping = null; this.leapt = false; this.spent = 0;      // horloge qui avance seule ; faite aujourd'hui ; secondes réelles jouées aujourd'hui
+    this.stock = { key: null, slots: new Map(), list: [] };      // place de chaque carton dans la réserve (sim/storage.js) : en mémoire seulement
     this.capTaken = false;         // bonnet du lendemain ramassé : en mémoire seulement, il peut reparaître après un rechargement
     this.relayout = NO_RELAYOUT;   // objets rangés au chargement (plan du local changé) : voir restore()
     this.state.flags ??= {}; normalizeContracts(this.state); normalizeDemo(this.state); replaceOldNeeds(this.state); repairWithoutBreakdowns(this.state); initQuests(this.state); refreshAggregates(this.state);
@@ -78,13 +85,27 @@ export class Game {
   get decisionPending() { return Object.values(this.state.visitors).some((v) => v.state === 'wait_decision' && v.askPlayer); }
   // « Laisser passer le temps » : la touche est tenue, et rien n'attend le joueur. Un client mécontent ou une machine sale n'arrêtent rien : il est
   // libre. Le premier soir, elle attend entre 18 h 11 et la fin de ce qu'il faut voir : quatre arrivées et une fuite. Rien n'est sauvegardé, la
-  // partie est la même au caractère près.
-  canWait() { const st = this.state; return this.running && !this.paused && st.phase !== 'closed' && (st.day > 1 || st.t < WAIT_UNTIL || firstEveningShown(st)) && !this.signals().some((x) => WAIT_STOPS.includes(x.kind)); }
+  // partie est la même au caractère près. heldBack : seule la durée minimale de la journée s'y oppose (owesTime) ; le joueur doit le savoir.
+  canWait() { return this.waitable() && !this.owesTime(); }
+  heldBack() { return this.waitable() && this.owesTime(); }
+  waitable() { const st = this.state; return this.running && !this.paused && st.phase !== 'closed' && (st.day > 1 || st.t < WAIT_UNTIL || firstEveningShown(st)) && !this.signals().some((x) => WAIT_STOPS.includes(x.kind)); }
+  // Creux d'avant le premier client : l'horloge avance seule jusqu'à un peu avant lui, seconde par seconde comme d'habitude (sim/lull.js). La partie est
+  // la même au caractère près. lull() : ce qui peut se passer, ou null ; leap() : c'est parti ; stopLeap() : le joueur a repris la main.
+  lull() { return this.canWait() ? firstLull(this.state) : null; }
+  leap() { const l = this.lull(); this.leaping = l && Object.freeze({ ...l, rate: (l.to - l.from) / CFG.lull.sec }); if (l) this.leapt = true; return this.leaping; }
+  stopLeap() { if (this.leaping) { this.leaping = null; this.acc = 0; } }
+  leapOn(dt) {
+    const st = this.state; const { to, rate } = this.leaping; this.acc += dt * rate; let n = 0;
+    while (this.acc >= 1 && this.leaping) { this.acc -= 1; n += 1; tick(st, 1); scriptedEvents(st); if (st.t >= to || !this.canWait()) this.stopLeap(); }
+    if (n) { updateQuests(st); this.notify('tick'); } return n;
+  }
+  // Journée raccourcie de ce creux : plus rien ne l'accélère tant qu'elle pourrait finir trop tôt pour le serveur.
+  owesTime() { return this.leapt && !this.leaping && shortestDay(this.state, this.spent) < CFG.lull.floor; }
   setWaiting(on) { this.waiting = Boolean(on); return this.waiting && this.canWait(); }
   // Vitesse réellement appliquée ('normal' | 'fast' | 'calm' | 'wait') : ×2 et Calme cèdent à ×1 quand une décision attend,
   // Calme n'est accepté que salle vide. Le choix du joueur (this.speed) est gardé et revient ensuite.
   get effectiveSpeed() {
-    if (this.waiting && this.canWait()) return 'wait';
+    if (this.waiting && this.canWait()) return 'wait'; if (this.owesTime()) return 'normal';
     if (this.speed === 'normal' || this.decisionPending) return 'normal';
     return this.speed === 'calm' && !this.calmAllowed() ? 'normal' : this.speed;
   }
@@ -92,9 +113,9 @@ export class Game {
   // Une décision qui attend ne gèle plus le temps : elle ramène la vitesse à ×1, y compris au milieu d'un lot de secondes.
   advance(realDt) {
     if (this.paused || !this.running || this.state.phase === 'closed') return 0;
-    const st = this.state;
+    const st = this.state; const dt = Math.min(realDt, 0.25); this.spent += dt; if (this.leaping) return this.leapOn(dt);
     const speed = this.effectiveSpeed;
-    this.acc += Math.min(realDt, 0.25) * CFG.speeds[speed];
+    this.acc += dt * CFG.speeds[speed];
     let n = 0;
     while (this.acc >= 1 && n < 90) {
       this.acc -= 1; n += 1; tick(st, 1); scriptedEvents(st);
@@ -146,10 +167,18 @@ export class Game {
       if (it && it.def === 'bench' && it.id === 'i1' && !st.quests.flags.chassisOut) return { ok: false, message: 'Sors d’abord le châssis de la réserve avec le chariot.' };
       const defId = it?.def ?? st.inventory.find((i) => i.uid === arg.uid)?.def;
       if (arg.player && defId) { const c = this.canPlace(defId, arg.x, arg.z, arg.rot, { ignoreId: it?.id ?? null, player: arg.player }); if (!c.ok) return c; }
-      return placeItem(st, arg);
+      const r = placeItem(st, arg); if (r.ok) clearPaths(st, r.item); return r;
     });
   }
   canPlace(defId, x, z, rot, { ignoreId = null, player = null } = {}) { return validatePlacement(this.state, defId, x, z, rot, ignoreId, { player }); }
+  // Position rendue pour un point visé : grille, et bords collés aux murs et aux voisines (sim/magnet.js). Lecture pure.
+  settle(defId, point, rot, { step = 0, ignoreId = null } = {}) { return settle(defId, point, rot, { step, ignoreId, items: this.state.items }); }
+  // Place d'où vient la machine en main, si le point visé en est proche ; null sinon.
+  homeSpot(itemId, point, rot) { return homeSpot(this.state.items, itemId, point, rot); }
+  // Rotation qui met le dos au mur visé, ou null loin des murs.
+  backTo(defId, point) { return backTo(defId, point); }
+  // Machine posée à prendre directement en main, lecture : null si elle est libre, sinon { code, message } (occupée, attendue, réservée).
+  moveBlock(itemId) { return moveBlock(this.state, itemId); }
   pickUp(itemId) { return this.run(() => pickUpItem(this.state, itemId)); }
   sell(itemId) { return this.run(() => sellItem(this.state, itemId)); }
   repair(itemId) { return this.run(() => repairItem(this.state, itemId)); }
@@ -190,7 +219,7 @@ export class Game {
 
   closeCash() { return this.run(() => { const r = closeDay(this.state); if (r.ok) { this.state.quests.flags.ticketFound = true; } return r; }); }
   nextDay() {
-    return this.run(() => { const r = nextDay(this.state); if (r.ok) { this.acc = 0; resetPathCache(); } return r; });
+    return this.run(() => { const r = nextDay(this.state); if (r.ok) { this.acc = 0; this.leaping = null; this.leapt = false; this.spent = 0; resetPathCache(); } return r; });
   }
   readReview(id) { return this.run(() => { const r = this.state.reviews.find((x) => x.id === id); if (!r) return { ok: false }; r.read = true; this.state.quests.flags.reviewRead = true; return { ok: true, review: r }; }); }
   proposeTrial(reviewId) { return this.run(() => proposeTrial(this.state, reviewId)); }
@@ -213,16 +242,25 @@ export class Game {
   plan() { return PLAN; }
   spawn() { return PLAYER_SPAWN; }
   // Solides du joueur : ceux de la disposition (même tableau tant qu'elle ne change pas).
-  playerSolids() { return playerSolids(this.state.items); }
+  playerSolids() { return playerSolids(this.itemsAround()); }
+  itemsAround() { const { items } = this.state; return this.carried ? items.filter((i) => i.id !== this.carried) : items; }
+  carry(itemId = null) { this.carried = itemId; }
   stepPlayer(pos, delta) { return stepPlayer(pos, delta, this.playerSolids()); }
+  // Machine rendue à sa place (itemId) : où mettre le joueur s'il s'y tenait, ou null s'il ne gêne pas. À lire après carry(null).
+  standClear(pos, itemId = null) { return standClear(pos, { before: playerGrid(this.state.items.filter((i) => i.id !== itemId)), after: this.playerGrid() }); }
   // Grille du joueur (cases de 25 cm) de la disposition en place, et plus court chemin lissé (flèches, robots, crochets).
   playerGrid() {
     const solids = this.playerSolids();
-    if (this.gridCache.solids !== solids) this.gridCache = { solids, grid: playerGrid(this.state.items) };
+    if (this.gridCache.solids !== solids) this.gridCache = { solids, grid: playerGrid(this.itemsAround()) };
     return this.gridCache.grid;
   }
   playerPath(from, to) { return findPlayerPath(this.playerGrid(), from, to); }
-  aim(eye, dir, { persons = [] } = {}) { return aimAt(this.state, eye, dir, { persons, cap: !this.capTaken }); }
+  aim(eye, dir, { persons = [] } = {}) { return aimAt(this.state, eye, dir, { persons, cap: !this.capTaken, parcels: this.parcels() }); }
+  // Cartons de la réserve, lecture : [{ id, uid, def, name, slot, more }], même liste tant que le stock ne change pas.
+  parcels() {
+    const { inventory } = this.state; const key = inventory.map((i) => i.uid).join('|'); if (key === this.stock.key) return this.stock.list;
+    const slots = assignSlots(this.stock.slots, inventory.map((i) => i.uid)); this.stock = { key, slots, list: parcelsOf(inventory, slots) }; return this.stock.list;
+  }
   // Visiteurs à dessiner : position du pas précédent (px, pz), position actuelle, cap. Interpoler avec interpolation().
   visitorPoses() {
     return Object.values(this.state.visitors).filter((v) => v.state !== 'gone')
@@ -247,10 +285,11 @@ export class Game {
   // opts.persons : [{ id, x, z }] positions affichées des clients (celles que la visée a utilisées). Une action déjà faite
   // reste mesurée à son point : rejouée à portée elle est sans effet, de loin elle est refusée.
   // PC sans courant → { ok: false, code: 'no_power' } ; carnet → { open: 'notebook' } ; bonnet du lendemain → { open: 'cap' }.
+  // Carton de la réserve, ou banc du chariot → { open: 'take', id, take: { uid | itemId, def } } (à passer à la pose en main) ; banc sans son kit → 'no_kit'.
   // Zone à nettoyer → { open: 'renov', id } ; machine sale → { open: 'wipe', id }, ou { ok: false, code, message } si elle est prise.
   interactAt(targetId, playerPos, { persons = null } = {}) {
     if (!finitePos(playerPos)) return badPosition();
-    const t = findTarget(this.state, targetId, { persons: this.personsSeen(playerPos, persons), cap: !this.capTaken }) ?? actionTarget(this.state, targetId);
+    const t = findTarget(this.state, targetId, { persons: this.personsSeen(playerPos, persons), cap: !this.capTaken, parcels: this.parcels() }) ?? actionTarget(this.state, targetId);
     if (!t) return { ok: false, code: 'unknown', message: 'Rien à faire ici.' };
     const eye = { x: playerPos.x, y: playerPos.y ?? PLAYER.eyeHeight, z: playerPos.z };
     if (targetDistance(t, eye) > (t.reach ?? REACH) + REACH_MARGIN) return { ok: false, code: 'too_far', message: 'C’est trop loin : approche-toi.' };
