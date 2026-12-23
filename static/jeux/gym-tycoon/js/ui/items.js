@@ -3,6 +3,7 @@
 // Aucune règle : tout vient de state.items, à chaque image. Pose ou déplacement : la machine s'imprime du bas vers le haut.
 import * as THREE from 'three';
 import { DEFS } from '../data/catalog.js';
+import { modelRot } from '../data/facing.js';
 import { ITEM_HEIGHT, DEFAULT_ITEM_HEIGHT } from '../data/hotspots.js';
 import { footprint } from '../sim/geometry.js';
 import { nearestHit, rayBox } from '../fp/pick.js';
@@ -39,7 +40,7 @@ function createPrint(batch, root, height) {
 // onChange() : une machine est arrivée, partie ou a bougé ; dirtOf(objet) : saleté à montrer, de 0 à 1 (dirtview.js) ; plan : murs et meubles à contourner pour s'installer sur une machine.
 export function createItems(world, { stage, floor, storedAt = () => null, onChange = () => {}, plan = null, dirtOf = shownDirt }) {
   const { assets, batch, screens, pbr } = stage; const group = new THREE.Group(); group.name = 'machines'; world.add(group); const signs = createItemSigns(world);
-  const all = new Map(); const wanted = new Set(); const failed = new Map(); let clock = 0; const prints = new Set(); let primed = false; let signature = ''; const cabin = { open: false, for: 0 }; const extra = [];
+  const all = new Map(); const wanted = new Set(); const failed = new Map(); let clock = 0; const prints = new Set(); let primed = false; let signature = ''; let held = null; const cabin = { open: false, for: 0 }; const extra = [];
 
   // Demande les fichiers d'une machine, une fois : dès l'achat, donc bien avant la pose. L'ombre de contact se fait à leur arrivée. Un fichier
   // manquant est redemandé plus tard : une coupure de réseau ne laisse pas la machine en formes simples toute la partie.
@@ -69,8 +70,8 @@ export function createItems(world, { stage, floor, storedAt = () => null, onChan
   }
   function stopPrint(e) { if (!e.print) return; e.print.stop?.(); prints.delete(e.print); e.print = null; }
 
-  // Place d'un objet dans la salle, ou à la réserve ; null : rangé hors de la vue.
-  const placeOf = (it) => (it.stored ? storedAt(it) : { x: it.x, z: it.z, y: 0, scale: 1, rot: it.rot });
+  // Place d'un objet dans la salle, ou à la réserve ; null : rangé hors de la vue. rot : sens du modèle (data/facing.js).
+  const placeOf = (it) => (it.stored ? storedAt(it) : { x: it.x, z: it.z, y: 0, scale: 1, rot: modelRot(it) });
   // Pose l'objet à sa place, avec la fabrication si le joueur vient de l'y mettre. Renvoie vrai si quelque chose a changé.
   function put(e, it) {
     const pos = placeOf(it); const sig = pos ? `${it.stored ? 'r' : ''}${pos.x},${pos.z},${pos.rot ?? 0},${pos.scale}` : 'cache'; const { root } = e;
@@ -107,7 +108,7 @@ export function createItems(world, { stage, floor, storedAt = () => null, onChan
   function refresh(items) {
     const shades = []; const list = [];
     for (const it of items) {
-      const e = all.get(it.id); if (!e || it.stored) continue; const matrix = e.root.matrixWorld; shades.push({ name: it.def, matrix }); if (plan) e.sides = sidesOf(it, items, { room: plan.room, solids });
+      const e = all.get(it.id); if (!e || it.stored || it.id === held) continue; const matrix = e.root.matrixWorld; shades.push({ name: it.def, matrix }); if (plan) e.sides = sidesOf(it, items, { room: plan.room, solids });
       list.push({ def: it.def, matrix, height: e.height, size: Math.max(e.def.w, e.def.d), state: stateOf(it), dirty: it.def === 'wc' && it.dirt > 0.5, leak: Boolean(it.leak) });
     }
     floor.set([...extra, ...shades]); signs.set(list);
@@ -133,6 +134,8 @@ export function createItems(world, { stage, floor, storedAt = () => null, onChan
     openCabin(on) { if (cabin.open && !on) cabin.for = CABIN_LINGER; cabin.open = Boolean(on); },
     // Retire du support la charge que son client tient, ou la remet.
     lend(id, taken) { const e = all.get(id); if (e?.real) assets.lend(e.root, taken); },
+    // Machine en main (identifiant, ou null) : son ombre et son voyant la quittent aussi.
+    hold(id) { if (held === id) return; held = id; signature = ''; },
     // Meubles fixes qui ont, eux aussi, une ombre de contact : [{ name, matrix }].
     setFixed(list) { extra.splice(0, extra.length, ...list); signature = ''; },
     // Salle vide, le temps d'une photo : machines et ombres de contact cachées. Renvoie de quoi les remettre.

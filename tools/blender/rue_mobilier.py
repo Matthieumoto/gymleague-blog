@@ -91,7 +91,10 @@ def panneau(m, dec, u, d):
 
 
 def tilleul(m, dec, u, d, graine, cartes=420, haut=7.6):
-    """Tronc, charpentières et rameaux ; le feuillage est porté par des rameaux photographiés (rue_planches.py)."""
+    """Tronc, charpentières et rameaux ; le feuillage est porté par des rameaux photographiés (rue_planches.py).
+
+    Sert à la cuisson : son ombre reste sur le trottoir et les façades. tools/rue-sans-arbres.mjs le retire ensuite du fichier livré ; le jeu
+    dessine ses platanes au même pied (js/ui/street-tree-shape.js, TREES : mêmes places, x = -u)."""
     g = np.random.default_rng(graine)
     pied = np.array((u, HAUT, -d))
     centre, rayon = pied + (0, haut * .635, 0), np.array((2.25, haut * .345, 2.05)) * (haut / 7.6)

@@ -2,6 +2,9 @@
 import { stepTarget } from '../../fp/guide.js';
 import { closingView } from '../../fp/closing.js';
 import { stepNow } from '../../fp/stepnow.js';
+import { DEFS, OFFERS } from '../../data/catalog.js';
+import { PARCEL_TEXT, fmt } from '../../data/texts.js';
+import { whereOf } from '../movectl.js';
 
 // Application à ouvrir maintenant ('catalog', 'stock'…), ou null si rien ne se fait au PC : la fin de soirée (clôturer, passer au jour
 // suivant) quand elle passe devant, sinon l'étape en cours.
@@ -18,6 +21,12 @@ const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
 // Une demande d'essai sans visite n'a rien à ouvrir : seuls les avis d'une visite comptent.
 export const unreadReviews = (state) => state.reviews.filter((r) => r.visitId && !r.read);
 export const toPlace = (state) => [...state.inventory.map((i) => ({ uid: i.uid, def: i.def })), ...state.items.filter((i) => i.stored && i.serviceable).map((i) => ({ itemId: i.id, def: i.def, rot: 0 }))];
+// Après l'achat, une ligne dit où est l'article : son carton dans la réserve, ou la livraison de demain.
+export function boughtText(game, offerId) {
+  const { delivers, delay } = OFFERS[offerId]; if (!delivers.length) return PARCEL_TEXT.kit; const names = [...new Set(delivers)].map((d) => DEFS[d].name).join(', ');
+  if (delay) return fmt(PARCEL_TEXT.tomorrow, { nom: names });
+  const mine = game.parcels().findLast((p) => delivers.includes(p.def)); return fmt(PARCEL_TEXT.bought, { nom: names, ou: mine ? whereOf(mine) : PARCEL_TEXT.pile });
+}
 export const canCloseCash = (state) => state.phase === 'closed' && !state.closedDays.includes(state.day);
 
 // { application: { n, goal (orange : l'étape la demande), text (lu par les lecteurs d'écran) } }, sans les applications calmes.

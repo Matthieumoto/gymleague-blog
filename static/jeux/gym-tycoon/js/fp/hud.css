@@ -69,6 +69,8 @@ body.hushed :is(.goal-card, .fp-status, .fp-waiting, .fp-tool) { opacity: 0; tra
 /* Invite d'information : un signe, pas de touche ; elle se secoue si on appuie quand même. */
 .fp-prompt .fp-sign { width: 1.875rem; height: 1.875rem; } .fp-prompt[data-nudge="a"] { animation: fp-shake var(--vite); } .fp-prompt[data-nudge="b"] { animation: fp-shake-b var(--vite); }
 .fp-prompt .key, .fp-place-note .key { min-width: 1.875rem; height: 1.875rem; font-size: .9375rem; }
+/* Deuxième touche : prendre la machine visée en main. */
+.fp-prompt-move { display: flex; align-items: center; gap: .5rem; padding-left: .875rem; margin-left: .25rem; border-left: 1px solid rgb(29 29 31 / .16); } .fp-prompt-move[hidden] { display: none; }
 .fp-place[data-tone="refused"] .fp-place-msg { color: var(--rouge); font-weight: 600; }
 .fp-place-note { max-width: calc(100vw - 2 * var(--marge)); } .fp-place-note .fp-sign { width: 1.875rem; height: 1.875rem; }
 .fp-place[data-hatched="true"] .fp-place-note { animation: fp-shake var(--vite); }
@@ -85,6 +87,9 @@ body.hushed :is(.goal-card, .fp-status, .fp-waiting, .fp-tool) { opacity: 0; tra
 .fp-flash[data-tone="refusal"] { animation: fp-flash var(--pose) var(--courbe), fp-shake var(--vite) var(--pose); }
 @keyframes fp-flash { from { opacity: 0; transform: translateY(-.5rem); } }
 @keyframes fp-shake { 25% { translate: -.25rem 0; } 75% { translate: .25rem 0; } } @keyframes fp-shake-b { 25% { translate: -.25rem 0; } 75% { translate: .25rem 0; } }
+
+/* La barre de pose tient tout le bas d'un petit écran : la liste « En attente » passe au-dessus d'elle. */
+.fp-hud:has(.fp-place:not([hidden])) .fp-waiting { bottom: calc(var(--marge) + 4.75rem); }
 
 /* Sous-titres des sons, en bas au centre ; au-dessus de la barre pendant une pose. */
 .fp-captions { position: absolute; left: 50%; bottom: var(--marge); display: flex; flex-direction: column; align-items: center; gap: .375rem; transform: translateX(-50%); max-width: calc(100vw - 2 * var(--marge)); }

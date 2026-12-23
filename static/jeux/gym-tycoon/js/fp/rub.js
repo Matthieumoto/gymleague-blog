@@ -1,6 +1,7 @@
 // Essuyer une machine, partie pure : du plan du local au repère du modèle, pièce visée, avancement du frottement.
-// Repère du modèle (.glb) : x vers la gauche de qui lui fait face, y vertical, avant = −z (data/pieces.js).
+// Repère du modèle (.glb) : x vers la gauche de qui lui fait face, y vertical, avant = −z (data/pieces.js) ; son sens : data/facing.js.
 import { rotVec } from '../sim/geometry.js';
+import { modelRot } from '../data/facing.js';
 import { PIECES } from '../data/pieces.js';
 import { rayBox } from './pick.js';
 
@@ -11,8 +12,8 @@ export const FULL_SPEED = 0.35;              // m/s de frottement qui donnent le
 const MAX_DT = 0.1;                          // s
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
-export function toModel(item, p) { const [fx, fz] = rotVec(item.rot); const [dx, dz] = [p.x - item.x, p.z - item.z]; return { x: dx * fz - dz * fx, y: p.y, z: -(dx * fx + dz * fz) }; }
-export function toPlan(item, p) { const [fx, fz] = rotVec(item.rot); return { x: item.x + p.x * fz - p.z * fx, y: p.y, z: item.z - p.x * fx - p.z * fz }; }
+export function toModel(item, p) { const [fx, fz] = rotVec(modelRot(item)); const [dx, dz] = [p.x - item.x, p.z - item.z]; return { x: dx * fz - dz * fx, y: p.y, z: -(dx * fx + dz * fz) }; }
+export function toPlan(item, p) { const [fx, fz] = rotVec(modelRot(item)); return { x: item.x + p.x * fz - p.z * fx, y: p.y, z: item.z - p.x * fx - p.z * fz }; }
 const turn = (item, d) => toModel({ ...item, x: 0, z: 0 }, d);
 
 export const boxesOf = (item, id) => PIECES[item.def]?.pieces.find((p) => p.id === id)?.boxes ?? [];

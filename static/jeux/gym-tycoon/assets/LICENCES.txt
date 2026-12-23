@@ -69,8 +69,9 @@ env/interieur.webp       Small Empty Room 3, Sergej Majboroda, Poly Haven, CC0 1
 
 Rue vue par la vitrine
 ----------------------
-Géométrie (façades, sol, mobilier, voitures, arbres, passants), menuiseries et ferronneries, lumière précalculée : faites par
-Gym League avec Blender (tools/blender/rue.py). Aucune marque, aucun texte, aucune plaque. Voitures génériques.
+Géométrie (façades, sol, mobilier, voitures, passants), menuiseries et ferronneries, lumière précalculée : faites par
+Gym League avec Blender (tools/blender/rue.py). Platanes : formes, feuilles, écorce et grille dessinées par le code du jeu
+(js/ui/street-tree*.js), aucun fichier. Aucune marque, aucun texte, aucune plaque. Voitures génériques.
 rue/rue.glb              géométrie, faite par Gym League
 rue/lumiere.webp         lumière précalculée, faite par Gym League
 rue/matieres.webp        couches réduites et reteintées, CC0 1.0 :

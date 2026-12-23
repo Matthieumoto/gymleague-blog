@@ -4,6 +4,7 @@
 // exactement sous le réticule, quelle que soit la forme de la machine.
 import * as THREE from 'three';
 import { DIRT_CLEAN, isDirty } from '../data/renov.js';
+import { modelRot } from '../data/facing.js';
 import { PIECES } from '../data/pieces.js';
 import { GROW, boxesOf, toModel } from '../fp/rub.js';
 import { rayBox } from '../fp/pick.js';
@@ -26,7 +27,7 @@ export function volumeOf(def) {
 }
 // Du monde (repère du rendu) vers le volume, de 0 à 1 sur chaque axe.
 export function volumeMatrix(item, box, out = new THREE.Matrix4()) {
-  const m = new THREE.Matrix4().makeRotationY((item.rot * Math.PI) / 2).setPosition(P(item.x, item.z)); const scale = new THREE.Matrix4().makeScale(box.x1 - box.x0, box.y1 - box.y0, box.z1 - box.z0).setPosition(box.x0, box.y0, box.z0);
+  const m = new THREE.Matrix4().makeRotationY((modelRot(item) * Math.PI) / 2).setPosition(P(item.x, item.z)); const scale = new THREE.Matrix4().makeScale(box.x1 - box.x0, box.y1 - box.y0, box.z1 - box.z0).setPosition(box.x0, box.y0, box.z0);
   return out.copy(m.multiply(scale)).invert();
 }
 

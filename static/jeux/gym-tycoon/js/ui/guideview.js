@@ -60,10 +60,11 @@ export function createGuideView(world, { layer = 0 } = {}) {
     get top() { return group.visible && beam.visible ? top : null; },
     get visible() { return group.visible; },
     hide() { group.visible = false; },
-    // Colonne au-dessus de la cible (un peu en avant du mur, vers le point d'appui) et anneau d'arrivée au sol.
+    // Colonne au-dessus de la cible (un peu en avant du mur, vers le point d'appui) et anneau d'arrivée au sol. target.low : hauteur (m) d'une colonne
+    // courte, posée sur un objet à portée de main, sans cacher son étiquette.
     setTarget(target, { arrows = true } = {}) {
       const { point, stand } = target; const dx = stand.x - point.x; const dz = stand.z - point.z; const l = Math.hypot(dx, dz) || 1;
-      const x = point.x + (dx / l) * BEAM.off; const z = point.z + (dz / l) * BEAM.off; const y0 = Math.max(0.02, point.y - BEAM.below); const y1 = point.y + BEAM.height;
+      const x = point.x + (dx / l) * BEAM.off; const z = point.z + (dz / l) * BEAM.off; const y0 = Math.max(0.02, point.y - (target.low ? 0 : BEAM.below)); const y1 = point.y + (target.low ?? BEAM.height);
       beam.position.copy(P(x, z, y0)); beam.scale.set(1, y1 - y0, 1); top = { x, z, y: y1 };
       ring.visible = arrows; ring.position.copy(P(stand.x, stand.z));
       layers.forEach((mesh) => { mesh.visible = arrows; });

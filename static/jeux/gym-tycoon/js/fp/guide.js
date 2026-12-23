@@ -6,7 +6,8 @@ import { ZONE_BY_ID } from '../data/renov.js';
 import { BEACONS } from '../data/steps.js';
 import { zonePercent, zonesLeft } from '../sim/cleaning.js';
 import { INTERACTIONS } from '../sim/interactions.js';
-import { actionTarget, wcStand } from '../sim/reach.js';
+import { PLAYER_ACCESS, roomAt } from '../sim/geometry.js';
+import { actionTarget, aimTargets, wcStand } from '../sim/reach.js';
 import { CURTAIN, closingView } from './closing.js';
 import { WHEN, stepNow } from './stepnow.js';
 
@@ -57,11 +58,19 @@ function nearestZone(state, plan, kind, { pos, keep, working }) {
   const best = left.reduce((a, b) => (far(b) < far(a) ? b : a)); const kept = left.find((z) => z.id === keep?.id);
   return zonePlace(kept && far(kept) <= far(best) + GUIDE.keep ? kept : best);
 }
+// Matériel à placer, vu de la réserve : le carton ou le banc du chariot, devant le joueur, au lieu du PC. parcels : Game.parcels().
+const TAKE = Object.freeze(['parcel', 'stored']); const LOW = 0.3;      // m : colonne courte, l'étiquette du carton reste lisible
+const RESERVE = PLAYER_ACCESS.find((a) => a.id === 'reserve');
+function takePlace(state, { pos, parcels }) {
+  if (!parcels || roomAt(pos) !== 'reserve') return null;
+  const t = aimTargets(state, { parcels }).find((x) => TAKE.includes(x.kind) && x.ready !== false); if (!t) return null;
+  return Object.freeze({ id: t.id, kind: 'take', low: LOW, ...BEACONS.take, point: Object.freeze({ ...t.point, y: t.shape.y1 }), stand: Object.freeze({ x: RESERVE.x, z: RESERVE.z }) });
+}
 export const zoneReached = (target, pos) => Boolean(target?.area) && inside(pos, target.area);
 // La cible visée vaut-elle celle de l'étape ? Ménage : n'importe quel drap à l'étape des draps, n'importe quelle zone ensuite. Comptoir :
-// un client qui y attend aussi (counterIds). aimed : { id, kind } ou null.
+// un client qui y attend aussi (counterIds). Matériel à placer : n'importe quel carton. aimed : { id, kind } ou null.
 export function isGoalAim(target, aimed, counterIds = []) {
-  if (!target || !aimed) return false;
+  if (!target || !aimed) return false; if (target.kind === 'take') return aimed.kind === 'parcel' || Boolean(aimed.ready);
   if (aimed.id === target.id || (target.id === 'counter' && counterIds.includes(aimed.id))) return true;
   return target.kind === 'renov' && aimed.kind === 'renov' && (ZONE_BY_ID[target.id].kind !== 'sheet' || ZONE_BY_ID[aimed.id]?.kind === 'sheet');
 }
@@ -80,10 +89,10 @@ export function trainingCenter(plan) {
   return n ? { x: sx / n, z: sz / n } : mid({ x0: 0, x1: plan.room.w, z0: 0, z1: plan.room.d });
 }
 
-// Cible de l'étape en cours : { id, kind: 'action' | 'pc' | 'phone' | 'counter' | 'zone' | 'renov', label, icon, point { x, y, z }, stand
+// Cible de l'étape en cours : { id, kind: 'action' | 'pc' | 'phone' | 'counter' | 'zone' | 'renov' | 'take', label, icon, point { x, y, z }, stand
 // { x, z } }, ou null (étape sans lieu, journée libre). placing : une machine est en main, la cible devient la zone de pose. pos : le joueur
 // (sinon le point d'apparition), keep : cible montrée jusqu'ici, et working : zone sous l'outil, pour choisir la zone à nettoyer.
-export function stepTarget(state, { plan, placing = false, pos = null, keep = null, working = null } = {}) {
+export function stepTarget(state, { plan, placing = false, pos = null, keep = null, working = null, parcels = null } = {}) {
   const now = stepNow(state); const spec = now?.spec?.target;
   if (!now || !plan) return null;
   if (placing) { const c = trainingCenter(plan); return make('zone', 'zone', { ...c, y: 0 }, c); }
@@ -91,12 +100,12 @@ export function stepTarget(state, { plan, placing = false, pos = null, keep = nu
   if (spec.when && !WHEN[spec.when](state)) return null;
   if (spec.zones) return nearestZone(state, plan, spec.zones, { pos, keep, working });
   if (spec.actions) { const id = spec.actions.find((a) => INTERACTIONS[a].when(state)); return id ? actionPlace(state, id) : null; }
-  return PLACES[spec.place](plan);
+  return (spec.app === 'stock' && takePlace(state, { pos, parcels })) || PLACES[spec.place](plan);
 }
 // Où mener le joueur maintenant, avec ou sans mission : { target, closing }. Salle vide, le rideau passe devant l'étape en cours, puis la
 // caisse et le jour suivant (fp/closing.js closingView). closing : ce que la carte d'objectif en dit.
-export function guideNow(state, { plan, placing = false, pos = null, keep = null, working = null } = {}) {
-  const mission = stepTarget(state, { plan, placing, pos, keep, working });
+export function guideNow(state, { plan, placing = false, pos = null, keep = null, working = null, parcels = null } = {}) {
+  const mission = stepTarget(state, { plan, placing, pos, keep, working, parcels });
   const closing = placing ? null : closingView(state, { key: stepNow(state)?.key, target: mission });
   if (closing?.id === 'curtain') return { target: actionPlace(state, CURTAIN), closing };
   return { target: closing?.app ? PLACES.pc(plan) : mission, closing };

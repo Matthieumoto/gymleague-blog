@@ -4,6 +4,7 @@
 // Avant la première image, attendre load() : fichiers, puis pose de tout ce que la partie contient, puis programmes de rendu.
 import * as THREE from 'three';
 import { footprint } from '../sim/geometry.js';
+import { modelRot } from '../data/facing.js';
 import { storedSpot } from '../fp/layout.js';
 import { cameraEuler } from '../fp/controls.js';
 import { buildMachine } from './machines.js';
@@ -16,6 +17,7 @@ import { createStage } from './stage.js';
 import { atMost, loadStage } from './stage-load.js';
 import { createFloorShade } from './floor-shade.js';
 import { createItems } from './items.js';
+import { createParcels } from './parcels.js';
 import { createCrowd } from './crowd.js';
 import { createGhost } from './ghost.js';
 import { HERO } from './people-data.js';
@@ -49,19 +51,23 @@ export function createRenderer(canvas, plan, { quality, onError, intro = false }
   let active = 'fp';
 
   // Posés par load(), une fois leurs fichiers reçus : mobilier, machines, clients, fantôme de pose, ombres de contact.
-  let props = null; let story = null; let items = null; let dirt = null; let tool = null; let crowd = null; let ghost = null; let floor = null; let motion = new Map(); let blend = 0; let asked = null; let realBench = false;
+  let props = null; let story = null; let items = null; let parcels = null; let hand = null; let dirt = null; let tool = null; let crowd = null; let ghost = null; let floor = null; let motion = new Map(); let blend = 0; let asked = null; let realBench = false;
   // Châssis rangé au chariot de la réserve : le banc seulement, les autres objets rangés ne se voient pas.
   const storedAt = (it) => { if (it.def !== 'bench') return null; const at = storedSpot(); return realBench ? { x: at.x, z: at.z + CHASSIS.z, y: STORED_Y, rot: 0, scale: CHASSIS.scale } : { x: at.x, z: at.z, y: STORED_Y, rot: 0, scale: STORED_SCALE }; };
-  // Copie d'une machine pour le fantôme : avec ses charges, ou en formes simples si son fichier n'est pas là.
-  function modelOf(def) { const object = stage.assets.create(def); items.want(def); if (!object) return { object: buildMachine(def), real: false }; if (def === 'dumbbell_rack') stage.assets.stockRack(object); if (def === 'kettlebell_rack') stage.assets.stockKettlebells(object); return { object, real: true }; }
+  // Copie d'une machine pour le fantôme, dans le sens où elle sera posée : avec ses charges, ou en formes simples si son fichier n'est pas là.
+  const facing = (object, def) => { object.rotation.y = (modelRot({ def, rot: 0 }) * Math.PI) / 2; return object; };
+  function modelOf(def) { const object = stage.assets.create(def); items.want(def); if (!object) return { object: facing(buildMachine(def), def), real: false }; if (def === 'dumbbell_rack') stage.assets.stockRack(object); if (def === 'kettlebell_rack') stage.assets.stockKettlebells(object); return { object: facing(object, def), real: true }; }
   function fit() { realBench = stage.assets.has('bench'); props = buildProps(world, plan, { stage, floor, realBench }); for (const [wallId, objs] of Object.entries(props.mounts)) room.addDeco(wallId, objs); }
   function furnish() {
     floor = createFloorShade(renderer); world.add(floor.mesh); fit();
     dirt = createDirtView(world, plan, { stage, camera: fpCam, dust, coverMirror: room.coverMirror, still, onChange: () => room.renewReflection() }); tool = createTool(world, { stage, layer: SIGNS_LAYER, still });
-    story = createStoryProps(world, { stage, room }); items = createItems(world, { stage, floor, plan, storedAt, dirtOf: dirt.itemDirt, onChange: () => room.renewReflection() }); items.setFixed(props.floor()); crowd = createCrowd(world, plan, { stage, items, layer: SIGNS_LAYER, onEnter: (...o) => welcome(...o) }); ghost = createGhost(world, { room: ROOM, layer: SIGNS_LAYER, hasModel: stage.assets.has, modelOf });
+    story = createStoryProps(world, { stage, room }); items = createItems(world, { stage, floor, plan, storedAt, dirtOf: dirt.itemDirt, onChange: () => room.renewReflection() }); items.setFixed(props.floor()); parcels = createParcels(world, { stage }); crowd = createCrowd(world, plan, { stage, items, layer: SIGNS_LAYER, onEnter: (...o) => welcome(...o) }); ghost = createGhost(world, { room: ROOM, layer: SIGNS_LAYER, hasModel: stage.assets.has, modelOf });
     const engraved = stage.assets.sample(); engraved.visible = false; world.add(engraved);      // chiffres des haltères : leur matière est prête avant le premier râtelier
     setView(active);
   }
+
+  // Machine ou carton en main : l'original s'efface le temps de la pose ; annulée, il reparaît à sa place. p : { itemId } ou { uid }, ou null.
+  function carry(p) { const show = (on) => { const g = hand?.itemId ? items?.station(hand.itemId)?.group : null; if (g) g.visible = on; }; show(true); hand = p; show(false); items?.hold(p?.itemId ?? null); parcels?.hold(p?.uid ?? null); }
 
   // Fichiers arrivés après l'ouverture : la photo reprend sa place d'éclairage, un coin en formes simples devient réaliste.
   function catchUp(kind) {
@@ -95,11 +101,10 @@ export function createRenderer(canvas, plan, { quality, onError, intro = false }
     const r = canvas.getBoundingClientRect();
     ray.setFromCamera(new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1), cam);
   }
-  function floorPoint(clientX, clientY, step = 0.25) {
+  function floorPoint(clientX, clientY) {
     aimRay(clientX, clientY);
     if (!ray.ray.intersectPlane(plane, hit)) return null;
-    const sn = (v) => Math.round(v / step) * step;
-    return { x: sn(hit.x), z: sn(-hit.z) };
+    return { x: hit.x, z: -hit.z };
   }
   // Rayon de la souris dans le repère du jeu : le clic vise des capsules et des boîtes, jamais les corps articulés (fp/pick.js).
   function gameRay(clientX, clientY) { aimRay(clientX, clientY); const { origin: o, direction: d } = ray.ray; return [{ x: o.x, y: o.y, z: -o.z }, { x: d.x, y: d.y, z: -d.z }]; }
@@ -184,8 +189,10 @@ export function createRenderer(canvas, plan, { quality, onError, intro = false }
     onEnter(f) { welcome = f; },
     // opts.poses / opts.k : Game.visitorPoses() et Game.interpolation(), pour des clients qui glissent entre deux pas ;
     // opts.answering : client à qui le joueur répond (cercle ouvert), son « ! » s'efface.
-    sync(state, { poses = [], k = 0, answering = null } = {}) { asked = answering; room.paintSign(state.paint.name || state.clubName, state.paint.color); motion = new Map(poses.map((p) => [p.id, p])); blend = k; current = state; },
+    // opts.parcels : Game.parcels(), les cartons de la réserve.
+    sync(state, { poses = [], k = 0, answering = null, parcels: stock = null } = {}) { asked = answering; if (stock) parcels?.sync(stock); room.paintSign(state.paint.name || state.clubName, state.paint.color); motion = new Map(poses.map((p) => [p.id, p])); blend = k; current = state; },
     // Fantôme de pose : setGhost(null) l'enlève. opts.hatched : pose refusée (hachures sur l'emprise).
+    carry, get parcels() { return parcels; },
     setGhost: (...o) => ghost?.set(...o), setGrid: (on, step) => ghost?.setGrid(on, step),
     draw, resize, floorPoint, screenOf, rotate, zoom, pick, pickItem, footprint, setFp, setView,
     guide,
@@ -197,7 +204,7 @@ export function createRenderer(canvas, plan, { quality, onError, intro = false }
     // Position affichée d'un client (il peut être assis sur une machine) : sert aux pastilles de nom et à la visée.
     anchorOf: (vid) => crowd?.anchorOf(vid) ?? null,
     get building() { return items?.building ?? 0; }, get items() { return items; }, get crowd() { return crowd; }, get props() { return props; },
-    dispose() { for (const o of [scenery, dirt, tool, dust, crowd, items, story, props, ghost, floor, room, player]) o?.dispose(); return stage.dispose(); },
+    dispose() { for (const o of [scenery, dirt, tool, dust, crowd, items, parcels, story, props, ghost, floor, room, player]) o?.dispose(); return stage.dispose(); },
   };
   return api;
 }

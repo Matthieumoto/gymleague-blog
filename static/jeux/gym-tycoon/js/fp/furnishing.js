@@ -14,8 +14,9 @@ const CLOCK = Object.freeze({ z: 6.5, y: 3.08, scale: 1.25 });         // horlog
 const EXTINGUISHER = Object.freeze({ back: 0.112, y: 0.75 });
 const place = (id, model, at, y, rot, more = {}) => Object.freeze({ id, model, x: at.x, z: at.z, y, rot, turn: 0, scale: 1, ...more });
 
-// Cartons : étage, décalage le long de l'étagère (m), rotation, taille. Une réserve vécue n'est jamais alignée.
-const BOXES = Object.freeze([[0, -0.38, 0.05, 1.05], [0, 0.12, -0.03, 1.1], [0, 0.47, 1.62, 0.92], [1, -0.33, -0.06, 1], [1, 0.36, 0.04, 1.12], [2, -0.42, 0.09, 0.9], [2, 0.02, 1.52, 1], [3, 0.3, -0.05, 1.05]]);
+// Vieux cartons : étage, décalage le long de l'étagère (m), rotation, taille. Une réserve vécue n'est jamais alignée. Les deux étages du milieu
+// sont au stock du joueur (sim/storage.js).
+const BOXES = Object.freeze([[0, -0.38, 0.05, 1.05], [0, 0.12, -0.03, 1.1], [0, 0.47, 1.62, 0.92], [3, -0.4, 0.09, 0.9], [3, 0.02, 1.52, 1], [3, 0.38, -0.05, 1.05]]);
 
 // Accueil, bureau, réserve et salle, par groupe : si un fichier d'un groupe manque, tout le groupe garde ses formes simples.
 export function furnishing(plan) {

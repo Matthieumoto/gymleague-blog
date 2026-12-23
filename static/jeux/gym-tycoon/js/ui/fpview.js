@@ -39,9 +39,11 @@ export function createFpView({ game, renderer, hud, audio, getSettings, start = 
     ringing: Boolean(game.ringing()), decisionIds: idsOf(signals, 'decision'), counterIds: idsOf(signals, 'counter') });
 
   // Invite de la cible : celle du ménage d'abord (first, donnée à frame ; elle parle parfois sans cible), sinon fp/prompts.js.
-  const statusOf = (t) => (t.kind === 'item' ? itemStatus(game.state.items.find((i) => i.id === t.id)) : null);
+  const statusOf = (t) => (t.kind === 'item' ? itemStatus(game.state.items.find((i) => i.id === t.id), game.moveBlock(t.id)) : null);
   const promptOf = (t) => (t.id === CURTAIN ? curtainPrompt(game.curtain()) : promptFor(t, { ...promptCtx, status: statusOf(t) }));      // rideau : à maintenir, ou la raison d'attendre
-  const inviteOf = (t) => first(t) ?? (t ? promptOf(t) : null);
+  // Machine posée et libre : sa touche de déplacement s'ajoute, qu'on puisse ou non l'essuyer.
+  const withMove = (t, invite) => (invite && t?.kind === 'item' && !game.moveBlock(t.id) ? { ...invite, move: true } : invite);
+  const inviteOf = (t) => withMove(t, first(t) ?? (t ? promptOf(t) : null));
 
   // quiet : jeu suspendu (menu pause, voile) ; la sonnerie se tait puis reprend si l'appel sonne encore.
   // Clochette : un client ARRIVE à sa place au comptoir (signaux de la simulation) ; main levée : une nouvelle décision.

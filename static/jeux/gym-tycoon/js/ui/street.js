@@ -1,7 +1,7 @@
 // Rue vue par la vitrine : une petite rue de ville française en vraie 3D (assets/rue/, faite par tools/blender/rue.py), éclairée par une
 // lumière précalculée que l'heure pèse, de 17 h à 20 h. La parallaxe est donc juste où que le joueur se tienne.
 // Repère : origine au pied de la vitrine, au niveau du sol de la salle ; +z vers la rue, +y vers le haut. Aucune lampe de la scène
-// n'éclaire la rue, aucune ombre n'est calculée. 8 appels de dessin au plus, et 3 par passant proche (street-people.js). La vitre elle-même : street-glass.js.
+// n'éclaire la rue, aucune ombre n'est calculée. Les platanes sont dessinés par le jeu (street-trees.js). 10 appels de dessin au plus, et 3 par passant proche (street-people.js). La vitre elle-même : street-glass.js.
 import * as THREE from 'three';
 import { ASSETS_BASE, qualityOf } from './pbr.js';
 import { GLSL } from './street-shader.js';
@@ -9,6 +9,7 @@ import { HOURS, streetLight } from './street-time.js';
 import { LEVELS, loadPictures, loadShapes, makeTextures, streetBytes } from './street-load.js';
 import { createCar, createWalkers } from './street-life.js';
 import { createStreetPeople } from './street-people.js';
+import { createTrees } from './street-trees.js';
 import { createRoomView } from './street-glass.js';
 
 export { HOURS, roomDaylight } from './street-time.js';
@@ -23,12 +24,12 @@ const vec = (v = [0, 0, 0]) => ({ value: new THREE.Vector3(...v) }); const num =
 function skyDome() { const g = new THREE.SphereGeometry(1, 32, 12, 0, Math.PI * 2, 0, Math.PI * 0.56); g.scale(-1, 1, 1); return g; }
 
 // Renvoie { mesh, ready, memory, setHour, setDay, setQuality, update, dispose, … }. Poser mesh au pied de la vitrine, au milieu.
-// day : clarté générale (1 = juste) ; hour : heure décimale ; url : dossier des fichiers.
-export function createStreet(renderer, { url = STREET_URL, hour = HOURS.min, day = 1, quality = 'moyen', onError = () => {} } = {}) {
+// day : clarté générale (1 = juste) ; hour : heure décimale ; url : dossier des fichiers ; calm() : animations réduites, plus de vent dans les arbres.
+export function createStreet(renderer, { url = STREET_URL, hour = HOURS.min, day = 1, quality = 'moyen', calm = () => false, onError = () => {} } = {}) {
   const group = new THREE.Group(); group.name = 'rue'; let q = qualityOf(quality).id; let light = streetLight(hour); let pictures = null; let textures = null; let dead = false; let time = 0; let still = false; let empty = false;
   const blank = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); blank.needsUpdate = true;
   const shared = {
-    uSky: vec(), uSun: vec(), uLamps: vec(), uShops: vec(), uZenith: vec(), uHorizon: vec(), uHaze: vec(), uGain: vec([day, day, day]), uDensity: num(), uLit: num(), uGlow: num(), uEye: vec(), uTime: num(), uUv: num(1), uFull: { value: new THREE.Vector4(1, 1, 1, 1) },
+    uSky: vec(), uSun: vec(), uLamps: vec(), uShops: vec(), uZenith: vec(), uHorizon: vec(), uHaze: vec(), uGain: vec([day, day, day]), uDensity: num(), uLit: num(), uGlow: num(), uEye: vec(), uTime: num(), uWind: num(1), uUv: num(1), uFull: { value: new THREE.Vector4(1, 1, 1, 1) },
     uLayers: { value: null }, uLight: { value: blank }, uCut: { value: blank }, uSkies: { value: blank }, uDusk: num(), uSkyGain: vec([1, 1, 1]), uFar: num(1.6), uBeam: num(),
     uRoom: { value: null }, uRoomMin: vec([-3, 0, -5]), uRoomMax: vec([3, 3, 0]), uRoomEye: vec([0, 1.5, -2.5]), uMirror: num(), uReflect: num(1), uGuard: num(1), uFilm: num(0), uOpen: vec(),
   };
@@ -37,7 +38,8 @@ export function createStreet(renderer, { url = STREET_URL, hour = HOURS.min, day
   const solid = make('rue', GLSL.VERTEX, GLSL.FRAGMENT);
   // Feuillage et ferronneries : l'opacité sert seulement à choisir les échantillons couverts. Elle n'est pas écrite dans l'image, sinon
   // le fond blanc de la page éclaircirait le bord de chaque feuille.
-  const leaves = make('rue-decoupes', GLSL.VERTEX, GLSL.FRAGMENT, {}, { defines: { CUT: '' }, side: THREE.DoubleSide, alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+  const cut = { vertex: GLSL.VERTEX, fragment: GLSL.FRAGMENT, options: { defines: { CUT: '' }, side: THREE.DoubleSide, alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } };
+  const leaves = make('rue-decoupes', cut.vertex, cut.fragment, {}, cut.options); let trees = null;
   const painted = make('rue-voiture', GLSL.VERTEX, GLSL.FRAGMENT, {}, { defines: { PAINTED: '' } }); const walker = make('rue-passants', GLSL.VERTEX, GLSL.FRAGMENT, {}, { defines: { WALKER: '' } });
   const heaven = make('rue-ciel', GLSL.SKY_VERTEX, GLSL.SKY_FRAGMENT, {}, { depthWrite: false });
   const glow = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
@@ -78,6 +80,7 @@ export function createStreet(renderer, { url = STREET_URL, hour = HOURS.min, day
     add('fixe', solid); add('decoupes', leaves); const body = add('voiture', painted, vehicle); body.frustumCulled = true;
     const floor = new THREE.PlaneGeometry(22, 9); floor.rotateX(-Math.PI / 2); floor.translate(-4, 0.02, 0); const ground = track(new THREE.Mesh(floor, trail)); ground.renderOrder = 2; vehicle.add(ground);
     const points = new THREE.BufferGeometry(); points.setAttribute('position', new THREE.Float32BufferAttribute(head.lampes.flat(), 3)); const lights = track(new THREE.Points(points, halo)); lights.renderOrder = 2; group.add(lights); people(geometries.passant);
+    trees = createTrees({ make, track, cut, lamps, quality: q, anisotropy: Math.min(8, renderer.capabilities?.getMaxAnisotropy?.() ?? 1) }); if (trees) { group.add(...trees.meshes); materials.push(...trees.materials); }
   }
   paint();
   const ready = Promise.all([loadShapes(url), loadPictures(url)]).then(([shapes, images]) => { if (dead) return; pictures = images; dress(); assemble(shapes); paint(); }).catch((error) => { onError(`Rue illisible : ${url}`, error); });
@@ -85,7 +88,7 @@ export function createStreet(renderer, { url = STREET_URL, hour = HOURS.min, day
   return {
     mesh: group, ready,
     // Octets en mémoire vidéo des textures (calcul).
-    get memory() { return (textures ? streetBytes(q) : 0) + room.memory; },
+    get memory() { return (textures ? streetBytes(q) : 0) + (trees?.memory ?? 0) + room.memory; },
     get hour() { return light.hour; }, get light() { return light; },
     // Heure décimale, de 17 à 20 ; à appeler aussi souvent que l'horloge du jeu avance.
     setHour(h) { const next = streetLight(h); if (next.hour === light.hour) return; light = next; paint(); },
@@ -104,9 +107,9 @@ export function createStreet(renderer, { url = STREET_URL, hour = HOURS.min, day
     setOpening(middle, half, top) { shared.uOpen.value.set(middle, half, top); },
     // Clarté générale et teinte : setDay(1) = juste ; setDay(0.5) assombrit toute la rue.
     setDay(k, color = 0xffffff) { const c = new THREE.Color(color); set(shared.uGain, [c.r * k, c.g * k, c.b * k]); },
-    setQuality(id) { const next = qualityOf(id).id; if (next === q || !LEVELS[next]) return; q = next; room.setQuality(q); if (!pictures) return; dress(); if (crowd) people(crowd.geometry); paint(); },
+    setQuality(id) { const next = qualityOf(id).id; if (next === q || !LEVELS[next]) return; q = next; room.setQuality(q); if (!pictures) return; dress(); trees?.setQuality(q); if (crowd) people(crowd.geometry); paint(); },
     // Avance la rue de dt secondes : feuillage, passants, voiture.
-    update(dt) { room.update(); if (still) return; time += dt; shared.uTime.value = time; if (empty) return; stroll(dt); drive(car.update(dt)); },
+    update(dt) { room.update(); if (still) return; time += dt; shared.uTime.value = time; shared.uWind.value = calm() ? 0 : 1; if (empty) return; stroll(dt); drive(car.update(dt)); },
     // Rue vide : ni passants, ni voiture (la première nuit et l'intro).
     setEmpty(on) { empty = Boolean(on); if (crowd) crowd.visible = !empty; if (empty) { close?.rest(); vehicle.visible = false; } },
     // Pour ce qui se pose dans la rue avec sa lumière : les immeubles de notre côté, les deux garçons, la fenêtre de Marc (ui/intro/, story-props.js).
@@ -115,6 +118,6 @@ export function createStreet(renderer, { url = STREET_URL, hour = HOURS.min, day
     setStill(on) { still = Boolean(on); },
     // Fait passer la voiture tout de suite, à `meters` mètres du départ (captures, tests).
     sendCar(meters = 0) { car.start(meters); drive(car.update(0)); },
-    dispose() { dead = true; room.dispose(); close?.dispose(); crowd?.dispose(); group.traverse((o) => { o.geometry?.dispose(); }); for (const m of materials) m.dispose(); if (textures) for (const t of Object.values(textures)) t.dispose(); blank.dispose(); },
+    dispose() { dead = true; room.dispose(); trees?.dispose(); close?.dispose(); crowd?.dispose(); group.traverse((o) => { o.geometry?.dispose(); }); for (const m of materials) m.dispose(); if (textures) for (const t of Object.values(textures)) t.dispose(); blank.dispose(); },
   };
 }

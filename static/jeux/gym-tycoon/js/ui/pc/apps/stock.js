@@ -5,6 +5,7 @@ import { DEFS } from '../../../data/catalog.js';
 import { eurText } from '../../../fp/status.js';
 import { sizeText } from '../shop.js';
 import { toPlace } from '../notify.js';
+import { whereOf } from '../../movectl.js';
 
 export function createStock({ game, say, machine, place, stepApp }) {
   const image = createPics(machine);
@@ -14,7 +15,9 @@ export function createStock({ game, say, machine, place, stepApp }) {
   return {
     draw() {
       const s = game.state; const ready = toPlace(s); const goal = stepApp() === 'stock'; const broken = s.items.filter((i) => i.stored && !i.serviceable); const placed = s.items.filter((i) => !i.stored);
-      const inStock = [...ready.map((x, i) => { const p = placing(x); return line(p.key, x.def, x.itemId ? `${sizeText(x.def)}, dans la réserve` : sizeText(x.def), p.act(goal && i === 0 ? 'goal-btn' : 'solid')); }),
+      // Même liste que les cartons de la réserve : chacun dit où il est posé.
+      const spots = new Map(game.parcels().map((p) => [p.uid, whereOf(p)])); const sub = (x) => `${sizeText(x.def)}, ${x.itemId ? 'sur le chariot' : `carton ${spots.get(x.uid) ?? 'au sol'}`} de la réserve`;
+      const inStock = [...ready.map((x, i) => { const p = placing(x); return line(p.key, x.def, sub(x), p.act(goal && i === 0 ? 'goal-btn' : 'solid')); }),
         ...broken.map((i) => line(i.id, i.def, 'Dans la réserve. Kit de remise en service requis.'))];
       if (!inStock.length && !placed.length && !s.orders.length) return [empty('stock', 'Rien en stock, rien dans la salle.')];
       return [heading('En stock'), inStock.length ? rows(inStock) : note('Rien à placer.'),

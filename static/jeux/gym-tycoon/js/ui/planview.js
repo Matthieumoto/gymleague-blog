@@ -9,18 +9,18 @@ const TIP_W = 250;
 const SPEEDS = Object.freeze([['normal', '×1'], ['fast', '×2'], ['calm', 'Calme']]);
 const HINT = 'Clique dans la salle pour poser';
 
-// $ : élément par identifiant ; isPlan() ; place : ui/placectl.js ; onPerson(id), onCommit(), onCancelPlacing() ; actions du bas :
+// $ : élément par identifiant ; isPlan() ; place : ui/placectl.js ; onPerson(id), onMachine(id) : machine posée à prendre, onSpeed() : ×2 ou Calme choisi, onCommit(), onCancelPlacing() ; actions du bas :
 // onPc(), onQuit(), onBack().
-export function createPlanView({ game, renderer, canvas, $, place, isPlan, onPerson, onCommit, onCancelPlacing, onPc, onQuit, onBack }) {
+export function createPlanView({ game, renderer, canvas, $, place, isPlan, onPerson, onMachine = () => false, onSpeed = () => {}, onCommit, onCancelPlacing, onPc, onQuit, onBack }) {
   const tip = $('tip'); let gridOn = false; let landing = false;
-  const speeds = SPEEDS.map(([id, label]) => h('button', { type: 'button', 'data-speed': id, 'aria-pressed': 'false', onclick: () => game.setSpeed(id) }, label));
+  const speeds = SPEEDS.map(([id, label]) => h('button', { type: 'button', 'data-speed': id, 'aria-pressed': 'false', onclick: () => { game.setSpeed(id); if (id !== 'normal') onSpeed(); } }, label));
   $('speeds').append(...speeds);
   for (const [id, name] of [['view-in', 'plus'], ['view-out', 'minus'], ['view-left', 'turn-left'], ['view-right', 'turn-right'], ['view-grid', 'grid'], ['quit', 'exit']]) $(id).prepend(icon(name));
 
   // --- infobulle d'une machine (état en une ligne) ---
   function fillTip(item) {
-    const status = itemStatus(item); if (!status) return false;
-    clear(tip).append(h('strong', {}, DEFS[item.def].name), h('span', { class: 'tip-state' }, h('span', { class: `dot ${status.tone}` }), status.text));
+    const block = game.moveBlock(item.id); const status = itemStatus(item, block); if (!status) return false;
+    clear(tip).append(h('strong', {}, DEFS[item.def].name), h('span', { class: 'tip-state' }, h('span', { class: `dot ${status.tone}` }), status.text), block ? null : h('span', { class: 'tip-state' }, 'Clique pour la déplacer'));
     return true;
   }
   const hideTip = () => { tip.hidden = true; };
@@ -31,7 +31,7 @@ export function createPlanView({ game, renderer, canvas, $, place, isPlan, onPer
   }
 
   // --- pose au pointeur, aimant (50 ou 25 cm, gardé d'une pose à l'autre), grille ---
-  const aimAt = (e) => { const p = renderer.floorPoint(e.clientX, e.clientY, place.step); if (p) place.moveTo(p); };
+  const aimAt = (e) => { const p = renderer.floorPoint(e.clientX, e.clientY); if (p) place.moveTo(p); };
   function syncMagnet() {
     const fine = place.step !== 0.5; const b = $('place-snap');
     b.textContent = `Aimant ${fine ? 25 : 50}\u00a0cm (M)`; b.setAttribute('aria-pressed', String(!fine)); renderer.setGrid(gridOn, place.step);
@@ -49,7 +49,9 @@ export function createPlanView({ game, renderer, canvas, $, place, isPlan, onPer
   canvas.addEventListener('wheel', (e) => { if (!isPlan()) return; e.preventDefault(); renderer.zoom(e.deltaY > 0 ? 1.08 : 1 / 1.08); }, { passive: false });
   canvas.addEventListener('click', (e) => {
     if (!isPlan()) return;
-    if (place.active) { aimAt(e); onCommit(); } else onPerson(renderer.pick(e.clientX, e.clientY));
+    if (place.active) { aimAt(e); onCommit(); return; }
+    const person = renderer.pick(e.clientX, e.clientY); const hit = person ? null : renderer.pickItem(e.clientX, e.clientY);
+    onPerson(person); if (hit) { hideTip(); onMachine(hit.id); }
   });
 
   const KEYS = { q: () => renderer.rotate(-1), e: () => renderer.rotate(1), g: toggleGrid };

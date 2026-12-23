@@ -31,7 +31,7 @@ const COMMON = `
 `;
 
 const VERTEX = `
-  attribute vec2 uv1; attribute vec3 teinte; attribute vec4 lumiere; attribute vec4 mat; uniform float uUv; uniform mat3 uTurn; uniform mat4 uPlace; uniform float uTime;
+  attribute vec2 uv1; attribute vec3 teinte; attribute vec4 lumiere; attribute vec4 mat; uniform float uUv; uniform mat3 uTurn; uniform mat4 uPlace; uniform float uTime; uniform float uWind;
   varying vec2 vUv; varying vec2 vLight; varying vec3 vTint; varying vec4 vLum; varying vec3 vAt; varying vec3 vNormal; flat varying vec4 vMat;
   #ifdef WALKER
     attribute float membre; attribute vec4 pace; attribute vec3 top; attribute vec3 low;
@@ -52,7 +52,7 @@ const VERTEX = `
     #endif
     #ifdef CUT
       // Feuilles : un souffle lent sur toute la couronne, un frémissement par rameau.
-      float wind = vMat.z; if ( wind > 0.01 ) { float s = sin( uTime * 0.7 + p.x * 0.35 ); p += wind * vec3( 0.022 * s + 0.010 * sin( uTime * 2.3 + vMat.w * 40.0 ), 0.008 * sin( uTime * 1.9 + vMat.w * 31.0 ), 0.016 * sin( uTime * 0.9 + p.z + vMat.w * 9.0 ) ); }
+      float wind = vMat.z * uWind; if ( wind > 0.01 ) { float s = sin( uTime * 0.7 + p.x * 0.35 ); p += wind * vec3( 0.022 * s + 0.010 * sin( uTime * 2.3 + vMat.w * 40.0 ), 0.008 * sin( uTime * 1.9 + vMat.w * 31.0 ), 0.016 * sin( uTime * 0.9 + p.z + vMat.w * 9.0 ) ); }
     #endif
     vAt = ( uPlace * vec4( p, 1.0 ) ).xyz; vNormal = uTurn * n; gl_Position = projectionMatrix * modelViewMatrix * vec4( p, 1.0 );
   }`;

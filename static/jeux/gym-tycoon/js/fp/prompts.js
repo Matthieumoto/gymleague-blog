@@ -28,6 +28,8 @@ const TEXTS = Object.freeze({
   notebook: () => 'Lire le carnet',
   cap: () => COPY.cap,
   item: (t, o) => told(o.status ? `${t.label}, ${o.status.text.toLowerCase()}` : t.label),
+  parcel: (t) => `Prendre le carton : ${t.label}`,
+  stored: (t) => (t.ready ? `Prendre : ${t.label}` : told(`${t.label} : il lui faut son kit, au PC`)),
   person: personText,
 });
 
@@ -42,9 +44,12 @@ export function promptFor(target, opts = {}) {
 }
 
 // État d'une machine posée, en une ligne : { tone: 'free' | 'busy' | 'broken', text }.
-export function itemStatus(item) {
+// block : Game.moveBlock, ce qui l'empêche de bouger ; quelqu'un l'attend ou l'a réservée : elle n'est pas libre non plus.
+const HELD = Object.freeze(['claimed', 'reserved']);
+export function itemStatus(item, block = null) {
   if (!item) return null;
   if (item.status === 'broken' || item.closed) return { tone: 'broken', text: 'Hors service' };
   if (item.occ) return { tone: 'busy', text: 'Occupé' };
+  if (HELD.includes(block?.code)) return { tone: 'busy', text: 'Réservé' };
   return { tone: 'free', text: 'Libre' };
 }

@@ -56,7 +56,7 @@ export function buildRoom(world, plan, { renderer, scene, pbr, batch, quality, r
   for (const wl of walls) if (wl.stripe && wl !== back) wl.deco.push(wl.stripe);
 
   // Rue réaliste au pied de la vitrine ; les formes simples la remplacent en vue plan, et tant que ses fichiers ne sont pas là.
-  const middle = (plan.door.x0 + plan.door.x1) / 2; const street = createStreet(renderer, { quality, onError }); street.mesh.position.copy(P(middle, 0)); world.add(street.mesh); const simple = buildSimpleOutside(world, plan); let streetOk = false; let rehearse = null;
+  const middle = (plan.door.x0 + plan.door.x1) / 2; const street = createStreet(renderer, { quality, onError, calm: still }); street.mesh.position.copy(P(middle, 0)); world.add(street.mesh); const simple = buildSimpleOutside(world, plan); let streetOk = false; let rehearse = null;
   const ready = street.ready.then(async () => { const here = Boolean(street.mesh.getObjectByName('rue-fixe')); if (here) await rehearse?.(); streetOk = here; show(); });
   const joinery = [floorTrims, ...walls.map((x) => x.trims), ...wing.trims, facade.leaves.group, shutter.group, sign.back];
   world.updateMatrixWorld(true); for (const g of joinery) batch.add(g);

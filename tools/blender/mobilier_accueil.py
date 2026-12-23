@@ -21,34 +21,37 @@ PROF, HAUT = 0.60, 1.05
 # --- Comptoir -----------------------------------------------------------------------------------------------------
 
 def counter():
+    """Aucune pièce fine et claire, aucun jour entre deux pièces : un biseau ou un joint de quelques millimètres fait moins d'un pixel à trois
+    mètres et se voit en pointillé. L'habillage est jointif ; le bandeau et le filet se touchent et entrent sous le plateau."""
     l, p = LONGUEUR, []
     corps = HAUT - 0.036                                  # dessous du plateau
-    av, ar = -PROF / 2 + 0.028, PROF / 2 - 0.022          # façade et bord côté personnel
-    bois = lambda q: p.append((m.BOIS, q))
+    av, ar = -PROF / 2 + 0.020, PROF / 2 - 0.022          # façade et bord côté personnel
+    x1, bas, haut = l / 2 - 0.012, 0.085, 0.925           # nu des joues ; hauteurs du bois
+    bois = lambda q, decal=(0, 0): p.append((m.BOIS, m.depli(q, 'y', decal)))
     clair = lambda q: p.append((m.STRATIFIE, q))
+    prisme = lambda contour, y0, y1: m.couches([(np.array(contour), y0), (np.array(contour), y1)], fil='y')
     # plateau clair, chants arrondis
     contour = [(-0.300, corps + 0.004), (-0.296, corps), (0.296, corps), (0.300, corps + 0.004), (0.300, HAUT - 0.006), (0.294, HAUT), (-0.294, HAUT), (-0.300, HAUT - 0.006)]
     clair(m.depli(m.profil(contour, l, 0.003), 'x'))
     # socle en retrait
     p.append((m.GOMME, m.panneau(l - 0.12, 0.09, PROF - 0.13, 0.002, 'x', sans='-y,+y').place(0, 0.045, 0)))
-    # façade plaquée : panneaux séparés par des joints creux, bandeau orange, filet d'acier
-    n, y0, y1 = max(2, round(l / 0.5)), 0.085, 0.900
-    pas = (l - 0.048) / n
-    p.append((m.GOMME, m.boite(l - 0.056, corps - 0.09, 0.010, sans='-y,+y,+z').place(0, (corps + 0.09) / 2, av + 0.013)))
+    # façade : planches jointives, une rainure en V taillée dans le bois à chaque joint ; les bouts font l'angle
+    n, dos = max(2, round(l / 0.5)), av + 0.018
     for k in range(n):
-        x = (k - (n - 1) / 2) * pas
-        bois(m.panneau(pas - 0.008, y1 - y0, 0.016, 0.0018, 'y', (0.61 * k, 0.37 * k), sans='+z').place(x, (y0 + y1) / 2, av))
-    p.append((m.ORANGE, m.panneau(l - 0.048, 0.070, 0.018, 0.002, 'x', sans='+z').place(0, 0.940, av - 0.001)))
-    p.append((m.ACIER, m.panneau(l - 0.048, 0.022, 0.014, 0.0015, 'x', sans='+z').place(0, 0.990, av)))
-    # joues : bois dehors, bandeau qui tourne
+        a, b = -x1 + 2 * x1 * k / n, -x1 + 2 * x1 * (k + 1) / n
+        g, d = (0.003, 0.003) if k == 0 else (0.004, 0.009), (0.003, 0.003) if k == n - 1 else (0.004, 0.009)
+        bois(prisme([(a, dos), (a, av + g[1]), (a + g[0], av), (b - d[0], av), (b, av + d[1]), (b, dos)], bas, haut), (0.61 * k, 0.37 * k))
+    # joues, puis montants arrière qui ferment le bandeau : le personnel ne voit que du bois
     for s in (-1, 1):
-        x = s * (l / 2 - 0.024 + 0.011)
-        bois(m.panneau(0.022, y1 - y0, ar - av + 0.016, 0.0018, 'y', (0.3, 0.2 * s)).place(x, (y0 + y1) / 2, (av + ar) / 2 - 0.0005))
-        p.append((m.ORANGE, m.panneau(0.024, 0.070, ar - av + 0.018, 0.002, 'z').place(x, 0.940, (av + ar) / 2 - 0.0005)))
-        p.append((m.ACIER, m.panneau(0.020, 0.022, ar - av + 0.014, 0.0015, 'z').place(x, 0.990, (av + ar) / 2)))
-        p.append((m.GOMME, m.boite(0.008, 0.024, ar - av - 0.010, 'z', sans='-y,+y').place(x - s * 0.006, 1.006, (av + ar) / 2)))
+        bois(prisme([(s * x1, dos), (s * x1, ar - 0.024), (s * (x1 - 0.022), ar - 0.024), (s * (x1 - 0.022), dos)], bas, haut), (0.3, 0.2 * s))
+        bois(prisme([(s * (x1 + 0.002), ar - 0.024), (s * (x1 + 0.002), ar - 0.003), (s * (x1 - 0.001), ar), (s * (x1 - 0.022), ar), (s * (x1 - 0.022), ar - 0.024)], bas, corps + 0.002), (0.8, 0.5 * s))
+    # bandeau orange et filet d'acier : même contour en U, l'un sur l'autre, 2 mm devant le bois, jusque dans le plateau
+    x, z, e = x1 + 0.002, av - 0.002, 0.012
+    tour = [(-x, ar - 0.024), (-x, z), (x, z), (x, ar - 0.024), (x - e, ar - 0.024), (x - e, z + e), (-x + e, z + e), (-x + e, ar - 0.024)]
+    p.append((m.ORANGE, prisme(tour, 0.905, 0.975)))
+    p.append((m.ACIER, prisme(tour, 0.975, corps + 0.002)))
     # côté personnel : fond, séparations, tablettes, tiroir plat
-    dedans, fond = l - 0.050, av + 0.018
+    dedans, fond = l - 0.060, dos
     prof = ar - fond
     clair(m.boite(dedans, corps - 0.10, 0.012, 'x', sans='-z').place(0, (corps + 0.10) / 2, fond + 0.006))
     clair(m.panneau(dedans, 0.018, prof, 0.0012, 'x').place(0, 0.100, fond + prof / 2))
@@ -60,13 +63,10 @@ def counter():
         x = (k + 0.5 - baies / 2) * large
         for y in (0.385, 0.665):
             clair(m.panneau(large - 0.022, 0.018, prof - 0.045, 0.0012, 'x').place(x, y, fond + (prof - 0.045) / 2))
-        p.append((m.ANTHRACITE, m.panneau(large - 0.028, 0.105, 0.016, 0.0015, 'x').place(x, 0.950, ar - 0.010)))
+        p.append((m.ANTHRACITE, m.panneau(large - 0.028, 0.115, 0.016, 0.0015, 'x').place(x, 0.9545, ar - 0.010)))
         poignee = [(x - 0.055, 0.945, ar - 0.002), (x - 0.055, 0.945, ar + 0.016), (x + 0.055, 0.945, ar + 0.016), (x + 0.055, 0.945, ar - 0.002)]
         p.append((m.ACIER, m.tuyau(poignee, 0.004, 0.010, 8, 3)))
     p.append((m.GOMME, m.c.tour([(0.032, 0), (0.032, 0.002), (0.028, 0.003), (0, 0.0015)], 20, carreau_m=0).place(l / 2 - 0.42, HAUT, 0.19)))   # passe-câbles
-    for s in (-1, 1):                                     # vis de façade sur les joues
-        for y in (0.16, 0.83):
-            p.append((m.ACIER, m.vers(m.c.boulon(0.005, 0.0025), '+x' if s > 0 else '-x').place(s * (l / 2 - 0.0025), y, ar - 0.035)))
     m.obj('corps', p)
 
 

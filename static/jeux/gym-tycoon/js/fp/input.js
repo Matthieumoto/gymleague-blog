@@ -93,7 +93,7 @@ const NOOP = () => {};
 
 // Liant DOM : écoute clavier, souris et capture ; ne contient aucune règle de jeu.
 // onChange(view, state, previous) à chaque changement de mode ; onAction(action, phase) pour 'interact', 'use' et 'wait'
-// ('start' / 'end', une fois par appui), 'plan', 'phone' et 'cancel' ('press') ; onLook(dx, dy) en jeu seulement ;
+// ('start' / 'end', une fois par appui), 'plan', 'phone', 'move' et 'cancel' ('press') ; onLook(dx, dy) en jeu seulement ;
 // onLockError(message) ; onGesture() dans chaque clic de l'utilisateur, avant la demande de capture (y débloquer le son :
 // audio.unlock()) ; captureKey(e) en jeu, avant tout : un écran modal sans curseur (choix en cercle, pose en main) qui prend
 // la touche renvoie true, et personne d'autre ne la lit ; isModal() : un tel écran est-il ouvert ?
@@ -157,7 +157,7 @@ export function bindInput({ target, doc = globalThis.document, win = globalThis.
     if (e.code === k.pause || escapeCloses) { if (state.mode === MODES.PLAY) e.preventDefault(); dispatch({ type: 'pauseKey' }); return; }
     if (state.mode !== MODES.PLAY) return;
     if (e.code === k.plan) { e.preventDefault(); if (!e.repeat) onAction('plan', 'press'); return; }
-    if (e.code === k.phone) { e.preventDefault(); if (!e.repeat) onAction('phone', 'press'); return; }
+    for (const action of ['phone', 'move']) if (e.code === k[action]) { e.preventDefault(); if (!e.repeat) onAction(action, 'press'); return; }
     if (e.code === k.interact) { if (!e.repeat) setHold('interact', 'down'); return; }
     if (e.code === k.wait) { if (!e.repeat) setHold('wait', 'down'); return; }
     if (e.metaKey && !META_CODES.includes(e.code)) return; // raccourci Cmd du système, pas un déplacement

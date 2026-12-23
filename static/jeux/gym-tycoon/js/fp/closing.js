@@ -41,7 +41,7 @@ export function closingView(state, { key = null, target = null } = {}) {
   const step = (id) => Object.freeze({ id, title: CLOSING[id].title, detail: CLOSING[id].detail, app: CLOSING[id].target.app ?? null });
   const block = curtainBlock(state);
   if (!block) return step('curtain');
-  if (block.code === 'early') return Object.freeze({ id: 'early', title: fmt(CLOSING.early.title, { heure: clockStr(curtainFrom(state.day)) }), detail: block.message, app: null });
+  if (block.code === 'early') return Object.freeze({ id: 'early', title: fmt(CLOSING.early.title, { heure: clockStr(curtainFrom(state)) }), detail: block.message, app: null });
   if (block.code !== 'closed') return null;
   const id = state.closedDays.includes(state.day) ? 'next' : 'cash';
   return stepFirst(id, key, target) ? null : step(id);

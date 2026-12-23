@@ -27,7 +27,7 @@ const suite = (prefixe, n) => Array.from({ length: n }, (_, i) => `${prefixe}_${
 export const ATTENDUS = Object.freeze({
   bench: {
     pieces: ['chassis', 'coussin', 'barre', 'disques_g', 'disques_d'],
-    cotes: (D) => [{ nom: 'châssis et coussin', sans: ['barre'], w: D.bench.w, d: D.bench.d }, { nom: 'barre', seul: 'barre', w: D.bench.use.w }],
+    cotes: (D) => [{ nom: 'châssis et coussin', sans: ['barre'], w: D.bench.frame, d: D.bench.d }, { nom: 'barre', seul: 'barre', w: D.bench.w }],
   },
   dumbbell: { pieces: ['poignee', 'tete_g', 'tete_d'], cotes: () => [{ nom: 'haltère', w: 0.274, d: 0.11, h: 0.11 }] },
   dumbbell_rack: { pieces: ['cadre', ...suite('slot', 10)], cotes: (D) => [{ nom: 'râtelier', w: D.dumbbell_rack.w, d: D.dumbbell_rack.d }] },

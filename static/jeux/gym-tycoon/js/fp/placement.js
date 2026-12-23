@@ -1,5 +1,5 @@
 // Pose en main, en première personne : la machine suit le point du sol visé par le réticule (au plus 4 m), aimantée à 50 ou
-// 25 cm (M), pivotée d'un quart de tour (R). Fonctions pures, aucun DOM ni Three.js. La validité vient toujours de
+// 25 cm (M), collée aux murs et aux voisines (sim/magnet.js, donné par l'appelant : settle), pivotée d'un quart de tour (R). Fonctions pures, aucun DOM ni Three.js. La validité vient toujours de
 // validatePlacement (sim/geometry.js, via Game.canPlace) ; ghostLook ne fait que la mettre en forme pour le fantôme et le HUD.
 // Repère de la simulation : x à droite, y vertical, z s'éloigne de la façade ; cap 0 = +z, tangage < 0 = regard vers le bas.
 
@@ -74,24 +74,27 @@ export function startPlacing({ def, uid, itemId, rot = 0, step = DEFAULT_SNAP } 
   return Object.freeze({ def, uid, itemId, rot: rotateQuarter(rot, 0), step: SNAP_STEPS.includes(step) ? step : DEFAULT_SNAP, aim: null, x: null, z: null, clamped: false, distance: 0, hidden: false });
 }
 
-const withAim = (state, aim) => {
-  const s = snapToGrid(aim, state.step);
+// settle(point, état) : position rendue pour le point visé ; sans lui, la grille seule.
+const gridOnly = (point, state) => snapToGrid(point, state.step);
+const withAim = (state, aim, settle = gridOnly) => {
+  const s = settle(aim, state);
   return Object.freeze({ ...state, aim, x: s.x, z: s.z, clamped: aim.clamped, distance: aim.distance, hidden: Boolean(aim.hidden) });
 };
 
 // À chaque image : view = { eye { x, y, z }, yaw, pitch, maxDistance? } (caméra du corps). Visée invalide : état inchangé.
-// visible(p) (facultatif) : ligne de vue de l'œil vers un point du sol ; la visée s'arrête alors au premier mur (clipAim).
-export function placingAim(state, view, { visible = null } = {}) {
-  const aim = aimFloor(view);
-  return aim ? withAim(state, clipAim(aim, view.eye, visible)) : state;
+// visible(p) (facultatif) : ligne de vue de l'œil vers un point du sol ; la visée s'arrête alors au premier mur (clipAim). against : le joueur est du
+// côté où l'on pose ; viser ce mur, c'est viser son pied, et la machine s'y colle.
+export function placingAim(state, view, { visible = null, settle, against = false } = {}) {
+  const aim = aimFloor(view); if (!aim) return state;
+  const cut = clipAim(aim, view.eye, visible); return withAim(state, against && cut.hidden ? Object.freeze({ ...cut, hidden: false }) : cut, settle);
 }
 
-// R ou M : pivote, ou change l'aimant et ré-aimante depuis le point brut (la machine ne saute pas de deux crans).
-export function placingKey(state, action) {
-  if (action === 'rotate') return Object.freeze({ ...state, rot: rotateQuarter(state.rot) });
-  if (action !== 'snap') return state;
-  const next = Object.freeze({ ...state, step: toggleSnap(state.step) });
-  return next.aim ? withAim(next, next.aim) : next;
+// R ou M : pivote, ou change l'aimant ; la machine reprend sa place depuis le point brut (elle ne saute pas de deux crans, et tournée contre un mur
+// elle s'y colle encore).
+export function placingKey(state, action, { settle } = {}) {
+  if (action !== 'rotate' && action !== 'snap') return state;
+  const next = Object.freeze(action === 'rotate' ? { ...state, rot: rotateQuarter(state.rot) } : { ...state, step: toggleSnap(state.step) });
+  return next.aim && (action === 'snap' || settle) ? withAim(next, next.aim, settle) : next;
 }
 
 // Argument de Game.place (le joueur est passé pour que rien ne se pose sur lui). null tant que rien n'est visé, ou que le

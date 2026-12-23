@@ -12,6 +12,7 @@ import { callText } from '../sim/quests.js';
 import { createIntro } from './intro/intro.js';
 import { createNextDay } from './nextday.js';
 import { createWaitControl } from './waitctl.js';
+import { createLullControl } from './lullctl.js';
 import { gateOpen } from './gate.js';
 
 const PAUSE = 'intro'; const OWN = Object.freeze([PAUSE, 'fp-pause']);      // le temps du jeu est arrêté pendant l'intro ; OWN : pauses qui ne l'arrêtent pas, elle
@@ -29,11 +30,11 @@ export const opensWithIntro = (state, params, dev) => wantsIntro(state) && !(dev
 
 // shell : fpshell.js ; input : fp/input.js ; fp : fpview.js ; start : pose de départ du joueur ; isPlan(), toFirst() : vue plan, et retour en première
 // personne ; drop(action) : la touche n'a plus rien à tenir ; onIntro() : l'intro va jouer, les repères du jeu s'effacent ;
-// pageWaits() : une page du carnet attend d'être lue.
-export function createStory({ game, renderer, shell, still, input, fp, start, isPlan = () => false, toFirst = () => {}, onIntro = () => {}, pageWaits = () => false, root = document.body, make = createIntro, makeNextDay = createNextDay }) {
+// pageWaits() : une page du carnet attend d'être lue ; toDo() : il reste une machine à poser ou à essuyer, ou une étape à faire (l'horloge attend plus longtemps).
+export function createStory({ game, renderer, shell, still, input, fp, start, isPlan = () => false, toFirst = () => {}, onIntro = () => {}, pageWaits = () => false, toDo = () => false, root = document.body, make = createIntro, makeNextDay = createNextDay }) {
   const { hud, audio } = shell; const state = () => game.state; const door = game.plan().door; const capAt = game.plan().cap;
   let intro = null; let later = []; let night = null; let woken = false; let sink = null; let cardIn = 0; let pushed = 0; let told = false; let page = null; let noted = false; let marked = false;
-  const wait = createWaitControl({ game, shell, drop: () => input.drop('wait') });
+  const wait = createWaitControl({ game, shell, drop: () => input.drop('wait') }); const lull = createLullControl({ game, shell, toDo: () => isPlan() || toDo(), root });
   const nextday = makeNextDay({ root, still, isAct: (code) => code === shell.settings.keys.interact, onDark: wake, onDone: () => { night = null; woken = false; cardIn = CARD_LATE; } });
 
   // --- Intro ---
@@ -96,8 +97,8 @@ export function createStory({ game, renderer, shell, still, input, fp, start, is
     },
     // E, T et le clic n'ouvrent plus rien, de la fin de la nuit au retour de la lumière.
     get locked() { return night !== null || nextday.active; },
-    // Le joueur ne bouge ni ne tourne la tête sous le noir.
-    get frozen() { return nextday.active; }, actions: (held) => (nextday.active ? NO_STEP : held),
+    // Le joueur ne bouge ni ne tourne la tête sous le noir ; il ne marche pas non plus à l'aveugle pendant que l'heure défile.
+    get frozen() { return nextday.active; }, actions: (held) => (nextday.active || lull.active ? NO_STEP : held),
     // La carte de mission et les flèches attendent leur tour ; goal : phase de la carte (la fête, elle, se voit).
     hushed: (goal) => cardIn > 0 || nextday.active || (night !== null && goal !== 'quest'),
     // Ce que l'affichage dit du moment : la nuit dure jusqu'au noir, même si la mission est finie.
@@ -108,11 +109,13 @@ export function createStory({ game, renderer, shell, still, input, fp, start, is
       if (cardIn > 0 && !nextday.active) cardIn -= dt;
       nightFrame(dt, { goal, photoOpen, photoDue, busy }); sinkFrame(playing); renderer.story.cap(game.capShown() && (night === null || woken)); const waits = pageWaits(); renderer.story.page(waits); if (marked && !waits) { marked = false; hud.markPage(false); }      // lue : la marque s'en va
       root.dataset.night = String((night !== null && !woken) || firstNight(state()));
-      const free = playing && !busy && night === null && !nextday.active; streetFrame(dt, { playing: free, actions }); pageFrame(dt, free && goal === 'idle'); wait.frame(dt, { free });
+      const free = playing && !busy && night === null && !nextday.active; streetFrame(dt, { playing: free, actions }); pageFrame(dt, free && goal === 'idle'); wait.frame(dt, { free: free && !lull.active }); const idle = (playing || isPlan()) && !busy && night === null && !nextday.active && goal === 'idle'; lull.frame(dt, { free: idle && !wait.active, moving: Object.values(actions).some(Boolean) });
     },
     takeCap() { if (!game.pickUpCap().ok) return; audio.play(SOUNDS.KEYS); hud.subtitle(callText(state(), null, COPY.keys), { ms: KEYS_MS }); if (page) page = { calm: 0, need: PAGE.note }; },
     // Touche « laisser passer le temps » : phase de fp/input.js.
     wait(phase) { if (phase === 'start') { if (night === null && !nextday.active) wait.begin(); else input.drop('wait'); } else wait.end(); },
-    get waiting() { return wait.active; },
+    // Vitesse choisie en vue plan : dit pourquoi elle attend, s'il le faut.
+    sped() { wait.explain(); },
+    get waiting() { return wait.active || lull.active; }, get lull() { return lull.active; },
   };
 }

@@ -51,7 +51,7 @@ export function floorPlan(defs) {
   const wide = defs.reduce((a, d) => a + d.w * TILE, 0) + GAP * (defs.length - 1); let x = 22 - wide / 2; const solo = defs.length === 1; const shapes = [];
   for (const d of defs) {
     const tall = Math.max(d.d, solo ? d.use.d : 0) * TILE; const y = 22 - tall / 2;
-    if (solo) shapes.push(rect(22 - (d.use.w * TILE) / 2, y, d.use.w * TILE, d.use.d * TILE, { rx: 1.5, fill: INK, opacity: 0.13 }));
+    const front = (d.frame ?? d.w) * TILE; if (solo) shapes.push(rect(22 - front / 2, y, front, d.use.d * TILE, { rx: 1.5, fill: INK, opacity: 0.13 }));      // place du client (sim/geometry.js useZone)
     shapes.push(rect(x, y, d.w * TILE, d.d * TILE, { rx: 1.5, fill: INK, opacity: 0.82 })); x += d.w * TILE + GAP;
   }
   return svg('svg', { class: 'pc-floor', viewBox: '0 0 44 44', 'aria-hidden': 'true', focusable: 'false' }, rect(0.5, 0.5, 43, 43, { rx: 7, fill: WHITE, stroke: '#d2d2d7' }),

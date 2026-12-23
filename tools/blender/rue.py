@@ -2,7 +2,8 @@
 
   Blender --background --factory-startup --python rue.py -- <decoupes.png> <dossier de travail> [échantillons]
 Sorties : <travail>/lumiere.png (quatre cartes grises : ciel et soleil en haut, lampes et vitrines en bas) et assets/rue/rue.bin.
-Étapes d'avant : rue_planches.py (menuiseries, découpes) puis tools/textures/rue_matieres.py. Étape d'après : tools/textures/rue_images.py."""
+Étapes d'avant : rue_planches.py (menuiseries, découpes) puis tools/textures/rue_matieres.py. Étapes d'après : tools/textures/rue_images.py,
+tools/rue-glb.mjs puis tools/rue-sans-arbres.mjs (les arbres du jeu sont dessinés par js/ui/street-trees.js)."""
 import sys
 from pathlib import Path
 

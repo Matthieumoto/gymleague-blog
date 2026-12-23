@@ -8,13 +8,14 @@ import { spokenAmount } from '../../../fp/amounts.js';
 import { btn, empty, note, segments, createPics } from '../pieces.js';
 import { floorPlan } from '../icons.js';
 import { shelf, SHELVES } from '../shop.js';
+import { boughtText } from '../notify.js';
 
 export const BOUGHT_MS = 900;           // « Acheté » reste affiché sur le bouton
 
 export function createCatalog({ game, say, rid, machine, redraw, announce, timers }) {
-  const image = createPics(machine); let shelfId = 'all'; let order = null; let fresh = null; let timer = null;
+  const image = createPics(machine); let shelfId = 'all'; let order = null; let fresh = null; let timer = null; let where = '';      // where : où attend ce qui vient d'être acheté
   function buy(v) {
-    if (!say(game.buy(v.id, rid()), 'buy', { before: (r) => { if (r.ok) fresh = v.id; } }).ok) return;
+    if (!say(game.buy(v.id, rid()), 'buy', { before: (r) => { if (r.ok) { fresh = v.id; where = boughtText(game, v.id); } } }).ok) return;
     if (v.priceCents) announce(`${v.name} : acheté, ${spokenAmount(-v.priceCents)}.`, { paid: true }); else announce(`${v.name} : reçu.`);
     timers.clearTimeout(timer); timer = timers.setTimeout(() => { fresh = null; timer = null; redraw(); }, BOUGHT_MS);
   }
@@ -37,8 +38,8 @@ export function createCatalog({ game, say, rid, machine, redraw, announce, timer
       // Une seule offre demandée : son bouton est orange. Plusieurs au choix (les lots) : le contour suffit.
       const solo = all.filter((v) => v.wanted).length === 1; const shown = all.filter(SHELVES.find((s) => s.id === shelfId).has);
       if (!shown.length) return [empty('catalog', 'Rien dans ce rayon pour l’instant.')];
-      return [h('ul', { class: 'pc-shop', role: 'list' }, shown.map((v) => card(v, solo))), game.state.flags.catalogOpen ? null : note('Le reste du catalogue s’ouvre avec tes missions.')].filter(Boolean);
+      return [where ? h('p', { class: 'pc-note pc-where' }, icon('box'), h('span', {}, where)) : null, h('ul', { class: 'pc-shop', role: 'list' }, shown.map((v) => card(v, solo))), game.state.flags.catalogOpen ? null : note('Le reste du catalogue s’ouvre avec tes missions.')].filter(Boolean);
     },
-    closed() { order = null; fresh = null; timers.clearTimeout(timer); timer = null; },
+    closed() { order = null; fresh = null; where = ''; timers.clearTimeout(timer); timer = null; },
   };
 }
