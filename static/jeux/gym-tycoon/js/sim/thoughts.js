@@ -3,6 +3,7 @@ import { THOUGHTS, POSITIVE_IF, phrase } from '../data/texts.js';
 import { DEFS } from '../data/catalog.js';
 import { pick } from './rng.js';
 import { emit } from './state.js';
+import { diceFor } from './curious.js';
 
 // Pensées gardées sur la fiche d'une personne : la carte « qui est-ce » n'en montre que 3 (le journal complet est state.thoughts).
 const PERSON_THOUGHTS = 3;
@@ -26,9 +27,11 @@ const TRUE_OF = Object.freeze({
   noWait: (state, v) => v.waitSec < NO_WAIT_SEC,
   secondBench: (state, v) => (state.people[v.personId].causes?.length ?? 0) > 1 && state.items.filter((i) => !i.stored && DEFS[i.def]?.provides?.bench).length > 1,
 });
+// Un curieux de plus a son dé à lui : ses pensées ne changent pas les tirages des autres.
+const diceOf = (state, v) => diceFor(state, v.personId, `${state.day}:${Math.round(state.t)}`);
 // Phrase tirée, ou la suivante de la liste qui est vraie : toujours un seul tirage.
 function positiveText(state, v) {
-  const list = THOUGHTS.POSITIVE; const from = list.indexOf(pick(state, list));
+  const list = THOUGHTS.POSITIVE; const from = list.indexOf(pick(diceOf(state, v), list));
   const order = list.map((_, k) => (from + k) % list.length);
   return list[order.find((i) => !POSITIVE_IF[i] || TRUE_OF[POSITIVE_IF[i]](state, v)) ?? from];
 }
@@ -36,5 +39,5 @@ function positiveText(state, v) {
 // Pensée d'une cause, tournure tirée de l'aléa sauvegardé (un tirage, comme toujours).
 export function thought(state, v, cause, vars = {}) {
   const known = Object.hasOwn(THOUGHTS, cause) && cause !== 'POSITIVE';
-  return say(state, v, { cause, text: phrase(known ? pick(state, THOUGHTS[cause]) : positiveText(state, v), vars), need: vars.need ?? null });
+  return say(state, v, { cause, text: phrase(known ? pick(diceOf(state, v), THOUGHTS[cause]) : positiveText(state, v), vars), need: vars.need ?? null });
 }

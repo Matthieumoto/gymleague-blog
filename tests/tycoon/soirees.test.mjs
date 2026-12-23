@@ -220,7 +220,7 @@ test('ancienne partie du premier soir, chargée après 19 h à l’étape « clo
 
 // ---------- Sauvegarde ----------
 
-const CHAMPS = new Set('v seed rng day t phase clubName cashCents ledger items inventory orders nextUid people contracts visitors visits promises thoughts reviews calls messes queue reservations dayStats closedDays quests flags scenario eventsLog eventSeq paint nextDueDay activeMembers objective ledgerSeq layoutVersion schedule report callbacks purchaseSeq seq renov parcels body hero'.split(' '));
+const CHAMPS = new Set('v seed rng day t phase clubName cashCents ledger items inventory orders nextUid people contracts visitors visits promises thoughts reviews calls messes queue reservations dayStats closedDays quests flags scenario eventsLog eventSeq paint nextDueDay activeMembers objective ledgerSeq layoutVersion schedule report callbacks purchaseSeq seq renov parcels body hero longue'.split(' '));
 const CHAMPS_RAPPEL = new Set(['personId', 'day', 't', 'free', 'retryOf', 'need', 'request']);
 const CHAMPS_ARRIVEE = new Set(['t', 'personId', 'fixed', 'callback']);
 const CHAMPS_PENSEE = ['cause', 'day', 'id', 'need', 'personId', 't', 'text', 'visitId'];

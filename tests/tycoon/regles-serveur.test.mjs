@@ -88,7 +88,7 @@ function ecartsInscriptions(s) {
   return e;
 }
 
-// Règle 12 : exemplaires présents (hors démonstration) ≤ livraisons des achats + banc de départ − reventes ; une démonstration au plus,
+// Règle 12 : exemplaires présents (hors démonstration) ≤ livraisons des achats et des cadeaux + banc de départ − reventes ; une démonstration au plus,
 // un tapis, seulement si l'achat existe ; forme de chaque objet posé ou rangé. Livraisons : OFFERS[].delivers tel quel (le test de
 // parité le compare à GL_TYCOON_OFFER_DELIVERS du serveur). Démonstration comme le serveur : l'achat treadmill_demo ne livre aucun
 // exemplaire possédé ; un objet est une démonstration s'il est marqué demo === true OU s'il vient de l'offre treadmill_demo.
@@ -99,6 +99,7 @@ function ecartsEquipement(s, { DEFS, OFFERS }) {
   const ajoute = (def, n) => possedes.set(def, (possedes.get(def) ?? 0) + n);
   for (const x of s.ledger) {
     if (x.type === 'purchase' && x.offer !== OFFRE_DEMO) for (const def of OFFERS[x.offer]?.delivers ?? []) ajoute(def, 1);
+    if (x.type === 'gift') ajoute(x.def, 1);      // règle 21 : une machine offerte par la frise compte comme une livraison
     if (x.type === 'resale') ajoute(x.def, -1);
   }
   const tous = [...s.items, ...s.inventory, ...s.orders];

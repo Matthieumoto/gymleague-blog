@@ -70,6 +70,9 @@ export function emit(state, type, data = {}) {
   if (queue.length > PENDING_MAX) queue.splice(0, queue.length - PENDING_MAX);
   return ev;
 }
+// Évènement à montrer seulement (réputation, corps) : dans la file, jamais au journal, et sans prendre de numéro. eventSeq choisit le texte des avis :
+// une série de plus ne doit rien changer à la partie des clients.
+export function announce(state, type, data = {}) { const ev = { id: null, type, day: state.day, t: Math.round(state.t), ...data }; const queue = pendingQueue(state); queue.push(ev); if (queue.length > PENDING_MAX) queue.splice(0, queue.length - PENDING_MAX); return ev; }
 export function drainEvents(state) { const e = pendingQueue(state); state.pendingEvents = []; return e; }
 
 // --- Achats -----------------------------------------------------------------
@@ -105,6 +108,13 @@ export function buyOffer(state, offerId, { requestId = null } = {}) {
   }
   emit(state, 'ItemPurchased', { offer: offerId, cents: offer.priceCents });
   return { ok: true, offer };
+}
+
+// Machine offerte (cadeau de la frise, sim/reputation.js) : une écriture à 0 €, une seule fois par cadeau, et un carton dans la réserve. Le serveur
+// la compte comme une livraison (docs/jeux/etat-v2.md §4 règle 21).
+export function giveItem(state, { ref, def, note }) {
+  if (!addEntry(state, { type: 'gift', cents: 0, ref, note, def })) return false;
+  state.inventory.push({ uid: uid(state, 'inv'), def, offer: null, demo: false }); return true;
 }
 
 // Livraisons du lendemain : appelées à l'ouverture de la journée.

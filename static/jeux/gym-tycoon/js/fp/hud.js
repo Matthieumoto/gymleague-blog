@@ -43,7 +43,8 @@ export function createHud({ root, settings, keyLabel = (c) => c, onResume = NOOP
   const promptSign = h('span', { class: 'fp-sign', 'aria-hidden': 'true' }, icon(SIGNS.info)); promptSign.hidden = true;
   // Deuxième touche de l'invite : prendre la machine visée en main.
   const moveKey = h('kbd', { class: 'key' }); const promptMove = h('span', { class: 'fp-prompt-move' }, moveKey, h('span', {}, 'Déplacer')); promptMove.hidden = true;
-  const promptEl = h('div', { class: 'fp-prompt', role: 'status', 'aria-live': 'polite' }, promptKey, promptSign, promptText, promptMove); promptEl.dataset.info = 'false';
+  const trainKey = h('kbd', { class: 'key' }); const promptTrain = h('span', { class: 'fp-prompt-move fp-prompt-train' }, trainKey, h('span', {}, 'S’entraîner')); promptTrain.hidden = true;
+  const promptEl = h('div', { class: 'fp-prompt', role: 'status', 'aria-live': 'polite' }, promptKey, promptSign, promptText, promptMove, promptTrain); promptEl.dataset.info = 'false';
   const flashSign = h('span', { class: 'fp-sign', 'aria-hidden': 'true' });
   const flashText = h('span', { class: 'fp-flash-text' });
   const flashEl = h('p', { class: 'fp-flash', role: 'status', 'aria-live': 'polite' }, flashSign, flashText);
@@ -78,7 +79,7 @@ export function createHud({ root, settings, keyLabel = (c) => c, onResume = NOOP
     promptEl.hidden = !(prompt && view.reticle);
     if (!prompt) return;
     setText(promptKey, label(current.keys.interact)); promptKey.classList.toggle('goal', prompt.goal);
-    setText(moveKey, label(current.keys.move)); promptMove.hidden = !prompt.move;
+    setText(moveKey, label(current.keys.move)); promptMove.hidden = !prompt.move; setText(trainKey, label(current.keys.train)); promptTrain.hidden = !prompt.train;
     promptKey.hidden = prompt.info; promptSign.hidden = !prompt.info; promptEl.dataset.info = String(prompt.info);
     setText(promptText, prompt.hold && current.holdMode === 'hold' ? `${prompt.text} (maintenir)` : prompt.text);
   }
@@ -112,11 +113,11 @@ export function createHud({ root, settings, keyLabel = (c) => c, onResume = NOOP
   }
 
   // goal : la cible visée est celle de l'étape en cours (touche orange). info : rien à faire ici, l'invite renseigne sans touche. move : la machine
-  // visée est libre, sa touche de déplacement s'affiche.
+  // visée est libre, sa touche de déplacement s'affiche. train : on peut s'y entraîner, avec sa propre touche.
   function setPrompt(next) {
-    const same = prompt && next && prompt.text === next.text && prompt.hold === Boolean(next.hold) && prompt.goal === Boolean(next.goal) && prompt.info === Boolean(next.info) && prompt.move === Boolean(next.move);
+    const same = prompt && next && prompt.text === next.text && prompt.hold === Boolean(next.hold) && prompt.goal === Boolean(next.goal) && prompt.info === Boolean(next.info) && prompt.move === Boolean(next.move) && prompt.train === Boolean(next.train);
     if (same || (!prompt && !next)) return;
-    prompt = next ? { text: String(next.text), hold: Boolean(next.hold), goal: Boolean(next.goal), info: Boolean(next.info), move: Boolean(next.move) } : null;
+    prompt = next ? { text: String(next.text), hold: Boolean(next.hold), goal: Boolean(next.goal), info: Boolean(next.info), move: Boolean(next.move), train: Boolean(next.train) } : null;
     delete promptEl.dataset.nudge; paintReticle(); paintPrompt();
   }
   // Touche pressée sur une invite d'information : elle se secoue, la raison y est déjà écrite. a et b : relance l'animation.

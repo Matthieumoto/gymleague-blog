@@ -4,7 +4,7 @@
 Sans nom : tous les personnages. Option --sans-textures : géométrie seule.
 
 modele.glb : squelette de 54 os, maillages « corps » (tête et corps, une seule image) et « cheveux » (mèches), plus « corps-leger »
-pour le lointain. Formes : clin, sourire, carrure (négatif = plus mince) ; héros : stade2, stade3.
+pour le lointain. Formes : clin, sourire, carrure (négatif = plus mince). Celle du héros est vide : sa silhouette se calcule dans le jeu.
 """
 import json
 import sys
@@ -16,8 +16,8 @@ import numpy as np
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from gens_commun import GENS, OS, PARENTS, RANG, Glb, lire_avatar, quat  # noqa: E402
-from gens_finitions import ceinture, levres_closes, paupieres_devant  # noqa: E402
-from gens_modelage import carrure, sculpter  # noqa: E402
+from gens_finitions import ceinture, encolure, levres_closes, paupieres_devant  # noqa: E402
+from gens_modelage import carrure  # noqa: E402
 from gens_personnages import A, PERSONNAGES  # noqa: E402
 from gens_textures import ZONES, composer, zones_du_corps  # noqa: E402
 
@@ -161,13 +161,31 @@ def squelette(g, d):
     return base
 
 
-def silhouettes(p, m, repos, n0, os_t):
-    """Formes de silhouette d'un maillage au repos : carrure des clients, ou stades du héros (la base devient alors le stade 1)."""
-    if not p.get('heros'):
-        q = carrure(repos, m['w'], os_t, None, p['sexe'])
-        return {'carrure': (q - repos, deformer(m, q, repos) - m['n'])}
-    ref = {**m, 'n': n0}; gros = sculpter(repos, m['w'], os_t, 1); m['n'], m['p'] = deformer(ref, gros, repos), gros
-    return {k: (q - gros, deformer(ref, q, repos) - m['n']) for k, q in ((f'stade{i}', sculpter(repos, m['w'], os_t, i)) for i in (2, 3))}
+def silhouettes(p, m, repos, os_t):
+    """Forme « carrure » des clients. Le héros garde ses proportions d'origine : le jeu calcule sa silhouette (ui/people-shape.js) ; la forme
+    reste, vide, pour que ses programmes de rendu soient ceux des clients."""
+    if p.get('heros'):
+        return {'carrure': (np.zeros_like(repos), np.zeros_like(repos))}
+    q = carrure(repos, m['w'], os_t, None, p['sexe'])
+    return {'carrure': (q - repos, deformer(m, q, repos) - m['n'])}
+
+
+def col_rond(d):
+    """Encolure ronde du débardeur (gens_tenues.py), au-dessus de la poitrine."""
+    f = np.nonzero(np.isin(zones_du_corps(d), (ZONES['haut'],)))[0]; t = d['coins'][d['tri'][f]]; e = np.sort(np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), 1); a, n = np.unique(e, axis=0, return_counts=True); p = d['points'][np.unique(a[n == 1])]
+    return p[(p[:, 1] > 1.47) & (np.abs(p[:, 0]) < 0.1)]
+
+
+def haut_a_part(m):
+    """Héros : les triangles du haut et des mains passent à la fin, pour que le jeu puisse mettre une autre tenue (gens_tenues.py)."""
+    haut = m['piece'][m['t'][:, 0]] == 1
+    return {**m, 't': np.concatenate([m['t'][~haut], m['t'][haut]])}, int((~haut).sum())
+
+
+def heros_nu():
+    """Corps du héros au repos, avec son cou prolongé et sa ceinture : ce que ses tenues doivent couvrir (gens_tenues.py)."""
+    p = PERSONNAGES['heros']; corps = assembler(p)['corps']; os_t = lire_avatar(A[p['haut']])['os_t']; corps['p'] = rentrer(corps, os_t, p['bas'] != p['haut'])
+    return encolure(ceinture(corps, os_t[RANG['Pelvis']]), col_rond(lire_avatar(A['m026'])))
 
 
 def construire(nom, dossier, tampon, textures=True):
@@ -176,23 +194,25 @@ def construire(nom, dossier, tampon, textures=True):
         memoire.write_text(json.dumps({k: infos[k] for k in ('clartes', 'octets')}))
     elif memoire.exists():
         infos = json.loads(memoire.read_text())
-    formes, bases = {}, {}
+    formes, bases, sans_haut = {}, {}, None
     corps['p'] = rentrer(corps, d['os_t'], p['bas'] != p['haut'])
     corps = pieces['corps'] = ceinture(corps, d['os_t'][RANG['Pelvis']])
+    if p.get('heros'):
+        corps, sans_haut = haut_a_part(encolure(corps, col_rond(lire_avatar(A['m026'])))); pieces['corps'] = corps
     for cle, m in pieces.items():
         bases[cle] = m['p'].copy(); f = {k: (v, deformer(m, m['p'] + v) - m['n'] if k == 'clin' and cle == 'corps' else None) for k, v in m['formes'].items()};   # paupière fermée : elle prend la lumière de face
-        f.update(silhouettes(p, m, bases[cle], m['n'].copy(), d['os_t']))
+        f.update(silhouettes(p, m, bases[cle], d['os_t']))
         formes[cle] = f
     g = Glb(); g.j['extensionsUsed'] = ['KHR_mesh_quantization']; g.j['extensionsRequired'] = ['KHR_mesh_quantization']; g.j['materials'] = [{'name': 'gens-corps', 'doubleSided': True, 'pbrMetallicRoughness': {'metallicFactor': 0}}, {'name': 'gens-cheveux', 'doubleSided': True, 'alphaMode': 'MASK', 'pbrMetallicRoughness': {'metallicFactor': 0}}]
     base = squelette(g, d); racine = [base]; tris = {}
     for cle, m in pieces.items():
         versions = [('', m, formes[cle])] + ([None] if cle == 'corps' else [])
         if cle == 'corps':   # mêmes silhouettes de loin : la version légère est modelée comme l'autre
-            x = alleger_corps({**m, 'p': bases[cle]}, LEGER - len(pieces['cheveux']['t'] if 'cheveux' in pieces else [])); versions[1] = ('-leger', x, silhouettes(p, x, x['p'], x['n'], d['os_t']))
+            x = alleger_corps({**m, 'p': bases[cle]}, LEGER - len(pieces['cheveux']['t'] if 'cheveux' in pieces else [])); versions[1] = ('-leger', x, silhouettes(p, x, x['p'], d['os_t']))
         for suffixe, x, f in versions:
             g.j['nodes'].append({'name': cle + suffixe, 'mesh': ecrire_maillage(g, cle + suffixe, x, 0 if cle == 'corps' else 1, f), 'skin': 0}); racine.append(len(g.j['nodes']) - 1); tris[cle + suffixe] = len(x['t'])
     g.j['scenes'] = [{'nodes': racine, 'name': nom}]; g.j['scene'] = 0
-    taille = float(corps['p'][:, 1].max()); g.j['asset']['copyright'] = 'Microsoft Rocketbox, licence MIT ; adaptation Gym League'; g.j['asset']['extras'] = {'sexe': p['sexe'], 'taille': round(taille, 3), **({'ecart': {'bras': 9, 'jambes': 3}} if p.get('heros') else {}), 'clartes': infos.get('clartes'), **({'paupiere': p['paupiere']} if 'paupiere' in p else {})}
+    taille = float(corps['p'][:, 1].max()); g.j['asset']['copyright'] = 'Microsoft Rocketbox, licence MIT ; adaptation Gym League'; g.j['asset']['extras'] = {'sexe': p['sexe'], 'taille': round(taille, 3), **({'ecart': {'bras': 9, 'jambes': 3}, 'sans_haut': sans_haut} if p.get('heros') else {}), 'clartes': infos.get('clartes'), **({'paupiere': p['paupiere']} if 'paupiere' in p else {})}
     poids = g.ecrire(dossier / 'modele.glb')
     print(f'@@ {nom} triangles {tris} glb {poids // 1024} Ko textures {({k: v // 1024 for k, v in infos.get("octets", {}).items()})} clartés {infos.get("clartes")}')
 

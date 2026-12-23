@@ -3,6 +3,7 @@
 // Repère : simulation (x, y, z) → rendu (x, y, -z). Cap 0 = regard vers +z de la simulation.
 import { RECIPES, LOOP_RECIPES, createVoice, makeNoiseBuffer } from './sounds.js';
 import { SURFACES } from './controls.js';
+import { MUSIC_LAYERS, layerBuffer } from './sounds-train.js';
 
 export const SOUNDS = Object.freeze({ STEP_RUBBER: 'step_rubber', STEP_PARQUET: 'step_parquet', CLICK: 'click', BELL: 'bell', PHONE: 'phone', TILL: 'till',
   PHONE_PICKUP: 'phone_pickup', SHEET_SLIDE: 'sheet_slide', CHIME: 'chime', HAND_RAISE: 'hand_raise', BADGE: 'badge',
@@ -11,9 +12,12 @@ export const SOUNDS = Object.freeze({ STEP_RUBBER: 'step_rubber', STEP_PARQUET: 
   // Ménage (fp/sounds-clean.js) : pièce ou zone finie (une note, de plus en plus haute), dernière pièce, salle entière, miroir découvert, toile.
   NOTE: 'note', CHORD: 'chord', ROOM_CLEAN: 'room_clean', REVEAL: 'reveal', WEB: 'web',
   // Intro et lendemain (fp/sounds-intro.js). note : effort du souffle (0 à 1), nombre de notes sifflées (3 ou 2).
-  PAVE: 'pave', BREATH: 'breath', WHISTLE: 'whistle', SOLE: 'sole', CLOTH: 'cloth', KEYS: 'keys' });
+  PAVE: 'pave', BREATH: 'breath', WHISTLE: 'whistle', SOLE: 'sole', CLOTH: 'cloth', KEYS: 'keys',
+  // Série et réputation (fp/sounds-train.js). note : force du choc, de 0 à 1.
+  IRON: 'iron', LEVEL: 'level', POINT: 'point' });
 // Sons en boucle (audio.loop) : joués tant que le geste dure.
 export const LOOPS = Object.freeze({ RUB: 'rub', SHEET: 'sheet', BROOM: 'broom', GLASS: 'glass',
+  SET_MUSIC: 'set_music',      // musique de la série : intensity, part des instruments entrés
   STREET: 'street', NEON: 'neon', OUTDOOR: 'outdoor' });      // fonds de la salle (fp/sounds-ambient.js) et de la rue (fp/sounds-intro.js), sans légende : ils ne disent rien au joueur
 export const CAPTIONS = Object.freeze({
   step_rubber: 'Pas sur le caoutchouc', step_parquet: 'Pas sur le parquet', click: 'Clic',
@@ -25,8 +29,9 @@ export const CAPTIONS = Object.freeze({
   note: 'Une note claire : c’est propre', chord: 'Accord : machine propre', room_clean: 'Accord : toute la salle est propre', reveal: 'Deux notes douces', web: 'La toile se détache',
   broom: 'Coups de balai', glass: 'Chiffon sur la vitre',
   pave: 'Pas sur le trottoir', breath: 'Respiration', whistle: 'Trois notes, sifflées', sole: 'Semelle au sol', cloth: 'Tissu froissé', keys: 'Un trousseau tinte',
+  iron: 'La fonte se pose', level: 'Six notes montent : un niveau de plus', point: 'Deux petites notes', set_music: 'La musique accompagne la série',
 });
-const MINOR = new Set([SOUNDS.STEP_RUBBER, SOUNDS.STEP_PARQUET, SOUNDS.CLICK, SOUNDS.REFUSE, SOUNDS.STEP_DONE, SOUNDS.BADGE, LOOPS.RUB, LOOPS.BROOM, LOOPS.GLASS, SOUNDS.WEB, SOUNDS.PAVE, SOUNDS.BREATH, SOUNDS.CLOTH]);
+const MINOR = new Set([SOUNDS.STEP_RUBBER, SOUNDS.STEP_PARQUET, SOUNDS.CLICK, SOUNDS.REFUSE, SOUNDS.STEP_DONE, SOUNDS.BADGE, LOOPS.RUB, LOOPS.BROOM, LOOPS.GLASS, SOUNDS.WEB, SOUNDS.PAVE, SOUNDS.BREATH, SOUNDS.CLOTH, SOUNDS.IRON, SOUNDS.POINT]);
 export const RING_CYCLE_MS = 4000;           // une sonnerie de RING_ON_SEC toutes les 4 s
 const LEAD_SEC = 0.01;                        // petite avance pour ne jamais planifier dans le passé
 const VOLUME_SMOOTH_SEC = 0.02;
@@ -220,6 +225,8 @@ export function createAudio({ createContext = defaultContext, volume = 0.8, onCa
   return {
     get unlocked() { return ctx !== null; },
     get volume() { return level; },
+    // Calcule d'avance un instrument de la musique des séries (une dizaine de millisecondes) : un par image, pendant que le joueur s'installe.
+    warmMusic(i) { if (ctx && i >= 0 && i < MUSIC_LAYERS) layerBuffer(ctx, i, random); },
     unlock, play, ring, loop, muffle, soften, hold, setVolume, setListener, dispose,
   };
 }

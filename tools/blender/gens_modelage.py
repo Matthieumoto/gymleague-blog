@@ -1,5 +1,6 @@
 """Modelage des silhouettes : déplacements doux, fonctions de la place sur le corps, pour que les couches (sweat, peau,
 pantalon) bougent ensemble sans se traverser. Aucune caricature : des proportions qu'on croise dans la vie.
+Celles du héros, continues, sont calculées dans le jeu avec les mêmes fonctions (static/jeux/gym-tycoon/js/ui/people-shape.js).
 
 Repère : x droite, y haut, avant vers -z ; `t` = positions des os au repos ; `w` = poids par os.
 """
@@ -72,16 +73,8 @@ def _corps(p, w, t, r):
 
 
 # Épaisseurs en mètres. torse : ventre, flancs, dos, poitrine, hanches, épaules, fesses. tete : joues, menton, cou.
-LARGE = {'torse': (0.116, 0.068, 0.046, 0.056, 0.036, 0.020, 0.042), 'tete': (0.0105, 0.017, 0.018), 'cuisse': (0.043, 0.028), 'mollet': (0.017, 0.008), 'bras': (0.027, 0.020), 'avantbras': (0.015, 0.005), 'main': 0.003}
-ATHLETE = {'torse': (0.004, 0.004, 0.018, 0.022, 0.004, 0.030, 0.010), 'tete': (0.0, 0.0, 0.008), 'cuisse': (0.012, 0.008), 'mollet': (0.007, 0.002), 'bras': (0.018, 0.012), 'avantbras': (0.009, 0.002), 'main': 0.001}
 FEMME = {'torse': (0.040, 0.026, 0.014, 0.016, 0.026, 0.006, 0.026), 'tete': (0.0045, 0.004, 0.005), 'cuisse': (0.018, 0.009), 'mollet': (0.007, 0.003), 'bras': (0.011, 0.008), 'avantbras': (0.006, 0.002), 'main': 0.001}
 HOMME = {'torse': (0.050, 0.026, 0.014, 0.022, 0.012, 0.010, 0.016), 'tete': (0.0050, 0.005, 0.006), 'cuisse': (0.013, 0.008), 'mollet': (0.006, 0.003), 'bras': (0.011, 0.008), 'avantbras': (0.006, 0.002), 'main': 0.001}
-
-
-def sculpter(p, w, t, stade, piece=None):
-    """Trois stades du héros : 1 large, 2 intermédiaire, 3 athlétique. Renvoie les nouvelles positions."""
-    gros, fort = _corps(p, w, t, LARGE), _corps(p, w, t, ATHLETE)
-    return p + {1: gros, 2: 0.48 * gros + 0.45 * fort, 3: fort}[stade]
 
 
 def carrure(p, w, t, piece=None, sexe='h'):

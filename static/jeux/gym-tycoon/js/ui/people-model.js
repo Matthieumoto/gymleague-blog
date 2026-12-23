@@ -7,10 +7,12 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { bodyMaterial, hairMaterial, loadMap, roundNormals } from './people-material.js';
 import { lidsOf } from './people-lids.js';
 import { createGaze } from './people-gaze.js';
-import { createStance } from './people-stance.js';
+import { BEARING_BONES, createBearing, createStance } from './people-stance.js';
+import { createHeroBody } from './people-hero.js';
+import { createWardrobe } from './people-outfits.js';
 import { createMoves } from './people-moves.js';
 import { withStand } from './people-stand.js';
-import { FAR, FITTED, FREE, MAP_WIDTH, PEOPLE, moveName } from './people-data.js';
+import { FAR, FITTED, FREE, HERO, MAP_WIDTH, PEOPLE, moveName } from './people-data.js';
 
 export const PEOPLE_BASE = new URL('../../assets/people/', import.meta.url).href;
 const FADE = 0.3;                    // s : fondu entre deux animations
@@ -33,6 +35,8 @@ export function createPeople({ base = PEOPLE_BASE, quality = 'haut', anisotropy 
   const read = (url) => loader.loadAsync(url); let sending = Promise.resolve();
   // Une image par affichage, l'une après l'autre, même quand plusieurs personnes arrivent ensemble.
   function send(maps) { for (const t of Object.values(maps)) if (t && renderer) sending = sending.then(() => { renderer.initTexture(t); return document.hidden ? undefined : frame(); }); return sending; }
+
+  const wardrobe = createWardrobe({ base, read, send, width, anisotropy, onError });
 
   // Second repère d'image des paupières, tiré de la forme « clin » du modèle.
   function addLids(mesh, above) {
@@ -59,25 +63,25 @@ export function createPeople({ base = PEOPLE_BASE, quality = 'haut', anisotropy 
   }
 
   // look : { haut, bas : couleurs ou null ; cheveux, peau : facteurs [r, v, b] ; taille : 0,95 à 1,05 ; carrure : -0,6 à 1 ; sourire : 0 à 2 ;
-  // stade : 1 à 3 pour le héros }.
+  // corps : silhouette, tenue et coupe du héros (Game.body().look) }.
   async function create(id, look = {}) {
     const [model, { clips, table }] = await Promise.all([load(id), loadMoves()]); const group = new THREE.Group(); group.name = id;
     const body = clone(model.scene); group.add(body); const parts = {}; body.traverse((o) => { if (o.isSkinnedMesh) parts[o.name] = o; });
     const skeleton = parts.corps.skeleton; const bones = Object.fromEntries(skeleton.bones.map((b) => [b.name, b]));
     const skin = bodyMaterial(model.maps, model.info.clartes ?? [0.1, 0.1]); parts.corps.material = skin; parts['corps-leger'].material = skin; const locks = parts.cheveux ? hairMaterial(model.maps.hair, PEOPLE[id].meches) : null; if (locks) parts.cheveux.material = locks;
     for (const p of Object.values(parts)) { if (p.skeleton !== skeleton) p.bind(skeleton, p.bindMatrix); p.castShadow = true; p.receiveShadow = true; p.frustumCulled = true; }
-    const far = parts['corps-leger'];
+    const far = parts['corps-leger']; const hero = id === HERO ? createHeroBody({ parts, skeleton, info: model.info, wardrobe, skin }) : null;
     const shape = (name, v) => { for (const m of [parts.corps, parts['corps-leger'], parts.cheveux]) { const i = m?.morphTargetDictionary?.[name]; if (i !== undefined) m.morphTargetInfluences[i] = v; } if (name === 'clin') skin.userData.blink(v); };
-    const mixer = new THREE.AnimationMixer(body); const gaze = createGaze(bones, group); const stance = createStance(bones, group); const sex = PEOPLE[id].sexe; let action = null; let current = null; let wait = BLINK.min + Math.random() * BLINK.max; let lid = 0; let wide = model.info.ecart ?? null; let open = 1; let size = 1;
+    const mixer = new THREE.AnimationMixer(body); const gaze = createGaze(bones, group); const stance = createStance(bones, group); const bearing = hero && createBearing(bones, group); const sex = PEOPLE[id].sexe; let action = null; let current = null; let wait = BLINK.min + Math.random() * BLINK.max; let lid = 0; let wide = hero?.wide ?? null; let open = 1; let size = 1;
     // Os retouchés après l'animation : leur pose d'origine est rendue avant l'image suivante (l'animation n'écrit que ce qui change).
-    const layered = ['Neck', 'Head', 'LEye', 'REye', ...['L', 'R'].flatMap((c) => ['UpperArm', 'Forearm', 'Hand', 'Thigh', 'Calf', 'Foot'].map((n) => c + n))].map((n) => bones[n]).filter(Boolean); const plain = layered.map((b) => b.quaternion.clone());
+    const layered = ['Neck', 'Head', 'LEye', 'REye', ...(hero ? BEARING_BONES.filter((n) => !['Neck', 'Head'].includes(n)) : []), ...['L', 'R'].flatMap((c) => ['UpperArm', 'Forearm', 'Hand', 'Thigh', 'Calf', 'Foot'].map((n) => c + n))].map((n) => bones[n]).filter(Boolean); const plain = layered.map((b) => b.quaternion.clone());
 
-    function dress({ haut, bas, taille, carrure, stade, cheveux, peau, sourire } = {}) {
+    function dress({ haut, bas, taille, carrure, corps, cheveux, peau, sourire } = {}) {
       skin.userData.nuance({ cheveux, peau }); locks?.userData.nuance({ cheveux }); if (sourire !== undefined) shape('sourire', sourire);
       if (haut !== undefined) skin.userData.tint('haut', haut); if (bas !== undefined) skin.userData.tint('bas', bas);
       if (taille !== undefined) size = taille;
       if (carrure !== undefined) shape('carrure', carrure);
-      if (stade !== undefined) { shape('stade2', stade === 2 ? 1 : 0); shape('stade3', stade === 3 ? 1 : 0); const e = model.info.ecart; wide = e && stade < 3 ? { bras: e.bras / stade, jambes: e.jambes / stade } : null; }
+      if (corps && hero) { const worn = hero.wear(corps); wide = hero.wide; return worn; } return undefined;
     }
     // Change d'animation avec un fondu. `at` : instant de départ (s) ; `speed` : vitesse de lecture.
     function play(name, { fade = FADE, speed = 1, at = 0 } = {}) {
@@ -97,7 +101,7 @@ export function createPeople({ base = PEOPLE_BASE, quality = 'haut', anisotropy 
       return socket;
     }
     const person = {
-      group, body, bones, parts, mixer, id, sex, info: model.info, dress, play, shape, hold, moves: table,
+      group, body, bones, parts, hero, mixer, id, sex, info: model.info, dress, play, shape, hold, moves: table,
       part: (name) => table.part(current, sex, name, action?.time ?? 0),
       get move() { return current; }, get action() { return action; },
       hips(name, t = 0) { const clip = clips.get(moveName(name, sex)); return clip ? hipsAt(clip, t) : null; },
@@ -108,21 +112,21 @@ export function createPeople({ base = PEOPLE_BASE, quality = 'haut', anisotropy 
       update(dt, distance = 0) {
         layered.forEach((b, i) => b.quaternion.copy(plain[i])); mixer.update(dt); layered.forEach((b, i) => plain[i].copy(b.quaternion));
         const aim = FITTED.includes(current) ? 1 : size; const s = body.scale.x; if (s !== aim) body.scale.setScalar(Math.abs(aim - s) < 1e-4 ? aim : s + (aim - s) * Math.min(1, dt / FADE));
-        if (wide) { open += ((FREE.includes(current) ? 1 : 0) - open) * Math.min(1, dt / FADE); stance.apply(wide, open); } const light = distance > FAR; parts.corps.visible = !light; far.visible = light;
+        if (wide) { open += ((FREE.includes(current) ? 1 : 0) - open) * Math.min(1, dt / FADE); stance.apply(wide, open); bearing.apply(hero.look.posture * open); } const light = !hero && distance > FAR; if (!hero) { parts.corps.visible = !light; far.visible = light; }
         if (light) return;
         blink(dt); gaze.update(dt);
       },
-      dispose() { mixer.stopAllAction(); mixer.uncacheRoot(body); skin.dispose(); locks?.dispose(); skeleton.dispose(); group.removeFromParent(); persons.delete(person); },
+      dispose() { mixer.stopAllAction(); mixer.uncacheRoot(body); hero?.dispose(); skin.dispose(); locks?.dispose(); skeleton.dispose(); group.removeFromParent(); persons.delete(person); },
     };
     far.visible = false;
     dress({ taille: 1, sourire: PEOPLE[id].sourire, ...look }); body.scale.setScalar(size); persons.add(person);
     return person;
   }
 
-  return { load, loadMoves, create, count: () => persons.size, memory: () => bytes,
+  return { load, loadMoves, create, count: () => persons.size, memory: () => bytes + wardrobe.bytes, wardrobe,
     async dispose() {
       for (const p of [...persons]) p.dispose();
       for (const pending of models.values()) { const m = await pending.catch(() => null); if (!m) continue; m.parts.cheveux?.material.dispose(); for (const t of Object.values(m.maps)) t?.dispose(); for (const p of Object.values(m.parts)) p.geometry.dispose(); }
-      models.clear(); moves = null; bytes = 0;
+      models.clear(); moves = null; bytes = 0; await wardrobe.dispose();
     } };
 }

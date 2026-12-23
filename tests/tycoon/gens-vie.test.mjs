@@ -71,10 +71,10 @@ test('chargement en cours ou fichier absent : l’objet est à la place du clien
   const reflet = createPeople3d({ people: faux({ echec: true }) }); const h = reflet.createPerson('joueur', { model: 'heros', layer: 1 }); await reflet.ready(); h.traverse((o) => { if (o.isMesh) assert.equal(o.layers.mask, 2, 'le repli du joueur reste dans la couche du reflet'); });
 });
 
-test('départ d’un client : un objet retiré de la scène est libéré, disposePerson aussi ; un stade demandé trop tôt n’est pas perdu', async () => {
+test('départ d’un client : un objet retiré de la scène est libéré, disposePerson aussi ; une silhouette demandée trop tôt n’est pas perdue', async () => {
   const { createPeople3d } = await S('ui/people3d.js'); const people = createPeople3d({ people: faux() }); const scene = new THREE.Scene(); const gens = ['a', 'b', 'c'].map((id) => people.createPerson(id)); scene.add(...gens); await people.ready(); people.settle(DT); const corps = gens.map((g) => g.userData.person);
   gens[0].removeFromParent(); for (let i = 0; i < 90; i += 1) people.settle(DT); assert.equal(people.count, 3, 'un court passage hors de la scène est permis'); for (let i = 0; i < 60; i += 1) people.settle(DT); assert.equal(people.count, 2); assert.equal(corps[0].fini, true); people.disposePerson(gens[1]); assert.equal(people.count, 1); assert.equal(corps[1].fini, true); const montre = people.hide(); assert.equal(gens[2].visible, false); montre(); assert.equal(gens[2].visible, true);
-  const { createPlayerReflection } = await S('ui/mirror-player.js'); const joueur = createPlayerReflection(null, { people3d: people, stade: 1 }); joueur.setStage(2); joueur.setStage(3); await joueur.person.userData.ready; await Promise.resolve(); assert.equal(joueur.person.userData.person.habits.at(-1).stade, 3);
+  const { createPlayerReflection } = await S('ui/mirror-player.js'); const joueur = createPlayerReflection(null, { people3d: people }); joueur.wear({ forme: 0.4 }); joueur.wear({ forme: 0.9 }); await joueur.person.userData.ready; await Promise.resolve(); assert.equal(joueur.person.userData.person.habits.at(-1).corps.forme, 0.9);
 });
 
 test('corps : personne en double tant qu’il en reste un de libre, puis répartition égale ; choix gardé pour un client', async () => {

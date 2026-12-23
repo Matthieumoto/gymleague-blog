@@ -43,7 +43,7 @@ function away(zone, { a, b }) {
 
 // hinted : genres dont l'aide a déjà été dite.
 export function beginSurface(kit, zone, hinted) {
-  const kind = zone.kind; const toolName = TOOL_OF[kind]; const radius = STROKE_R[toolName];
+  const kind = zone.kind; const toolName = TOOL_OF[kind]; const radius = STROKE_R[toolName] * (kit.game.body?.().effects.menage ?? 1);
   const touched = new Set(); let last = null; let speed = 0; let stuck = 0; let current = zone.id;
   let wave = { zone: null, at: null };      // vague du nettoyage assisté
   kit.take(toolName);

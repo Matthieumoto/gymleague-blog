@@ -35,15 +35,6 @@ const SLOW = 1.5;                    // s de chargement avant de montrer la silh
 const ORPHAN = 2;                    // s hors de la scène avant de libérer
 const ASIDE = 0.9;                   // m/s : vitesse à laquelle on s'écarte d'une personne posée au même endroit
 
-// Formes d'un visage et d'un corps de client (clin, sourire, carrure) : le héros en a une de plus, donc d'autres programmes de rendu.
-const CLIENT_SHAPES = Object.freeze({ corps: 3, 'corps-leger': 1, cheveux: 3 });
-function likeClient({ parts }) {
-  for (const [name, count] of Object.entries(CLIENT_SHAPES)) {
-    const mesh = parts[name]; const from = mesh?.geometry; const shapes = from?.morphAttributes.position; if (!shapes || shapes.length <= count) continue; const g = new THREE.BufferGeometry(); g.setIndex(from.index); for (const [k, a] of Object.entries(from.attributes)) g.setAttribute(k, a);
-    for (const [k, list] of Object.entries(from.morphAttributes)) g.morphAttributes[k] = list.slice(0, count); g.morphTargetsRelative = from.morphTargetsRelative; g.boundingSphere = from.boundingSphere; mesh.geometry = g; mesh.morphTargetInfluences = mesh.morphTargetInfluences.slice(0, count);
-  }
-}
-
 const smooth = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
 
 export function createPeople3d({ assets = null, batch = null, renderer = null, quality = 'moyen', anisotropy = 4, slow = SLOW, onError = () => {}, max = 48, people = createPeople({ quality, anisotropy, renderer, onError }) } = {}) {
@@ -51,12 +42,12 @@ export function createPeople3d({ assets = null, batch = null, renderer = null, q
   const taken = () => { const n = {}; for (const m of everyone) { const { id } = m.userData.look; n[id] = (n[id] ?? 0) + 1; } return n; };
   const onLayer = (object, layer) => { if (layer !== undefined) object.traverse((o) => o.layers.set(layer)); };
 
-  // options : { name } prénom du client ; { model } corps imposé (celui gardé dans la partie, ou le héros avec stade) ; layer : couche de
+  // options : { name } prénom du client ; { model } corps imposé (celui gardé dans la partie, ou le héros avec corps : silhouette, tenue et coupe, Game.body().look) ; layer : couche de
   // dessin (reflet du miroir) ; shadow : false sans ombre. Sans model, un corps absent de la salle est préféré, puis gardé pour ce client.
   function createPerson(personId, options = {}) {
     const look = lookOf(personId, { ...options, model: options.model ?? chosen.get(personId), taken: taken() }); chosen.set(personId, look.id); const group = new THREE.Group(); group.name = `personne:${personId}`; let settled; const ready = new Promise((ok) => { settled = ok; });
     const s = { personId, look, person: null, props: null, glasses: null, simple: null, failed: false, ready, gone: false, body: null, yaw: 0, job: null, station: null, trip: null, hip: null, floor: 0, carry: 0, side: 1, goal: null, aside: { x: 0, z: 0 }, smile: PEOPLE[look.id].sourire, again: undefined, layer: options.layer, shadow: options.shadow !== false, debt: 0, age: 0, orphan: 0, seen: false, turnDt: everyone.size % 2 };
-    s.trip = createTrip(s); group.userData = s; everyone.add(group); const dress = look.id === HERO ? { stade: options.stade ?? 1 } : { haut: look.haut, bas: look.bas, cheveux: look.cheveux, peau: look.peau, taille: look.taille, carrure: look.carrure };
+    s.trip = createTrip(s); group.userData = s; everyone.add(group); const dress = look.id === HERO ? { corps: options.corps } : { haut: look.haut, bas: look.bas, cheveux: look.cheveux, peau: look.peau, taille: look.taille, carrure: look.carrure };
     people.create(look.id, dress).then((p) => {
       if (s.gone) { p.dispose(); return; } s.person = p; s.props = createProps(p, look.loads, { assets, batch }); if (look.lunettes && look.id !== HERO) { s.glasses = createGlasses(p); batch?.add(s.glasses.object); } forget(s); group.add(p.group); onLayer(p.group, s.layer);
       for (const o of Object.values(p.parts)) { o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.35); o.boundingBox = null; }
@@ -166,13 +157,14 @@ export function createPeople3d({ assets = null, batch = null, renderer = null, q
     // Pendant l'écran de chargement, une fois la scène prête : dessine une personne une seule fois, puis la range hors de la scène. Programmes
     // de rendu (peau, cheveux, version légère, lunettes, ombres) et fichiers sont prêts : le premier client n'arrête pas l'image. Elle est gardée,
     // car Three.js jette un programme dès que plus personne ne s'en sert. client : { personId, name, model }, un client attendu de préférence.
-    // { model: 'heros' } : le héros, déjà chargé pour le miroir, joue le client ; aucun fichier de plus. compile(camera) : stage.js.
+    // { model: 'heros' } : le héros, déjà chargé pour le miroir, joue le client ; aucun fichier de plus, et les mêmes programmes : ses formes sont
+    // celles d'un client. compile(camera) : stage.js.
     // patience : secondes d'attente au plus. Si les fichiers tardent, renvoie false tout de suite, et la préparation se fait à leur arrivée,
     // partie ouverte, sans rien montrer.
     async warm({ scene, camera, client = {}, compile = (c) => renderer.compileAsync(scene, c), patience = Infinity }) {
       if (spare || !renderer) return true; const { id } = lookOf(client.personId ?? 'prechauffe', { ...client, model: client.model ?? chosen.get(client.personId) ?? (client.personId ? undefined : 'femme-tshirt') }); spare = createPerson('prechauffe', { model: id, shadow: false }); chosen.delete('prechauffe'); const m = spare; const s = m.userData; everyone.delete(m);
       async function rehearse(hidden) {
-        const { person } = s; if (!person || s.gone) return false; if (s.look.id === HERO) likeClient(person); s.glasses ??= createGlasses(person); batch?.add(s.glasses.object); s.props.use('badge');      // sa carte est la seule pièce tenue qui n'est pas dans les lots
+        const { person } = s; if (!person || s.gone) return false; s.glasses ??= createGlasses(person); batch?.add(s.glasses.object); s.props.use('badge');      // sa carte est la seule pièce tenue qui n'est pas dans les lots
         m.visible = !hidden; m.position.set(0, 0, -2).applyMatrix4(camera.matrixWorld); scene.add(m); for (const p of Object.values(person.parts)) { p.visible = true; p.frustumCulled = false; } scene.updateMatrixWorld(); batch?.update(); await compile(camera);
         if (!hidden) { scene.traverse((l) => { if (l.isLight && l.castShadow) l.shadow.needsUpdate = true; }); batch?.update(); renderer.render(scene, camera); } batch?.remove(s.glasses.object); batch?.update(); m.removeFromParent(); return true;
       }

@@ -20,3 +20,15 @@ export function createStance(bones, group) {
     },
   };
 }
+
+// Tenue du corps : au départ, celle de l'animation ; ensuite la poitrine s'ouvre, les épaules passent en arrière, la tête reste droite.
+// [os, axe, degrés à l'athlète] ; l'avant est vers −z.
+const X = new THREE.Vector3(1, 0, 0); const Y = new THREE.Vector3(0, 1, 0);
+const BEARING = Object.freeze([['Spine1', X, 2.4], ['Spine2', X, 3.4], ['Neck', X, -3.2], ['Head', X, -1.4], ['RClavicle', Y, -7], ['LClavicle', Y, 7]]);
+export const BEARING_BONES = Object.freeze(BEARING.map(([name]) => name));
+export function createBearing(bones, group) {
+  group.updateMatrixWorld(true); const still = group.getWorldQuaternion(new THREE.Quaternion()); const [q, turn] = [new THREE.Quaternion(), new THREE.Quaternion()];
+  const joints = BEARING.filter(([name]) => bones[name]).map(([name, axis, deg]) => { const bone = bones[name]; const frame = bone.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(still); return { bone, axis, angle: deg * RAD, frame, back: frame.clone().invert() }; });
+  // k : de 0 (départ) à 1 (athlète).
+  return { apply(k) { if (k <= 0) return; for (const j of joints) { turn.setFromAxisAngle(j.axis, j.angle * k); j.bone.quaternion.multiply(q.copy(j.frame).multiply(turn).multiply(j.back)); } } };
+}

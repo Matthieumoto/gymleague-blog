@@ -73,8 +73,8 @@ export function createCrowd(world, plan, { stage, items, layer = 0, onEnter = ()
 
   return {
     group,
-    // Une image. poses : Map id → mouvement (Game.visitorPoses) ; k : interpolation entre deux pas ; asked : client à qui le joueur répond.
-    update(state, dt, { poses = new Map(), k = 0, asked = null } = {}) {
+    // Une image. poses : Map id → mouvement (Game.visitorPoses) ; k : interpolation entre deux pas ; asked : client à qui le joueur répond ; kept : machine du héros.
+    update(state, dt, { poses = new Map(), k = 0, asked = null, kept = null } = {}) {
       const skipped = hasSkipped(state); seen = { t: state.t, day: state.day }; shown = state; clock += dt; badged = false; const live = new Set(); const used = new Set(); const lent = new Set();
       for (const v of Object.values(state.visitors)) {
         if (v.state === 'gone') continue;
@@ -86,7 +86,7 @@ export function createCrowd(world, plan, { stage, items, layer = 0, onEnter = ()
       }
       for (const [id, m] of all) if (!live.has(id)) leave(id, m);
       for (const station of [...busy.keys()]) if (!used.has(station)) { busy.delete(station); station.screen.set(IDLE); }
-      for (const it of state.items) if (!lent.has(it.id)) items.lend(it.id, null);
+      for (const it of state.items) if (!lent.has(it.id) && it.id !== kept) items.lend(it.id, null);
       outside.update(state, dt, clock);
     },
     // Position affichée d'un client (il peut être assis sur une machine) : pastilles de nom, visée, bulles. y : bas de sa pastille, si sa tête est connue.

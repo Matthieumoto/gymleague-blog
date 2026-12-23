@@ -546,7 +546,7 @@ async function firstPersonPart() {
   const screen = { visible: await monitor.isVisible(), pleinePage: Boolean(box) && box.width >= size.width - 1 && box.height >= size.height - 1, icones: await page.locator('.pc-desk [data-app]').count(), dock: await page.locator('.pc-dock [data-app]').count(), overlay: await page.locator('#sheet').isVisible() };
   out.pc = { assis: Boolean(seated), ...screen, tempsArrete: seated?.paused ?? null };
   if (opened?.result?.open !== 'pc' || !seated) miss(`PC : pas assis devant l'écran : ${JSON.stringify(opened?.result)} ${JSON.stringify(await fp('mode'))}`);
-  if (!screen.visible || !screen.pleinePage || screen.icones !== 7 || screen.dock !== 7 || screen.overlay) miss(`écran du PC : ${JSON.stringify(screen)}`);
+  if (!screen.visible || !screen.pleinePage || screen.icones !== 8 || screen.dock !== 8 || screen.overlay) miss(`écran du PC : ${JSON.stringify(screen)}`);
   if (seated && seated.paused !== true) miss('le temps court devant l’écran du PC');
   await capture('lieu-pc-assis');
   await openApp('settings'); await openApp('money');

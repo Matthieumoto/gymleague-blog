@@ -26,6 +26,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   reticle: 'medium',
   holdMode: 'hold',
   assist: false,           // nettoyage assisté : maintenir la touche suffit, sans bouger la souris
+  steady: false,           // série sans rythme : maintenir la touche fait toute la série
   volume: 0.8,
   captions: false,
   quality: 'moyen',        // qualité graphique : textures, ombres, miroir, définition
@@ -58,6 +59,7 @@ const CHECKS = Object.freeze({
   quality: (v) => (QUALITY_LEVELS.includes(v) ? v : DEFAULT_SETTINGS.quality),
   reticle: (v) => (RETICLE_SIZES.includes(v) ? v : DEFAULT_SETTINGS.reticle),
   assist: (v) => (typeof v === 'boolean' ? v : DEFAULT_SETTINGS.assist),
+  steady: (v) => v === true,
   holdMode: (v) => (HOLD_MODES.includes(v) ? v : DEFAULT_SETTINGS.holdMode),
   keys: (v) => sanitizeKeys(v),
 });

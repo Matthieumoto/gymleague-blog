@@ -1,6 +1,6 @@
 // Bras droit du héros vu par ses propres yeux : la peau et la manche du corps déjà chargé pour le miroir, ses vrais os, posés par le calcul
 // (épaule, coude, poignet). Aucun fichier de plus. Repère : celui de l'œil (x à droite, y en haut, −z devant). L'épaule reste hors de
-// l'image : on ne voit jamais où le bras commence. L'autre main tient le bout du manche, près du corps, toujours hors du champ.
+// l'image : on ne voit jamais où le bras commence. Il suit la silhouette et la tenue du héros (wear) : bras nu sous une manche de tee-shirt. L'autre main tient le bout du manche, près du corps, toujours hors du champ.
 import * as THREE from 'three';
 import { HERO } from './people-data.js';
 import { bodyMaterial } from './people-material.js';
@@ -42,9 +42,9 @@ function nightSkin(material) {
 // people : bibliothèque des personnages (stage.people3d.people). Renvoie { group, night, hold, press, dispose }. Échoue si le corps du héros manque :
 // l'outil reste alors seul.
 export async function createArm(people) {
-  const [model, hero] = await Promise.all([people.load(HERO), people.create(HERO, { stade: 1 })]); const { corps } = hero.parts; const { bones } = hero; const names = corps.skeleton.bones.map((b) => b.name);
+  const [model, hero] = await Promise.all([people.load(HERO), people.create(HERO)]); const { corps } = hero.parts; const { bones } = hero; const names = corps.skeleton.bones.map((b) => b.name);
   const fingers = names.filter((name) => name.startsWith('RFinger')); const flat = new Map(fingers.map((name) => [name, bones[name].quaternion.clone()])); hero.play('portage', { fade: 0 }); hero.mixer.update(0.01); const closed = new Map(fingers.map((name) => [name, bones[name].quaternion.clone()]));
-  const geometry = armGeometry(corps.geometry, names); const material = bodyMaterial(model.maps, model.info.clartes ?? [0.1, 0.1]); const night = nightSkin(material); const group = new THREE.Group(); group.name = 'bras'; const mesh = new THREE.SkinnedMesh(geometry, material); mesh.name = 'bras'; mesh.frustumCulled = false; mesh.receiveShadow = true; group.add(mesh); mesh.bind(corps.skeleton, corps.bindMatrix);
+  let geometry = armGeometry(corps.geometry, names); let shown = null; const material = bodyMaterial(model.maps, model.info.clartes ?? [0.1, 0.1]); const night = nightSkin(material); const group = new THREE.Group(); group.name = 'bras'; const mesh = new THREE.SkinnedMesh(geometry, material); mesh.name = 'bras'; mesh.frustumCulled = false; mesh.receiveShadow = true; group.add(mesh); mesh.bind(corps.skeleton, corps.bindMatrix);
   const [clavicle, upper, fore, hand] = ['Clavicle', 'UpperArm', 'Forearm', 'Hand'].map((p) => bones[`R${p}`]); clavicle.quaternion.identity(); clavicle.position.set(0, 0, 0); group.add(clavicle); upper.position.set(0, 0, 0);
   const u = fore.position.length(); const v = hand.position.length(); const restBend = new THREE.Vector3(0, 0, 1); const upRest = basis(fore.position, restBend, new THREE.Quaternion()).invert(); const foreRest = basis(hand.position, restBend, new THREE.Quaternion()).invert(); const handRest = hand.quaternion.clone();
   // Repère de la main : doigts, travers de la paume, creux de la paume (du côté de l'objet tenu).
@@ -59,8 +59,16 @@ export async function createArm(people) {
     const world = q2.copy(up).multiply(fore.quaternion); const local = world.invert().multiply(turn); const free = q3.copy(local).multiply(handRest.clone().invert()); const axis = hand.position.clone().normalize(); const dot = free.x * axis.x + free.y * axis.y + free.z * axis.z; const angle = 2 * Math.atan2(dot, free.w); const roll = new THREE.Quaternion().setFromAxisAngle(axis, Math.atan2(Math.sin(angle), Math.cos(angle)) * TWIST);
     fore.quaternion.multiply(roll); hand.quaternion.copy(roll.invert()).multiply(local);
   }
+  // Tenue changée : le bras vient de l'autre maillage, avec ses images. Les points suivent la silhouette tout seuls, ce sont les mêmes tableaux.
+  function follow() {
+    const { worn, top, sleeve } = hero.hero; const from = worn ? top : corps; material.userData.muscle(worn ? sleeve.muscle : 1); if (from.geometry === shown) return; shown = from.geometry; geometry.dispose(); geometry = armGeometry(from.geometry, names); mesh.geometry = geometry;
+    const { map, normalMap, roughnessMap } = from.material; Object.assign(material, { map, normalMap, roughnessMap }); if (worn) material.userData.cloth(sleeve.clarte); material.userData.tint('haut', worn ? sleeve.color : null);
+  }
+  hero.hero?.watch(follow);
   return {
     group, mesh, names,
+    // Silhouette et tenue du héros (Game.body().look).
+    wear: (look) => hero.dress({ corps: look }),
     // Pénombre, courant coupé : lumière que le ciel ajoute (0 : lumière ordinaire).
     night,
     // Main refermée sur un manche. at : milieu de la prise ; axis : sens du manche ; roll : tour de la main autour de lui ; from : épaule.

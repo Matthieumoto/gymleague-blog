@@ -15,7 +15,7 @@ vec3 reteindre( vec3 tissu, vec4 teinte, float clarte, float part ) {
 }
 `;
 const TINT = /* glsl */`
-uniform float clin; uniform vec3 teintCheveux; uniform vec3 teintPeau; varying vec4 vPaupiere;
+uniform float clin; uniform float muscle; uniform vec3 teintCheveux; uniform vec3 teintPeau; varying vec4 vPaupiere;
 ${RECOLOR}`;
 // Personne collée à l'œil : elle s'efface en pointillé (voile 0 à 1), au lieu de remplir l'écran d'une nuque ou d'une épaule.
 const VEIL = /* glsl */`
@@ -32,13 +32,16 @@ const SKIN = /* glsl */`
 }
 `;
 
+// Relief de la peau : muscle le dose (héros, people-hero.js) ; les plis des vêtements gardent le leur.
+const RELIEFS = THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * mix( muscle, 1.0, max( zones.r, zones.b ) );');
+
 // Nuances d'une personne : facteurs [rouge, vert, bleu] pour les cheveux et la peau.
 const nuancer = (uniforms) => ({ cheveux, peau } = {}) => { if (cheveux) uniforms.teintCheveux.value.set(...cheveux); if (peau) uniforms.teintPeau.value.set(...peau); };
 
 // clartes : clarté moyenne d'origine des deux tissus (mesurée à la conversion), pour garder les plis en changeant la couleur.
 export function bodyMaterial(maps, clartes) {
   const m = new THREE.MeshStandardMaterial({ name: 'gens-corps', map: maps.color, normalMap: maps.normal, roughnessMap: maps.orm, roughness: 1, metalness: 0, side: THREE.DoubleSide, shadowSide: THREE.FrontSide, normalScale: new THREE.Vector2(RELIEF, RELIEF) });
-  const uniforms = { teinteHaut: { value: new THREE.Vector4(1, 1, 1, 0) }, teinteBas: { value: new THREE.Vector4(1, 1, 1, 0) }, clartes: { value: new THREE.Vector2(...clartes) }, clin: { value: 0 }, teintCheveux: { value: new THREE.Vector3(1, 1, 1) }, teintPeau: { value: new THREE.Vector3(1, 1, 1) }, voile: { value: 0 } };
+  const uniforms = { teinteHaut: { value: new THREE.Vector4(1, 1, 1, 0) }, teinteBas: { value: new THREE.Vector4(1, 1, 1, 0) }, clartes: { value: new THREE.Vector2(...clartes) }, clin: { value: 0 }, teintCheveux: { value: new THREE.Vector3(1, 1, 1) }, teintPeau: { value: new THREE.Vector3(1, 1, 1) }, voile: { value: 0 }, muscle: { value: 1 } };
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 paupiere; varying vec4 vPaupiere;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vPaupiere = paupiere;');
@@ -53,11 +56,12 @@ export function bodyMaterial(maps, clartes) {
         diffuseColor.rgb = reteindre( diffuseColor.rgb, teinteHaut, clartes.x, zones.r );
         diffuseColor.rgb = reteindre( diffuseColor.rgb, teinteBas, clartes.y, zones.b );`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix( roughnessFactor, 0.55, ferme );')
+      .replace('#include <normal_fragment_maps>', RELIEFS)
       // Tissu, cheveux ras et peau mate : peu de reflet rasant, sinon le dessus du crâne et les épaules virent au gris.
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularF90 = mix( 1.0, 0.35, smoothstep( 0.66, 0.8, roughnessFactor ) );')
       .replace('#include <lights_fragment_end>', SKIN);
   };
-  m.customProgramCacheKey = () => 'gl-gens'; m.userData.uniforms = uniforms; m.userData.blink = (v) => { uniforms.clin.value = v; }; m.userData.nuance = nuancer(uniforms); m.userData.veil = (v) => { uniforms.voile.value = v; };
+  m.customProgramCacheKey = () => 'gl-gens'; m.userData.uniforms = uniforms; m.userData.blink = (v) => { uniforms.clin.value = v; }; m.userData.nuance = nuancer(uniforms); m.userData.veil = (v) => { uniforms.voile.value = v; }; m.userData.muscle = (v) => { uniforms.muscle.value = v; }; m.userData.cloth = (v) => { uniforms.clartes.value.x = v; };
   m.userData.tint = (part, color) => { const u = part === 'bas' ? uniforms.teinteBas : uniforms.teinteHaut; if (color === null || color === undefined) { u.value.w = 0; return; } const c = new THREE.Color(color); u.value.set(c.r, c.g, c.b, 1); };
   return m;
 }

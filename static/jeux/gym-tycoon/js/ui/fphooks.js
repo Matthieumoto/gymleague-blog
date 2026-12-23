@@ -56,7 +56,7 @@ export function createFpHooks({ fp, input, interact, screens, paused, setView = 
     },
     mode() {
       const s = screens();
-      return { view: s.view, input: input.state.mode, sheet: s.sheet, placing: s.placing, card: s.card, radial: Boolean(s.radial), seat: s.seat ?? 'standing',
+      return { view: s.view, input: input.state.mode, sheet: s.sheet, placing: s.placing, card: s.card, radial: Boolean(s.radial), train: s.train ?? null, seat: s.seat ?? 'standing',
         paused: paused(), pos: pose(), prompt: doc.querySelector('.fp-prompt:not([hidden]) .fp-prompt-text')?.textContent ?? null,
         flash: doc.querySelector('.fp-flash:not([hidden])')?.textContent ?? null, place: s.place ?? null, guide: s.guide ?? null, clean: s.clean ?? null, story: s.story ?? null };
     },

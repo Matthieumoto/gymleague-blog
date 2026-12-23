@@ -5,8 +5,10 @@ import * as THREE from 'three';
 import { createBatch } from './batch.js';
 import { createDarkroom } from './darkroom.js';
 import { bodyOfClient } from './people-look.js';
+import { HERO } from './people-data.js';
 
 const FACE = Object.freeze({ fov: 14, eye: Object.freeze([-0.52, 0.16, -1.72]), look: Object.freeze([-0.02, 0.004, 0]), back: 0xdfe4e8 });      // m autour du milieu des yeux
+const BODY = Object.freeze({ fov: 20, eye: Object.freeze([-1.75, 1.35, -6.3]), look: Object.freeze([0, 0.86, 0]), pose: 'attente', at: 0.4 });      // en pied, un peu de biais
 const KEY = Object.freeze({ color: 0xfffaf3, power: 2.5, at: Object.freeze([-3, 6, -4.5]) }); const FILL = Object.freeze({ color: 0xffffff, power: 1.3, at: Object.freeze([5, 3, -2]) });
 const AMBIENT = 0.95; const REACH = 2.4; const GAZE_STEPS = 24;
 
@@ -48,10 +50,19 @@ export function createPortraits(stage, { frame }) {
     try { return await develop(cam, size, FACE.back); } finally { if (glasses) { batch.remove(glasses.object); batch.update(); } people3d.disposePerson(m); }
   }
 
+  // Le héros en pied. look : Game.body().look, ou celui du départ.
+  async function hero(look, size) {
+    const m = people3d.createPerson('photo-heros', { model: HERO, corps: look, shadow: false }); await m.userData.ready; const { person } = m.userData; if (!person) { people3d.disposePerson(m); return null; }
+    try {
+      await person.dress({ corps: look }); const { s, ground, batch } = studio; ground.visible = true; s.add(m); const cam = new THREE.PerspectiveCamera(BODY.fov, size.w / size.h, 0.1, 20); cam.position.set(...BODY.eye); cam.lookAt(...BODY.look); cam.updateMatrixWorld();
+      person.play(BODY.pose, { fade: 0, at: BODY.at }); person.action.time = BODY.at; person.lookAt(cam.position); for (let i = 0; i < GAZE_STEPS; i += 1) person.update(0.001); person.shape('clin', 0); s.updateMatrixWorld(true); batch.update(); return await develop(cam, size);
+    } finally { people3d.disposePerson(m); }
+  }
+
   return {
-    // kind : 'face' ou 'machine' ; size : { w, h }. Renvoie un canevas, ou null si le modèle manque (l'appelant a son repli). order.cancelled :
+    // kind : 'face', 'machine', ou 'hero' (id : sa silhouette) ; size : { w, h }. Renvoie un canevas, ou null si le modèle manque (l'appelant a son repli). order.cancelled :
     // l'appelant n'attend plus ; un fichier arrivé trop tard ne vient pas se mêler à la prise de vue suivante.
-    async shoot(kind, id, name, size, order = {}) { studio ??= open(); return kind === 'face' ? face(id, name, size, order) : machine(id, size, order); },
+    async shoot(kind, id, name, size, order = {}) { studio ??= open(); return kind === 'hero' ? hero(id, size) : kind === 'face' ? face(id, name, size, order) : machine(id, size, order); },
     dispose() { if (!studio) return; const { ground, darkroom, batch, lights } = studio; batch.dispose(); darkroom.dispose(); ground.geometry.dispose(); ground.material.dispose(); for (const l of lights) l.dispose(); studio = null; },
   };
 }

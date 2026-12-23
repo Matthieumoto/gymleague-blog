@@ -26,7 +26,7 @@ const FOLLOW = 0.35;                 // part de l'écart du va-et-vient quand la
 // stage : { people3d, pbr } ; layer : couche vue du joueur seul ; still() : animations réduites.
 export function createTool(world, { stage, layer, still = () => false }) {
   const root = new THREE.Group(); root.name = 'outil'; root.visible = false; world.add(root); const broom = buildBroom(stage.pbr); const rag = buildRag(); root.add(broom.group, rag.group); let arm = null; let alive = true;
-  let want = null; let held = null; let up = 0; let work = 0; let time = 0; let speed = 0; let aim = null; let view = 'fp'; let pressed = false; let staged = false;      // staged : montré en entier le temps de préparer les programmes ; held : outil dessiné, qui descend avant de changer
+  let want = null; let held = null; let up = 0; let work = 0; let time = 0; let speed = 0; let aim = null; let view = 'fp'; let pressed = false; let staged = false; let worn = null;      // worn : silhouette et tenue du héros ; staged : montré en entier le temps de préparer les programmes ; held : outil dessiné, qui descend avant de changer
   const touch = V(0, 0, -1); const goal = V(0, 0, 0); const last = V(0, 0, 0); const inverse = new THREE.Matrix4(); const bend = new THREE.Vector2();
   const [head, hand, dir, normal, side, tmp, high] = Array.from({ length: 7 }, () => new THREE.Vector3()); const frame = new THREE.Matrix4(); const turn = new THREE.Quaternion(); const [gripAt, goalAt] = [V(0, 0, 0), V(0, 0, 0)];
   const solo = () => { root.traverse((o) => { o.layers.set(layer); if (o.isMesh) o.frustumCulled = false; }); rag.group.traverse((o) => o.layers.enable(VIEWER_LAYER)); };
@@ -65,7 +65,9 @@ export function createTool(world, { stage, layer, still = () => false }) {
     // Outil sorti, dans la salle : { name, grip (main), goal (point touché ou devant soi) }, repère du rendu ; null au repos, et pour la main seule.
     get pose() { if (!root.visible || staged || !held || held === 'hand' || up < 0.5) return null; root.updateMatrixWorld(); gripAt.copy(held === 'cloth' ? rag.group.position : hand).applyMatrix4(root.matrixWorld); goalAt.copy(aim ? touch : tmp.set(0, -1, -1).applyMatrix4(root.matrixWorld)); return { name: held, grip: gripAt, goal: goalAt }; },
     // À attendre avant la préparation des programmes : le corps du héros est déjà demandé pour le miroir.
-    async prepare() { try { const made = await createArm(stage.people3d.people); if (!alive) { made.dispose(); return; } arm = made; root.add(arm.group); } catch { arm = null; } solo(); staged = true; root.visible = true; broom.group.visible = true; rag.group.visible = true; broom.group.position.set(0, -0.6, -1.4); rag.group.position.set(0.3, 0, -1); },
+    async prepare() { try { const made = await createArm(stage.people3d.people); if (!alive) { made.dispose(); return; } arm = made; if (worn) arm.wear(worn); root.add(arm.group); } catch { arm = null; } solo(); staged = true; root.visible = true; broom.group.visible = true; rag.group.visible = true; broom.group.position.set(0, -0.6, -1.4); rag.group.position.set(0.3, 0, -1); },
+    // Silhouette et tenue du héros : le bras les suit.
+    wear(look) { worn = look; return arm?.wear(look) ?? Promise.resolve(); },
     // Tout est compilé : l'outil attend d'être pris.
     stow() { staged = false; held = null; up = 0; root.visible = false; },
     set(name) { const next = TOOL_NAMES.includes(name) ? name : null; if (next === want) return; want = next; if (!next) aim = null; },

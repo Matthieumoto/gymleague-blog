@@ -10,6 +10,8 @@ import { processDue, hasAccess, refreshAggregates } from './contracts.js';
 import { nextId } from './ids.js';
 import { purgeState } from './purge.js';
 import { trialTime } from './retry.js';
+import { curiousArrivals } from './curious.js';
+import { eveningClosed, morning } from './reputation.js';
 
 // Les personnes scénarisées n'arrivent qu'au premier soir : une purge qui viderait `people` plus tard ne doit pas les recréer.
 export function ensurePeople(state) {
@@ -63,11 +65,13 @@ function onePerEvening(arrivals) {
   return arrivals.filter((a) => best.get(a.personId) === a);
 }
 
-// L'ordre des appels est celui des tirages : ne pas le changer.
+// L'ordre des appels est celui des tirages : ne pas le changer. Les curieux que la réputation amène viennent en plus, tirés à part.
 function drawnArrivals(state) {
   const expected = [...memberArrivals(state), ...promisedArrivals(state)];
-  return onePerEvening([...expected, ...newArrivals(state, expected)]);
+  const usual = onePerEvening([...expected, ...newArrivals(state, expected)]);
+  return [...usual, ...curiousArrivals(state, usual, { make: makePerson, arrivalAt: arrivalTime, taken: namesTonight(state, usual) })];
 }
+const namesTonight = (state, arrivals) => new Set([...arrivals.map((a) => state.people[a.personId]?.name), ...Object.values(state.people).filter((p) => hasAccess(state, p.id)).map((p) => p.name)]);
 
 // Les arrivées d'une journée sont tirées au début, une fois, avec l'aléa sauvegardé : recharger ne change rien.
 export function scheduleDay(state) {
@@ -125,7 +129,7 @@ export function closeDay(state) {
   addEntry(state, { type: 'fixed_costs', cents: -CFG.fixedCostPerDay, ref: 'club', note: 'Frais fixes de la journée' });
   const visits = stats.entered;
   if (visits > 0) addEntry(state, { type: 'consumables', cents: -visits * CFG.visitCost, ref: 'visits', note: `${visits} visite${visits > 1 ? 's' : ''} à 0,50\u00a0€` });
-  state.closedDays.push(state.day);
+  state.closedDays.push(state.day); eveningClosed(state);
   const e = state.ledger.filter((x) => x.day === state.day);
   const sum = (f) => e.filter(f).reduce((a, b) => a + b.cents, 0);
   const report = { day: state.day, visits, enteredNames: Object.values(state.visits).filter((v) => v.day === state.day && v.score !== null).map((v) => v.personId),
@@ -146,7 +150,7 @@ export function nextDay(state, { purge = true } = {}) {
   state.dayStats[state.day] = { visits: 0, entered: 0, before_badge: 0, sales: 0, trials: 0 };
   for (const it of state.items) { it.occ = null; it.until = 0; it.queue = []; it.slots = it.def === 'lockers' ? [] : it.slots; it.dirt = Math.min(1, it.dirt + 0.02); }
   const due = processDue(state);
-  generateReviews(state, prev);
+  generateReviews(state, prev); morning(state, prev);
   if (purge) purgeState(state);
   beginDay(state);
   refreshAggregates(state);

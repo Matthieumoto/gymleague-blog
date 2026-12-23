@@ -4,7 +4,7 @@ import { S, menage } from '../helpers.mjs';
 import { installFakeDocument, fakeTimers } from './fake-dom.mjs';
 
 export const PAGE = { width: 1280, height: 720, rem: 16 };
-export const APPS = ['today', 'catalog', 'stock', 'reviews', 'money', 'style', 'settings'];
+export const APPS = ['today', 'catalog', 'stock', 'reviews', 'repute', 'money', 'style', 'settings'];
 
 // Même élément (sans imprimer tout l'arbre en cas d'écart).
 export const nom = (e) => (e ? `${e.tagName} ${e.className} « ${(e.getAttribute('aria-label') ?? e.textContent).slice(0, 40)} »` : String(e));
