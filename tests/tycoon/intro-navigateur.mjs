@@ -44,7 +44,7 @@ const openPause = async () => { await page.evaluate(() => document.exitPointerLo
 
 // --- 1. L'intro entière, puis la nuit ---
 async function playIntro() {
-  const out = report.intro; out.avant = await shown('.intro-panel p'); out.focus = await page.evaluate(() => document.activeElement?.textContent ?? null); check(/bousculade/.test(out.avant ?? '') && out.focus === 'Commencer', 'écran d’avant', out); check((await mode()).paused, 'le temps du jeu court pendant l’intro');
+  const out = report.intro; out.avant = await shown('#intro-panel-text'); out.beta = await shown('.intro-beta'); check(out.beta === 'Bêta', 'mention Bêta au départ', out); out.focus = await page.evaluate(() => document.activeElement?.textContent ?? null); check(/bousculade/.test(out.avant ?? '') && out.focus === 'Commencer', 'écran d’avant', out); check((await mode()).paused, 'le temps du jeu court pendant l’intro');
   await page.evaluate(() => { window.__frames = []; let last = performance.now(); const f = (t) => { if (!window.__frames) return; window.__frames.push(t - last); last = t; requestAnimationFrame(f); }; requestAnimationFrame(f); }); await page.keyboard.press('Enter'); const t0 = Date.now(); const lines = []; const asked = []; let held = null;
   while ((await mode()).story.intro && Date.now() - t0 < 200000) {
     const [line, ask] = [await shown('.intro-line'), await shown('.intro-ask-text') && await shown('.intro-ask')]; if (line && line !== lines.at(-1)) { lines.push(line); if ([3, 6, 9, 13, 17].includes(lines.length)) await capture(`texte-${lines.length}`); }
