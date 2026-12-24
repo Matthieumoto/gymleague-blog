@@ -20,6 +20,8 @@ export const RIGS = Object.freeze({
   lat_pulldown: rig({ bras: part(turn('bras_d', 'x', -0.7), turn('bras_g', 'x', -0.7)), bras_d: part(turn('bras_d', 'x', -0.7)), bras_g: part(turn('bras_g', 'x', -0.7)) }),
   // Poulie : la barre descend vers le client ; câbles et pile suivent d'eux-mêmes (tieParts, people-machines.js).
   cable_station: rig({ barre: part(slide('barre', 'y', -0.85), slide('barre', 'z', 0.45), slide('pile_mobile', 'y', 0.46), turn('cable_avant', 'x', 0), turn('cable', 'x', 0)) }),
+  // Rameur : le siège glisse, la poignée part en arrière et la chaîne la suit (tieParts), le volant tourne.
+  rower: rig({ siege: part(slide('siege', 'z', 0.39)), poignee: part(slide('poignee', 'y', 0.065), slide('poignee', 'z', 0.98), turn('chaine', 'x', 0)), volant: free(turn('volant', 'x', 1)) }),
   leg_curl: rig({ bras: part(turn('bras', 'x', -1.6)), maintien: part(turn('maintien', 'x', 0.9)) }),
   lockers: rig(Object.fromEntries(['01', '02', '03', '04'].map((n) => [`porte_${n}`, part(turn(`porte_${n}`, 'y', n === '01' ? -1.55 : -1.9))]))),      // la première est au bord : plus ouverte, elle entrerait chez la voisine
   wc: rig({ porte: part(turn('porte', 'y', -1.45)), abattant: part(turn('abattant', 'x', 1.75)), robinet: part(turn('levier_robinet', 'x', 0.45)) }),

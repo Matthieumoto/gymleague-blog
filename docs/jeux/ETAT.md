@@ -353,5 +353,6 @@ Lot 1 du jeu sans fin : fontaine et objets, machines, agent d'entretien, caissie
 | Machine | Besoin | Prix / revente | Geste |
 |---|---|---|---|
 | Poulie réglable (`cable_station`) | poulie | 260 / 130 € | `poulie` |
+| Rameur (`rower`) | rameur | 200 / 90 € | `rameur` |
 - Gestes des nouvelles machines dans `animations-lot1.glb` et `mouvements-lot1.json` (`tools/blender/gens_machines.py`), demandés dès l'achat et jamais au départ (`LATE_MOVES`). Modèles chargés après l'ouverture.
 - Câbles et piles suivent la barre tout seuls : `tieParts` (`ui/people-machines.js`). Tests : `machines-lot1.test.mjs`.

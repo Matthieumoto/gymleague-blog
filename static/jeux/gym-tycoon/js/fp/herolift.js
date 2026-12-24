@@ -17,7 +17,8 @@ export const LIFTS = F({
   bench: strength('developpe', true, [[1.3, 2.8, 0, 1.3]], gazeAt(Math.PI, [0.85, -0.04, 0.02], [0.38, 0.1, 0.2])),
   pec_fly: strength('pecs', true, [[1.37, 2.1, 2.1, 1.37]], gazeAt(0, [-0.24, 0.16, 0.02], [-0.26, 0.22, 0.03])),
   lat_pulldown: strength('tirage', true, [[1.37, 3, 0, 1.37]], gazeAt(0, [0.22, 0.2, 0], [0.6, 0.2, 0])),
-  cable_station: strength('poulie', true, [[1.35, 3, 0, 1.35]], gazeAt(0, [0.24, 0.04, 0.02], [-0.66, 0.06, 0.02])),
+  cable_station: strength('poulie', true, [[1.35, 3, 0, 1.35]], gazeAt(0, [-0.84, 0.06, 0.02], [0.16, 0.04, 0.02])),
+  rower: cardio('rameur', true, 2.5, gazeAt(0, [-0.42, 0.04, 0.02])),
   leg_curl: strength('legcurl', true, [[1.2, 3, 0, 1.2]], gazeAt(0, [-0.62, 0, 0])),
   // Un bras, puis l'autre : la descente de l'un prépare la montée du second. On relâche l'avant-bras à mi-hauteur : plus bas, la main quitte le champ.
   dumbbell_rack: strength('curl', false, [[0.85, 1.42, 1.42, 2.72], [2.72, 3.245, 3.245, 4.4]], gazeAt(0, [-0.6, 0.05, 0], [-0.7, 0.08, 0.02]), 3.55),

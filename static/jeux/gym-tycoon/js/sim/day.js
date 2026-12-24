@@ -1,6 +1,7 @@
 // Journée : horloge, arrivées, fermeture, clôture de caisse (une seule fois), journée suivante, avis du lendemain.
 import { CFG, at } from '../data/config.js';
 import { SCRIPTED, ARCHETYPES, ARCH_ORDER, FIRST_NAMES } from '../data/people.js';
+import { stepsFor } from './wishes.js';
 import { REVIEWS, NEED_SHORT, phrase } from '../data/texts.js';
 import { nextFloat, nextInt, pick } from './rng.js';
 import { doneReview, WAIT_NOTICED } from './reasons.js';
@@ -56,7 +57,7 @@ function newArrivals(state, expected) {
     const key = pick(state, ARCH_ORDER); const a = ARCHETYPES[key];
     const id = nextId(state, 'person');
     state.people[id] = makePerson({ id, name: freshName(state, [...tonight, ...out.map((o) => o.personId)]), limitMin: a.limitMin, patienceMin: a.patienceMin, refMin: 12, acceptAlt: key !== 'runner_strict' && key !== 'upper', rotate: key === 'upper' || key === 'hybrid',
-      budgetCents: 4500, fidelity: nextFloat(state) < 0.4 ? 'fidele' : 'moyen', writes: nextFloat(state) < 0.35, steps: a.steps, archetype: key, freq: nextInt(state, 6, 12) });
+      budgetCents: 4500, fidelity: nextFloat(state) < 0.4 ? 'fidele' : 'moyen', writes: nextFloat(state) < 0.35, steps: stepsFor(state, id, key), archetype: key, freq: nextInt(state, 6, 12) });
     out.push({ t: arrivalTime(nextFloat(state)), personId: id });
   }
   return out;

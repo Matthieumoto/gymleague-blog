@@ -137,7 +137,7 @@ def pile_mobile():
 
 def barre():
     """Barre droite de 56 cm, prises en mousse, étrier et mousqueton. Repère local : axe de la barre à l'origine, câble vers +y."""
-    lot = Lot().met(ACIER, k.manchon((-0.125, 0, 0), (0.125, 0, 0), 0.0125, 14, 0.1), k.manchon((-0.290, 0, 0), (-0.280, 0, 0), 0.0190, 14, 0, 0.003), k.manchon((0.280, 0, 0), (0.290, 0, 0), 0.0190, 14, 0, 0.003))
+    lot = Lot().met(ACIER, k.manchon((-0.125, 0, 0), (0.125, 0, 0), 0.0125, 14, 0.1), *(c.tour([(0.016, 0), (0.019, 0.003), (0.019, 0.007), (0.015, 0.010), (0, 0.011)], 14, carreau_m=0).tourne('z', -s * math.pi / 2).place(s * 0.280) for s in (-1, 1)))
     for s in (-1, 1): lot.met(MOUSSE, k.manchon((s * 0.122, 0, 0), (s * 0.281, 0, 0), 0.0165, 14, 0.125, 0.003))
     lot.met(NOIR, c.tour([(0.021, -0.016), (0.021, 0.016), (0.0125, 0.018)], 14, carreau_m=0).tourne('z', math.pi / 2), c.tour([(0.0125, -0.018), (0.021, -0.016)], 14, carreau_m=0).tourne('z', math.pi / 2))
     lot.met(ACIER, c.tour([(0.007, 0.016), (0.007, 0.034), (0.012, 0.036), (0.012, 0.046), (0, 0.049)], 10, carreau_m=0))

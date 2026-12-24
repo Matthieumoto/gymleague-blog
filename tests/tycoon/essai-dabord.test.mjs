@@ -186,9 +186,11 @@ test('R8 : chaque besoin de chaque client peut être rempli par une offre du cat
     assert.ok([st.need, ...Object.keys(st.alts ?? {})].some((n) => vendus.has(n)), `${id} : ${st.need} ne s’achète pas`);
   }
 });
-test('R8 : un client hybride d’une ancienne partie ne demande plus de rameur', async () => {
+test('R8 : un client hybride d’une ancienne partie ne demande plus de rameur tant que le lot 1 est éteint ; allumé, le rameur s’achète et il le demande', async (t) => {
+  const { LOT1 } = await S('data/lot1.js'); t.after(() => { LOT1.on = true; });
   const { Game } = await S('game.js'); const { ARCHETYPES } = await S('data/people.js'); const g = await clubEquipe(); g.devSkipTo(3); const s = JSON.parse(g.serialize()); const [id] = Object.keys(s.people);
   s.people[id].steps = [{ need: 'run', min: 10, alts: { bike: 0.75 } }, { need: 'rower', min: 8 }, { need: 'carry', min: 10, required: true }];
+  assert.deepEqual(Game.restore(JSON.stringify(s), { dev: true }).state.people[id].steps, s.people[id].steps); LOT1.on = false;
   const r = Game.restore(JSON.stringify(s), { dev: true }); assert.deepEqual(r.state.people[id].steps, ARCHETYPES.hybrid.steps.map((x) => ({ ...x })));
   assert.equal(r.state.people[id].steps.some((x) => x.need === 'rower'), false);
 });

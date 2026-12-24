@@ -13,12 +13,14 @@ const PILOTS = Object.freeze({
   },
   tirage(g, part) { const a = part('bras') ?? 0; turn(g, 'bras_d', 'x', a); turn(g, 'bras_g', 'x', a); },
   poulie(g, part) { const bar = find(g, 'barre'); const at = part('barre'); if (bar && at) bar.position.set(bar.position.x, at[0], at[1]); },
+  rameur(g, part) { const [bar, seat] = [find(g, 'poignee'), find(g, 'siege')]; const at = part('poignee'); if (bar && at) bar.position.set(bar.position.x, at[0], at[1]); const z = part('siege'); if (seat && Number.isFinite(z)) seat.position.z = z; turn(g, 'volant', 'x', part('volant') ?? 0); },
   legcurl(g, part) { turn(g, 'bras', 'x', part('bras') ?? 0); },
 });
 // Pièces attachées à une autre : une fois la barre à sa place, le câble la rejoint et la pile monte de la moitié de ce qui est tiré. Refait après
 // chaque mélange avec la pose de repos (rigs.js) : le câble ne se décroche jamais. Longueurs : extras des fichiers .glb (tools/blender/).
 function stretch(cable, y, z, hook) { const [dy, dz] = [y - cable.position.y, z - cable.position.z]; const far = Math.hypot(dy, dz); cable.rotation.x = Math.atan2(-dz, -dy); cable.scale.y = Math.max(0.01, (far - hook) / cable.userData.longueur); return far; }
 const TIES = Object.freeze({
+  rower(g) { const [bar, line] = [find(g, 'poignee'), find(g, 'chaine')]; if (!bar || !line?.userData.longueur) return; stretch(line, bar.position.y, bar.position.z, line.userData.etrier ?? 0); bar.rotation.x = line.rotation.x; },
   cable_station(g) {
     const [bar, line, stack, back] = ['barre', 'cable_avant', 'pile_mobile', 'cable'].map((n) => find(g, n)); if (!bar || !line?.userData.longueur) return; const hook = line.userData.etrier ?? 0;
     const far = stretch(line, bar.position.y, bar.position.z, hook); bar.rotation.x = line.rotation.x; const rise = Math.max(0, (far - hook - line.userData.longueur) / 2);
@@ -27,5 +29,5 @@ const TIES = Object.freeze({
 });
 export const tieParts = (def, group) => { if (Object.hasOwn(TIES, def ?? '')) TIES[def](group); };
 // Mouvement joué sur chaque machine du catalogue.
-export const MOVE_OF = Object.freeze({ bench: 'developpe', treadmill: 'course', bike_upright: 'velo', pec_fly: 'pecs', lat_pulldown: 'tirage', leg_curl: 'legcurl', cable_station: 'poulie', dumbbell_rack: 'curl', kettlebell_rack: 'swing', carry_lane: 'portage' });
+export const MOVE_OF = Object.freeze({ bench: 'developpe', treadmill: 'course', bike_upright: 'velo', pec_fly: 'pecs', lat_pulldown: 'tirage', leg_curl: 'legcurl', cable_station: 'poulie', rower: 'rameur', dumbbell_rack: 'curl', kettlebell_rack: 'swing', carry_lane: 'portage' });
 export const syncMachine = (move, group, part) => { if (Object.hasOwn(PILOTS, move)) PILOTS[move](group, part); };

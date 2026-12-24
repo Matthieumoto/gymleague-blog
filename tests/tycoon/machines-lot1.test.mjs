@@ -10,11 +10,12 @@ const donnees = JSON.parse(readFileSync(join(JEU, 'assets/people/mouvements.json
 // def : [offre, prix, revente, besoin, mouvement, rayon de la boutique]
 const ATTENDU = Object.freeze({
   cable_station: ['cable_station_buy', 26000, 13000, 'lat', 'poulie', 'machines'],
+  rower: ['rower_buy', 20000, 9000, 'rower', 'rameur', 'cardio'],
 });
 // Nœuds du .glb, avec leur place et leurs longueurs : les vraies pièces, sans charger le modèle.
 function pieces(def) {
   const f = readFileSync(join(JEU, `assets/models/${def}.glb`)); const { nodes } = JSON.parse(f.subarray(20, 20 + f.readUInt32LE(12))); const g = new THREE.Group();
-  for (const n of nodes) { const o = new THREE.Object3D(); o.name = n.name; o.position.set(...(n.translation ?? [0, 0, 0])); o.userData = { ...(n.extras ?? {}) }; g.add(o); } return g;
+  for (const n of nodes) { const o = new THREE.Object3D(); o.name = n.name; o.position.set(...(n.translation ?? [0, 0, 0])); o.quaternion.set(...(n.rotation ?? [0, 0, 0, 1])); o.userData = { ...(n.extras ?? {}) }; g.add(o); } return g;
 }
 const club = async () => { const g = await clubEquipe({ seed: 4 }); g.state.flags.catalogOpen = true; g.state.cashCents = Math.max(g.state.cashCents, 60000); return g; };
 const poser = (g, offre) => { const r = g.buy(offre, `m${offre}`); assert.ok(r.ok, r.message); const inv = g.state.inventory.at(-1); const at = firstSpot(g.state, inv.def); assert.ok(at, 'une place'); assert.ok(g.place({ uid: inv.uid, ...at }).ok); return g.state.items.at(-1); };
@@ -53,6 +54,10 @@ for (const [def, [offre, prix, revente, besoin, geste, rayon]] of Object.entries
 // Ce qui doit rester vrai à chaque instant : le bout du câble est sur l'attache, la pile ne descend jamais sous son repos.
 const bout = (cable, crochet) => { const l = cable.userData.longueur * cable.scale.y + crochet; return new THREE.Vector3(0, -l, 0).applyEuler(cable.rotation).add(cable.position); };
 const verifie = {
+  rower(g) {
+    const n = (k) => g.getObjectByName(k); assert.ok(bout(n('chaine'), n('chaine').userData.etrier).distanceTo(n('poignee').position) < 1e-6, 'chaîne décrochée'); assert.ok(n('siege').position.z > 0.13 && n('siege').position.z < 0.62, `siège ${n('siege').position.z}`);
+    assert.ok(n('poignee').position.y > 0.7 && n('poignee').position.y < 0.86 && n('poignee').position.z < 0.45); assert.ok(n('chaine').scale.y > 0.99, 'la chaîne ne rentre pas dans le carter');
+  },
   cable_station(g) {
     const n = (k) => g.getObjectByName(k); assert.ok(bout(n('cable_avant'), n('cable_avant').userData.etrier).distanceTo(n('barre').position) < 1e-6, 'câble décroché'); assert.ok(n('barre').position.y > 0.7 && n('barre').position.y < 1.72);
     const monte = n('pile_mobile').position.y - n('pile_mobile').userData.rest; assert.ok(monte >= 0 && monte < 0.6, String(monte)); assert.ok(Math.abs(n('cable').scale.y * n('cable').userData.longueur + monte - n('cable').userData.longueur) < 1e-6);

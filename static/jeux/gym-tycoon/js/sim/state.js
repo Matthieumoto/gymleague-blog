@@ -243,6 +243,7 @@ export function normalizeDemo(state) {
 // Anciennes parties : un besoin retiré des profils (le rameur, absent du catalogue) devient son remplaçant (data/people.js). Sans
 // cela, ces clients chercheraient à chaque visite un poste que personne ne peut acheter.
 export function replaceOldNeeds(state) {
+  if (LOT1.on) return;      // le rameur s'achète : ils le demandent pour de bon
   for (const p of Object.values(state.people ?? {})) if (p.steps?.some((s) => NEED_STAND_IN[s.need])) p.steps = p.steps.map((s) => (NEED_STAND_IN[s.need] ? { ...NEED_STAND_IN[s.need] } : s));
 }
 

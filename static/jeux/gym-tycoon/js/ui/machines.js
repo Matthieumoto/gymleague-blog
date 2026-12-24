@@ -65,6 +65,14 @@ const BUILDERS = {
     g.add(box(0.5, 0.04, 0.4, BLACK(), 0, 0.02, -0.82).rotateX(0.5));       // plaque repose-pieds
     return g;
   },
+  // Rameur : cage du volant devant, rail, siège et poignée.
+  rower(def) {
+    const g = new THREE.Group(); const fr = M(def.color);
+    g.add(box(0.052, 0.06, 1.53, STEEL(), 0, 0.263, 0.265), box(0.56, 0.06, 0.056, fr, 0, 0.015, -1.05), box(0.56, 0.06, 0.056, fr, 0, 0.015, 1.05), box(0.05, 0.22, 0.05, fr, 0, 0.06, 1.0));
+    g.add(cyl(0.268, 0.18, BLACK(), 0, 0.365, -0.8, 'x'), box(0.19, 0.13, 0.03, BLACK(), 0, 0.945, -0.88), box(0.03, 0.35, 0.03, fr, 0, 0.6, -0.92));
+    g.add(box(0.3, 0.06, 0.25, PAD(), 0, 0.34, 0.16), cyl(0.014, 0.5, STEEL(), 0, 0.735, -0.652, 'x')); for (const s of [-1, 1]) g.add(box(0.11, 0.014, 0.28, BLACK(), s * 0.1, 0.18, -0.33).rotateX(0.73));
+    return g;
+  },
   // Poulie réglable : colonne et pile devant, deux longerons au sol, barre au bout du câble.
   cable_station(def) {
     const g = new THREE.Group(); const fr = M(def.color);

@@ -56,7 +56,7 @@ def rameur(s):
     jambes = lambda p: phase(p, 0.0, 0.27, 0.62, 0.985); buste = lambda p: phase(p, 0.13, 0.35, 0.52, 0.72); bras = lambda p: phase(p, 0.21, 0.37, 0.42, 0.57); bassin = lambda p: v(0, assis, melange(debut, fin, jambes(p)))
 
     def corps(p):
-        q = Pose(s); k = buste(p); q.tronc(bassin(p), rotation(X, r(melange(-19, 19, k))), melange(16, 4, k), 0, melange(-20, -4, k)); return q
+        q = Pose(s); k = buste(p); q.tronc(bassin(p), rotation(X, r(melange(-19, 19, k))), melange(16, 4, k), 0, melange(-20, 20, k)); return q
 
     def poignee(p):
         q = corps(p); e = _epaules(q); b = bassin(p); y = 0.735; portee = np.sqrt((_bras(s) * 0.985) ** 2 - (e[1] - y) ** 2); return melange(v(0, y, e[2] - portee), v(0, 0.800, b[2] - (0.150 if f else 0.165)), bras(p))
@@ -66,7 +66,7 @@ def rameur(s):
         for c, x in cotes(s):
             suivi.append(q.jambe(c, CALE + v(x * 0.100, 0, 0), v(x * 0.10, 1, -0.2), rotation(X, r(PENTE_CALE)))); suivi.append(q.saisir(c, g + v(x * 0.165, 0, 0), v(-x, 0, 0), v(x * 0.55, -1, 0.45), casse=0))
         return q
-    return _controle(_boucle(2.5, pose, {'poignee': lambda p: poignee(p)[1:], 'siege': lambda p: bassin(p)[2]}), suivi)
+    return _controle(_boucle(2.5, pose, {'poignee': lambda p: poignee(p)[1:], 'siege': lambda p: bassin(p)[2], 'volant': lambda p: 2 * np.pi * (3 * p + 0.12 * np.sin(2 * np.pi * p))}), suivi)
 
 
 def traction(s):

@@ -106,6 +106,7 @@ models/bike_upright.glb    vélo droit
 models/pec_fly.glb         pec deck à charge guidée
 models/lat_pulldown.glb    tirage vertical à disques, bras indépendants
 models/cable_station.glb   poulie réglable, pile de plaques et barre
+models/rower.glb          rameur à air, volant en cage, siège sur galets et poignée
 models/leg_curl.glb        leg curl assis à disques
 models/kettlebell_rack.glb étagère à kettlebells
 models/carry_lane.glb      couloir de portage

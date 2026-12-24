@@ -24,6 +24,7 @@ const SEATS = Object.freeze({
   pec_fly: { pos: [0, seat(0.5), -0.2], pose: 'fly' },
   lat_pulldown: { pos: [0, seat(0.5), -0.12], pose: 'pull' },
   cable_station: { pos: [0, 0, 0.48], pose: 'pull' },
+  rower: { pos: [0, seat(0.4), 0.2], pose: 'bike' },
   leg_curl: { pos: [0, seat(0.59), 0.28], pose: 'legcurl' },
   dumbbell_rack: { pos: null, pose: 'curl' },
   kettlebell_rack: { pos: null, pose: 'swing' },
