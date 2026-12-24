@@ -4,6 +4,12 @@ Dernière mise à jour : 24/12/2026. Branche de travail `feat/tycoon-premiere-pe
 
 **Cap (choix de Matt, 21/12/2026)** : Gym Tycoon passe entièrement en première personne, réaliste, machines modélisées par script dans Blender, ordinateur d'abord. Plan suivi : `docs/jeux/PLAN-PREMIERE-PERSONNE.md`. Contrat de l'état sauvegardé : `docs/jeux/etat-v2.md`.
 
+
+## Agrandir la salle (branche `feat/tycoon-terrain`, éteint)
+- Codé et essayé dans le navigateur : quatre parcelles (350, 450, 550, 650 €) dans l'application Agrandir, mur de droite ouvert, décor 3D (`ui/annex.js`), murs et portes posés en vue du dessus (`ui/buildctl.js`, `ui/walls.js`), pièces nommées (`sim/rooms.js`, sans effet sur la partie).
+- Interrupteurs `TERRAIN.on` et `TERRAIN.walls` (`data/terrain.js`), à allumer seulement une fois le serveur prêt.
+- Reste : machines des vagues 2 et 3. Pas mesuré : la vitesse avec beaucoup de clients dans une salle à quatre parcelles.
+
 ## Jalon J0 (fondations) : terminé le 21/12/2026
 - État sauvegardé v2 : migration au chargement, étapes de quête par identifiant, compteurs d'identifiants, purge au jour suivant. Taille mesurée : 466 Ko à J91, 809 Ko à J365 (9,5 Mo à J91 avant).
 - Serveur : registre de caisse obligatoire, compté et en ajout seul ; jours bornés par le temps réel ; création = partie neuve ; contrats vérifiés, durables et chaînés ; au plus 20 inscriptions par jour ; équipement recoupé avec les achats ; démonstration du jour seulement ; écritures v1 refusées ; refus comptés dans la limite de débit ; archives Tycoon bornées. Règles Tycoon dans `includes/games_tycoon.php`.
