@@ -8,6 +8,7 @@ import { accessPoint } from '../sim/geometry.js';
 import { DEFS } from '../data/catalog.js';
 import { CARRY, carryAt, turnTo } from './people-path.js';
 import { takenFrom } from '../fp/stance.js';
+import { LATE_MOVES } from './people-data.js';
 
 const HEAD = Object.freeze(['Head', 'Neck', 'LEye', 'REye']);
 const HEAD_SHARE = 0.4;              // part d'un point tenue par la tête, à partir de laquelle il n'est pas dessiné
@@ -66,7 +67,7 @@ export function createLiftBody({ player, items, layer, still = () => false }) {
     async prepare() { try { await data?.ready; if (person() && !own) build(); } catch { own = null; } if (own) own.visible = false; },
     // Commence : { def, itemId, item } ; from : pose debout du joueur { x, y, z, yaw, pitch }.
     start({ def, itemId, item, from }) {
-      const station = items.station(itemId); if (!own || !station || !liftOf(def)) return false; resting = null; const at = accessPoint(DEFS[def], item.x, item.z, item.rot);
+      const station = items.station(itemId); if (!own || !station || !liftOf(def) || (LATE_MOVES.includes(liftOf(def).move) && !person().moves.info(liftOf(def).move, person().sex))) return false; resting = null; const at = accessPoint(DEFS[def], item.x, item.z, item.rot);
       on = { def, itemId, station, at, from, t: 0, shown: 0, k: 0, rate: 0, walked: 0, yaw: null, eye: null, look: { yaw: 0, pitch: 0 }, view: from, resting: false }; own.visible = true; return true;
     },
     // Ce que l'interface change à chaque image : t (heroPose), k (0 debout, 1 installé), look (regard ajouté), rate (vitesse au cardio).

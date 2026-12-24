@@ -12,9 +12,11 @@ export function sampleAt(samples, t, duration, loop = true) {
 }
 
 export function createMoves(data) {
-  const all = data?.mouvements ?? {}; const info = (name, sexe) => (Object.hasOwn(all, name) ? all[name][sexe] ?? null : null);
+  const all = { ...data?.mouvements }; const info = (name, sexe) => (Object.hasOwn(all, name) ? all[name][sexe] ?? null : null);
   return {
-    names: Object.keys(all), info,
+    get names() { return Object.keys(all); }, info,
+    // Mouvements arrivés après les autres (people-model.js, loadLate) : ceux déjà là ne changent pas.
+    add(more) { for (const [name, m] of Object.entries(more ?? {})) if (!Object.hasOwn(all, name)) all[name] = m; },
     // Où poser le personnage dans le repère de la machine : [x, y, z, lacet]. Nul pour les mouvements libres.
     place: (name, sexe) => info(name, sexe)?.place ?? [0, 0, 0, 0],
     part: (name, sexe, part, t) => { const m = info(name, sexe); return m ? sampleAt(m.pieces?.[part], t, m.duree, m.boucle) : null; },

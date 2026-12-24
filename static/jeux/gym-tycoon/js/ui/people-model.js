@@ -26,13 +26,14 @@ function hipsAt(clip, t) {
   const read = hipTracks.get(clip); if (!read) return null; const at = clip.duration > 0 ? t % clip.duration : 0; return { p: hipAt.fromArray(read.p.evaluate(at)), q: hipTurn.fromArray(read.q.evaluate(at)) };
 }
 
+const LATE_RETRY = 20000;            // ms
 const frame = () => new Promise((ok) => { requestAnimationFrame(() => ok()); });
 
 // quality : 'haut', 'moyen' ou 'bas', choisie à la création (taille des images). renderer : envoie chaque image à la carte dès qu'elle est
 // lue, une par image affichée ; sans lui, tout part au premier dessin et l'écran se fige un instant.
 export function createPeople({ base = PEOPLE_BASE, quality = 'haut', anisotropy = 4, renderer = null, onError = () => {} } = {}) {
   const width = MAP_WIDTH[quality] ?? MAP_WIDTH.moyen; let bytes = 0;
-  const loader = new GLTFLoader(); const models = new Map(); let moves = null; const persons = new Set();
+  const loader = new GLTFLoader(); const models = new Map(); let moves = null; let late = null; const persons = new Set();
   const read = (url) => insist(() => loader.loadAsync(url)); let sending = Promise.resolve();
   // Une image par affichage, l'une après l'autre, même quand plusieurs personnes arrivent ensemble.
   function send(maps) { for (const t of Object.values(maps)) if (t && renderer) sending = sending.then(() => { renderer.initTexture(t); return document.hidden ? undefined : frame(); }); return sending; }
@@ -61,6 +62,15 @@ export function createPeople({ base = PEOPLE_BASE, quality = 'haut', anisotropy 
     moves ??= Promise.all([read(`${base}animations.glb`), fetchOk(`${base}mouvements.json`).then((r) => r.json())])
       .then(([g, raw]) => { const { clips, data } = withStand(new Map(g.animations.map((c) => [c.name, c])), raw); return { clips, table: createMoves(data) }; }).catch((error) => { moves = null; onError('Animations illisibles', error); throw error; });
     return moves;
+  }
+
+  // Gestes des machines du lot 1 : un second fichier, demandé dès l'achat d'une de ces machines (items.js) et jamais au départ. Peut s'appeler à chaque
+  // image : un seul envoi à la fois, et un échec attend LATE_RETRY ms avant d'être retenté. En attendant, le client patiente debout.
+  function loadLate() {
+    late ??= Promise.all([loadMoves(), read(`${base}animations-lot1.glb`), fetchOk(`${base}mouvements-lot1.json`).then((r) => r.json())])
+      .then(([{ clips, table }, g, raw]) => { for (const c of g.animations) clips.set(c.name, c); table.add(raw.mouvements); return true; })
+      .catch((error) => { onError('Animations des machines illisibles', error); setTimeout(() => { late = null; }, LATE_RETRY); return false; });
+    return late;
   }
 
   // look : { haut, bas : couleurs ou null ; cheveux, peau : facteurs [r, v, b] ; taille : 0,95 à 1,05 ; carrure : -0,6 à 1 ; sourire : 0 à 2 ;
@@ -124,10 +134,10 @@ export function createPeople({ base = PEOPLE_BASE, quality = 'haut', anisotropy 
     return person;
   }
 
-  return { load, loadMoves, create, count: () => persons.size, memory: () => bytes + wardrobe.bytes, wardrobe,
+  return { load, loadMoves, loadLate, create, count: () => persons.size, memory: () => bytes + wardrobe.bytes, wardrobe,
     async dispose() {
       for (const p of [...persons]) p.dispose();
       for (const pending of models.values()) { const m = await pending.catch(() => null); if (!m) continue; m.parts.cheveux?.material.dispose(); for (const t of Object.values(m.maps)) t?.dispose(); for (const p of Object.values(m.parts)) p.geometry.dispose(); }
-      models.clear(); moves = null; bytes = 0; await wardrobe.dispose();
+      models.clear(); moves = null; late = null; bytes = 0; await wardrobe.dispose();
     } };
 }

@@ -9,6 +9,7 @@ export const MACHINE_MODELS = Object.freeze({
   pec_fly: model(true, 'bras_g', 'bras_d', 'pile_mobile', 'cable'),
   lat_pulldown: model(true, 'bras_d', 'bras_g'),
   leg_curl: model(true, 'maintien', 'bras'),
+  cable_station: model(true, 'barre', 'cable_avant', 'pile_mobile', 'cable'),
   kettlebell_rack: model(true),
   carry_lane: model(true),
   plate: model(false),

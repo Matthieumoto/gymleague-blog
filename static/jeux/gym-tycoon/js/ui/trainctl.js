@@ -22,7 +22,7 @@ const LOOK = Object.freeze({ yaw: 0.95, up: 0.55, down: 0.6, rad: 0.0016 });    
 const NOTE = Object.freeze({ from: 3, soft: 2, tight: 7 });      // rang de la première note juste, de celle d'un « presque », et de ce qu'ajoute une zone étroite réussie
 const PACE = Object.freeze({ idle: 0.4, breathe: 0.12, ease: 2.4, least: 0.72, most: 1.35 });      // allure au cardio : avant la série, en plus sur l'inspiration, 1/s, bornes
 const FEET = Object.freeze(['treadmill', 'carry_lane']);
-const STACKED = Object.freeze(['pec_fly', 'lat_pulldown', 'leg_curl', 'bench']);      // la fonte se pose en haut de la répétition
+const STACKED = Object.freeze(['pec_fly', 'lat_pulldown', 'leg_curl', 'bench', 'cable_station']);      // la fonte se pose en haut de la répétition
 const HOME = Object.freeze({ x: 0, y: 0, size: 1 });      // le rond au milieu : première répétition, série sans rythme, animations réduites
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 

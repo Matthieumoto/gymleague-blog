@@ -23,4 +23,6 @@ export const moveName = (name, sexe) => `${name}.${sexe}`;
 // Mouvements debout, sans contact avec une machine : les bras d'une silhouette large peuvent s'écarter.
 export const FREE = Object.freeze(['marche', 'attente', 'attente2', 'salut', 'curl', 'portage', 'portage-arret']);
 // Mouvements calés sur un meuble ou une machine : la personne y reprend sa taille de référence, pour que mains et pieds tombent juste.
-export const FITTED = Object.freeze(['badge', 'comptoir', 'velo', 'developpe', 'pecs', 'tirage', 'legcurl']);
+// Gestes livrés à part (animations-lot1.glb) : chargés seulement si une de leurs machines est achetée.
+export const LATE_MOVES = Object.freeze(['poulie']);
+export const FITTED = Object.freeze(['badge', 'comptoir', 'velo', 'developpe', 'pecs', 'tirage', 'legcurl', 'poulie']);

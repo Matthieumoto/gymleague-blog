@@ -133,7 +133,9 @@ test('LICENCES.txt : chaque surface, l’environnement et chaque modèle ont leu
 
 // Ce que le dépôt contient. Ce que le joueur télécharge avant d'ouvrir la partie est borné à 15 Mo dans gens-vie.test.mjs. Le plafond des
 // personnages n'est écrit qu'à un endroit : tools/gens-check.mjs.
+// Les machines du lot 1 ne sont jamais au départ (assets-start.js) : elles se comptent à part, 300 Ko au plus chacune.
+const LOT1 = new Set(['cable_station', 'rower', 'pullup_bar', 'incline_bench'].map((d) => `${d}.glb`));
 test('budget : matières, modèles et rue sous 14 Mo, personnages sous leur plafond, aucun fichier au-dessus de 5 Mo', () => {
-  const fichiers = readdirSync(ASSETS, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => { const chemin = join(e.parentPath, e.name); return { gens: chemin.includes('/people/'), taille: statSync(chemin).size }; }); const somme = (gens) => fichiers.filter((f) => f.gens === gens).reduce((a, f) => a + f.taille, 0) / 1048576;
-  assert.ok(somme(false) < 14, `${somme(false).toFixed(1)} Mo sans les personnages`); assert.ok(somme(true) * 1048576 <= LIMITS.total, `${somme(true).toFixed(1)} Mo de personnages`); assert.ok(Math.max(...fichiers.map((f) => f.taille)) < 5 * 1024 * 1024);
+  const fichiers = readdirSync(ASSETS, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => { const chemin = join(e.parentPath, e.name); return { gens: chemin.includes('/people/'), lot1: LOT1.has(e.name), taille: statSync(chemin).size }; }); const somme = (gens) => fichiers.filter((f) => f.gens === gens && !f.lot1).reduce((a, f) => a + f.taille, 0) / 1048576;
+  assert.ok(somme(false) < 14, `${somme(false).toFixed(1)} Mo sans les personnages`); assert.ok(somme(true) * 1048576 <= LIMITS.total, `${somme(true).toFixed(1)} Mo de personnages`); assert.ok(Math.max(...fichiers.map((f) => f.taille)) < 5 * 1024 * 1024); for (const f of fichiers) if (f.lot1) assert.ok(f.taille <= 300 * 1024, `machine du lot 1 : ${f.taille}`);
 });

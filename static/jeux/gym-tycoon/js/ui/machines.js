@@ -65,6 +65,14 @@ const BUILDERS = {
     g.add(box(0.5, 0.04, 0.4, BLACK(), 0, 0.02, -0.82).rotateX(0.5));       // plaque repose-pieds
     return g;
   },
+  // Poulie réglable : colonne et pile devant, deux longerons au sol, barre au bout du câble.
+  cable_station(def) {
+    const g = new THREE.Group(); const fr = M(def.color);
+    for (const s of [-1, 1]) g.add(box(0.066, 0.08, 1.3, fr, s * 0.505, 0, 0), box(0.05, 2.0, 0.09, fr, s * 0.225, 0.06, -0.56));
+    g.add(box(0.95, 0.08, 0.1, fr, 0, 0, -0.56), box(0.5, 0.1, 0.24, BLACK(), 0, 2.05, -0.52), box(0.32, 0.42, 0.13, BLACK(), 0, 0.12, -0.56), box(0.05, 1.95, 0.05, STEEL(), 0, 0.09, -0.452));
+    g.add(cyl(0.004, 0.3, BLACK(), 0, 1.83, -0.34), cyl(0.015, 0.58, STEEL(), 0, 1.685, -0.34, 'x'));
+    return g;
+  },
   bench(def) {
     const g = new THREE.Group(); const fr = M(def.color);
     g.add(box(0.28, 0.1, 1.2, M(0x24467f), 0, 0.42, 0), box(0.1, 0.42, 1.1, fr, 0, 0, 0), box(0.62, 0.06, 0.1, fr, 0, 0, 0.5), box(0.62, 0.06, 0.1, fr, 0, 0, -0.5));

@@ -348,3 +348,10 @@ Lot 1 du jeu sans fin : fontaine et objets, machines, agent d'entretien, caissie
 ## Lot 1, étape C (objets de confort) : codée le 24/12/2026, éteinte
 - Fontaine à eau, banc d'attente, poubelle, miroir sur pied, plante, distributeur : `sim/comfort.js`, rayon « Confort » du catalogue, tests `confort.test.mjs`. Interrupteur `LOT1.on` (`data/lot1.js`), à allumer après la mise en ligne du serveur.
 - Reste du lot 1 : rameur, barre de traction, banc incliné, agent d'entretien, caissier.
+
+## Lot 1, étape B (machines) : en cours, branche `feat/tycoon-machines`
+| Machine | Besoin | Prix / revente | Geste |
+|---|---|---|---|
+| Poulie réglable (`cable_station`) | poulie | 260 / 130 € | `poulie` |
+- Gestes des nouvelles machines dans `animations-lot1.glb` et `mouvements-lot1.json` (`tools/blender/gens_machines.py`), demandés dès l'achat et jamais au départ (`LATE_MOVES`). Modèles chargés après l'ouverture.
+- Câbles et piles suivent la barre tout seuls : `tieParts` (`ui/people-machines.js`). Tests : `machines-lot1.test.mjs`.

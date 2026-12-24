@@ -39,6 +39,7 @@ export const ATTENDUS = Object.freeze({
     pieces: ['chassis', 'flanc_g', 'flanc_d', 'assise', 'appuie_cuisses', 'bras_g', 'bras_d', 'disques_g', 'disques_d', 'place_client', 'main_g', 'main_d', 'pied_g', 'pied_d'],
     cotes: (D) => [{ nom: 'tirage, bras au repos', w: D.lat_pulldown.w, d: D.lat_pulldown.d }],
   },
+  cable_station: { pieces: ['chassis', 'cote_d', 'cote_g', 'pile_fixe', 'pile_mobile', 'cable', 'cable_avant', 'barre', 'place_client'], cotes: (D) => [{ nom: 'poulie, barre au repos', w: D.cable_station.w, d: D.cable_station.d }] },
   leg_curl: {
     pieces: ['chassis', 'assise', 'dossier', 'maintien', 'bras', 'rouleau', 'disques', 'place_client', 'genoux', 'cheville_g', 'cheville_d', 'main_g', 'main_d'],
     cotes: (D) => [{ nom: 'leg curl, bras au repos', w: D.leg_curl.w, d: D.leg_curl.d }],

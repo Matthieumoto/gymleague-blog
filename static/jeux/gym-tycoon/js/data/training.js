@@ -46,6 +46,7 @@ export const EXERCISES = F({
   bike_upright: exercise('bike_upright', 'Vélo', 'pédale', 'cardio', { endurance: 0.8, mobilite: 0.2 }, { of: 'endurance', at: 3, per: 0.15, step: 1, min: 1, text: 'niveau {n}' }, [1.3, 1.2]),
   pec_fly: exercise('pec_fly', 'Écarté à la machine', 'referme', 'force', { force: 0.7, mobilite: 0.3 }, { of: 'force', at: 15, per: 0.6, step: 5, min: 5, text: '{n} kg' }, [1.5, 1]),
   lat_pulldown: exercise('lat_pulldown', 'Tirage vertical', 'tire', 'force', { force: 0.8, mobilite: 0.2 }, { of: 'force', at: 20, per: 0.7, step: 5, min: 10, text: '{n} kg' }, [1.5, 1]),
+  cable_station: exercise('cable_station', 'Tirage à la poulie', 'tire', 'force', { force: 0.7, mobilite: 0.3 }, { of: 'force', at: 10, per: 0.4, step: 5, min: 5, text: '{n} kg' }, [1.5, 1]),
   leg_curl: exercise('leg_curl', 'Leg curl', 'ramène', 'force', { force: 0.7, mobilite: 0.3 }, { of: 'force', at: 15, per: 0.55, step: 5, min: 5, text: '{n} kg' }, [1.5, 1]),
 });
 

@@ -13,7 +13,8 @@ const STAND = 'portage-arret';
 
 const RACINE = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const PEOPLE_DIR = `${RACINE}/static/jeux/gym-tycoon/assets/people`;
-const donnees = JSON.parse(readFileSync(`${PEOPLE_DIR}/mouvements.json`, 'utf8'));
+const donnees = JSON.parse(readFileSync(`${PEOPLE_DIR}/mouvements.json`, 'utf8')); const tardifs = JSON.parse(readFileSync(`${PEOPLE_DIR}/mouvements-lot1.json`, 'utf8')).mouvements;      // gestes livrés à part (LATE_MOVES)
+const tous = () => { const m = createMoves(donnees); m.add(tardifs); return m; };
 
 test('les fichiers des personnages respectent budgets, squelette, formes et licence', () => {
   const { people, moves, faults } = checkAll();
@@ -31,13 +32,13 @@ test('sampleAt interpole, boucle, borne et accepte les listes', () => {
 });
 
 test('chaque machine du catalogue a son mouvement pour les deux squelettes', () => {
-  const moves = createMoves(donnees);
+  const moves = tous();
   for (const [machine, name] of Object.entries(MOVE_OF)) for (const sexe of ['h', 'f']) { const m = moves.info(name, sexe); assert.ok(m?.duree > 0.5, `${machine} : ${moveName(name, sexe)}`); assert.equal(m.boucle, true); assert.equal(moves.place(name, sexe).length, 4); }
   assert.equal(moves.info('inconnu', 'h'), null); assert.equal(moves.info('constructor', 'h'), null); assert.equal(moves.part('inconnu', 'h', 'bras', 0), null);
 });
 
 test('un mouvement est libre ou calé sur un meuble, jamais les deux', () => {
-  const names = createMoves(donnees).names; for (const n of [...FREE, ...FITTED]) assert.ok(names.includes(n) || n === STAND, n);      // STAND : tiré de deux autres au chargement
+  const { names } = tous(); for (const n of [...FREE, ...FITTED]) assert.ok(names.includes(n) || n === STAND, n);      // STAND : tiré de deux autres au chargement
   assert.deepEqual(FREE.filter((n) => FITTED.includes(n)), []);
 });
 

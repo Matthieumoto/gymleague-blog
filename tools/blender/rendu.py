@@ -16,6 +16,15 @@ import commun as c  # noqa: E402
 
 # vue : modèles posés [(nom, x, z, rotation y)], caméra (x, y, z), cible, focale en mm. Repère de Three.js.
 VUES = {
+    'cable_station': ([('cable_station', 0, 0, 0)], (1.75, 1.75, 2.45), (0.0, 1.02, -0.15), 34),
+    'cable_station-haut': ([('cable_station', 0, 0, 0)], (0.55, 1.95, 0.45), (0.0, 1.80, -0.40), 45),
+    'cable_station-pile': ([('cable_station', 0, 0, 0)], (0.75, 0.95, 0.55), (0.0, 0.42, -0.50), 45),
+    'rower': ([('rower', 0, 0, 0)], (1.75, 1.45, 1.35), (0.0, 0.42, -0.10), 34),
+    'rower-avant': ([('rower', 0, 0, 0)], (0.85, 0.95, 0.10), (0.0, 0.52, -0.62), 40),
+    'pullup_bar': ([('pullup_bar', 0, 0, 0)], (2.05, 1.75, 2.75), (0.0, 1.12, -0.15), 32),
+    'pullup_bar-haut': ([('pullup_bar', 0, 0, 0)], (0.15, 1.75, 0.95), (0.35, 2.10, -0.20), 38),
+    'incline_bench': ([('incline_bench', 0, 0, 0)], (1.55, 1.55, 1.95), (0.0, 0.62, -0.10), 36),
+    'incline_bench-cote': ([('incline_bench', 0, 0, 0)], (2.30, 0.85, -0.10), (0.0, 0.65, 0.0), 40),
     'dumbbell': ([('dumbbell', 0, 0, 0.5)], (0.02, 0.26, -0.62), (0, 0.05, 0), 60),
     'dumbbell-proche': ([('dumbbell', 0, 0, 0.6)], (0.16, 0.17, -0.33), (0.01, 0.055, 0), 55),
     'kettlebell': ([('kettlebell', 0, 0, 0.45)], (0.05, 0.42, -0.95), (0, 0.14, 0), 58),

@@ -1,7 +1,7 @@
 // Commande des pièces mobiles d'un modèle : set('bras', 0.5) met le bras à mi-course, belt(0.02) avance la bande de 2 cm,
 // follow(personne) cale la machine sur la personne qui s'en sert, relax(dt) la ramène au repos. Table : rigs-data.js.
 import { rigOf, partsOf, clockHands } from './rigs-data.js';
-import { syncMachine } from './people-machines.js';
+import { syncMachine, tieParts } from './people-machines.js';
 
 const EASE = 5;                      // 1/s : retour au repos
 const DONE = 1e-4;
@@ -22,7 +22,7 @@ export function createRig(group, name, { pbr = null } = {}) {
 
   function set(key, k) {
     if (!table || key === 'belt' || !Object.hasOwn(table, key) || !Number.isFinite(k)) return; const p = table[key]; const v = p.free ? k : clamp(k); values[key] = v; still = false;
-    for (const [id, what, axis, end] of p.moves) { const n = node(id); if (n) n.o[what][axis] = n.rest[what][axis] + end * v; }
+    for (const [id, what, axis, end] of p.moves) { const n = node(id); if (n) n.o[what][axis] = n.rest[what][axis] + end * v; } tieParts(name, group);
   }
   // Avance la bande : metres > 0 quand le dessus file vers l'arrière. Le motif revient à lui-même à chaque carreau entier.
   function roll(metres) {
@@ -33,7 +33,7 @@ export function createRig(group, name, { pbr = null } = {}) {
   function relax(dt) {
     if (still) return false; const k = Math.min(1, dt * EASE); let left = 0;
     for (const n of nodes.values()) { if (!n) continue; for (const what of ['position', 'rotation', 'scale']) for (const axis of ['x', 'y', 'z']) { const gap = what === 'rotation' ? short(n.rest.rotation[axis] - n.o.rotation[axis]) : n.rest[what][axis] - n.o[what][axis]; if (gap === 0) continue; if (Math.abs(gap) < DONE) n.o[what][axis] = n.rest[what][axis]; else { n.o[what][axis] += gap * k; left += Math.abs(gap); } } }
-    still = left === 0; return !still;
+    tieParts(name, group); still = left === 0; return !still;
   }
 
   return {
@@ -44,6 +44,7 @@ export function createRig(group, name, { pbr = null } = {}) {
     follow(person, dt = 0, weight = 1) {
       if (!person?.move) return; still = false; syncMachine(person.move, group, person.part);
       if (weight < 1) for (const n of nodes.values()) { if (!n) continue; for (const what of ['position', 'rotation', 'scale']) for (const axis of ['x', 'y', 'z']) { const from = n.rest[what][axis]; n.o[what][axis] = from + (n.o[what][axis] - from) * Math.max(0, weight); } }
+      tieParts(name, group);
       if (table?.belt) { const pace = person.moves.info(person.move, person.sex)?.vitesse ?? 0; roll(pace * dt * (person.action?.timeScale ?? 1)); }
     },
     setClock(hour) { const hands = clockHands(hour); for (const [key, angle] of Object.entries(hands)) set(key, angle); },
