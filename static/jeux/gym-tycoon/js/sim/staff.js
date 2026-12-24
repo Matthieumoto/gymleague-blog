@@ -22,7 +22,7 @@ const say = (state, key, values) => announce(state, 'StaffNews', { news: key, te
 // Prénom, trait, salaire et vitesse de base : rien de tout cela n'est sauvegardé.
 export function profileOf(state, { metier, depuis, cand }) {
   const spec = CANDIDATES[cand]; const at = (what) => hashOf(state.seed, 'equipe', metier, depuis, what);
-  return Object.freeze({ name: FIRST_NAMES[(at('nom') + cand * NAME_STEP) % FIRST_NAMES.length], trait: TRAITS[(at('trait') + cand) % TRAITS.length], pay: spec.pay, speed: (spec.from + at(`vitesse${cand}`) % (spec.to - spec.from + 1)) / 100 });
+  return Object.freeze({ look: `equipe-${metier}-${depuis}-${cand}`, name: FIRST_NAMES[(at('nom') + cand * NAME_STEP) % FIRST_NAMES.length], trait: TRAITS[(at('trait') + cand) % TRAITS.length], pay: spec.pay, speed: (spec.from + at(`vitesse${cand}`) % (spec.to - spec.from + 1)) / 100 });
 }
 export const speedOf = (state, p) => profileOf(state, p).speed * (1 + FASTER * p.bonus.filter((b) => b === 'vite').length);
 export const hiringOpen = (state) => STAFF.on && Boolean(state.quests.done.Q08);

@@ -1,7 +1,7 @@
 // Employés : métiers, salaires, niveaux et textes. Règles dans sim/staff.js. Contrat docs/jeux/etat-v2.md, règle 23.
 // Allumé une fois que le serveur connaît les deux embauches : un achat inconnu bloquerait toutes les sauvegardes suivantes. Éteint, on n'embauche
 // plus ; une équipe déjà là continue de travailler et d'être payée.
-export const STAFF = { on: false };
+export const STAFF = { on: true };
 export const STAFF_V = 1;
 
 const F = Object.freeze;

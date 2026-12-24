@@ -25,7 +25,7 @@ export function createMoney({ game, machine, train = () => {} }) {
     draw() {
       const s = game.state; const rep = s.report?.[s.closedDays.at(-1)];
       const sums = rep && daySums(s, rep); const resale = sums?.resale ? [['Reventes', signed(sums.resale)]] : [];
-      const summary = rep ? [heading(`Jour ${rep.day}, caisse clôturée`), tiles([['Ouverture', eurText(sums.opening)], ['Encaissements', signed(rep.collected)], ['Achats', signed(rep.purchases)], ...resale, ...(rep.vending ? [['Distributeur', signed(rep.vending)]] : []), ['Clôture', eurText(rep.closing)],
+      const summary = rep ? [heading(`Jour ${rep.day}, caisse clôturée`), tiles([['Ouverture', eurText(sums.opening)], ['Encaissements', signed(rep.collected)], ['Achats', signed(rep.purchases)], ...resale, ...(rep.salaries ? [['Salaires', signed(rep.salaries)]] : []), ...(rep.vending ? [['Distributeur', signed(rep.vending)]] : []), ['Clôture', eurText(rep.closing)],
         ['Frais fixes', signed(rep.fixed)], ['Consommables', signed(rep.consumables)], ['Visites', String(rep.visits)], ['Repartis avant badge', String(rep.leftBeforeBadge ?? 0)]], 'pc-tiles-4')] : [note('Aucune journée clôturée pour l’instant.')];
       // La feuille du soir : ce que la réputation a gagné aujourd'hui, une fois la caisse clôturée, puis « Encore une série ? ».
       const standing = rep && rep.day === s.day && game.reputation ? game.reputation() : null; const evening = standing ? [heading(`${REP_UI.name}, ce soir`), levelBar(standing), ...tonightLine(standing), ...encore({ game, train, thumb: (def) => thumb(def, def) })] : [];

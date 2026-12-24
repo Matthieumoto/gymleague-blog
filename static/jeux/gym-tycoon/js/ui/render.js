@@ -20,6 +20,7 @@ import { createItems } from './items.js';
 import { createParcels } from './parcels.js';
 import { createCrowd } from './crowd.js';
 import { createCourier } from './courier.js';
+import { createStaff } from './staff.js';
 import { createGhost } from './ghost.js';
 import { HERO } from './people-data.js';
 import { bodyOfClient } from './people-look.js';
@@ -55,7 +56,7 @@ export function createRenderer(canvas, plan, { quality, onError, intro = false }
   let active = 'fp';
 
   // Posés par load(), une fois leurs fichiers reçus : mobilier, machines, clients, fantôme de pose, ombres de contact.
-  let props = null; let story = null; let items = null; let parcels = null; let courier = null; let hand = null; let dirt = null; let tool = null; let lift = null; let gifts = null; let crowd = null; let ghost = null; let floor = null; let motion = new Map(); let blend = 0; let asked = null; let realBench = false;
+  let props = null; let story = null; let items = null; let parcels = null; let courier = null; let staff = null; let hand = null; let dirt = null; let tool = null; let lift = null; let gifts = null; let crowd = null; let ghost = null; let floor = null; let motion = new Map(); let blend = 0; let asked = null; let realBench = false;
   // Châssis rangé au chariot de la réserve : le banc seulement, les autres objets rangés ne se voient pas.
   const storedAt = (it) => { if (it.def !== 'bench') return null; const at = storedSpot(); return realBench ? { x: at.x, z: at.z + CHASSIS.z, y: STORED_Y, rot: 0, scale: CHASSIS.scale } : { x: at.x, z: at.z, y: STORED_Y, rot: 0, scale: STORED_SCALE }; };
   // Copie d'une machine pour le fantôme, dans le sens où elle sera posée : avec ses charges, ou en formes simples si son fichier n'est pas là.
@@ -65,7 +66,7 @@ export function createRenderer(canvas, plan, { quality, onError, intro = false }
   function furnish() {
     floor = createFloorShade(renderer); world.add(floor.mesh); fit();
     dirt = createDirtView(world, plan, { stage, camera: fpCam, dust, coverMirror: room.coverMirror, still, onChange: () => room.renewReflection() }); tool = createTool(world, { stage, layer: SIGNS_LAYER, still });
-    story = createStoryProps(world, { stage, room }); items = createItems(world, { stage, floor, plan, storedAt, dirtOf: dirt.itemDirt, onChange: () => room.renewReflection() }); items.setFixed(props.floor()); gifts = createGifts(world, plan, { stage, room, still }); lift = createLiftBody({ player, items, layer: SIGNS_LAYER, still, late: () => stage.people3d?.people.loadLate?.() }); parcels = createParcels(world, { stage }); courier = createCourier(world, { stage, room, onError }); crowd = createCrowd(world, plan, { stage, items, layer: SIGNS_LAYER, onEnter: (...o) => welcome(...o) }); ghost = createGhost(world, { room: ROOM, layer: SIGNS_LAYER, hasModel: stage.assets.has, modelOf });
+    story = createStoryProps(world, { stage, room }); items = createItems(world, { stage, floor, plan, storedAt, dirtOf: dirt.itemDirt, onChange: () => room.renewReflection() }); items.setFixed(props.floor()); gifts = createGifts(world, plan, { stage, room, still }); lift = createLiftBody({ player, items, layer: SIGNS_LAYER, still, late: () => stage.people3d?.people.loadLate?.() }); parcels = createParcels(world, { stage }); courier = createCourier(world, { stage, room, onError }); staff = createStaff(world, stage); crowd = createCrowd(world, plan, { stage, items, layer: SIGNS_LAYER, onEnter: (...o) => welcome(...o) }); ghost = createGhost(world, { room: ROOM, layer: SIGNS_LAYER, hasModel: stage.assets.has, modelOf });
     const engraved = stage.assets.sample(); engraved.visible = false; world.add(engraved);      // chiffres des haltères : leur matière est prête avant le premier râtelier
     setView(active);
   }
@@ -144,7 +145,7 @@ export function createRenderer(canvas, plan, { quality, onError, intro = false }
   // walked : même durée que celle donnée à la simulation, pour que les corps ne prennent pas de retard sur un ordinateur lent.
   function advance(dt, walked = dt) {
     if (current) {
-      dressHero(current); dirt.sync(current, dt, { hour: room.sky ?? undefined }); tool.update(dt, { camera: fpCam }); items.sync(current, dt); crowd.update(current, walked * rush, { poses: motion, k: blend, asked, kept: lift.itemId }); courier.update(walked); if (lift.borrowed) items.lend(lift.borrowed.id, lift.borrowed.taken);
+      dressHero(current); dirt.sync(current, dt, { hour: room.sky ?? undefined }); tool.update(dt, { camera: fpCam }); items.sync(current, dt); crowd.update(current, walked * rush, { poses: motion, k: blend, asked, kept: lift.itemId }); courier.update(walked); staff.update(current, dt, walked * rush); if (lift.borrowed) items.lend(lift.borrowed.id, lift.borrowed.taken);
       renderer.setClearColor(room.update(current, dt, { doorOpen: crowd.near(doorCx, 0, DOOR_SENSOR) || courier.near(doorCx, 0, DOOR_SENSOR) })); stage.screens.setPower(room.power);
       props.update(current, dt, fpCam, { hour: room.clock, phone: phoneHour(current), shutter: room.shutter.open, hello: crowd.badged, dry: room.abandoned }); story.update(current, dt); gifts.update(current, dt);
     }
@@ -196,7 +197,7 @@ export function createRenderer(canvas, plan, { quality, onError, intro = false }
     // onEnter(f) : f(personne, prénom) quand le corps d'un client est chargé et posé.
     onEnter(f) { welcome = f; },
     // onCue(f) : f(nom, lieu, façon) pour un bruit que le rendu fait naître : « drawer », « van », « van_door », « parcel » (fp/audio.js SOUNDS).
-    onCue(f) { cue = f; }, cue: (...o) => cue(...o), get courier() { return courier; },
+    onCue(f) { cue = f; }, cue: (...o) => cue(...o), get courier() { return courier; }, get staff() { return staff; },
     // opts.poses / opts.k : Game.visitorPoses() et Game.interpolation(), pour des clients qui glissent entre deux pas ;
     // opts.answering : client à qui le joueur répond (cercle ouvert), son « ! » s'efface.
     // opts.parcels : Game.parcels(), les cartons de la réserve ; opts.haste : allure du temps, les clients vivent aussi vite que lui (pas et gestes accordés).
@@ -216,7 +217,7 @@ export function createRenderer(canvas, plan, { quality, onError, intro = false }
     // Position affichée d'un client (il peut être assis sur une machine) : sert aux pastilles de nom et à la visée.
     anchorOf: (vid) => crowd?.anchorOf(vid) ?? null,
     get building() { return items?.building ?? 0; }, get items() { return items; }, get crowd() { return crowd; }, get props() { return props; },
-    dispose() { for (const o of [scenery, dirt, tool, lift, gifts, dust, courier, crowd, items, parcels, story, props, ghost, floor, room, player]) o?.dispose(); return stage.dispose(); },
+    dispose() { for (const o of [scenery, dirt, tool, lift, gifts, dust, courier, staff, crowd, items, parcels, story, props, ghost, floor, room, player]) o?.dispose(); return stage.dispose(); },
   };
   return api;
 }
