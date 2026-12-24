@@ -53,3 +53,15 @@ test('écran Avis : filtres et nombres, tri, clic sur une ligne, étiquettes, «
     clic('see:none:run'); const cartes = t.$$('.pc-card'); assert.equal(cartes[0].getAttribute('data-offer'), 'treadmill_refurb'); assert.equal(cartes[0].getAttribute('data-sought'), 'true');
   });
 });
+
+test('« Voir » : une offre qu’on peut vraiment acheter ; une machine déjà au stock ne se rachète pas', async () => {
+  const { demandOf } = await D(); const { tutorialBlock } = await S('sim/state.js'); const { OFFERS } = await S('data/catalog.js'); const g = await salle(); const s = g.state;
+  s.items = s.items.filter((i) => i.def !== 'dumbbell_rack'); visite(s, 'v900', { steps: [pas('dumbbells', 'missed', { cause: 'MISSING' })] }); const ligne = () => demandOf(s).missing.find((m) => m.key === 'none:dumbbells');
+  assert.ok(ligne().offer); assert.equal(tutorialBlock(s, OFFERS[ligne().offer]), null); assert.notEqual(ligne().offer, 'lot_force');
+  s.inventory.push({ uid: 'inv900', def: 'dumbbell_rack', offer: 'dumbbell_set', demo: false }); assert.deepEqual([ligne().offer, ligne().stock], [null, true]);
+});
+test('« Voir » remonte la liste une seule fois ; vingt secondes d’attente ne font pas « beaucoup attendu »', async () => {
+const { createCatalog } = await S('ui/pc/apps/catalog.js'); const c = createCatalog({ game: {}, machine: () => null }); c.show('treadmill_refurb'); assert.deepEqual([c.rewind(), c.rewind()], [true, false]);
+  const { doneReview } = await S('sim/reasons.js'); const g = await salle(); const v = visite(g.state, 'v900', { steps: [pas('bench', 'done', { waitSec: 20 })], waitSec: 20, score: 62, scoreParts: { wait: 18 } });
+  assert.equal(doneReview(g.state, v).cause, 'PRICE'); v.waitSec = 400; v.steps[0].waitSec = 400; assert.equal(doneReview(g.state, v).cause, 'WAITED');
+});

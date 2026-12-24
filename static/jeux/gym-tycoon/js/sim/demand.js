@@ -5,7 +5,7 @@ import { DEFS, OFFERS } from '../data/catalog.js';
 import { DEMAND_TEXT as TEXT, NEED_NAME, NEED_SHORT, fmt } from '../data/texts.js';
 import { cabinTrouble } from './cabins.js';
 import { cleanOf, DIRTY_BELOW, WAIT_NOTICED } from './reasons.js';
-import { availableOffers } from './state.js';
+import { availableOffers, tutorialBlock } from './state.js';
 
 export const DAYS = 7;
 export const LINES = 5;
@@ -43,17 +43,25 @@ function visitTopics(state, v) {
 }
 
 // Offre qui répond au besoin : la moins chère de celles qu'on peut acheter en ce moment.
-function offerFor(state, need) { const list = availableOffers(state).filter((o) => !o.demo && o.delivers.some((d) => gives(d, need))); return list.sort((a, b) => a.priceCents - b.priceCents)[0]?.id ?? null; }
+function offerFor(state, need) { const list = availableOffers(state).filter((o) => !o.demo && !tutorialBlock(state, o) && o.delivers.some((d) => gives(d, need))); return list.sort((a, b) => a.priceCents - b.priceCents)[0]?.id ?? null; }
+// Déjà achetée, pas encore posée : c'est au stock qu'il faut aller, pas au catalogue.
+const waiting = (state, need) => [...state.inventory, ...state.items.filter((i) => i.stored)].some((i) => gives(i.def, need));
 function solved(state, { kind, need }, last) {
   if (kind === 'dirty') { const all = state.items.filter((i) => !i.stored); return all.length > 0 && all.reduce((a, i) => a + 1 - Math.min(1, i.dirt), 0) / all.length >= CLEAN_AGAIN; }
   if (kind === 'wc') return cabinTrouble(state) === null && placedFor(state, 'wc').length > 0;
   if (kind === 'broken') return !placedFor(state, need).some((i) => i.status === 'broken');
   if (kind === 'none') return placedFor(state, need).length > 0;
   if (kind === 'blocked') return false;
-  return boughtAfter(state, need, last) > 0 && !state.inventory.some((i) => gives(i.def, need));      // toujours pris : un exemplaire de plus, et posé
+  return boughtAfter(state, need, last) > 0 && !waiting(state, need);      // toujours pris : un exemplaire de plus, et posé
 }
 
 const finished = (state) => Object.values(state.visits).filter((v) => v.day === state.day - 1 && v.score !== null && v.score !== undefined);
+// Où aller : au stock si la machine y attend ou si elle est mal placée, sinon à l'offre du catalogue.
+function way(state, { kind, need }, fixed) {
+  const buys = ['none', 'wait', 'locker', 'wcbusy', 'wc'].includes(kind) && !(kind === 'wc' && placedFor(state, 'wc').length);
+  const stock = !fixed && (kind === 'blocked' || (buys && waiting(state, need)));
+  return { offer: fixed || stock || !buys ? null : offerFor(state, need), stock };
+}
 function missingOf(state, visits) {
   const seen = new Map();
   const add = (t, person, day) => { const e = seen.get(t.key) ?? { topic: t, who: new Set(), last: 0 }; e.who.add(`${person}|${day}`); e.last = Math.max(e.last, day); seen.set(t.key, e); };
@@ -62,7 +70,7 @@ function missingOf(state, visits) {
   return [...seen.values()].map(({ topic: t, who, last }) => ({ t, n: who.size, last, fixed: solved(state, t, last) }))
     .filter((e) => !e.fixed || e.last >= state.day - 1).sort((a, b) => a.fixed - b.fixed || b.n - a.n).slice(0, LINES)
     .map(({ t, n, fixed }) => Object.freeze({ key: t.key, n, fixed, label: fmt(TEXT.topics[t.kind], { nom: t.kind === 'none' ? NEED_NAME[t.need] ?? '' : inner(t.need) }), hint: fixed ? TEXT.fixed : TEXT.hints[t.kind] ?? '',
-      offer: fixed || !['none', 'wait', 'locker', 'wcbusy', 'wc'].includes(t.kind) || (t.kind === 'wc' && placedFor(state, 'wc').length) ? null : offerFor(state, t.need), stock: !fixed && t.kind === 'blocked' }));
+      ...way(state, t, fixed) }));
 }
 // Seulement ce que des clients ont vraiment utilisé hier, et dont aucun ne s'est plaint.
 function goodOf(state, visits) {

@@ -39,11 +39,11 @@ function signFact(v) {
 }
 
 // Séance finie mais sous le seuil : ce qui a coûté le plus de points à la note (parts gardées dans la visite, sim/satisfaction.js).
-function heaviestLoss(state, v) {
+function heaviestLoss(state, v, { wait = true } = {}) {
   const parts = v.scoreParts ?? {}; const lost = (key, weight) => weight - (parts[key] ?? weight);
   const gap = v.steps.find((s) => s.status === 'missed') ?? v.steps.find((s) => s.status === 'alt');
   const facts = [
-    { points: lost('wait', W.weightWait), ...waitFact(longestWait(v) ?? v.steps[0]) },
+    { points: wait ? lost('wait', W.weightWait) : 0, ...waitFact(longestWait(v) ?? v.steps[0]) },
     { points: lost('clean', W.weightClean), cause: 'DIRTY' },
     { points: gap ? lost('program', W.weightProgram) : 0, ...(gap?.status === 'missed' ? stepFact(gap) : { cause: 'ALT', need: gap?.need, step: gap }) },
     { points: v.noLocker ? lost('service', W.weightService) : 0, cause: 'NO_LOCKER' },
@@ -58,7 +58,7 @@ function heaviestLoss(state, v) {
 const NOTICED_POINTS = 6;           // en dessous, une bonne note ne s'attarde pas sur ce détail
 const LOW_SCORE = 70;               // trois étoiles ou moins (arrondi de score / 20)
 export function doneReview(state, v) {
-  const low = v.score < LOW_SCORE; const loss = heaviestLoss(state, v); const need = loss.need ?? v.steps[0]?.need;
+  const low = v.score < LOW_SCORE; const loss = heaviestLoss(state, v, { wait: Math.max(v.waitSec ?? 0, longestWait(v)?.waitSec ?? 0) >= WAIT_NOTICED }); const need = loss.need ?? v.steps[0]?.need;
   if (loss.points >= (low ? 1 : NOTICED_POINTS)) { const waited = ['WAITED', 'FULL', 'TIME'].includes(loss.cause); return { key: waited ? 'WAITED' : loss.cause, cause: waited ? 'WAITED' : loss.cause, need }; }
   if (low) return { key: 'PRICE', cause: 'PRICE', need };
   return { key: (v.waitSec ?? 0) >= WAIT_NOTICED ? 'FINE' : 'OK', cause: 'OK', need };

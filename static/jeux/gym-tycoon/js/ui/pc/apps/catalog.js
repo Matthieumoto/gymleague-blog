@@ -13,7 +13,7 @@ import { boughtText } from '../notify.js';
 export const BOUGHT_MS = 900;           // « Acheté » reste affiché sur le bouton
 
 export function createCatalog({ game, say, rid, machine, redraw, announce, timers }) {
-  const image = createPics(machine); let shelfId = 'all'; let order = null; let fresh = null; let timer = null; let sought = null; let where = '';      // where : où attend ce qui vient d'être acheté
+  const image = createPics(machine); let shelfId = 'all'; let order = null; let fresh = null; let timer = null; let sought = null; let jump = false; let where = '';      // where : où attend ce qui vient d'être acheté
   function buy(v) {
     if (!say(game.buy(v.id, rid()), 'buy', { before: (r) => { if (r.ok) { fresh = v.id; where = boughtText(v.id); } } }).ok) return;
     if (v.priceCents) announce(`${v.name} : acheté, ${spokenAmount(-v.priceCents)}.`, { paid: true }); else announce(`${v.name} : reçu.`);
@@ -32,7 +32,7 @@ export function createCatalog({ game, say, rid, machine, redraw, announce, timer
 
   return {
     // Une offre à montrer d'abord (écran Avis, « Voir »).
-    show(id) { sought = id; shelfId = 'all'; order = [id, ...(order ?? []).filter((x) => x !== id)]; }, rewind: () => Boolean(sought),
+    show(id) { sought = id; jump = true; shelfId = 'all'; order = [id, ...(order ?? []).filter((x) => x !== id)]; }, rewind() { const was = jump; jump = false; return was; },
     tools: () => segments({ label: 'Rayons', items: SHELVES, selected: shelfId, onSelect: (id) => { shelfId = id; redraw(); } }),
     draw() {
       const all = shelf(game.state, { objective: game.objective(), order }); order = all.map((v) => v.id);

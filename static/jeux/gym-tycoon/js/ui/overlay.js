@@ -108,7 +108,7 @@ export function createOverlay({ game, renderer, hotsEl, namesEl, onAction, now }
       const sc = spotOf(an, asking ? ASKING_Y : an.y ?? HEAD_Y, { eye, camera, viewport, near, speaks, size: () => roomOf(el, text) });
       const far = eye && (away > FP_NAME_RANGE || !lineOfSight(plan, eye, an));
       el.hidden = told || !sc.visible || Boolean(far) || v.id === answering || Boolean(serving && v.id !== serving) || !clearOf(sc, sizeOf(el, text), avoid);
-      if (eye && speaks && !far && bubbles.unread(v.id)) reading = true;
+      if (eye && speaks && !el.hidden && bubbles.unread(v.id)) reading = true;
       el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -100%)`;
     }
     for (const el of have.values()) el.remove();
