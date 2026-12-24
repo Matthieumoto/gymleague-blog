@@ -483,6 +483,7 @@ test('§5 : la purge ne change rien à la suite de la partie (graines 3, 5 et 18
   for (const seed of [3, 5, 1812]) {
     const avec = await clubEquipe({ seed }); devFastForward(avec.state, 62);
     const sans = await clubEquipe({ seed }); devFastForward(sans.state, 62, { purge: false });
+    sans.state.dayStats = Object.fromEntries(Object.entries(sans.state.dayStats).slice(-14));      // comptes du jour : bornés comme les rapports du soir
     for (const k of SUITE) assert.deepEqual(avec.state[k], sans.state[k], `graine ${seed} : ${k}`);
     assert.ok(Object.keys(avec.state.visits).length < Object.keys(sans.state.visits).length, `graine ${seed} : la purge a retiré des visites`);
     assert.ok(Object.keys(avec.state.people).length < Object.keys(sans.state.people).length, `graine ${seed} : la purge a retiré des personnes`);

@@ -3,6 +3,7 @@ import { createAccountApi, newOperationId, loginUrl, registerUrl } from '../../.
 import { Game } from '../game.js';
 import { CFG } from '../data/config.js';
 import { readSaveVersion } from '../sim/migrate.js';
+import { BOOKS, closeMonths } from '../sim/books.js';
 import { SAVE_VERSION } from '../sim/state.js';
 
 export const GAME = 'gym_tycoon';
@@ -58,6 +59,8 @@ export async function enter(api = createAccountApi()) {
   const restored = guardVersion(() => Game.restore(data.state));
   if (restored.error) return versionScreen(api, restored.error);
   const { fromMs, toMs } = data.away ?? {}; if (toMs > fromMs) restored.value.bank = Math.min(CFG.rush.bank, (toMs - fromMs) / 1000);      // absent depuis la dernière sauvegarde : du temps réel d'avance
+  // Jour que le compte possède déjà au format 2. Partie v1 : aucun, donc rien ne se clôt avant son premier accusé. Une partie lourde s'allège dès l'ouverture.
+  const g = restored.value; g.received(readSaveVersion(data.state) === SAVE_VERSION ? g.state.day : 0); if (BOOKS.on && closeMonths(g.state, g.receivedDay)) g.dirty = true;
   return { game: restored.value, api, playSession: data.playSession, revision: data.revision, accountRef: s.accountRef };
 }
 export { loginUrl, registerUrl };

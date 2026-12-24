@@ -21,16 +21,18 @@ const inner = (need) => { const n = NEED_NAME[need] ?? ''; return need === 'wc' 
 const topic = (kind, need = null) => Object.freeze({ kind, need, key: need ? `${kind}:${need}` : kind });
 
 // Sujet d'une cause, telle qu'elle est écrite dans une visite ou un avis ; null : rien à redire.
-export function topicOf(state, { cause, need, day }) {
+export function topicOf(state, { cause, need, day, had }) {
   if (!cause || ['OK', 'REQUEST', 'PRICE'].includes(cause)) return null;
   if (cause === 'NO_LOCKER') return topic('locker', 'locker');
   if (cause === 'DIRTY') return topic('dirty');
   if (cause === 'WC_CLOSED' || cause === 'WC_BUSY') return topic(cause === 'WC_BUSY' ? 'wcbusy' : 'wc', 'wc');
   if (!need) return null;
   if (cause === 'BROKEN' || cause === 'BLOCKED') return topic(cause.toLowerCase(), need);
-  return topic(cause === 'MISSING' || (cause === 'ALT' && !hadOne(state, need, day)) ? 'none' : 'wait', need);
+  return topic(cause === 'MISSING' || (cause === 'ALT' && !(had ?? hadOne(state, need, day))) ? 'none' : 'wait', need);
 }
-export const reviewTopic = (state, r) => topicOf(state, { cause: r.cause, need: r.need, day: r.forDay ?? r.day - 1 });
+export const reviewTopic = (state, r) => topicOf(state, { cause: r.cause, need: r.need, day: r.forDay ?? r.day - 1, had: r.had });
+// Avant qu'un mois se referme : ce que le registre dit encore d'un vieil avis (« remplacé » : la machine manquait-elle, ou était-elle prise ?) s'écrit sur l'avis.
+export const stampReviews = (state, through) => state.reviews.map((r) => (r.cause === 'ALT' && r.had === undefined && (r.forDay ?? r.day - 1) < through ? { ...r, had: hadOne(state, r.need, r.forDay ?? r.day - 1) } : r));
 // Étiquette sous un avis.
 export function reviewTag(state, r) {
   if (r.request) return TEXT.tags.request;

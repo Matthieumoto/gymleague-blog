@@ -22,7 +22,7 @@ export const levelOf = (points) => FRISE.filter((p) => points >= p).length;
 // finies, avis, propre, heros : points par voie ; frise : niveau dont les cadeaux sont donnés ; mur : rangs des prénoms peints (WALL_NAMES) ;
 // depuis : jour où la réputation est entrée dans la partie ; soir : les points au matin, et les séries juste faites devant des clients aujourd'hui.
 export const freshLongue = (day = 1, finies = 0) => ({ v: LONGUE_VERSION, salle: { depuis: day, ...zeros(), finies, frise: 0, mur: [], soir: { jour: day, ...zeros(), finies, devant: 0 } }, perso: { vus: [] } });
-export const paidVisits = (state) => Math.round(state.ledger.reduce((a, e) => a - (e.type === 'consumables' ? e.cents : 0), 0) / CFG.visitCost);
+export const paidVisits = (state) => (state.books?.visits ?? [0, 0]).reduce((a, n) => a + n, 0) + Math.round(state.ledger.reduce((a, e) => a - (e.type === 'consumables' ? e.cents : 0), 0) / CFG.visitCost);
 
 // Partie neuve ou commencée avant ce chantier : le corps au départ, la réputation calculée une fois sur les visites déjà payées. Renvoie vrai si
 // quelque chose a été ajouté. Refait sans effet.

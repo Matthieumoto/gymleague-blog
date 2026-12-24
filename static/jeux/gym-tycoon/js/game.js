@@ -4,7 +4,7 @@ import { DEFS } from './data/catalog.js';
 import { SCRIPTED } from './data/people.js';
 import { createState, loadState, buyOffer, moveBlock, placeItem, pickUpItem, sellItem, repairItem, repairWithoutBreakdowns, normalizeDemo, replaceOldNeeds, drainEvents, emit, cashFromLedger } from './sim/state.js';
 import { migrate } from './sim/migrate.js';
-import { clearPaths, storeMisplaced, NO_RELAYOUT } from './sim/relayout.js'; import { demoDeal, keepDemo } from './sim/demo.js';
+import { BOOKS, closeMonths } from './sim/books.js'; import { CARDS, shortCards } from './sim/cards.js'; import { clearPaths, storeMisplaced, NO_RELAYOUT } from './sim/relayout.js'; import { demoDeal, keepDemo } from './sim/demo.js';
 import { beginDay, tick, closeDay, nextDay, proposeTrial, compareVisits } from './sim/day.js';
 import { serve, intervene, counterInfo } from './sim/counter.js';
 import { firstLull, shortestDay } from './sim/lull.js';
@@ -80,7 +80,7 @@ export class Game {
     return g;
   }
   // La file d'évènements à afficher est transitoire : jamais écrite dans la sauvegarde.
-  serialize() { const { pendingEvents: _transitoire, ...saved } = this.state; return JSON.stringify(saved); }
+  serialize() { const { pendingEvents: _transitoire, ...saved } = this.state; return JSON.stringify({ ...saved, people: CARDS.on ? shortCards(this.state) : saved.people }); }
 
   on(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
   notify(kind = 'change') { this.dirty = true; if (kind !== 'tick') this.scout.forget(); for (const fn of this.listeners) fn(kind, this); }
@@ -290,7 +290,7 @@ export class Game {
   closeCash() { return this.run(() => { const r = closeDay(this.state); if (r.ok) { this.state.quests.flags.ticketFound = true; } return r; }); }
   nextDay() {
     if (this.set) this.endSet('left');
-    return this.run(() => { const r = this.road.ship(this.state, () => nextDay(this.state)); if (r.ok) { this.acc = 0; this.leaping = null; this.leapt = false; this.bank = carryOver(this.bank, this.real); this.spent = 0; this.real = 0; resetPathCache(); } return r; });
+    return this.run(() => { const r = this.road.ship(this.state, () => nextDay(this.state)); if (r.ok) { if (BOOKS.on) closeMonths(this.state, this.receivedDay ?? undefined); this.acc = 0; this.leaping = null; this.leapt = false; this.bank = carryOver(this.bank, this.real); this.spent = 0; this.real = 0; resetPathCache(); } return r; });
   }
   readReview(id) { return this.run(() => { const r = this.state.reviews.find((x) => x.id === id); if (!r) return { ok: false }; r.read = true; this.state.quests.flags.reviewRead = true; return { ok: true, review: r }; }); }
   proposeTrial(reviewId) { return this.run(() => proposeTrial(this.state, reviewId)); }

@@ -1,6 +1,6 @@
 # État des jeux Gym League
 
-Dernière mise à jour : 23/12/2026. Branche de travail `feat/tycoon-premiere-personne` dans `gymleague-blog` et `gymleague` (partie de `claude/project-thread-hjd822`, PR n°4 et n°3 inchangées).
+Dernière mise à jour : 24/12/2026. Branche de travail `feat/tycoon-premiere-personne` dans `gymleague-blog` et `gymleague` (partie de `claude/project-thread-hjd822`, PR n°4 et n°3 inchangées).
 
 **Cap (choix de Matt, 21/12/2026)** : Gym Tycoon passe entièrement en première personne, réaliste, machines modélisées par script dans Blender, ordinateur d'abord. Plan suivi : `docs/jeux/PLAN-PREMIERE-PERSONNE.md`. Contrat de l'état sauvegardé : `docs/jeux/etat-v2.md`.
 
@@ -96,7 +96,6 @@ Ce qui reste :
 - **Casiers** : les clients s'en plaignent, le joueur ne peut pas acheter un deuxième module.
 - Pec deck et leg curl : aucun client ne les demande. Ne rien acheter laisse Q07 ouverte (la fin de soirée reste guidée).
 - Jour 2 court : 12 à 13 min en médiane, 11 min avec la graine du jeu. Peu de monde ce soir-là. Panneau du comptoir compté (8 s par client), les soirées passent 16 min après J15.
-- Au-delà de J200, une partie très remplie dépasserait 1 Mo.
 - Vraie capture de la souris à revérifier Mac déverrouillé (`GL_REQUIRE_LOCK=1`).
 
 ## Rendu réaliste dans le vrai jeu : terminé le 22/12/2026
@@ -259,7 +258,7 @@ Relecture du 23/12/2026 : 11 constats, tous corrigés, et un défaut trouvé par
 ## Tests (commandes)
 | Quoi | Commande | Résultat (22/12/2026 ; 21/12 sinon) |
 |---|---|---|
-| Simulation et première personne Tycoon | `GL_APP_DIR=… node --test tests/tycoon/*.test.mjs` | 1 268 réussis (23/12) |
+| Simulation et première personne Tycoon | `GL_APP_DIR=… node --test tests/tycoon/*.test.mjs` | 1 468 réussis (24/12) |
 | Serveur des jeux | `GL_TEST_PORT=8791 php -d error_reporting='E_ALL & ~E_DEPRECATED' scripts/test_games.php --db=GymLeague_test` (dépôt gymleague) | 501 réussis (23/12) |
 | Tycoon, navigateur, A→B, accès test | `GL_APP_DIR=… GL_DB_USER=$(whoami) node tests/e2e-compte/tycoon-e2e.mjs` | 27 réussis (23/12), ménage à la souris et au clavier, page quittée en plein geste, lendemain ; intro rechargée au milieu, après le rideau, dans le noir du lendemain, et ouverte dans deux onglets |
 | Bench, navigateur, A→B | `GL_APP_DIR=… GL_DB_USER=$(whoami) node tests/e2e-compte/account-e2e.mjs` | 15 réussis |
@@ -323,8 +322,19 @@ Limite : avec cette salle et ces patiences, les gens repartent avant d'être 60 
 - Au-delà de 6 clients, la file du comptoir longe la façade devant la porte.
 - Limites connues du serveur : notées dans le dépôt privé de l’application (`docs/jeux/LIMITES-SERVEUR.md`).
 - Offres à usage unique (lots, tutoriel) contrôlées côté client seulement ; consommables omis indétectables par le serveur.
-- Clôture mensuelle du registre à faire avant l'ouverture (l'état dépasserait 1 Mo vers J470).
+- Sauvegarde trop lourde vers J180 dans une salle bien remplie, tant que la sauvegarde allégée reste éteinte (elle attend le serveur).
 - Aucun test HTTPS inter-origines réel avant déploiement (CORS testé par en-têtes). Images par seconde mesurées sur Mac seulement (ni ordinateur modeste ni téléphone).
 
+## Jeu sans fin, lot 0 : codé le 24/12/2026
+| Élément | Résultat | En ligne |
+|---|---|---|
+| Casiers, cabines WC, vélo, kettlebells | Se rachètent sans limite, prix et places inchangés | oui |
+| Temps accéléré | Seulement touche F tenue ; une phrase à lire le retient | oui |
+| Tapis prêté | Étiquette « PRÊTÉ », à garder ou à rendre, départ annoncé | oui |
+| Avis | Triés, filtrés, résumé « ce qui manque » avec un bouton vers l'offre ou le stock | oui |
+| Sauvegarde allégée (`sim/books.js`, `sim/cards.js`) | Une partie de 365 jours s'enregistre : 728 Ko au plus en soirée, limite 1 172 | jeu : lecture seulement, écriture éteinte ; serveur : non |
+
+Mise en service de la sauvegarde allégée, dans l'ordre : le jeu qui sait lire, le serveur (accord de Matt), `BOOKS.on`, puis `CARDS.on`. Contrat : `etat-v2.md`, règle 22. Tests : `un-an`, `sauvegarde-allegee`, `avis-tries`, `casiers`.
+
 ## Prochaine action
-Matt joue l'intro et la première soirée, son allumé. Ensuite : J3b-2, les cartons et le matin (contrat `docs/jeux/J3B-HISTOIRE.md`, H45 à H49 et H54), puis J3b-3, le camion, puis le contenu long. Matt laisse la session décider (22/12) ; seule la mise en ligne attend son accord.
+Lot 1 du jeu sans fin : fontaine et objets, machines, agent d'entretien, caissier, objectifs sans fin.

@@ -1,6 +1,6 @@
 // Purge des données anciennes : appelée au passage au jour suivant et par la migration. Règles : docs/jeux/etat-v2.md §5.
 // Elle ne touche jamais au registre de caisse. Les objets gardés restent les mêmes (les visiteurs présents pointent toujours sur leur visite).
-export const PURGE = Object.freeze({ reviews: 60, thoughts: 200, reportDays: 14, personDays: 30 });
+export const PURGE = Object.freeze({ reviews: 60, thoughts: 200, reportDays: 14, personDays: 30 });      // reportDays : rapports du soir et comptes du jour
 
 const idSet = (list, key) => new Set(list.map((x) => x?.[key]).filter((x) => x !== null && x !== undefined));
 const pickKeys = (obj, keep) => Object.fromEntries(Object.entries(obj ?? {}).filter(([id]) => keep.has(id)));
@@ -95,5 +95,6 @@ export function purgeState(state) {
   state.reviews = reviews; state.visits = visits; state.people = people;
   state.thoughts = (state.thoughts ?? []).slice(-PURGE.thoughts);
   if (state.report) state.report = keptReport(state.report);
+  if (state.dayStats) state.dayStats = keptReport(state.dayStats);
   return { visits: before.visits - Object.keys(visits).length, people: before.people - Object.keys(people).length, reviews: before.reviews - reviews.length, thoughts: before.thoughts - state.thoughts.length };
 }

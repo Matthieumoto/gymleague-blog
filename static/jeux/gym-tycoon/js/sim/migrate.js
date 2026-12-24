@@ -3,6 +3,8 @@ import { SAVE_VERSION, optionalBlocks } from './state.js';
 import { QUEST_BY_ID } from './quests.js';
 import { seqFromState } from './ids.js';
 import { purgeState } from './purge.js';
+import { fullCards, knownCards } from './cards.js';
+import { BOOKS_V } from './books.js';
 
 export class SaveVersionError extends Error {
   constructor(message, version) { super(message); this.name = 'SaveVersionError'; this.code = 'save_version'; this.version = version; }
@@ -44,6 +46,7 @@ function readSave(json) {
   const src = typeof json === 'string' ? JSON.parse(json) : json;
   if (!src || typeof src !== 'object' || Array.isArray(src)) throw new SaveVersionError('Sauvegarde illisible : un objet JSON est attendu.', undefined);
   checkVersion(src.v);
+  if (!knownCards(src.people) || (src.books && src.books.v !== BOOKS_V)) throw new SaveVersionError('Sauvegarde écrite par une version plus récente du jeu : recharge la page pour mettre le jeu à jour.', SAVE_VERSION + 1);
   return src;
 }
 
@@ -54,5 +57,6 @@ export const readSaveVersion = (json) => readSave(json).v;
 export function migrate(json) {
   const src = readSave(json);
   const copy = JSON.parse(JSON.stringify(src));
+  if (copy.people) copy.people = fullCards(copy.people);
   return copy.v === SAVE_VERSION ? copy : v1ToV2(copy);
 }

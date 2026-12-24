@@ -46,13 +46,13 @@ export function loadState(json) {
 // Toute variation de caisse a une écriture : identifiant unique, motif, journée. Rejouer la même écriture ne fait rien.
 export function addEntry(state, { type, cents, ref = '', period = null, note = '', def = null }) {
   const id = `${type}:${ref}${period === null ? '' : `:${period}`}${['fixed_costs', 'consumables', 'close'].includes(type) ? `:d${state.day}` : ''}`;
-  if (state.ledger.some((e) => e.id === id)) return null;
+  if (state.ledger.some((e) => e.id === id) || state.books?.once.includes(id)) return null;
   const e = { id, type, ref, period, day: state.day, t: Math.round(state.t), cents, note, ...(def ? { def } : {}) };
   state.ledger.push(e);
   state.cashCents += cents;
   return e;
 }
-export const cashFromLedger = (state) => state.ledger.reduce((a, e) => a + e.cents, 0);
+export const cashFromLedger = (state) => state.ledger.reduce((a, e) => a + e.cents, state.books?.cents ?? 0);      // mois clos : sim/books.js
 
 // --- Évènements nommés ----------------------------------------------------------
 // Chaque évènement : identifiant unique, heure simulée, entités concernées, cause. Les quêtes écoutent les évènements confirmés.

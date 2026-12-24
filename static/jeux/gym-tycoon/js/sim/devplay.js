@@ -1,4 +1,5 @@
 // Politique de test déterministe : mène une partie de jour en jour, sans joueur (Game.devSkipTo, tests, mesures). Jamais proposée en jeu normal.
+import { BOOKS, closeMonths } from './books.js';
 import { serve, intervene, offerAt } from './counter.js';
 import { curtainBlock, lowerCurtain } from './evening.js';
 import { cleanEverything } from './cleaning.js';
@@ -38,7 +39,7 @@ export function devFastForward(state, targetDay, { purge = true, onSync = null }
       sync('pas');
     }
     closeDay(state); sync('cloture');
-    nextDay(state, { purge }); sync('jour');
+    nextDay(state, { purge }); if (BOOKS.on) closeMonths(state); sync('jour');
   }
   updateQuests(state);
   return { ok: true, day: state.day };

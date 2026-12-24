@@ -98,7 +98,7 @@ function run(entry, opening, intro) {
   // --- sauvegarde ---
   // État de l'enregistrement : toujours écrit pour les lecteurs d'écran, montré seulement s'il y a un problème.
   function showSave(status) { $('save').textContent = SAVE_TEXT[status] ?? ''; $('save').dataset.problem = String(status === 'offline'); }
-  if (!entry.local) { let sentDay = 0; let keptAt = null; game.received(game.state.day);
+  if (!entry.local) { let sentDay = 0; let keptAt = null;
     sync = createSync({ api: entry.api, game: GAME, accountRef: entry.accountRef, playSession: entry.playSession, revision: entry.revision,
       serialize: () => { sentDay = game.state.day; return game.serialize(); }, hints: () => ({}),
       onStatus: (i) => { showSave(i.status); if (i.savedAt !== keptAt) { keptAt = i.savedAt; game.received(sentDay); } if (HALTING.includes(i.status)) { game.pause('halt'); document.exitPointerLock?.(); haltGate(i.status); } } });

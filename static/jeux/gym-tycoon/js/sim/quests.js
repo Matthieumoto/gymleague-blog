@@ -33,7 +33,7 @@ export const CONDITIONS = Object.freeze({
   closedDay: (s, a) => s.closedDays.includes(a),
   dayAtLeast: (s, a) => s.day >= a,
   reviewRead: (s) => F(s, 'reviewRead'),
-  boughtAfterDay1: (s) => s.ledger.some((e) => e.type === 'purchase' && e.day >= 2) || F(s, 'skipPurchase'),
+  boughtAfterDay1: (s) => F(s, 'boughtLater') || s.ledger.some((e) => e.type === 'purchase' && e.day >= 2) || F(s, 'skipPurchase'),
   trialProposed: (s) => (s.callbacks ?? []).some((c) => c.retryOf) || F(s, 'retryDone'),
   recovered: (s) => F(s, 'firstRecovery'),
   // Salle abandonnée : plus une zone de ce genre à nettoyer (toutes sans argument). Vrai d'office dans une partie d'avant (renov null).

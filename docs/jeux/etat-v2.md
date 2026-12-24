@@ -25,7 +25,7 @@ Ce que fait la migration v1 → v2 :
 
 Le serveur refuse tout autre champ en v2.
 
-`v seed rng day t phase clubName cashCents ledger items inventory orders nextUid people contracts visitors visits promises thoughts reviews calls messes queue reservations dayStats closedDays quests flags scenario eventsLog eventSeq paint nextDueDay activeMembers objective ledgerSeq layoutVersion schedule report callbacks purchaseSeq seq renov parcels body hero longue`
+`v seed rng day t phase clubName cashCents ledger items inventory orders nextUid people contracts visitors visits promises thoughts reviews calls messes queue reservations dayStats closedDays quests flags scenario eventsLog eventSeq paint nextDueDay activeMembers objective ledgerSeq layoutVersion schedule report callbacks purchaseSeq seq renov parcels body hero longue books`
 
 - `seq` (nouveau) : compteurs d'identifiants `{ visit, person, review, promise, call, contract }` (§5).
 - `pendingEvents` : interdit en v2 (toléré en v1).
@@ -41,6 +41,7 @@ Bornes de taille (serveur) : `people` ≤ 3 000 entrées, `contracts` ≤ 3 000,
 | `body` | `null` dans une partie d'avant, posé au départ par la façade au chargement | corps du héros, **en service** | règle 20 du §4 |
 | `hero` | `null`, partie neuve comme partie d'avant | J3b-1 (prénom du héros), **en service** | règle 19 du §4 |
 | `longue` | absent dans une partie d'avant, posé par la façade au chargement | réputation de la salle, **en service** | règle 21 du §4 |
+| `books` | absent (jamais `null`) | sauvegarde allégée, **écrite, éteinte** (`BOOKS.on`, `sim/books.js`) | règle 22 du §4 |
 
 Chaque jalon qui remplit un bloc ajoute sa règle serveur et son test PHP dans le même commit. `parcels` est encore inerte.
 
@@ -74,6 +75,18 @@ Forme de `longue` (environ 330 octets, 700 avec quarante niveaux) : `{ v: 1, sal
 Points : `finies + avis + propre + heros`. Le niveau est le nombre de seuils atteints : 1, 3, 5, 9, 18, 29, 43, 60, 80, 110, 140, 180, 220, 270, 330, 390, 460, 530, 610, 700, 800, 900, 1000, 1150, 1250, 1400, 1550, 1700, 1900, 2050, 2250, 2450, 2650, 2850, 3100, 3350, 3600, 3850, 4100, 4400. Paliers du corps, sur la somme des trois forces au centième : 2100, 2800, 3600, 5700, 9000, 13500, 19500.
 
 **Parties commencées avant.** À l'ouverture par la façade, `body` et `longue` sont posés une fois : corps au départ, `finies` = visites déjà payées × 0,6, arrondi en dessous. Les cadeaux des niveaux gagnés arrivent au passage au jour suivant, en une seule annonce (`ReputationCatchUp`). Une partie menée sans la façade (tests de la simulation) n'a pas ces blocs : aucune règle ne s'applique.
+
+Forme de `books` : `{ v: 1, through, count, cents, byType, owned, gifts, once, visits }`, le bilan des mois clos.
+
+| Champ | Sens |
+|---|---|
+| `through` | Dernier jour clos, multiple de 30. Aucune écriture du registre n'est de ce jour ou d'avant |
+| `count`, `cents`, `byType` | Nombre et somme des écritures closes, somme par type. Caisse = `cents` + somme du registre |
+| `owned`, `gifts` | Exemplaires livrés moins revendus (banc de départ compris), et cadeaux, par machine |
+| `once` | Achats et cadeaux uniques déjà faits |
+| `visits` | Visites payées avant, puis depuis `longue.salle.depuis` |
+
+**Fiches courtes** (`sim/cards.js`, `CARDS.on`, éteint) : une personne qui a un type n'écrit que ce qui la distingue d'un modèle figé, avec `m: 1`. En mémoire, la fiche est toujours complète. Un `m` ou un `books.v` inconnu ouvre l'écran « recharge la page », avant tout bail.
 
 **Tirages.** Rien de tout cela ne touche `rng` ni `eventSeq`. Les curieux que la réputation amène ont un identifiant à eux (`e<jour>_<rang>`) et un dé à part (`sim/rng.js`, `sideDice`) : à niveau égal, les autres arrivées de la soirée sont les mêmes au caractère près.
 
@@ -127,6 +140,7 @@ Règles d'écriture (serveur, `gl_games_assert_tycoon_delta($old, $new, $elapsed
 
 20. **Corps du héros** (`body`) : absent, `null`, ou exactement les onze champs du §3 (**400** `body` sinon), entiers stricts, `charges` et styles en listes fermées, un style seulement à partir de son palier. Plafond absolu : un jour de jeu donne au plus 5,1 séries parfaites à la charge du dessus (trois à plein effet, trois à moitié, six au dixième ; poids de la charge dans le gain : 0,85, 1 ou 1,15) ; la somme, sur les trois forces, de `ln((120 − stat) / 115) / ln(1 − 0,95 × 1,15 / 120)` ne dépasse ni 5,1 × (`day` − `depuis` + 1), ni `series`. Chaque charge retenue est au plus un pas au-dessus du conseil pour les forces atteintes ; `reps` ≤ 8 × `series`. À l'écriture : les forces, `series`, `jour` et chaque charge ne baissent pas, `depuis` ne change pas, un corps qui apparaît a `depuis` ≥ ancien jour, un corps présent ne disparaît plus (**422** `body_regression`) ; cette même somme × 10 s ne dépasse pas le temps réel depuis le début de partie, plus une série, et `series` est borné par le même temps (**422** `body_rate`) : une série entière dure donc au moins 10 s réelles côté jeu. À la création : absent, ou au départ.
 21. **Réputation** (`longue`) : absent, `null`, ou exactement les champs du §3 (**400** `longue` sinon). Plafonds absolus : `finies` ≤ visites payées depuis `depuis` (consommables ÷ 0,50 €), plus 60 % de celles d'avant, plus les séances finies de la journée ouverte, lues dans `visits` et bornées ; `avis` ≤ 3 par matin et `propre` ≤ 2 par clôture depuis `depuis` ; `heros` ≤ 3 par jour, dans la limite de `series`, plus 6 par palier du corps ; `frise` ≤ niveau des points, et 0 le jour où la réputation entre dans une partie déjà commencée ; prénoms ≤ un au niveau 1, puis un par niveau après le douzième. À l'écriture, rien ne baisse ni ne disparaît (**422** `longue_regression`). Machines offertes, écriture `gift` à 0 €, une fois chacune, niveau atteint : `n4` (`kettlebell_rack`), `n9` (`carry_lane`), `n12` (`bike_upright`). Elles se rangent, mais ne se revendent pas (`sellItem`, et le registre côté serveur). À la création : absent, ou à zéro. Les deux blocs restent facultatifs : un ancien jeu encore ouvert dans un onglet envoie une partie sans eux, ou les renvoie tels qu'il les a reçus. Miroir serveur : `includes/games_tycoon_longue.php`, jugé par PHP lui-même dans `tests/tycoon/serveur-longue.test.mjs`. **Le serveur se met en ligne avant le jeu** : celui d'avant refuse ces blocs.
+22. **Mois clos** (`books`) : `through` est une fin de mois (multiple de 30), à 15 jours au moins du jour reçu, et le compte possède déjà un jour plus tardif. Le serveur refait le bilan sur les écritures qu'il détient et exige le même. Un bilan ne recule jamais et ne disparaît jamais ; il est interdit à la création. L'ajout seul (règle 1) vaut pour les écritures restantes. Un contrat `ended` dont la dernière période payée finit avant `through` peut quitter la sauvegarde (exception à la règle 14). Le client ne le retire que si le compte le sait déjà fini. Un mois encaissé puis clos ne se rejoue pas.
 
 Limites connues : les offres à usage unique (lots subventionnés, offres du tutoriel, ouverture du catalogue) ne sont contrôlées que par le client ; un client modifié peut racheter un lot à son prix, sans gain d'argent (la revente est inférieure au prix). L'omission des consommables (au plus 0,50 € par visite) n'est pas détectable par le serveur. Sans simulation côté serveur, un client modifié peut encore inventer des inscriptions dans les bornes ci-dessus (20 par jour, jours bornés par le temps réel) : le gain reste du même ordre qu'une partie très réussie et n'ouvre aucun classement.
 
@@ -140,14 +154,14 @@ Appelée à chaque passage au jour suivant et par la migration. Elle ne touche j
 | `people` | lié à un contrat, un rappel, un avis, une promesse, ou une visite de moins de 30 jours |
 | `reviews` | les 60 plus récents et tous ceux qu'une quête active ou un rappel cite |
 | `thoughts` | les 200 plus récentes |
-| `report` | les 14 derniers jours |
+| `report`, `dayStats` | les 14 derniers jours |
 | `pendingEvents` | rien (jamais sauvegardé) |
 
 Les identifiants ne sont plus calculés depuis une longueur de tableau (une purge créerait des doublons). Ils viennent de `seq` ; à la migration, chaque compteur part du plus grand numéro existant + 1.
 
 Cibles testées (non-régression, mesurées après la mise en œuvre) : `devSkipTo(91)` < **500 Ko** (440 Ko mesurés) et `devSkipTo(365)` < **900 Ko** (798 Ko mesurés), caisse = registre, identifiants uniques ; Q08 (« Comparer ») fonctionne après une purge. La cible initiale de 300 Ko à J91 était incompatible avec les règles de conservation (registre jamais purgé, contrats en cours, 200 pensées, 400 évènements).
 
-**À faire avant l'ouverture (J9)** : le registre (≈ 700 o par jour) et les contrats terminés grossissent sans fin ; vers J470 l'état dépasserait 1 Mo. Prévoir une **clôture mensuelle du registre** : les écritures d'un mois clos sont remplacées par une écriture de report dont le serveur vérifie le montant sur le registre qu'il détient déjà, et les contrats terminés depuis plus de 30 jours sont résumés.
+**Une partie d'un an** (`un-an.test.mjs`, machines achetées au fil des jours, clôture et fiches courtes allumées) : 457 Ko à J365, plus gros envoi de la soirée 728 Ko, limite 1 172. Le poids ne monte presque plus après J180. Ordre de mise en service : le jeu qui sait lire, le serveur, `BOOKS.on`, puis `CARDS.on`.
 
 ## 6. Ce qui reste hors sauvegarde
 
