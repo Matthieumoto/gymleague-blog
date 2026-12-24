@@ -1,6 +1,6 @@
 // Façade du jeu : une seule porte d'entrée pour l'interface (3D, panneaux, tests). Rien ici ne touche au DOM ni à Three.js.
 import { CFG, at } from './data/config.js';
-import { DEFS } from './data/catalog.js';
+import { DEFS, OFFERS } from './data/catalog.js'; import { teamView, hire, release, chooseBonus } from './sim/staff.js';
 import { SCRIPTED } from './data/people.js';
 import { createState, loadState, buyOffer, moveBlock, placeItem, pickUpItem, sellItem, repairItem, repairWithoutBreakdowns, normalizeDemo, replaceOldNeeds, drainEvents, cashFromLedger } from './sim/state.js';
 import { migrate } from './sim/migrate.js';
@@ -59,9 +59,10 @@ export class Game {
     this.state = state; this.dev = dev; this.speed = 'normal'; this.pauses = new Set(); this.acc = 0; this.listeners = new Set(); this.dirty = false; this.waiting = false;
     this.gridCache = { solids: null, grid: null };
     this.wipes = new Map();        // essuyages commencés, par machine (sim/cleaning.js) : en mémoire seulement, jamais sauvegardés
+    this.held = null;              // machine que le joueur essuie en ce moment (hold) : l'agent d'entretien n'y touche pas ; en mémoire seulement
     this.carried = null;           // machine posée que le joueur a en main (pose en cours) : elle ne barre plus son chemin ; en mémoire seulement
     this.leaping = null; this.leapt = false; this.spent = spentAtLeast(state); this.real = this.spent; this.bank = 0; this.receivedDay = null;      // horloge qui avance seule ; faite aujourd'hui ; secondes réelles jouées aujourd'hui
-    this.rushing = false; this.pace = CFG.speeds.normal; this.scout = createScout({ step: (st) => { tick(st, 1); scriptedEvents(st); updateQuests(st); }, needs: (st) => !rushable(st) || someoneComing(st) || stops(st, signalsOf(st)) });      // temps qui file : voulu, allure en cours, éclaireur
+    this.rushing = false; this.pace = CFG.speeds.normal; this.scout = createScout({ step: (st) => { tick(st, 1, this.hands()); scriptedEvents(st); updateQuests(st); }, needs: (st) => !rushable(st) || someoneComing(st) || stops(st, signalsOf(st)) });      // temps qui file : voulu, allure en cours, éclaireur
     this.stock = { key: null, slots: new Map(), list: [] }; this.road = createRoad();      // place de chaque carton dans la réserve, cartons encore en route (sim/storage.js) : en mémoire seulement
     this.capTaken = false;         // bonnet du lendemain ramassé : en mémoire seulement, il peut reparaître après un rechargement
     this.set = null; this.lastSet = null; this.yieldFrom = null;      // série en cours, bilan de la dernière, heure où un client a voulu la machine : en mémoire seulement
@@ -108,7 +109,7 @@ export class Game {
   stopLeap() { if (this.leaping) { this.leaping = null; this.acc = 0; } }
   leapOn(dt) {
     const st = this.state; const { to, rate } = this.leaping; this.acc += dt * rate; let n = 0;
-    while (this.acc >= 1 && this.leaping) { this.acc -= 1; n += 1; tick(st, 1); scriptedEvents(st); if (st.t >= to || !this.canWait()) this.stopLeap(); }
+    while (this.acc >= 1 && this.leaping) { this.acc -= 1; n += 1; tick(st, 1, this.hands()); scriptedEvents(st); if (st.t >= to || !this.canWait()) this.stopLeap(); }
     if (n) { updateQuests(st); this.notify('tick'); } return n;
   }
   // Journée raccourcie de ce creux : plus rien ne l'accélère tant qu'elle pourrait finir trop tôt pour le serveur.
@@ -140,7 +141,7 @@ export class Game {
     const speed = this.effectiveSpeed; this.pace = this.paceOf(speed, dt); this.acc += dt * this.pace;
     let n = 0;
     while (this.acc >= 1 && n < 90) {
-      this.acc -= 1; n += 1; tick(st, 1); scriptedEvents(st);
+      this.acc -= 1; n += 1; tick(st, 1, this.hands()); scriptedEvents(st);
       if (this.slowsFrom(speed)) { this.acc -= Math.floor(this.acc); break; }   // le reste du lot rapide est abandonné
     }
     if (n) { updateQuests(st); this.yieldSet(); this.notify('tick'); }
@@ -172,6 +173,14 @@ export class Game {
   cleanZone(id, percent) { return this.run(() => cleanZone(this.state, id, percent), sendWhenDone); }
   // Machine à essuyer, lecture : { ok, code, message, dirt, shown, tool, pieces, next }. going : geste déjà commencé.
   wipe(itemId, { going = false } = {}) { return wipeView(this.state, itemId, this.wipes.get(itemId) ?? null, { going }); }
+  // Le joueur commence à essuyer une machine, ou s'arrête (null). hands() : tout ce qu'il occupe, pour les employés.
+  hold(itemId = null) { if (this.held !== itemId) { this.held = itemId; this.scout.forget(); } }
+  hands() { return { held: [this.held, this.set?.itemId].filter(Boolean) }; }
+  // --- Employés (règles dans sim/staff.js) : team() est une lecture ; les autres renvoient { ok, message } ---
+  team() { return teamView(this.state, { priceOf: (id) => OFFERS[id].priceCents }); }
+  hire(job, cand, requestId = null) { return this.run(() => hire(this.state, job, cand, { requestId })); }
+  letGo(id) { return this.run(() => release(this.state, id)); }
+  chooseBonus(id, bonus) { return this.run(() => chooseBonus(this.state, id, bonus)); }
   // Pièce finie : { ok, dirt, done, left } ou refus { code: 'busy' | 'closed' | 'first_water' | 'clean' | 'unknown', message }.
   wipePiece(itemId, pieceId) {
     return this.run(() => {
@@ -188,7 +197,7 @@ export class Game {
   startSet(itemId, { load = 'advised', assist = false } = {}) {
     if (this.set) return { ok: false, code: 'already', message: TRAIN_TEXT.already };
     const r = startSet(this.state, itemId, { load, assist, held: this.carried }); if (!r.ok) return r;
-    this.set = r.set; this.yieldFrom = null; this.lastSet = null; this.stopLeap(); return { ok: true, message: '', view: r.view };
+    this.set = r.set; this.scout.forget(); this.yieldFrom = null; this.lastSet = null; this.stopLeap(); return { ok: true, message: '', view: r.view };
   }
   // Série en cours, lecture : { itemId, def, load, assist, reps, left, streak, layer, wanted } ou null. wanted : un client attend, elle s'arrête après la répétition.
   currentSet() { const s = this.set; return s && { itemId: s.itemId, def: s.def, load: s.load, assist: s.assist, reps: s.values.length, left: REPS - s.values.length, streak: s.streak, layer: s.layer, wanted: wantedBy(this.state, s.itemId) }; }
@@ -229,7 +238,7 @@ export class Game {
   paint(color, name) { return this.run(() => paintClub(this.state, { color, name })); }
   // Prénom du héros : { ok, message } ; champ vide : hero revient à null. Aucun évènement.
   nameHero(text) { return this.run(() => nameHero(this.state, text)); }
-  buy(offerId, requestId) { return this.run(() => this.road.ship(this.state, () => buyOffer(this.state, offerId, { requestId }))); }
+  buy(offerId, requestId) { if (OFFERS[offerId]?.staff) return { ok: false, message: 'Les embauches se font dans Équipe, au PC.' }; return this.run(() => this.road.ship(this.state, () => buyOffer(this.state, offerId, { requestId }))); }
   // arg.player { x, z } (facultatif) : position du joueur, sur laquelle rien ne se pose.
   place(arg) {
     return this.run(() => {

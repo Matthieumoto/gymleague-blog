@@ -15,6 +15,7 @@ import { trialTime } from './retry.js';
 import { curiousArrivals } from './curious.js';
 import { isComfort, vendingIncome } from './comfort.js';
 import { eveningClosed, morning } from './reputation.js';
+import { payStaff, staffMorning, staffTick } from './staff.js';
 
 // Les personnes scénarisées n'arrivent qu'au premier soir : une purge qui viderait `people` plus tard ne doit pas les recréer.
 export function ensurePeople(state) {
@@ -93,7 +94,8 @@ export function beginDay(state) {
 }
 
 // Avance d'un pas de dt secondes de jeu (dt entier de 1 s). Aucun rendu, aucun DOM.
-export function tick(state, dt = 1) {
+// held : objets que le joueur a en main, essuie ou utilise ; les employés n'y touchent pas.
+export function tick(state, dt = 1, { held = [] } = {}) {
   state.t += dt;
   if (state.phase === 'preopen' || state.phase === 'open') {
     while (state.schedule?.length && state.schedule[0].t <= state.t) {
@@ -116,7 +118,7 @@ export function tick(state, dt = 1) {
       if (v) v.promiseResult = pr.status;
     }
   }
-  stepAll(state, dt);
+  stepAll(state, dt); staffTick(state, { held });
   if (state.phase === 'closing') {
     const stillIn = Object.values(state.visitors).some((v) => !['gone'].includes(v.state));
     if (!stillIn) { state.phase = 'closed'; emit(state, 'ReadyToClose', {}); }
@@ -134,12 +136,13 @@ export function closeDay(state) {
   const visits = stats.entered;
   if (visits > 0) addEntry(state, { type: 'consumables', cents: -visits * CFG.visitCost, ref: 'visits', note: `${visits} visite${visits > 1 ? 's' : ''} à 0,50\u00a0€` });
   const sold = vendingIncome(state, visits); if (sold > 0) addEntry(state, { type: 'vending', cents: sold, ref: 'bar', note: 'Distributeur' });
+  const salaries = payStaff(state);
   state.closedDays.push(state.day); eveningClosed(state);
   const e = state.ledger.filter((x) => x.day === state.day);
   const sum = (f) => e.filter(f).reduce((a, b) => a + b.cents, 0);
   const report = { day: state.day, visits, enteredNames: Object.values(state.visits).filter((v) => v.day === state.day && v.score !== null).map((v) => v.personId),
     opening: state.cashCents - sum(() => true), purchases: sum((x) => x.type === 'purchase'), collected: sum((x) => x.type === 'subscription'), fixed: sum((x) => x.type === 'fixed_costs'),
-    ...(sold > 0 ? { vending: sold } : {}), consumables: sum((x) => x.type === 'consumables'), closing: state.cashCents, activeMembers: state.activeMembers, nextDueDay: state.nextDueDay, leftBeforeBadge: stats.before_badge };
+    ...(sold > 0 ? { vending: sold } : {}), ...(salaries < 0 ? { salaries } : {}), consumables: sum((x) => x.type === 'consumables'), closing: state.cashCents, activeMembers: state.activeMembers, nextDueDay: state.nextDueDay, leftBeforeBadge: stats.before_badge };
   (state.report ??= {})[state.day] = report;
   emit(state, 'ShiftClosed', { day: state.day, cash: state.cashCents });
   return { ok: true, report };
@@ -154,7 +157,7 @@ export function nextDay(state, { purge = true } = {}) {
   state.day += 1; state.visitors = {}; state.queue = []; state.reservations = []; state.phase = 'open';
   state.dayStats[state.day] = { visits: 0, entered: 0, before_badge: 0, sales: 0, trials: 0 };
   for (const it of state.items) { it.occ = null; it.until = 0; it.queue = []; it.slots = it.def === 'lockers' ? [] : it.slots; it.dirt = isComfort(it.def) ? 0 : Math.min(1, it.dirt + 0.02); }
-  const due = processDue(state);
+  const due = processDue(state); staffMorning(state);
   generateReviews(state, prev); morning(state, prev);
   if (purge) purgeState(state);
   beginDay(state);

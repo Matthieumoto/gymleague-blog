@@ -56,6 +56,9 @@ export const OFFERS = Object.freeze({
   wall_mirror_buy:    { id: 'wall_mirror_buy', name: 'Grand miroir sur pied', priceCents: 5500, delivers: ['wall_mirror'], delay: 0, lot1: true, note: 'Les clients se sentent mieux accueillis.' },
   water_fountain_buy: { id: 'water_fountain_buy', name: 'Fontaine à eau', priceCents: 6000, delivers: ['water_fountain'], delay: 0, lot1: true, note: 'Les clients attendent plus volontiers et restent un peu plus.' },
   vending_buy:        { id: 'vending_buy', name: 'Distributeur de boissons et barres', priceCents: 9000, delivers: ['vending'], delay: 0, lot1: true, note: 'Chaque client laisse 0,40\u00a0€, jusqu’à 30 par soir.' },
+  // Employés (data/staff.js) : l'embauche se fait dans l'application Équipe, jamais en boutique.
+  hire_cleaner: { id: 'hire_cleaner', name: 'Embauche : agent d’entretien', priceCents: 12000, delivers: [], delay: 0, hidden: true, staff: true },
+  hire_cashier: { id: 'hire_cashier', name: 'Embauche : caissier', priceCents: 15000, delivers: [], delay: 0, hidden: true, staff: true },
 });
 // OFFERS[].delivers est copié tel quel par le serveur (GL_TYCOON_OFFER_DELIVERS, contrat etat-v2 §4 règle 12, test de parité).
 // Démonstration fournisseur (miroir serveur GL_TYCOON_DEMO_OFFER) : son tapis n'est jamais un exemplaire possédé, il est repris à
