@@ -349,11 +349,13 @@ Lot 1 du jeu sans fin : fontaine et objets, machines, agent d'entretien, caissie
 - Fontaine à eau, banc d'attente, poubelle, miroir sur pied, plante, distributeur : `sim/comfort.js`, rayon « Confort » du catalogue, tests `confort.test.mjs`. Interrupteur `LOT1.on` (`data/lot1.js`), à allumer après la mise en ligne du serveur.
 - Reste du lot 1 : rameur, barre de traction, banc incliné, agent d'entretien, caissier.
 
-## Lot 1, étape B (machines) : en cours, branche `feat/tycoon-machines`
+## Lot 1, étape B (machines) : fait, branche `feat/tycoon-machines`
 | Machine | Besoin | Prix / revente | Geste |
 |---|---|---|---|
 | Poulie réglable (`cable_station`) | poulie | 260 / 130 € | `poulie` |
 | Rameur (`rower`) | rameur | 200 / 90 € | `rameur` |
 | Barre de traction (`pullup_bar`) | traction (besoin nouveau) | 120 / 54 € | `traction` |
+| Banc incliné (`incline_bench`) | banc | 170 / 76 € | `incline` |
 - Gestes des nouvelles machines dans `animations-lot1.glb` et `mouvements-lot1.json` (`tools/blender/gens_machines.py`), demandés dès l'achat et jamais au départ (`LATE_MOVES`). Modèles chargés après l'ouverture.
 - Câbles et piles suivent la barre tout seuls : `tieParts` (`ui/people-machines.js`). Tests : `machines-lot1.test.mjs`.
+- Après Q08, une part des nouveaux clients veut le rameur (60 % des hybrides, 40 % des coureurs) ou la barre (50 % des porteurs) : `sim/wishes.js`, par hachage, sans tirage ; jamais obligatoire.

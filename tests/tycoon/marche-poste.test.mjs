@@ -24,7 +24,7 @@ test('arrivée : dernier virage à 90, 135 ou 180°, puis cap imposé : personne
 });
 
 // Emprise pleine d'une machine à hauteur du corps, dans son repère : montants, barre chargée, console. L'assise n'y est pas : on y va.
-const PLEIN = Object.freeze({ bench: [[-1.05, 1.05, -0.62, -0.32]], treadmill: [[-0.5, 0.5, -1.05, -0.12]], bike_upright: [[-0.25, 0.25, -0.5, -0.12]], pec_fly: [[-0.6, 0.6, 0.02, 0.6]], lat_pulldown: [[-0.35, 0.35, -0.5, -0.36], [-0.8, 0.8, 0.05, 0.7]], leg_curl: [[0.18, 0.5, -0.6, 0.1]], cable_station: [[-0.55, 0.55, -0.65, -0.3], [-0.55, -0.46, -0.65, 0.65], [0.46, 0.55, -0.65, 0.65]], rower: [[-0.3, 0.3, -1.1, -0.2]], pullup_bar: [[-0.57, 0.57, -0.48, -0.38], [-0.58, -0.49, -0.6, 0.6], [0.49, 0.58, -0.6, 0.6]] });
+const PLEIN = Object.freeze({ bench: [[-1.05, 1.05, -0.62, -0.32]], treadmill: [[-0.5, 0.5, -1.05, -0.12]], bike_upright: [[-0.25, 0.25, -0.5, -0.12]], pec_fly: [[-0.6, 0.6, 0.02, 0.6]], lat_pulldown: [[-0.35, 0.35, -0.5, -0.36], [-0.8, 0.8, 0.05, 0.7]], leg_curl: [[0.18, 0.5, -0.6, 0.1]], cable_station: [[-0.55, 0.55, -0.65, -0.3], [-0.55, -0.46, -0.65, 0.65], [0.46, 0.55, -0.65, 0.65]], rower: [[-0.3, 0.3, -1.1, -0.2]], pullup_bar: [[-0.57, 0.57, -0.48, -0.38], [-0.58, -0.49, -0.6, 0.6], [0.49, 0.58, -0.6, 0.6]], incline_bench: [[-0.65, 0.65, -0.7, -0.3]] });
 const dedans = (p, r, [x0, x1, z0, z1]) => p.x > x0 - r && p.x < x1 + r && p.z > z0 - r && p.z < z1 + r;
 const long = (a, b, n = 40) => Array.from({ length: n + 1 }, (_, i) => ({ x: a.x + (b.x - a.x) * i / n, z: a.z + (b.z - a.z) * i / n }));
 

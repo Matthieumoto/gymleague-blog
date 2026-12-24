@@ -14,6 +14,7 @@ const PILOTS = Object.freeze({
   tirage(g, part) { const a = part('bras') ?? 0; turn(g, 'bras_d', 'x', a); turn(g, 'bras_g', 'x', a); },
   poulie(g, part) { const bar = find(g, 'barre'); const at = part('barre'); if (bar && at) bar.position.set(bar.position.x, at[0], at[1]); },
   rameur(g, part) { const [bar, seat] = [find(g, 'poignee'), find(g, 'siege')]; const at = part('poignee'); if (bar && at) bar.position.set(bar.position.x, at[0], at[1]); const z = part('siege'); if (seat && Number.isFinite(z)) seat.position.z = z; turn(g, 'volant', 'x', part('volant') ?? 0); },
+  incline(g, part) { const bar = find(g, 'barre'); const at = part('barre'); if (bar && at) bar.position.set(bar.position.x, at[0], at[1]); },
   legcurl(g, part) { turn(g, 'bras', 'x', part('bras') ?? 0); },
 });
 // Pièces attachées à une autre : une fois la barre à sa place, le câble la rejoint et la pile monte de la moitié de ce qui est tiré. Refait après
@@ -29,5 +30,5 @@ const TIES = Object.freeze({
 });
 export const tieParts = (def, group) => { if (Object.hasOwn(TIES, def ?? '')) TIES[def](group); };
 // Mouvement joué sur chaque machine du catalogue.
-export const MOVE_OF = Object.freeze({ bench: 'developpe', treadmill: 'course', bike_upright: 'velo', pec_fly: 'pecs', lat_pulldown: 'tirage', leg_curl: 'legcurl', cable_station: 'poulie', rower: 'rameur', pullup_bar: 'traction', dumbbell_rack: 'curl', kettlebell_rack: 'swing', carry_lane: 'portage' });
+export const MOVE_OF = Object.freeze({ bench: 'developpe', treadmill: 'course', bike_upright: 'velo', pec_fly: 'pecs', lat_pulldown: 'tirage', leg_curl: 'legcurl', cable_station: 'poulie', rower: 'rameur', pullup_bar: 'traction', incline_bench: 'incline', dumbbell_rack: 'curl', kettlebell_rack: 'swing', carry_lane: 'portage' });
 export const syncMachine = (move, group, part) => { if (Object.hasOwn(PILOTS, move)) PILOTS[move](group, part); };

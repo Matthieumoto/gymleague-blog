@@ -16,7 +16,8 @@ for (const [nom, seed, achete] of [['qui achète', 4, true], ['fauché', 9, fals
     assert.ok(avant > 40, `${avant} objectifs finis`); assert.ok(bouge > 30, `${bouge} relevés avec du nouveau`);
   });
 }
-test('la partie des clients est la même avec ou sans objectifs', async () => {
+test('la partie des clients est la même avec ou sans objectifs', async (t) => {
+  const { LOT1 } = await S('data/lot1.js'); LOT1.on = false; t.after(() => { LOT1.on = true; });      // les envies d'après Q08 (sim/wishes.js) changent les demandes, elles : envies.test.mjs
   const [a, b] = [await finie(6), await clubEquipe({ seed: 6 })]; b.state.flags.catalogOpen = true; for (const g of [a, b]) g.devSkipTo(20);
   assert.equal(a.state.rng, b.state.rng); assert.equal(a.state.cashCents, b.state.cashCents); assert.deepEqual(a.state.reviews, b.state.reviews);
 });

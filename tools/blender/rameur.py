@@ -64,14 +64,14 @@ def chassis():
     for s in (-1, 1): lot.met(NOIR, k.boite(0.002, 0.012, z1 - z0 - 0.10).place(s * L_RAIL / 2, Y_RAIL + 0.004, (z0 + z1) / 2))
     lot.met(PLASTIQUE, c.embout(L_RAIL + 0.004, H_RAIL + 0.004, 0.018, 0.009).place(0, Y_RAIL, z1), k.boite(0.034, 0.024, 0.026).place(0, Y_RAIL + H_RAIL / 2 + 0.010, 0.900))
     # pied arrière : jambe et traverse
-    lot.met(CADRE, c.tube((0, Y_RAIL - 0.020, 0.985), (0, 0.060, 1.040), 0.050, 0.050, 0.009, (0, 0, 1)), c.tube((-0.262, 0.044, 1.048), (0.262, 0.044, 1.048), 0.056, 0.054, 0.010))
+    lot.met(CADRE, c.tube((0, Y_RAIL - 0.020, 0.985), (0, 0.060, 1.062), 0.050, 0.050, 0.009, (0, 0, 1)), c.tube((-0.282, 0.044, 1.070), (0.282, 0.044, 1.070), 0.056, 0.054, 0.010))
     # avant : traverse au sol, deux flasques qui portent le moyeu et le rail
-    lot.met(CADRE, c.tube((-0.262, 0.044, -1.048), (0.262, 0.044, -1.048), 0.056, 0.054, 0.010))
+    lot.met(CADRE, c.tube((-0.282, 0.044, -1.070), (0.282, 0.044, -1.070), 0.056, 0.054, 0.010))
     for s in (-1, 1):
         x = s * (X_CAGE + 0.030)
-        lot.met(CADRE, k.profile([(x, 0.052, -1.040), (x, MOYEU[1], MOYEU[2] - 0.020), (x, Y_RAIL, -0.500), (x, Y_RAIL, -0.440)], 0.022, 0.046, 0.007, 0.050, 2, (0, 0, 1)))
+        lot.met(CADRE, k.profile([(x, 0.052, -1.062), (x, MOYEU[1], MOYEU[2] - 0.020), (x, Y_RAIL, -0.500), (x, Y_RAIL, -0.440)], 0.022, 0.046, 0.007, 0.050, 2, (0, 0, 1)))
         lot.met(PLASTIQUE, c.embout(0.024, 0.048, 0.010, 0.007).place(x, Y_RAIL, -0.440))
-        for z in (-1.048, 1.048): lot.met(PLASTIQUE, c.embout(0.058, 0.056, 0.016, 0.011).tourne('y', s * math.pi / 2).place(s * 0.262, 0.044, z), k.semelle(0.060, 0.050).place(s * 0.225, 0, z))
+        for z in (-1.070, 1.070): lot.met(PLASTIQUE, c.embout(0.058, 0.056, 0.016, 0.011).tourne('y', s * math.pi / 2).place(s * 0.282, 0.044, z), k.semelle(0.060, 0.050).place(s * 0.245, 0, z))
         for z in (-0.485, -0.460): lot.met(ACIER, k.aligne(k.six_pans(0.0070, 0.006), (s, 0, 0)).place(x + s * 0.011, Y_RAIL, z))
     lot.met(CADRE, c.tube((-X_CAGE - 0.024, Y_RAIL, -0.473), (X_CAGE + 0.024, Y_RAIL, -0.473), 0.044, 0.044, 0.006))
     return lot.ajoute(tete()).ajoute(console())

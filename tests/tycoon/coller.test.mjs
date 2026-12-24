@@ -25,7 +25,7 @@ test('au mur : chaque machine, chaque mur, dos et flancs, à zéro centimètre, 
       const s = await vide(); if (id === 'lockers' && nom === 'reserve') continue;      // les casiers demandent un mur extérieur
       const f0 = g.footprint(g.DEFS[id], 0, 0, rot); const demi = m.a === 'x' ? f0.x1 : f0.z1; const autre = m.a === 'x' ? f0.z1 : f0.x1;
       // Une grande machine couchée le long du mur a besoin d'un peu plus de champ que le milieu prévu.
-      const long = nom === 'reserve' ? Math.max(m.le_long, autre) : nom === 'gauche' ? Math.max(m.le_long, 4.3 + autre + 0.3) : nom === 'facade' ? Math.min(m.le_long, 12 - autre) : m.le_long;
+      const long = nom === 'reserve' ? Math.max(m.le_long, autre) : nom === 'gauche' ? Math.max(m.le_long, 4.3 + autre + 0.3) : nom === 'facade' ? Math.min(Math.max(m.le_long, 9.65 + autre), 12 - autre) : m.le_long;
       for (const vise of [...(nom === 'reserve' ? [] : [-0.6]), 0, 0.1, demi - 0.15, demi, demi + 0.19]) {
         const p = g.settle(id, au_mur(m, vise, long + 0.03), rot, { step, items: s.items }); const f = g.footprint(g.DEFS[id], p.x, p.z, rot);
         assert.ok(near(f[m.bord], m.zero), `${id} ${nom} rot ${rot} pas ${step} visé à ${vise} : bord à ${f[m.bord]}`); cas += 1;

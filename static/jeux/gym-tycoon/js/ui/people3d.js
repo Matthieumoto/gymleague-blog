@@ -20,7 +20,7 @@ import { createGlasses } from './people-glasses.js';
 import { createPeopleShade } from './people-shade.js';
 import { createPerson as simplePerson, updatePerson as updateSimple } from './people.js';
 
-const ON_MACHINE = Object.freeze(['developpe', 'course', 'velo', 'pecs', 'tirage', 'legcurl', 'poulie', 'rameur', 'traction']);   // la machine fixe la place du corps
+const ON_MACHINE = Object.freeze(['developpe', 'course', 'velo', 'pecs', 'tirage', 'legcurl', 'poulie', 'rameur', 'traction', 'incline']);   // la machine fixe la place du corps
 const POSES = Object.freeze(['badge', 'comptoir', 'salut', 'attente', 'attente2']);
 const FADE = 0.35;                   // s : fondu entre deux mouvements
 const SIT_FADE = 0.6;                // s : et pendant l'installation sur une machine

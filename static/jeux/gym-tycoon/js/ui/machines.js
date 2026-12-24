@@ -79,6 +79,13 @@ const BUILDERS = {
     for (const s of [-1, 1]) g.add(box(0.07, 0.06, 1.2, fr, s * 0.535, 0.017, 0), box(0.07, 2.18, 0.07, fr, s * 0.535, 0.07, -0.43), box(0.05, 0.06, 0.46, fr, s * 0.535, 2.17, -0.18), box(0.15, 0.03, 0.046, BLACK(), s * 0.43, 0.405, -0.43));
     return g;
   },
+  // Banc incliné : dossier relevé, assise, deux montants et leur barre.
+  incline_bench(def) {
+    const g = new THREE.Group(); const fr = M(def.color); g.add(box(0.29, 0.06, 0.33, PAD(), 0, 0.42, 0.3)); const back = box(0.29, 0.06, 0.86, PAD(), 0, 0, 0); back.rotation.x = 0.663; back.position.set(0, 0.71, -0.23); g.add(back);
+    g.add(box(0.06, 0.06, 0.85, fr, 0, 0.3, -0.09), box(0.92, 0.06, 0.06, fr, 0, 0.3, -0.52), box(0.3, 0.05, 0.05, fr, 0, 0.015, 0.66), tube([0, 0.32, 0.27], [0, 0.05, 0.64], 0.03, fr), cyl(0.014, 1.28, STEEL(), 0, 1.22, -0.458, 'x'));
+    for (const s of [-1, 1]) g.add(box(0.06, 0.06, 0.52, fr, s * 0.485, 0.015, -0.41), box(0.06, 1.26, 0.06, fr, s * 0.485, 0.07, -0.52), cyl(0.17, 0.03, BLACK(), s * 0.558, 1.22, -0.458, 'x'));
+    return g;
+  },
   // Poulie réglable : colonne et pile devant, deux longerons au sol, barre au bout du câble.
   cable_station(def) {
     const g = new THREE.Group(); const fr = M(def.color);

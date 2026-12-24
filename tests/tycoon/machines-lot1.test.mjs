@@ -12,6 +12,7 @@ const ATTENDU = Object.freeze({
   cable_station: ['cable_station_buy', 26000, 13000, 'lat', 'poulie', 'machines'],
   rower: ['rower_buy', 20000, 9000, 'rower', 'rameur', 'cardio'],
   pullup_bar: ['pullup_bar_buy', 12000, 5400, 'pull', 'traction', 'free'],
+  incline_bench: ['incline_bench_buy', 17000, 7600, 'bench', 'incline', 'free'],
 });
 // Nœuds du .glb, avec leur place et leurs longueurs : les vraies pièces, sans charger le modèle.
 function pieces(def) {
@@ -55,6 +56,7 @@ for (const [def, [offre, prix, revente, besoin, geste, rayon]] of Object.entries
 // Ce qui doit rester vrai à chaque instant : le bout du câble est sur l'attache, la pile ne descend jamais sous son repos.
 const bout = (cable, crochet) => { const l = cable.userData.longueur * cable.scale.y + crochet; return new THREE.Vector3(0, -l, 0).applyEuler(cable.rotation).add(cable.position); };
 const verifie = {
+  incline_bench(g) { const { y, z } = g.getObjectByName('barre').position; assert.ok(y > 0.9 && y < 1.7 && z > -0.5 && z < 0.1, `${y} ${z}`); },
   rower(g) {
     const n = (k) => g.getObjectByName(k); assert.ok(bout(n('chaine'), n('chaine').userData.etrier).distanceTo(n('poignee').position) < 1e-6, 'chaîne décrochée'); assert.ok(n('siege').position.z > 0.13 && n('siege').position.z < 0.62, `siège ${n('siege').position.z}`);
     assert.ok(n('poignee').position.y > 0.7 && n('poignee').position.y < 0.86 && n('poignee').position.z < 0.45); assert.ok(n('chaine').scale.y > 0.99, 'la chaîne ne rentre pas dans le carter');
