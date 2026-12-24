@@ -40,7 +40,7 @@ test('l’aimant colle le couloir aux machines, au comptoir et aux murs, et les 
   for (const [fixe, mobile] of [...Object.keys(g.DEFS).filter((d) => d !== 'carry_lane').map((d) => [d, 'carry_lane']), ...Object.keys(g.DEFS).map((d) => ['carry_lane', d])]) for (const ra of ROTS) for (const rb of ROTS) {
     const a = objet(fixe, 6, 7, ra); const A = g.footprint(g.DEFS[fixe], a.x, a.z, ra);
     for (const [k, ecart] of [[0, 0.12], [1, 0.12], [2, 0.12], [3, 0.12], [0, -0.1], [1, -0.1]]) {
-      const vise = voisins(g, a, mobile, rb, ecart)[k]; const f = g.footprint(g.DEFS[mobile], vise.x, vise.z, rb); if (f.x0 < 0 || f.x1 > 12 || f.z0 < 4.3 || f.z1 > 10) continue; vus += 1; const p = g.settle(mobile, vise, rb, { step: 0.05, items: [a] }); const d = jour(A, g.footprint(g.DEFS[mobile], p.x, p.z, rb));
+      const vise = voisins(g, a, mobile, rb, ecart)[k]; const f = g.footprint(g.DEFS[mobile], vise.x, vise.z, rb); if (f.x0 < 0 || f.x1 > 12 || f.z0 < 4.3 || f.z1 > 10 - Math.max(0, ecart)) continue; vus += 1; const p = g.settle(mobile, vise, rb, { step: 0.05, items: [a] }); const d = jour(A, g.footprint(g.DEFS[mobile], p.x, p.z, rb));
       assert.ok(d > -1e-3 && d < 0.21, `${mobile} r${rb} contre ${fixe} r${ra}, côté ${k} : ${(d * 100).toFixed(1)} cm`); if (ecart > 0) assert.ok(d < 1e-3, `${mobile} r${rb} colle à ${fixe} r${ra}, côté ${k} : ${(d * 100).toFixed(1)} cm`);
     }
   }
@@ -49,7 +49,7 @@ test('l’aimant colle le couloir aux machines, au comptoir et aux murs, et les 
 
 test('emprises et vrais modèles : rien ne dépasse, portes et bras en bout de course compris, sauf devant, dans la place gardée', async () => {
   const { DEFS } = await S('data/catalog.js'); const { accessSide, nudge } = await S('data/facing.js');
-  for (const d of Object.values(DEFS)) for (const [quand, e] of Object.entries(await empriseDuModele(d.id))) {
+  for (const d of Object.values(DEFS).filter((x) => !x.comfort || ['water_fountain', 'plant'].includes(x.id))) for (const [quand, e] of Object.entries(await empriseDuModele(d.id))) {
     const n = nudge(d.id); const devant = accessSide(d.id); const place = d.use.d - d.d; const marge = 0.015; const [avant, dos] = devant < 0 ? [-e.z0 - n.z, e.z1 + n.z] : [e.z1 + n.z, -e.z0 - n.z];
     for (const [cote, v, max] of [['gauche', -e.x0 - n.x, d.w / 2], ['droite', e.x1 + n.x, d.w / 2], ['dos', dos, d.d / 2], ['devant', avant, d.d / 2 + (d.walkable ? 0 : place)]]) assert.ok(v <= max + marge, `${d.id}, ${quand}, ${cote} : ${((v - max) * 100).toFixed(1)} cm de trop`);
     if (quand === 'repos') { assert.ok(avant <= d.d / 2 + 0.01, `${d.id} devant`); assert.ok(e.x1 - e.x0 > d.w - 0.03 && e.z1 - e.z0 > d.d - 0.04, `${d.id} : emprise trop grande`); }

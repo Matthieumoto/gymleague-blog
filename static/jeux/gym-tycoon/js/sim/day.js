@@ -12,6 +12,7 @@ import { nextId } from './ids.js';
 import { purgeState } from './purge.js';
 import { trialTime } from './retry.js';
 import { curiousArrivals } from './curious.js';
+import { isComfort, vendingIncome } from './comfort.js';
 import { eveningClosed, morning } from './reputation.js';
 
 // Les personnes scénarisées n'arrivent qu'au premier soir : une purge qui viderait `people` plus tard ne doit pas les recréer.
@@ -131,12 +132,13 @@ export function closeDay(state) {
   addEntry(state, { type: 'fixed_costs', cents: -CFG.fixedCostPerDay, ref: 'club', note: 'Frais fixes de la journée' });
   const visits = stats.entered;
   if (visits > 0) addEntry(state, { type: 'consumables', cents: -visits * CFG.visitCost, ref: 'visits', note: `${visits} visite${visits > 1 ? 's' : ''} à 0,50\u00a0€` });
+  const sold = vendingIncome(state, visits); if (sold > 0) addEntry(state, { type: 'vending', cents: sold, ref: 'bar', note: 'Distributeur' });
   state.closedDays.push(state.day); eveningClosed(state);
   const e = state.ledger.filter((x) => x.day === state.day);
   const sum = (f) => e.filter(f).reduce((a, b) => a + b.cents, 0);
   const report = { day: state.day, visits, enteredNames: Object.values(state.visits).filter((v) => v.day === state.day && v.score !== null).map((v) => v.personId),
     opening: state.cashCents - sum(() => true), purchases: sum((x) => x.type === 'purchase'), collected: sum((x) => x.type === 'subscription'), fixed: sum((x) => x.type === 'fixed_costs'),
-    consumables: sum((x) => x.type === 'consumables'), closing: state.cashCents, activeMembers: state.activeMembers, nextDueDay: state.nextDueDay, leftBeforeBadge: stats.before_badge };
+    ...(sold > 0 ? { vending: sold } : {}), consumables: sum((x) => x.type === 'consumables'), closing: state.cashCents, activeMembers: state.activeMembers, nextDueDay: state.nextDueDay, leftBeforeBadge: stats.before_badge };
   (state.report ??= {})[state.day] = report;
   emit(state, 'ShiftClosed', { day: state.day, cash: state.cashCents });
   return { ok: true, report };
@@ -150,7 +152,7 @@ export function nextDay(state, { purge = true } = {}) {
   const returned = returnDemo(state); if (returned) announce(state, 'DemoReturned');   // la démonstration fournisseur est reprise (drapeau demo ou offre treadmill_demo)
   state.day += 1; state.visitors = {}; state.queue = []; state.reservations = []; state.phase = 'open';
   state.dayStats[state.day] = { visits: 0, entered: 0, before_badge: 0, sales: 0, trials: 0 };
-  for (const it of state.items) { it.occ = null; it.until = 0; it.queue = []; it.slots = it.def === 'lockers' ? [] : it.slots; it.dirt = Math.min(1, it.dirt + 0.02); }
+  for (const it of state.items) { it.occ = null; it.until = 0; it.queue = []; it.slots = it.def === 'lockers' ? [] : it.slots; it.dirt = isComfort(it.def) ? 0 : Math.min(1, it.dirt + 0.02); }
   const due = processDue(state);
   generateReviews(state, prev); morning(state, prev);
   if (purge) purgeState(state);

@@ -8,7 +8,7 @@ import { encore, levelBar, tonightLine } from './repute.js';
 
 const SHOWN = 14;
 // Libellés des écritures que la simulation laisse sans note.
-const TYPES = Object.freeze({ opening_float: 'Fonds de départ', purchase: 'Achat', subscription: 'Abonnement', fixed_costs: 'Frais fixes', consumables: 'Consommables', resale: 'Revente' });
+const TYPES = Object.freeze({ opening_float: 'Fonds de départ', purchase: 'Achat', subscription: 'Abonnement', fixed_costs: 'Frais fixes', consumables: 'Consommables', resale: 'Revente', vending: 'Distributeur', salary: 'Salaires', goal: 'Objectif réussi' });
 export const entryLabel = (e) => (e.type === 'resale' && e.note ? `Revente : ${e.note}` : e.note || TYPES[e.type] || 'Écriture');
 const signed = (cents) => (cents === 0 ? eurText(0) : signedEur(cents));
 
@@ -25,7 +25,7 @@ export function createMoney({ game, machine, train = () => {} }) {
     draw() {
       const s = game.state; const rep = s.report?.[s.closedDays.at(-1)];
       const sums = rep && daySums(s, rep); const resale = sums?.resale ? [['Reventes', signed(sums.resale)]] : [];
-      const summary = rep ? [heading(`Jour ${rep.day}, caisse clôturée`), tiles([['Ouverture', eurText(sums.opening)], ['Encaissements', signed(rep.collected)], ['Achats', signed(rep.purchases)], ...resale, ['Clôture', eurText(rep.closing)],
+      const summary = rep ? [heading(`Jour ${rep.day}, caisse clôturée`), tiles([['Ouverture', eurText(sums.opening)], ['Encaissements', signed(rep.collected)], ['Achats', signed(rep.purchases)], ...resale, ...(rep.vending ? [['Distributeur', signed(rep.vending)]] : []), ['Clôture', eurText(rep.closing)],
         ['Frais fixes', signed(rep.fixed)], ['Consommables', signed(rep.consumables)], ['Visites', String(rep.visits)], ['Repartis avant badge', String(rep.leftBeforeBadge ?? 0)]], 'pc-tiles-4')] : [note('Aucune journée clôturée pour l’instant.')];
       // La feuille du soir : ce que la réputation a gagné aujourd'hui, une fois la caisse clôturée, puis « Encore une série ? ».
       const standing = rep && rep.day === s.day && game.reputation ? game.reputation() : null; const evening = standing ? [heading(`${REP_UI.name}, ce soir`), levelBar(standing), ...tonightLine(standing), ...encore({ game, train, thumb: (def) => thumb(def, def) })] : [];

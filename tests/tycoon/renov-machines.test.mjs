@@ -12,7 +12,7 @@ async function banc(dirt = 0.4) { const g = await etatApresQ03(); const it = g.s
 
 test('chaque machine du catalogue a 2 à 4 pièces de 1,5 à 3 s, 6 à 8,5 s en tout, et des parts qui font 1', async () => {
   const { DEFS } = await S('data/catalog.js'); const { PIECES } = await S('data/pieces.js'); const { wipeView } = await S('sim/cleaning.js');
-  assert.deepEqual(Object.keys(PIECES).sort(), Object.keys(DEFS).sort());
+  assert.deepEqual(Object.keys(PIECES).sort(), Object.keys(DEFS).filter((d) => !DEFS[d].comfort).sort());      // un objet de confort ne se salit pas
   for (const [def, { tool, pieces }] of Object.entries(PIECES)) {
     assert.ok(pieces.length >= 2 && pieces.length <= 4, def); assert.equal(tool, def === 'carry_lane' ? 'broom' : 'cloth'); assert.equal(new Set(pieces.map((p) => p.id)).size, pieces.length, def);
     for (const p of pieces) assert.ok(p.sec >= 1.5 && p.sec <= 3 && /^(l’|les? |la )/.test(p.name) && p.boxes.length, `${def}/${p.id}`);

@@ -12,6 +12,7 @@ const donnees = (fichier) => import(new URL(`../../static/jeux/gym-tycoon/js/dat
 const CONTRAT = new URL('../../docs/jeux/etat-v2.md', import.meta.url);
 const GAMES_PHP = join('includes', 'games.php');
 const TYCOON_PHP = join('includes', 'games_tycoon.php');   // facultatif : les règles Tycoon sorties de games.php
+const EQUIPE_PHP = join('includes', 'games_tycoon_equipe.php');   // prix, reventes, livraisons
 const RENOV_PHP = join('includes', 'games_tycoon_renov.php');
 const FONCTION_REGISTRE = 'gl_games_check_ledger_entry';
 
@@ -196,7 +197,7 @@ function lireGamesPhp() {
   if (!existsSync(fichier)) assert.fail(`Fichier introuvable : ${fichier} (GL_APP_DIR = ${dossier}). Vérifier le chemin du dépôt de l'app.`);
   // Les constantes et la fonction du registre sont cherchées dans games.php puis dans games_tycoon.php s'il existe. Un fichier PHP
   // valide ferme ses commentaires et ses chaînes : mis bout à bout, aucun ne déborde sur le suivant.
-  return [fichier, join(dossier, TYCOON_PHP), join(dossier, RENOV_PHP)].filter(existsSync).map((f) => readFileSync(f, 'utf8')).join('\n');
+  return [fichier, join(dossier, TYCOON_PHP), join(dossier, EQUIPE_PHP), join(dossier, RENOV_PHP)].filter(existsSync).map((f) => readFileSync(f, 'utf8')).join('\n');
 }
 
 // ---------- Comparaison ----------

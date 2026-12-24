@@ -343,4 +343,8 @@ Lot 1 du jeu sans fin : fontaine et objets, machines, agent d'entretien, caissie
 - Après Q08 : trois objectifs à la fois (maintenant, ce soir, grand projet) et le prochain achat, dans la salle et au PC. « Changer » est gratuit. Un titre tous les cinq objectifs.
 - Règles : `sim/goals.js`, textes : `data/goals.js`, affichage : `fp/goal-card.js`. État : `quests.sansFin` (`etat-v2.md`). Aucun effet sur la caisse ni sur la partie des clients, aucun changement du serveur.
 - Relecture : 7 constats, tous corrigés (`tests/tycoon/objectifs.test.mjs`).
-- Suite du lot 1 (objets de confort, machines, employés) : en cours, attend les règles du serveur.
+- En ligne : `gt-5c17e2b0`.
+
+## Lot 1, étape C (objets de confort) : codée le 24/12/2026, éteinte
+- Fontaine à eau, banc d'attente, poubelle, miroir sur pied, plante, distributeur : `sim/comfort.js`, rayon « Confort » du catalogue, tests `confort.test.mjs`. Interrupteur `LOT1.on` (`data/lot1.js`), à allumer après la mise en ligne du serveur.
+- Reste du lot 1 : rameur, barre de traction, banc incliné, agent d'entretien, caissier.

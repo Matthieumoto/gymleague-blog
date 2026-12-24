@@ -14,6 +14,13 @@ export const DEFS = Object.freeze({
   lat_pulldown: { id: 'lat_pulldown', name: 'Tirage vertical iso-latéral à disques', family: 'Machines à disques', w: 1.5, d: 1.9, use: { d: 2.6 }, provides: { lat: 1 }, capacity: 1, color: 0x1f2a44, resale: 18000 },
   leg_curl:     { id: 'leg_curl', name: 'Leg curl assis à disques', family: 'Machines à disques', w: 0.985, d: 1.9, use: { d: 2.6 }, provides: { legs: 1 }, capacity: 1, color: 0x3b3f46, resale: 12000 },
   wc:           { id: 'wc', name: 'Cabine WC et lavabo', family: 'Services', w: 1.6, d: 1.6, use: { d: 2.4 }, provides: { wc: 1 }, capacity: 1, color: 0xdfe3e8, resale: 2500 },
+  // Objets de confort (sim/comfort.js) : aucun exercice, un effet sur toute la salle dès qu'ils sont posés.
+  water_fountain: { id: 'water_fountain', name: 'Fontaine à eau', family: 'Confort', w: 0.37, d: 0.37, use: { d: 1.0 }, provides: {}, capacity: 1, comfort: true, color: 0x9fc6d8, resale: 2700 },
+  wait_bench:   { id: 'wait_bench', name: 'Banc d’attente', family: 'Confort', w: 1.4, d: 0.45, use: { d: 1.0 }, provides: {}, capacity: 1, comfort: true, color: 0x8a5a33, resale: 2000 },
+  bin:          { id: 'bin', name: 'Poubelle', family: 'Confort', w: 0.4, d: 0.4, use: { d: 0.9 }, provides: {}, capacity: 1, comfort: true, color: 0x3f8f5b, resale: 1100 },
+  wall_mirror:  { id: 'wall_mirror', name: 'Grand miroir sur pied', family: 'Confort', w: 1.2, d: 0.4, use: { d: 1.0 }, provides: {}, capacity: 1, comfort: true, color: 0x4a4f58, resale: 2500 },
+  plant:        { id: 'plant', name: 'Plante verte', family: 'Confort', w: 0.66, d: 0.73, use: { d: 1.2 }, provides: {}, capacity: 1, comfort: true, color: 0x3c7d3f, resale: 900 },
+  vending:      { id: 'vending', name: 'Distributeur de boissons et barres', family: 'Confort', w: 0.9, d: 0.8, use: { d: 1.6 }, provides: {}, capacity: 1, comfort: true, color: 0x2a5fb0, resale: 4000 },
 });
 
 // Offres : ce que le joueur achète. « delivers » = références livrées. Occasion : livrée tout de suite ; neuf : le lendemain.
@@ -34,6 +41,13 @@ export const OFFERS = Object.freeze({
   lat_pulldown_buy: { id: 'lat_pulldown_buy', name: 'Tirage vertical iso-latéral à disques', priceCents: 34000, delivers: ['lat_pulldown'], delay: 0 },
   leg_curl_buy: { id: 'leg_curl_buy', name: 'Leg curl assis à disques', priceCents: 24000, delivers: ['leg_curl'], delay: 0 },
   carry_kit:   { id: 'carry_kit', name: 'Kit de portage', priceCents: 9000, delivers: ['carry_lane'], delay: 0 },
+  // Lot 1 (data/lot1.js) : proposés seulement une fois l'interrupteur allumé.
+  bin_buy:            { id: 'bin_buy', name: 'Poubelle', priceCents: 2500, delivers: ['bin'], delay: 0, lot1: true, note: 'La salle se salit moins vite.' },
+  plant_buy:          { id: 'plant_buy', name: 'Plante verte', priceCents: 2000, delivers: ['plant'], delay: 0, lot1: true, note: 'Elle ne sert à rien. Elle est très belle.' },
+  wait_bench_buy:     { id: 'wait_bench_buy', name: 'Banc d’attente', priceCents: 4500, delivers: ['wait_bench'], delay: 0, lot1: true, note: 'On patiente plus longtemps au comptoir.' },
+  wall_mirror_buy:    { id: 'wall_mirror_buy', name: 'Grand miroir sur pied', priceCents: 5500, delivers: ['wall_mirror'], delay: 0, lot1: true, note: 'Les clients se sentent mieux accueillis.' },
+  water_fountain_buy: { id: 'water_fountain_buy', name: 'Fontaine à eau', priceCents: 6000, delivers: ['water_fountain'], delay: 0, lot1: true, note: 'Les clients attendent plus volontiers et restent un peu plus.' },
+  vending_buy:        { id: 'vending_buy', name: 'Distributeur de boissons et barres', priceCents: 9000, delivers: ['vending'], delay: 0, lot1: true, note: 'Chaque client laisse 0,40\u00a0€, jusqu’à 30 par soir.' },
 });
 // OFFERS[].delivers est copié tel quel par le serveur (GL_TYCOON_OFFER_DELIVERS, contrat etat-v2 §4 règle 12, test de parité).
 // Démonstration fournisseur (miroir serveur GL_TYCOON_DEMO_OFFER) : son tapis n'est jamais un exemplaire possédé, il est repris à

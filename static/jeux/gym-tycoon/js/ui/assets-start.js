@@ -1,5 +1,6 @@
 // Ce qu'il faut charger avant d'ouvrir la partie, et rien de plus : partie pure, testée avec le poids réel des fichiers (15 Mo au plus).
 // Les machines achetées ensuite et les corps des clients arrivent à la demande : assets.load(nom), people3d.createPerson.
+import { DEFS } from '../data/catalog.js';
 import { MODELS } from './assets-data.js';
 import { ROOM_SURFACES } from './pbr-data.js';
 import { HERO } from './people-data.js';
@@ -15,7 +16,8 @@ export const modelsFor = (def) => [def, ...(Object.hasOwn(WITH, def) ? WITH[def]
 // state : partie en cours (items, visitors, people). Avant l'ouverture : models (assets.preload), surfaces (pbr.load), people (people.load, le
 // héros du miroir). Juste après, salle affichée : after, les clients déjà présents, pour people3d.preload. Un club complet tient ainsi sous 15 Mo.
 export function startFiles(state = {}) {
-  const defs = (state.items ?? []).map((it) => it.def); const models = [...new Set([...FIXED, ...defs.flatMap(modelsFor)])];
+  const defs = (state.items ?? []).map((it) => it.def).filter((d) => !DEFS[d]?.comfort);      // objets de confort : leur modèle arrive après l'ouverture
+  const models = [...new Set([...FIXED, ...defs.flatMap(modelsFor)])];
   const after = Object.values(state.visitors ?? {}).filter((v) => v.state !== 'gone').map((v) => ({ personId: v.personId, name: state.people?.[v.personId]?.name }));
   return Object.freeze({ models: Object.freeze(models), surfaces: ROOM_SURFACES, people: Object.freeze([HERO]), after: Object.freeze(after) });
 }

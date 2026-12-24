@@ -1,4 +1,5 @@
 // État du club, caisse en centimes et registre, achats, pose. Tout est JSON : la sauvegarde sérialise cet objet tel quel.
+import { LOT1 } from '../data/lot1.js';
 import { CFG, at } from '../data/config.js';
 import { DEFS, OFFERS, DEMO_OFFER, isDemo } from '../data/catalog.js';
 import { ZONE_IDS } from '../data/renov.js';
@@ -45,7 +46,7 @@ export function loadState(json) {
 // --- Registre de caisse ----------------------------------------------------------
 // Toute variation de caisse a une écriture : identifiant unique, motif, journée. Rejouer la même écriture ne fait rien.
 export function addEntry(state, { type, cents, ref = '', period = null, note = '', def = null }) {
-  const id = `${type}:${ref}${period === null ? '' : `:${period}`}${['fixed_costs', 'consumables', 'close'].includes(type) ? `:d${state.day}` : ''}`;
+  const id = `${type}:${ref}${period === null ? '' : `:${period}`}${['fixed_costs', 'consumables', 'close', 'vending', 'salary', 'goal'].includes(type) ? `:d${state.day}` : ''}`;
   if (state.ledger.some((e) => e.id === id) || state.books?.once.includes(id)) return null;
   const e = { id, type, ref, period, day: state.day, t: Math.round(state.t), cents, note, ...(def ? { def } : {}) };
   state.ledger.push(e);
@@ -79,7 +80,7 @@ export function drainEvents(state) { const e = pendingQueue(state); state.pendin
 // --- Achats -----------------------------------------------------------------
 const uid = (state, p) => `${p}${state.nextUid++}`;
 export function availableOffers(state) {
-  return Object.values(OFFERS).filter((o) => !o.hidden && (o.tutorial ? state.quests.flags.tutorialShop === o.id || state.quests.flags.tutorialShop === 'all' : state.flags.catalogOpen));
+  return Object.values(OFFERS).filter((o) => !o.hidden && (!o.lot1 || LOT1.on) && (o.tutorial ? state.quests.flags.tutorialShop === o.id || state.quests.flags.tutorialShop === 'all' : state.flags.catalogOpen));
 }
 
 // Lots de la réouverture : un seul au départ. Une fois la salle ouverte, vélo et kettlebells s'achètent et se rachètent ; les haltères y ont déjà leur offre.
@@ -101,7 +102,7 @@ export function tutorialBlock(state, offer) {
 
 export function buyOffer(state, offerId, { requestId = null } = {}) {
   const offer = OFFERS[offerId];
-  if (!offer) return { ok: false, message: 'Offre inconnue.' };
+  if (!offer || (offer.lot1 && !LOT1.on)) return { ok: false, message: 'Offre inconnue.' };
   const rid = requestId ?? `p${(state.purchaseSeq = (state.purchaseSeq ?? 0) + 1)}`;
   if (state.ledger.some((e) => e.id === `purchase:${rid}`)) return { ok: true, duplicate: true };   // même demande : jamais payée deux fois
   const allowed = offer.tutorial ? (state.quests.flags.tutorialShop === offerId || state.quests.flags.tutorialShop === 'all') : state.flags.catalogOpen;
@@ -164,7 +165,7 @@ export function placeItem(state, { uid: invUid = null, itemId = null, x, z, rot 
   if (!check.ok) return check;
   if (inv) {
     state.inventory = state.inventory.filter((i) => i.uid !== invUid);
-    item = { id: uid(state, 'i'), def: defId, stored: false, serviceable: true, x, z, rot, level: 1, wear: 0, dirt: defId === 'wc' && !(state.quests.flags.cleanWc && state.quests.flags.cleanSink) ? 0.85 : 0.05, status: 'ok', offer: inv.offer, water: defId !== 'wc' || Boolean(state.quests.flags.water), demo: isDemo(inv) };
+    item = { id: uid(state, 'i'), def: defId, stored: false, serviceable: true, x, z, rot, level: 1, wear: 0, dirt: DEFS[defId].comfort ? 0 : defId === 'wc' && !(state.quests.flags.cleanWc && state.quests.flags.cleanSink) ? 0.85 : 0.05, status: 'ok', offer: inv.offer, water: defId !== 'wc' || Boolean(state.quests.flags.water), demo: isDemo(inv) };
     state.items.push(item);
   } else {
     Object.assign(item, { x, z, rot, stored: false });

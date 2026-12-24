@@ -30,7 +30,7 @@ test('machines possibles : posées, avec leur kit, libres ; casiers et WC jamais
 
 test('les neuf machines du catalogue ont leur exercice, leurs trois charges et leur rythme ; les parts d’un exercice font 1', async () => {
   const { DEFS } = await S('data/catalog.js'); const { EXERCISES, REPS } = await S('data/training.js'); const t = await S('sim/training.js'); const st = await S('sim/state.js');
-  assert.deepEqual(Object.keys(EXERCISES).sort(), Object.keys(DEFS).filter((d) => !['lockers', 'wc'].includes(d)).sort());
+  assert.deepEqual(Object.keys(EXERCISES).sort(), Object.keys(DEFS).filter((d) => !['lockers', 'wc'].includes(d) && !DEFS[d].comfort).sort());
   for (const [force, endurance, mobilite] of [[500, 500, 500], [4000, 4000, 4000], [10000, 10000, 10000]]) {
     const s = st.createState(); s.body = { ...(await S('sim/body.js')).freshBody(), force, endurance, mobilite };
     for (const ex of Object.values(EXERCISES)) {

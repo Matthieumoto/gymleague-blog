@@ -21,7 +21,7 @@ const NOEUD = Object.freeze({ bench: ['barre', true], treadmill: ['bouton_arret'
 const milieu = (def, id) => { if (!id) return { x: 0, y: 0, z: 0 }; const { boxes } = PIECES[def].pieces.find((p) => p.id === id); const b = boxes[0]; return { x: 0, y: (b.y0 + b.y1) / 2, z: (b.z0 + b.z1) / 2 }; };
 const noeud = (def, nom) => { const f = readFileSync(join(JEU, `assets/models/${def}.glb`)); const { nodes } = JSON.parse(f.subarray(20, 20 + f.readUInt32LE(12))); const [x, y, z] = nodes.find((n) => n.name === nom).translation; return { x, y, z }; };
 
-test('sens : toutes les machines du catalogue sont vérifiées', () => { assert.deepEqual(Object.keys(ARRIVEE).sort(), Object.keys(DEFS).sort()); });
+test('sens : toutes les machines du catalogue sont vérifiées', () => { assert.deepEqual(Object.keys(ARRIVEE).sort(), Object.keys(DEFS).filter((d) => !DEFS[d].comfort).sort()); });
 
 for (const [def, [devant, fond]] of Object.entries(ARRIVEE)) test(`sens : ${DEFS[def].name} (${def}), on arrive du bon côté, aux quatre rotations`, () => {
   for (let rot = 0; rot < 4; rot += 1) {

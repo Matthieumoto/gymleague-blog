@@ -110,6 +110,28 @@ const BUILDERS = {
     for (let i = 0; i < 4; i += 1) { g.add(box(0.48, 1.8, 0.45, fr, -0.75 + i * 0.5, 0, 0)); g.add(box(0.4, 1.6, 0.02, M(0xa7adb6), -0.75 + i * 0.5, 0.1, -0.235)); g.add(box(0.03, 0.12, 0.03, BLACK(), -0.63 + i * 0.5, 0.9, -0.26)); }
     return g;
   },
+  // Objets de confort : formes simples, sans fichier à charger.
+  water_fountain(def) {
+    const g = new THREE.Group(); g.add(box(0.38, 0.95, 0.36, M(0xeef2f5, { metalness: 0.1 })), box(0.26, 0.05, 0.05, STEEL(), 0, 0.72, -0.19), box(0.3, 0.3, 0.02, BLACK(), 0, 0.5, -0.185));
+    g.add(cyl(0.15, 0.4, M(def.color, { transparent: true, opacity: 0.7, roughness: 0.15 }), 0, 1.16, 0)); return g;
+  },
+  wait_bench(def) {
+    const g = new THREE.Group(); const wood = M(def.color, { roughness: 0.8, metalness: 0 });
+    for (const z of [-0.14, 0, 0.14]) g.add(box(1.4, 0.04, 0.12, wood, 0, 0.42, z)); for (const x of [-0.55, 0.55]) g.add(box(0.06, 0.42, 0.38, BLACK(), x, 0, 0)); return g;
+  },
+  bin(def) { const g = new THREE.Group(); g.add(cyl(0.17, 0.62, M(def.color), 0, 0.31, 0), cyl(0.18, 0.06, BLACK(), 0, 0.65, 0), box(0.18, 0.03, 0.1, STEEL(), 0, 0.68, 0)); return g; },
+  wall_mirror(def) {
+    const g = new THREE.Group(); const fr = M(def.color); g.add(box(1.2, 1.8, 0.05, fr, 0, 0.1, 0), box(1.1, 1.7, 0.01, M(0xc9d8e2, { roughness: 0.08, metalness: 0.9 }), 0, 0.15, -0.03));
+    for (const x of [-0.5, 0.5]) g.add(box(0.06, 0.1, 0.38, fr, x, 0, 0)); return g;
+  },
+  plant(def) {
+    const g = new THREE.Group(); g.add(cyl(0.16, 0.32, M(0xb5653a, { roughness: 0.9, metalness: 0 }), 0, 0.16, 0));
+    for (let i = 0; i < 7; i += 1) { const a = i * 0.9; g.add(tube([0, 0.3, 0], [Math.cos(a) * 0.2, 0.75 + (i % 3) * 0.2, Math.sin(a) * 0.2], 0.03, M(def.color, { roughness: 0.8, metalness: 0 }))); } return g;
+  },
+  vending(def) {
+    const g = new THREE.Group(); g.add(box(0.9, 1.83, 0.74, M(def.color), 0, 0, 0.03), box(0.58, 1.25, 0.02, M(0x16202c, { roughness: 0.15 }), -0.12, 0.45, -0.35), box(0.5, 0.16, 0.02, BLACK(), -0.12, 0.16, -0.35), box(0.14, 0.3, 0.02, STEEL(), 0.32, 0.95, -0.35));
+    const cans = [0xd9483b, 0xf2b63c, 0x47a86b]; for (let r = 0; r < 4; r += 1) for (let c = 0; c < 4; c += 1) g.add(box(0.08, 0.17, 0.01, M(cans[(r + c) % 3]), -0.33 + c * 0.14, 0.53 + r * 0.29, -0.365)); return g;
+  },
   wc(def) {
     const g = new THREE.Group(); const w = M(0xf3f4f6, { roughness: 0.3, metalness: 0 });
     g.add(box(1.5, 0.04, 1.5, M(0xe3e6ea, { roughness: 0.8, metalness: 0 })));

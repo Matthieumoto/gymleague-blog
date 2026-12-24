@@ -21,7 +21,7 @@ const QUARTER = Math.PI / 2;
 const BUILD_SEC = 1.9;               // durée de la fabrication
 const DOOR_EASE = 5;                 // 1/s : porte de casier, de cabine
 const CABIN_PARTS = Object.freeze(['porte', 'abattant']); const CABIN_LINGER = 1;      // cabine WC ; s : la cuvette propre se voit un instant avant que la porte se referme
-const NO_LED = Object.freeze(['carry_lane', 'lockers', 'wc']);      // ni libre ni occupé
+const NO_LED = Object.freeze(['carry_lane', 'lockers', 'wc', 'water_fountain', 'wait_bench', 'bin', 'wall_mirror', 'plant', 'vending']);      // ni libre ni occupé
 const NO_SHADE = Object.freeze(['carry_lane']);                     // un tapis au ras du sol n'a pas d'ombre de contact
 const RETRY = Object.freeze({ first: 10, most: 160 });              // s avant de redemander un fichier manquant ; le délai double à chaque échec
 const SCREEN = Object.freeze({ treadmill: 'tapis', bike_upright: 'velo' });

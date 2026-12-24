@@ -2,6 +2,7 @@
 // chaque réponse du joueur à une main levée. Lectures pures : sim/visits.js décide, sim/signals.js montre, avec les mêmes calculs.
 import { CFG } from '../data/config.js';
 import { DEFS } from '../data/catalog.js';
+import { extraPatience } from './comfort.js';
 import { walkGrid, findPath, accessPoint, layoutVersion, pathLength } from './geometry.js';
 
 const LEAVE_MARGIN_SEC = 120;       // s de jeu gardées entre la fin prévue de la séance et l'heure du départ
@@ -52,7 +53,8 @@ const cost = (c) => c.wait + c.travel + (1 - c.weight) * 240;
 export const rankStations = (state, usable, personId) => usable.map((c) => ({ ...c, wait: estWait(state, c.it, personId) })).sort((a, b) => cost(a) - cost(b));
 
 // Attente que la personne accepte d'elle-même : ce qui reste de sa patience.
-export const patienceLeft = (state, v) => Math.max(0, state.people[v.personId].patienceMin * 60 - v.waitSec);
+export const patienceOf = (state, v) => state.people[v.personId].patienceMin * 60 + extraPatience(state);
+export const patienceLeft = (state, v) => Math.max(0, patienceOf(state, v) - v.waitSec);
 // « Attendre » tient : le poste se libère assez tôt pour faire l'exercice en entier avant son heure de départ.
 export const fitsBeforeLeaving = (state, v, step, wait) => wait <= v.leaveBy - state.t - step.min * 60 - LEAVE_MARGIN_SEC;
 // Autre exercice encore à faire dont un poste se libère à temps ; pending : ses étapes à faire, celle du moment exclue.

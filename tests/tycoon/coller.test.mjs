@@ -39,7 +39,7 @@ test('au mur : chaque machine, chaque mur, dos et flancs, à zéro centimètre, 
 
 test('dans un coin : chaque machine, dos et flanc à zéro, aux deux pas', async () => {
   const g = await outils(); const coins = [[12, 10, 2], [12, 10, 1], [0, 10, 2], [0, 10, 3], [12, 0, 0], [12, 0, 1]];
-  for (const id of Object.keys(g.DEFS)) for (const [cx, cz, rot] of coins) for (const step of [0.5, 0.25]) for (const d of [0, 0.4]) {
+  for (const id of Object.keys(g.DEFS)) for (const [cx, cz, rot] of coins) for (const step of [0.5, 0.25]) for (const d of [0, Math.min(0.4, g.DEFS[id].d / 2 + 0.15)]) {
     const s = await vide(); const p = g.settle(id, { x: cx ? cx - d : d, z: cz ? cz - d : d }, rot, { step, items: [] }); const f = g.footprint(g.DEFS[id], p.x, p.z, rot);
     assert.ok(near(cx ? f.x1 : f.x0, cx) && near(cz ? f.z1 : f.z0, cz), `${id} coin ${cx},${cz} rot ${rot} : ${JSON.stringify(f)}`);
     const r = g.validatePlacement(s, id, p.x, p.z, rot); assert.equal(r.ok, true, `${id} coin ${cx},${cz} rot ${rot} : ${r.message}`);

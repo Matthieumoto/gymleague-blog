@@ -3,6 +3,7 @@
 // les deux offre par offre (tests/tycoon/bureau-boutique.test.mjs).
 import { CFG } from '../../data/config.js';
 import { DEFS, OFFERS } from '../../data/catalog.js';
+import { LOT1 } from '../../data/lot1.js';
 import { availableOffers, tutorialBlock } from '../../sim/state.js';
 
 const NB = '\u00a0';
@@ -20,6 +21,8 @@ export const SHELVES = Object.freeze([
   { id: 'all', label: 'Tout', has: () => true }, { id: 'cardio', label: 'Cardio', has: inFamily('Cardio') }, { id: 'free', label: 'Charges libres', has: inFamily('Charges libres', 'Circuit 8') },
   { id: 'machines', label: 'Machines', has: inFamily('Machines guidées', 'Machines à disques') }, { id: 'services', label: 'Services', has: inFamily('Services') },
 ]);
+const COMFORT_SHELF = Object.freeze({ id: 'comfort', label: 'Confort', has: inFamily('Confort') });
+export const shelves = () => (LOT1.on ? [...SHELVES, COMFORT_SHELF] : SHELVES);
 
 export const gainOf = (def) => Object.entries(DEFS[def].provides).filter(([k]) => GAINS[k]).map(([k, n]) => `+${n}${NB}${GAINS[k]}`).join(', ');
 export const sizeText = (def) => `${meters(DEFS[def].w)} × ${meters(DEFS[def].d)}${NB}m`;
@@ -66,7 +69,7 @@ export function offerView(state, offer, { objective = null } = {}) {
   return Object.freeze({
     id: offer.id, name, gain, note: offer.note ?? ownedNote(state, offer), def: main.id, defs, priceCents: offer.priceCents, size: defs.map(sizeText).join(' + '),
     tag: tagOf(state, offer, defs, isWanted && wanted.length > 1), wanted: isWanted, missing: 0, share: 1, reason: '', ...availability(state, offer),
-    spoken: `${name}, ${offer.priceCents ? `${offer.priceCents / 100} euros` : 'gratuit'}, ${gain}, ${defs.map((d) => `${meters(DEFS[d].w)} sur ${meters(DEFS[d].d)} mètres`).join(' et ')}`,
+    spoken: `${name}, ${offer.priceCents ? `${offer.priceCents / 100} euros` : 'gratuit'}, ${gain || offer.note}, ${defs.map((d) => `${meters(DEFS[d].w)} sur ${meters(DEFS[d].d)} mètres`).join(' et ')}`,
   });
 }
 // Offres du moment. order : identifiants dans l'ordre déjà affiché ; une carte ne bouge pas, une nouvelle offre arrive à la fin.

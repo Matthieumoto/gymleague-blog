@@ -4,7 +4,7 @@ import { CFG } from '../data/config.js';
 import { DEFS } from '../data/catalog.js';
 import { nextFloat } from './rng.js';
 import { findPath, accessPoint, queueSpot, OUTSIDE_SPAWN, COUNTER_QUEUE, COUNTER_STAND, KIOSK, BADGE_SPOT, DOOR } from './geometry.js';
-import { gridFor, resetPathCache, walkSpeed, reservedAgainst, candidates, usableOf, rankStations, patienceLeft, fitsBeforeLeaving, meanwhile } from './stations.js';
+import { gridFor, resetPathCache, walkSpeed, reservedAgainst, candidates, usableOf, rankStations, patienceOf, patienceLeft, fitsBeforeLeaving, meanwhile } from './stations.js';
 import { emit, breakdownsEnabled } from './state.js';
 import { hasAccess } from './contracts.js';
 import { nextId } from './ids.js';
@@ -16,6 +16,7 @@ import { THOUGHTS } from '../data/texts.js';
 import { say, thought } from './thoughts.js';
 import { visitFinished } from './reputation.js';
 import { diceFor } from './curious.js';
+import { counterPatience, dirtFactor, extraStay, welcome } from './comfort.js';
 export { thought, resetPathCache, walkSpeed };
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -37,7 +38,7 @@ export function spawnVisit(state, person, { callback = false } = {}) {
   const v = {
     id: nextId(state, 'visit'), personId: person.id, day: state.day, t0: Math.round(state.t), state: 'approach', x: OUTSIDE_SPAWN.x + (nextFloat(diceFor(state, person.id, state.day)) - 0.5), z: OUTSIDE_SPAWN.z,
     path: null, pathI: 0, timeline: [], steps: person.steps.map((s) => ({ ...s, status: 'todo', waitSec: 0, deferred: false, cause: null })), stepIdx: -1,
-    waitSec: 0, cleanSamples: [], service: 0.8, noLocker: false, member, trial: false, badge: member, callback, stationId: null, lockerId: null, leaveBy: Math.round(state.t) + person.limitMin * 60,
+    waitSec: 0, cleanSamples: [], service: welcome(state, 0.8), noLocker: false, member, trial: false, badge: member, callback, stationId: null, lockerId: null, leaveBy: Math.round(state.t) + person.limitMin * 60 + extraStay(state),
     timer: 0, counterWait: 0, decision: null, closed: false, willing: false, promiseId: null, reserved: false, score: null,
   };
   state.visits[v.id] = v; state.visitors[v.id] = v; person.visits.push(v.id); person.lastVisitDay = state.day;
@@ -206,7 +207,7 @@ export function stepVisitor(state, v, dt) {
     case 'counter_wait': {
       if (keepSpot(state, v, queuedSpot(state, v))) walk(state, v, dt);
       v.counterWait += dt;
-      if (v.counterWait > CFG.counterPatienceSec) {
+      if (v.counterWait > counterPatience(state, CFG.counterPatienceSec)) {
         state.queue = state.queue.filter((x) => x !== v.id); v.state = 'leaving'; v.path = null; v.service = 0; v.left = 'before_badge';
         thought(state, v, 'COUNTER'); log(state, v, 'left_before_badge'); emit(state, 'QueueAbandoned', { visit: v.id, cause: 'COUNTER' });
       }
@@ -243,7 +244,7 @@ export function stepVisitor(state, v, dt) {
       const it = state.items.find((i) => i.id === v.stationId);
       if (!it) { v.state = 'choose'; break; }
       if (it.status === 'broken') { thought(state, v, 'BROKEN', { need: v.steps[v.stepIdx].need }); finishStep(state, v, 'missed', 'BROKEN'); v.state = 'choose'; break; }
-      if (v.waitSec > p.patienceMin * 60 && !(v.decision === 'wait')) {
+      if (v.waitSec > patienceOf(state, v) && !(v.decision === 'wait')) {
         const s = v.steps[v.stepIdx]; const cause = givenUp(state, v, s, it);
         emit(state, 'QueueAbandoned', { visit: v.id, need: s.need, cause });
         thought(state, v, cause, { need: s.need, min: Math.round(v.waitSec / 60) });
@@ -255,7 +256,7 @@ export function stepVisitor(state, v, dt) {
     case 'use': {
       const it = state.items.find((i) => i.id === v.stationId);
       v.timer -= dt;
-      if (it) { it.wear = Math.min(1, it.wear + dt / 3600 * 0.02); it.dirt = Math.min(1, it.dirt + dt / 3600 * 0.12); if (v.timer < 0) it.until = state.t; }
+      if (it) { it.wear = Math.min(1, it.wear + dt / 3600 * 0.02); it.dirt = Math.min(1, it.dirt + dt / 3600 * 0.12 * dirtFactor(state)); if (v.timer < 0) it.until = state.t; }
       if (v.timer <= 0) {
         const s = v.steps[v.stepIdx];
         log(state, v, 'end', { need: s.need }); emit(state, 'StepCompleted', { visit: v.id, need: s.need });
@@ -280,7 +281,7 @@ export function stepVisitor(state, v, dt) {
       keepSpot(state, v, queuedSpot(state, v));
       if (!walk(state, v, dt) && v.counterWait === 0) break;
       v.counterWait += dt;
-      if (v.counterWait > CFG.counterPatienceSec) { state.queue = state.queue.filter((x) => x !== v.id); log(state, v, 'lost_sale'); emit(state, 'SaleLost', { visit: v.id, person: p.id }); leaveWithReason(state, v); }
+      if (v.counterWait > counterPatience(state, CFG.counterPatienceSec)) { state.queue = state.queue.filter((x) => x !== v.id); log(state, v, 'lost_sale'); emit(state, 'SaleLost', { visit: v.id, person: p.id }); leaveWithReason(state, v); }
       break;
     }
     case 'leaving': {
