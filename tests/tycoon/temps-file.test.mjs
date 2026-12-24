@@ -72,16 +72,16 @@ async function commande(reglages, fn) {
     const image = (s, o = {}) => { for (let k = 0; k < Math.round(s / DT); k += 1) { g.advance(DT); c.frame(DT, { free: true, ...o }); } }; return await fn({ g, c, vu, image });
   } finally { env.restore(); }
 }
-test('mains libres une seconde : le temps file tout seul, l’heure dit son allure, une ligne l’explique une fois ; un geste l’arrête à l’image même', async () => {
-  await commande({ rush: true }, ({ g, vu, image }) => {
+test('réglage activé, mains libres une seconde : le temps file tout seul, l’heure dit son allure, une ligne l’explique une fois ; un geste l’arrête à l’image même', async () => {
+  await commande({ autoRush: true }, ({ g, vu, image }) => {
     image(0.9); assert.equal(g.haste, 1); image(1.3); assert.equal(g.haste, 8); assert.equal(vu.rates.at(-1), 8); assert.ok(vu.rates.length <= 8 && vu.rates.every((r, i) => !i || r > vu.rates[i - 1]), `${vu.rates}`); assert.deepEqual(vu.dits, ['Rien ne t’attend : le temps file.']); assert.deepEqual(vu.sourd, [true]);
     image(DT, { free: false }); image(DT, { free: false }); assert.equal(g.haste, 1); assert.equal(vu.rates.at(-1), 0); assert.deepEqual(vu.sourd, [true, false]); assert.deepEqual(vu.vite, [true, false]); image(2.5); assert.equal(g.haste, 8); assert.equal(vu.dits.length, 1, 'dit une seule fois'); assert.ok(!vu.invites.some(Boolean), 'rien à tenir : pas d’invite');
   });
 });
-test('réglage coupé : rien ne file, l’invite revient, et la touche F fait la même chose à la demande', async () => {
-  await commande({ rush: false }, ({ g, c, vu, image }) => { image(4); assert.equal(g.haste, 1); while (!vu.invites.some(Boolean)) image(0.5); assert.match(vu.invites.at(-1), /Tenir.*F.*laisser passer/); c.begin(); image(1.2); assert.equal(g.haste, 8); assert.equal(vu.rates.at(-1), 8); c.end(); image(DT * 2); assert.equal(g.haste, 1); assert.equal(vu.rates.at(-1), 0); });
+test('réglage de départ : rien ne file, l’invite revient, et la touche F fait la même chose à la demande', async () => {
+  await commande({}, ({ g, c, vu, image }) => { image(4); assert.equal(g.haste, 1); while (!vu.invites.some(Boolean)) image(0.5); assert.match(vu.invites.at(-1), /Tenir.*F.*laisser passer/); c.begin(); image(1.2); assert.equal(g.haste, 8); assert.equal(vu.rates.at(-1), 8); c.end(); image(DT * 2); assert.equal(g.haste, 1); assert.equal(vu.rates.at(-1), 0); });
 });
-test('pastille de l’heure et réglage : l’allure s’affiche à côté de l’heure, le réglage est gardé et activé par défaut', async () => {
+test('pastille de l’heure et réglage : l’allure s’affiche à côté de l’heure, le réglage est coupé par défaut, même pour qui avait l’ancien', async () => {
   const { installFakeDocument } = await import('./helpers/fake-dom.mjs'); const env = installFakeDocument(); try { const { createStatusView } = await S('fp/status.js'); const v = createStatusView(); v.set({ clock: '18 h 12', day: 2 }); v.fast(true); v.haste(8); assert.equal(v.el.dataset.fast, 'true'); assert.match(v.el.textContent, /18 h 12.*×8/); v.fast(false); v.haste(0); assert.equal(v.el.dataset.fast, 'false'); } finally { env.restore(); }
-  const { DEFAULT_SETTINGS, sanitizeSettings } = await S('fp/settings.js'); const { SETTINGS_TABS } = await S('fp/pause-menu.js'); assert.equal(DEFAULT_SETTINGS.rush, true); assert.equal(sanitizeSettings({ rush: false }).rush, false); assert.equal(sanitizeSettings({ rush: 'x' }).rush, true); assert.ok(SETTINGS_TABS.some((t) => t.items.includes('rush')));
+  const { DEFAULT_SETTINGS, sanitizeSettings } = await S('fp/settings.js'); const { SETTINGS_TABS } = await S('fp/pause-menu.js'); assert.equal(DEFAULT_SETTINGS.autoRush, false); assert.equal(sanitizeSettings({ rush: true }).autoRush, false, 'ancien choix enregistré'); assert.equal(sanitizeSettings({ autoRush: true }).autoRush, true); assert.ok(SETTINGS_TABS.some((t) => t.items.includes('autoRush')));
 });

@@ -26,7 +26,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   wipeSeen: false,         // l'essuyage des machines a été dit, ou déjà fait (fp/wipenote.js)
   reticle: 'medium',
   holdMode: 'hold',
-  rush: true,              // le temps file tout seul quand rien n'attend le joueur (ui/waitctl.js, ui/lullctl.js)
+  autoRush: false,         // le temps file sans tenir F quand rien n'attend (ui/waitctl.js). L'ancien nom, rush, était activé pour tout le monde : il n'est plus lu
   assist: false,           // nettoyage assisté : maintenir la touche suffit, sans bouger la souris
   steady: false,           // série sans rythme : maintenir la touche fait toute la série
   volume: 0.8,
@@ -65,7 +65,7 @@ const CHECKS = Object.freeze({
   reticle: (v) => (RETICLE_SIZES.includes(v) ? v : DEFAULT_SETTINGS.reticle),
   assist: (v) => (typeof v === 'boolean' ? v : DEFAULT_SETTINGS.assist),
   steady: (v) => v === true,
-  rush: (v) => (typeof v === 'boolean' ? v : DEFAULT_SETTINGS.rush),
+  autoRush: (v) => v === true,
   holdMode: (v) => (HOLD_MODES.includes(v) ? v : DEFAULT_SETTINGS.holdMode),
   keys: (v) => sanitizeKeys(v),
 });

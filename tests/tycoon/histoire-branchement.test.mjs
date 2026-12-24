@@ -80,11 +80,11 @@ test('première nuit : pousser vers la rue plus d’une seconde, rideau levé, u
   await monde(await finDeNuit(), ({ n, image, fp }) => { Object.assign(fp.body, { x: 6, z: 0.3, yaw: Math.PI }); image(200, { actions: { forward: true } }); assert.deepEqual(n.messages, [], 'le jour, plus rien'); });
 });
 
-test('touche F : l’invite après six secondes sans rien, puis la touche ; quelqu’un arrive : le temps reprend son pas et il faut rappuyer', async () => {
-  // Trop près du premier client pour que l'horloge avance d'elle-même (sim/lull.js) : la touche reste seule en jeu.
-  const presque = async () => { const g = await etatApresQ03(); g.state.t = 18 * 3600 + 10 * 60 + 10; return g; }; await monde(await etatApresQ03(), ({ story, n, image }) => { image(170); assert.equal(story.lull, false); image(20); assert.deepEqual([story.lull, story.waiting, n.attente], [true, true, []], 'à 18 h 00, tout prêt : l’horloge part seule, sans invite'); });
+test('touche F : l’invite après deux secondes sans rien, puis la touche ; quelqu’un arrive : le temps reprend son pas et il faut rappuyer', async () => {
+  // Trop près du premier client pour que l'horloge défile d'un coup (sim/lull.js) : seule l'allure change.
+  const presque = async () => { const g = await etatApresQ03(); g.state.t = 18 * 3600 + 10 * 60 + 10; return g; }; await monde(await etatApresQ03(), ({ story, n, image }) => { image(600); assert.deepEqual([story.lull, story.waiting, n.attente], [false, false, ['Tenir F : laisser passer le temps']], 'à 18 h 00, tout prêt : rien ne part seul'); story.wait('start'); image(29); assert.equal(story.lull, false); image(4); assert.equal(story.lull, true); });
   await monde(await presque(), ({ story, n, image, g }) => {
-    image(350); assert.deepEqual(n.attente, []); image(20); assert.deepEqual(n.attente, ['Tenir F : laisser passer le temps']); story.wait('start'); image(1); assert.deepEqual([story.waiting, g.effectiveSpeed, n.vite], [true, 'wait', [true]]); assert.equal(n.attente.at(-1), null, 'la touche est tenue : l’invite s’efface');
+    image(110); assert.deepEqual(n.attente, []); image(20); assert.deepEqual(n.attente, ['Tenir F : laisser passer le temps']); story.wait('start'); image(1); assert.deepEqual([story.waiting, g.effectiveSpeed, n.vite], [true, 'wait', [true]]); assert.equal(n.attente.at(-1), null, 'la touche est tenue : l’invite s’efface');
     const { signals } = g; g.signals = () => [{ kind: 'counter', id: 'x' }]; image(1); assert.deepEqual([story.waiting, g.waiting, n.vite, n.laches], [false, false, [true, false], ['wait']]); g.signals = signals; story.wait('end'); image(370); assert.equal(story.waiting, false); assert.equal(n.attente.at(-1), 'Tenir F : laisser passer le temps'); image(1, { busy: true }); assert.equal(n.attente.at(-1), null, 'un écran est ouvert');
   });
   await monde(await presque(), ({ story, n, image }) => { image(370); assert.equal(n.attente.at(-1), 'F : laisser passer le temps'); story.wait('start'); image(1); assert.equal(n.attente.at(-1), 'F : arrêter'); story.wait('end'); image(1); assert.equal(story.waiting, false); }, { holdMode: 'toggle' });

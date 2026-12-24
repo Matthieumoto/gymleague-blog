@@ -1,9 +1,9 @@
 // « Laisser passer le temps » (H52), câblé : l'invite paraît quand plus rien n'attend depuis un moment ; la touche tenue fait passer le temps huit fois
-// plus vite, trois fois avant la première cliente du premier soir. Le temps file aussi de lui-même quand rien n'attend le joueur (réglage « Accélérer quand rien ne se passe »). Dès que
-// quelqu'un a besoin de lui, le temps reprend son pas tout seul. Aucune règle : game.canWait() et game.setRush() décident (sim/rush.js).
+// plus vite, trois fois avant la première cliente du premier soir. Il ne file seul que si le joueur l'a demandé (réglage « Accélérer sans tenir la touche », coupé au départ). Dès que
+// quelqu'un a besoin de lui, ou qu'une phrase se lit près de lui, le temps reprend son pas tout seul. Aucune règle : game.canWait() et game.setRush() décident (sim/rush.js).
 import { LULL_TEXT } from '../data/texts.js';
 
-export const IDLE_SEC = 6;           // s réelles sans rien à faire avant l'invite
+export const IDLE_SEC = 2;           // s réelles sans rien à faire avant l'invite
 const CALM_SEC = 1;                  // s de calme avant que le temps file de lui-même
 const TEXT = Object.freeze({ hold: ['Tenir\u00a0', '\u00a0: laisser passer le temps'], toggle: ['', '\u00a0: laisser passer le temps'], stop: ['', '\u00a0: arrêter'] });
 
@@ -28,9 +28,9 @@ export function createWaitControl({ game, shell, drop = () => {} }) {
     // Le temps ne peut pas s'accélérer tout de suite après l'heure qui a défilé : une ligne le dit, au lieu d'une touche muette.
     explain() { if (game.heldBack()) hud.flash(Object.keys(game.state.visitors).length ? LULL_TEXT.early : LULL_TEXT.soon); },
     // Une image. free : le joueur est aux commandes, sans écran ni moment d'histoire en cours ; hands : de même, ou vue plan, et rien à fêter ; leaping :
-    // l'heure défile d'un coup (ui/lullctl.js), la touche reste tenue.
-    frame(dt, { free, hands = free, leaping = false }) {
-      calm = hands && shell.settings.rush !== false && game.canWait() ? calm + dt : 0; const rush = game.setRush(calm >= CALM_SEC);
+    // l'heure défile d'un coup (ui/lullctl.js), la touche reste tenue. reading : une phrase vient de paraître près de lui, l'allure est normale le temps de la lire.
+    frame(dt, { free, hands = free, leaping = false, reading = false }) {
+      if (on) game.setWaiting(!reading); calm = hands && !reading && shell.settings.autoRush === true && game.canWait() ? calm + dt : 0; const rush = game.setRush(calm >= CALM_SEC);
       if (on && !leaping && !(free && game.canWait())) stop(); const rate = Math.round(game.haste); show(on || (rush && rate > 1), rate);
       idle = !on && !rush && free && game.canWait() ? idle + dt : 0;
       paint(on ? (toggles() ? 'stop' : null) : idle >= IDLE_SEC ? (toggles() ? 'toggle' : 'hold') : null);

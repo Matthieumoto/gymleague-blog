@@ -18,11 +18,11 @@ export function progressViews() {
 export function createProgress({ views, game, renderer, shell, fp, still, held, drop, tell }) {
   const label = (action) => shell.keyLabel(shell.settings.keys[action]); views.setLabels(() => ({ act: label('interact'), leave: label('train'), left: '←', right: '→' }));
   const train = createTrainControl({ game, renderer, shell, fp, still, held, drop, view: views.train }); const repute = createReputeControl({ game, view: views.repute, audio: shell.audio, hud: shell.hud, show: (r) => renderer.gifts?.show(r), act: () => label('interact') });
-  const isMachine = (t) => t?.kind === 'item'; const toWipe = (id) => game.wipe(id).ok; const offered = () => isMachine(fp.target) && train.can(fp.target.id);
+  const isMachine = (t) => t?.kind === 'item'; const toWipe = (id) => game.wipe(id).ok;
   return {
     get busy() { return train.busy; }, get phase() { return train.phase; }, events: repute.events, key: train.key, look: train.look, camera: train.camera, leave: train.leave, reset: train.reset,
     // « S'entraîner » est proposé sous ses yeux : le temps ne saute pas. toLearn : sa toute première série l'attend, l'horloge patiente plus longtemps.
-    get offered() { return offered(); }, get toLearn() { return !game.hasSeen('serie') && game.trainable().some((m) => m.ok); },
+    get toLearn() { return !game.hasSeen('serie') && game.trainable().some((m) => m.ok); },
     // Invite d'une machine : propre et libre, la touche d'action lance la série ; à essuyer, une autre touche le fait, même en visant une pièce déjà propre.
     invite(t, invite) { if (!invite || !isMachine(t) || !train.can(t.id)) return invite; return invite.info && !toWipe(t.id) ? { text: SET_UI.prompt, move: invite.move } : { ...invite, train: true }; },
     // Machine visée : vrai si le joueur s'y installe. aloud : dire pourquoi non ; quelqu'un qui attend se dit toujours. wiping : par la touche qui essuie,

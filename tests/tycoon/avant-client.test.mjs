@@ -5,20 +5,21 @@ import assert from 'node:assert/strict';
 import { S, etatApresQ03, clubEquipe } from './helpers.mjs';
 
 const DT = 1 / 60; const servir = (g, type = 'sell') => { for (const v of g.atCounter()) if (!g.serve(v.id, type === 'sell' ? { type, payment: 'card' } : { type }).ok) g.serve(v.id, { type: 'trial' }); const w = g.waitingDecision(); if (w) g.intervene(w.id, 'wait'); const F = g.state.quests.flags; if (F.leakStarted && !F.leakFixed) for (const id of ['leak_close', 'leak_clean', 'leak_open']) g.interact(id); if (g.curtain().ready) g.interact('curtain_down'); };
-// Attente vraie, comme dans le jeu : la commande de l'interface, image par image. Renvoie les secondes réelles jusqu'au premier client.
-async function attente(g, { toDo = () => false, hold = () => false, moving = false, aimed = false, max = 400 } = {}) {
+// Attente vraie, comme dans le jeu : la commande de l'interface, image par image ; touche : s avant que le joueur tienne F (Infinity : jamais). Renvoie les secondes réelles jusqu'au premier client.
+async function attente(g, { touche = 3, reading = () => false, max = 400 } = {}) {
   const { installFakeDocument } = await import('./helpers/fake-dom.mjs'); const env = installFakeDocument(); try {
-    const { createLullControl } = await S('ui/lullctl.js'); const dits = []; const root = document.createElement('div'); const c = createLullControl({ game: g, shell: { hud: { announce: (t) => dits.push(t) }, audio: { soften() {} } }, toDo, hold, root }); let s = 0; let debut = null; let fin = null;
-    while (!g.visitorPoses().length && s < max) { g.advance(DT); c.frame(DT, { free: true, moving, aimed }); s += DT; if (c.active) debut ??= s; else if (debut && !fin) fin = s; } return { s, debut, fin, dits, texte: root.textContent };
+    const { createLullControl } = await S('ui/lullctl.js'); const dits = []; const root = document.createElement('div'); const c = createLullControl({ game: g, shell: { hud: { announce: (t) => dits.push(t) }, audio: { soften() {} } }, root }); let s = 0; let debut = null; let fin = null;
+    while (!g.visitorPoses().length && s < max) { g.advance(DT); c.frame(DT, { free: true, asked: s >= touche, reading: reading() }); s += DT; if (c.active) debut ??= s; else if (debut && !fin) fin = s; } return { s, debut, fin, dits, texte: root.textContent };
   } finally { env.restore(); }
 }
 
-test('jour 1 : la première cliente arrive 12 à 20 s après la dernière chose à faire, à 18 h 12, dans la même partie au caractère près', async (t) => {
+test('jour 1, F tenue après trois secondes : la première cliente arrive 12 à 20 s après la dernière chose à faire, à 18 h 12, dans la même partie au caractère près', async (t) => {
   const g = await etatApresQ03(); const temoin = await etatApresQ03(); const r = await attente(g); assert.equal(g.state.t, 18 * 3600 + 12 * 60); assert.ok(r.s >= 12 && r.s <= 20, `${r.s.toFixed(1)} s`); t.diagnostic(`jour 1 : ${r.s.toFixed(1)} s (120 s avant)`);
   while (temoin.state.t < g.state.t) temoin.advance(DT); assert.equal(g.serialize(), temoin.serialize()); assert.ok(r.debut >= 2.9 && r.fin - r.debut < 2.6, `noir de ${(r.fin - r.debut).toFixed(1)} s`); assert.deepEqual(r.dits, ['Il est 18 h 11.']); assert.match(r.texte, /Tout est prêt.*premier client/);
 });
-test('« S’entraîner » sous les yeux : l’heure ne saute pas ; il détourne le regard, elle avance', async () => {
-  const g = await etatApresQ03(); const r = await attente(g, { hold: () => g.state.t < 18 * 3600 + 5 * 60 }); assert.ok(r.debut > 45, `${r.debut} s : la machine visée retient l’heure`);
+test('sans toucher F, l’heure ne saute jamais, premier soir compris ; une phrase à lire retient l’heure même F tenue', async () => {
+  const seul = await attente(await etatApresQ03(), { touche: Infinity }); assert.equal(seul.debut, null); assert.ok(seul.s > 110, `${seul.s} s`);
+  const g = await etatApresQ03(); const r = await attente(g, { reading: () => g.state.t < 18 * 3600 + 5 * 60 }); assert.ok(r.debut > 45, `${r.debut} s`);
 });
 test('jour 1 : la femme devant la vitre est là dès le retour de l’image, et regarde sa montre avant d’entrer', async () => {
   const { waiterNow, WAITER } = await S('fp/lingering.js'); const { CFG } = await S('data/config.js'); const g = await etatApresQ03(); await attente(g, { max: 6 }); let vue = 0; let montre = 0; let avant = 0; assert.ok(waiterNow(g.state), 'déjà là'); while (g.state.t < WAITER.to - 6) { g.advance(DT); const w = waiterNow(g.state); if (w) vue += DT; if (w?.watch > 0.5 && avant <= 0.5) montre += 1; avant = w?.watch ?? 0; } assert.ok(vue > 7 && montre === 1, `${vue.toFixed(0)} s, ${montre} fois`); assert.ok(CFG.lull.lead >= 60);
@@ -30,9 +31,6 @@ test('jours 2 à 8 : 40 s au plus avant le premier client, sur 25 graines, sans 
 test('soldes figés du premier soir avec le saut : 386 € en vendant à tous, 218 € sans vente', async () => {
   const soir = async (ventes) => { const g = await etatApresQ03(); await attente(g); let n = 0; while (g.state.phase !== 'closed') { g.advance(0.05); for (const v of g.atCounter().filter((x) => x.state === 'counter_wait')) { n += 1; assert.ok(g.serve(v.id, n <= ventes ? { type: 'sell', payment: 'card' } : { type: 'trial' }).ok); } for (const v of g.atCounter().filter((x) => x.state === 'counter_return')) g.serve(v.id, { type: 'dismiss' }); const w = g.waitingDecision(); if (w) g.intervene(w.id, 'wait'); } assert.equal(g.closeCash().ok, true); return g.state.cashCents; };
   assert.equal(await soir(4), 38600); assert.equal(await soir(0), 21800);
-});
-test('il reste une machine à poser ou une étape : l’horloge attend que le joueur soit immobile ; rien à faire, elle part aussi s’il se promène, jamais s’il vise quelque chose', async () => {
-  const a = await attente(await etatApresQ03(), { toDo: () => true }); assert.ok(a.debut >= 8.9 && a.s <= 37, `${a.debut} s`); const b = await attente(await etatApresQ03(), { toDo: () => true, moving: true }); assert.equal(b.debut, null); assert.ok(b.s > 110); const c = await attente(await etatApresQ03(), { moving: true }); assert.ok(c.debut > 7.9 && c.debut < 8.2, `${c.debut} s à se promener`); const d = await attente(await etatApresQ03(), { moving: true, aimed: true }); assert.equal(d.debut, null, 'il va vers quelque chose');
 });
 test('un appel, un écran, une machine en main : pas de saut ; en plein saut, l’heure s’arrête là où elle est', async () => {
   const g = await etatApresQ03(); g.pause('place'); assert.equal(g.lull(), null); g.resume('place'); const { ring } = await S('sim/quests.js'); const { signals } = g; g.signals = () => [{ kind: 'call' }]; assert.equal(g.lull(), null); g.signals = signals; assert.equal(typeof ring, 'function');

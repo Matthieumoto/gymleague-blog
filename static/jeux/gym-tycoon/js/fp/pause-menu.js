@@ -29,7 +29,7 @@ const FIELDS = Object.freeze({
   invertY: check('Inverser l’axe vertical'),
   holdMode: select('E et clic', [['hold', 'Maintenir'], ['toggle', 'Basculer']], 'Basculer : un appui pour commencer, un autre pour arrêter'),
   assist: check('Nettoyage assisté', 'Maintenir la touche suffit, sans bouger la souris'),
-  rush: check('Accélérer quand rien ne se passe', 'Le temps file, puis reprend son allure juste avant qu’on ait besoin de toi'),
+  autoRush: check('Accélérer sans tenir la touche', 'Coupé : le temps ne va vite que si tu tiens la touche « laisser passer le temps »'),
   steady: check('Série sans rythme', 'À l’entraînement, maintenir la touche fait toute la série'),
   volume: range('Volume général', PERCENT, (v) => `${Math.round(v * PERCENT)}\u202f%`),
   voices: check('Voix', 'L’intro, le téléphone et le carnet sont dits à voix haute ; le texte reste toujours écrit'),
@@ -37,7 +37,7 @@ const FIELDS = Object.freeze({
 });
 export const SETTINGS_TABS = Object.freeze([
   { id: 'display', label: 'Affichage', items: ['quality', 'guides', 'reticle', 'fov', 'headBob', 'captions'] },
-  { id: 'mouse', label: 'Souris et gestes', items: ['sensitivity', 'invertY', 'holdMode', 'rush', 'assist', 'steady'] },
+  { id: 'mouse', label: 'Souris et gestes', items: ['sensitivity', 'invertY', 'holdMode', 'autoRush', 'assist', 'steady'] },
   { id: 'sound', label: 'Son', items: ['volume', 'voices', 'voice'] },
   { id: 'keys', label: 'Touches', items: [] },
 ]);

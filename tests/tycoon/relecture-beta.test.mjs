@@ -76,20 +76,17 @@ async function histoire(g, fn, { plan = false, toDo = () => false } = {}) {
     const image = (s, o = {}) => { for (let k = 0; k < Math.round(s / DT) && !story.lull; k += 1) { g.advance(DT); story.frame(DT, { playing: !plan, ...o }); } return story.lull; }; const passe = () => { for (let k = 0; k < 600 && story.lull; k += 1) { g.advance(DT); story.frame(DT, { playing: !plan }); } }; return await fn({ story, image, passe, dits });
   } finally { env.restore(); }
 }
-test('l’écran ne s’assombrit pas sur qui marche vers quelque chose : trois secondes après l’arrêt, ou huit à se promener ; sous le noir le joueur ne marche pas à l’aveugle', async () => {
-  await histoire(await etatApresQ03(), ({ story, image }) => { assert.equal(image(4, { actions: { forward: true } }), false); assert.equal(image(2.8), false); assert.equal(image(0.4), true); assert.equal(Object.values(story.actions({ forward: true })).some(Boolean), false); });
-  await histoire(await etatApresQ03(), ({ image }) => { assert.equal(image(7.8, { actions: { forward: true } }), false); assert.equal(image(0.4, { actions: { forward: true } }), true); });
-});
-test('vue plan, tout est posé : l’heure avance aussi, après neuf secondes ; un écran ou une machine en main l’en empêche', async () => {
-  await histoire(await etatApresQ03(), ({ image }) => { assert.equal(image(20, { busy: true }), false); assert.equal(image(8.8), false); assert.equal(image(0.4), true); }, { plan: true });
+test('l’heure ne défile jamais seule, en salle comme en vue plan ; F tenue une demi-seconde, elle part ; sous le noir le joueur ne marche pas à l’aveugle', async () => {
+  await histoire(await etatApresQ03(), ({ image }) => assert.equal(image(20), false), { plan: true });
+  await histoire(await etatApresQ03(), ({ story, image }) => { assert.equal(image(20), false, 'sans F'); story.wait('start'); assert.equal(story.waiting, true); assert.equal(image(0.4, { busy: true }), false, 'un écran ouvert'); story.wait('end'); story.wait('start'); assert.equal(image(0.45), false); assert.equal(image(0.2), true); assert.equal(Object.values(story.actions({ forward: true })).some(Boolean), false); });
 });
 test('après l’heure qui a défilé, la touche F et ×2 disent pourquoi elles attendent, puis F marche quand la journée est assez longue', async () => {
   const g = await clubEquipe({ seed: 3 }); g.devSkipTo(2);
   await histoire(g, ({ story, image, passe, dits }) => {
-    assert.equal(image(4), true); passe(); g.state.schedule = []; g.state.visitors = {}; const court = g.heldBack(); if (court) { story.wait('start'); assert.equal(story.waiting, false); assert.match(dits.at(-1), /Quelqu’un arrive/); story.sped(); assert.equal(dits.length, 2); }
+    image(3); story.wait('start'); assert.equal(image(1), true); passe(); story.wait('end'); g.state.schedule = []; g.state.visitors = {}; const court = g.heldBack(); if (court) { story.wait('start'); assert.equal(story.waiting, false); assert.match(dits.at(-1), /Quelqu’un arrive/); story.sped(); assert.equal(dits.length, 2); }
     g.spent = 1000; assert.equal(g.heldBack(), false); const n = dits.length; story.sped(); story.wait('start'); assert.equal(story.waiting, true); assert.equal(dits.length, n, 'rien à expliquer');
   });
-  const un = await etatApresQ03(); await histoire(un, ({ story, image, passe, dits }) => { image(4); passe(); assert.equal(un.heldBack(), true); assert.equal(un.canWait(), false); story.wait('start'); assert.deepEqual(dits, ['Quelqu’un arrive : encore un instant.']); });
+  const un = await etatApresQ03(); await histoire(un, ({ story, image, passe, dits }) => { image(3); story.wait('start'); image(1); passe(); story.wait('end'); assert.equal(un.heldBack(), true); assert.equal(un.canWait(), false); story.wait('start'); assert.deepEqual(dits, ['Quelqu’un arrive : encore un instant.']); });
 });
 
 test('de partout, le repère montre le carton ou le banc du chariot, jamais le PC ; rien à prendre : la réserve', async () => {

@@ -317,7 +317,7 @@ function run(entry, opening, intro) {
   input = bindInput({ target: canvas, getSettings: () => shell.settings, onChange: onInputChange, onAction, onLook: lookRouter,
     onLockError: (m) => hud.flash(m, { tone: 'refusal' }), onKeySeen: shell.onKeySeen, onGesture: () => audio.unlock(), captureKey: (e) => placeKey(e) || progress.key(e.code) || radial.key(e.code), isModal });
   hud.show(describeMode(input.state)); followInput(input.state); document.body.classList.add('fp', 'veiled');
-  const story = createStory({ game, renderer, shell, still, input, fp, start, isPlan, toFirst: () => setView('toggle', { inDark: true }), onIntro: () => { progress.reset(); guide.hide(); }, pageWaits: () => sheets.notebook.hasNew, toDo: () => toPlace(st()).length > 0 || Boolean(guide.target && guide.target.id !== 'counter') || Boolean(wipeable(game)) || progress.toLearn, offered: () => progress.offered, passing: () => delivery.passing }); if (intro) story.play();
+  const story = createStory({ game, renderer, shell, still, input, fp, start, isPlan, toFirst: () => setView('toggle', { inDark: true }), onIntro: () => { progress.reset(); guide.hide(); }, pageWaits: () => sheets.notebook.hasNew, toDo: () => toPlace(st()).length > 0 || Boolean(guide.target && guide.target.id !== 'counter') || Boolean(wipeable(game)) || progress.toLearn, passing: () => delivery.passing }); if (intro) story.play();
 
   document.addEventListener('pointerdown', () => { navigating = false; });
   document.addEventListener('keydown', (e) => {
@@ -362,7 +362,7 @@ function run(entry, opening, intro) {
     fp.frame(dt, { actions: story.actions(input.actions), playing, visible: fpShown, quiet: !simRuns(input.state) || sheets.kind === 'call', camera: seat.camera() ?? progress.camera(), signals, aim: !place.active && !story.locked, isGoal: guide.isGoal, gesture: gesturing() || renov.quiet, invite: renov.prompt });
     if (playing && input.pressing && !gesturing() && !place.active && !story.locked && !progress.busy) renov.slide(fp.target);      // appuyé trop tôt, puis amené dessus
     renov.frame(dt, { playing, target: playing ? fp.target : null, sight: fp.sight(), idle: goal.phase === 'idle' });
-    const hushed = story.hushed(goal.phase); story.frame(dt, { playing, actions: input.actions, busy: busy || place.active || gesturing() || who.open || renov.quiet || input.state.mode === MODES.PAUSE, goal: goal.phase, photoOpen: renov.photoOpen, photoDue: renov.photoDue });
+    const hushed = story.hushed(goal.phase); story.frame(dt, { playing, actions: input.actions, busy: busy || place.active || gesturing() || who.open || renov.quiet || input.state.mode === MODES.PAUSE, goal: goal.phase, photoOpen: renov.photoOpen, photoDue: renov.photoDue, reading: overlay.reading });
     ambience.update(s, { running: simRuns(input.state), screen: busy || story.waiting }); curtain.tick(dt, playing ? fp.target?.id : null); leaveNotes.update(now, { busy: busy || veiled });
     framePlacing(fpShown); move.frame(playing && !busy && !place.active); delivery.frame(dt, { running: simRuns(input.state), ready: !busy && !veiled, pos: fpShown ? fp.body : null });
     const box = canvas.getBoundingClientRect(); const viewport = { width: box.width, height: box.height }; const room = layout.measure(now, viewport);

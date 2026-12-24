@@ -10,10 +10,10 @@ import { icon } from '../fp/icons.js';
 import { beaconSpot, clearOf } from '../fp/beacon.js';
 import { BEACONS } from '../data/steps.js';
 import { CURTAIN } from '../fp/closing.js';
+import { createBubbles } from './bubbles.js';
 
 const STEP_IDS = { curtain: ['curtain'], breaker: ['breaker'], chassis: ['trolley'], water: ['water'], clean: ['clean_wc', 'clean_sink'], hours: ['hours'], ticket: ['ticket'], leak: ['leak_close', 'leak_clean', 'leak_open'] };
-const THOUGHT_SEC = 25;              // une pensée reste affichée environ 25 s de jeu
-const FAREWELL_SEC = 120;            // celle d'un client qui part sans signer l'accompagne jusqu'à la porte, le temps de traverser la salle
+const FAREWELL_SEC = 120;            // s de jeu : la pensée d'un client qui part sans signer l'accompagne jusqu'à la porte, le temps de traverser la salle
 const GOOD = Object.freeze(['POSITIVE', 'SERVICE_KEPT', 'DEFERRED']);
 const FP_NAME_RANGE = 7;             // m : en première personne, on ne nomme que les clients proches
 const HEAD_Y = 1.85;
@@ -33,7 +33,7 @@ export function bubbleSpot(p, viewport, size = BUBBLE) {
   return { x: clamp(p.x, side, viewport.width - side), y: clamp(p.y, size.height, viewport.height - BUBBLE_BOTTOM) };
 }
 
-export function createOverlay({ game, renderer, hotsEl, namesEl, onAction }) {
+export function createOverlay({ game, renderer, hotsEl, namesEl, onAction, now }) {
   const hotEls = new Map(); const plan = game.plan(); const sizes = new WeakMap();
 
   // Étiquettes cliquables, hors des panneaux (avoid) et les unes à côté des autres : chacune reste atteignable.
@@ -58,11 +58,13 @@ export function createOverlay({ game, renderer, hotsEl, namesEl, onAction }) {
 
   // Adieu : il a essayé, il repart sans signer et cette pensée dit pourquoi (sim/reasons.js). Un abonné content qui sort garde sa bulle ordinaire.
   const farewell = (s, th) => { const why = s.visitors[th.visitId]?.state === 'leaving' ? game.visitReason(th.visitId) : null; return why?.kind === 'leave' && why.text === th.text; };
+  // Durée à l'écran : le temps réel de la lire (ui/bubbles.js).
+  const bubbles = createBubbles({ stays: (th) => game.state.t - th.t < FAREWELL_SEC && farewell(game.state, th), now }); let reading = false;
   function recentThoughts(s) {
-    const recent = new Map();
-    for (let i = s.thoughts.length - 1; i >= 0 && i > s.thoughts.length - 40; i -= 1) { const th = s.thoughts[i]; const age = s.t - th.t;
-      if (th.day === s.day && !recent.has(th.visitId) && age < FAREWELL_SEC && (age < THOUGHT_SEC || farewell(s, th))) recent.set(th.visitId, th); }
-    return recent;
+    const latest = new Map();
+    for (let i = s.thoughts.length - 1; i >= 0 && i > s.thoughts.length - 40; i -= 1) { const th = s.thoughts[i];
+      if (th.day === s.day && !latest.has(th.visitId)) latest.set(th.visitId, th); }
+    return bubbles.frame(latest, { t: s.t, stopped: Boolean(game.paused) });
   }
 
   // Position à l'écran du nom d'un client. Tout près, l'étiquette est bornée à l'écran ; hors du champ, elle ne reste que s'il parle :
@@ -90,7 +92,7 @@ export function createOverlay({ game, renderer, hotsEl, namesEl, onAction }) {
   // se poserait sur son visage et semblerait venir de lui, et la sienne ne reste que s'il parle : le panneau donne déjà son nom.
   function names(s, { eye, camera, viewport, avoid, answering, serving }) {
     const people = Object.values(s.visitors).filter((v) => v.state !== 'gone'); const have = new Map([...namesEl.children].map((c) => [c.dataset.id, c]));
-    const recent = recentThoughts(s);
+    const recent = recentThoughts(s); reading = false;
     for (const v of people) {
       let el = have.get(v.id);
       if (!el) { el = h('span', { class: 'name', dataset: { id: v.id } }, h('b', {}, s.people[v.personId].name), h('i', { class: 'thought', hidden: true })); namesEl.append(el); }
@@ -106,12 +108,15 @@ export function createOverlay({ game, renderer, hotsEl, namesEl, onAction }) {
       const sc = spotOf(an, asking ? ASKING_Y : an.y ?? HEAD_Y, { eye, camera, viewport, near, speaks, size: () => roomOf(el, text) });
       const far = eye && (away > FP_NAME_RANGE || !lineOfSight(plan, eye, an));
       el.hidden = told || !sc.visible || Boolean(far) || v.id === answering || Boolean(serving && v.id !== serving) || !clearOf(sc, sizeOf(el, text), avoid);
+      if (eye && speaks && !far && bubbles.unread(v.id)) reading = true;
       el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -100%)`;
     }
     for (const el of have.values()) el.remove();
   }
 
   return {
+    // Une phrase se lit près du joueur : le temps ne file pas (ui/waitctl.js).
+    get reading() { return reading; },
     // avoid : panneaux du HUD à contourner (ui/hudlayout.js). Renvoie l'objectif en cours.
     // answering : client à qui le joueur répond (cercle ouvert) ; son nom est déjà dans le titre du cercle. serving : client servi au comptoir.
     update(s, { eye = null, camera = null, viewport = null, avoid = [], answering = null, serving = null } = {}) { const o = game.objective(); if (!eye) hots(s, o, viewport, avoid); names(s, { eye, camera, viewport, avoid, answering, serving }); return o; },
