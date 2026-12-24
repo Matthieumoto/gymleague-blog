@@ -11,6 +11,7 @@ import { roomIsClean } from './cleaning.js';
 import { demandOf } from './demand.js';
 import { layoutKey, validatePlacement } from './geometry.js';
 import { BASE, siteOf } from './terrain.js';
+import { nextParcel, terrainOpen } from './parcels.js';
 import { kept, TOP } from './reputation.js';
 import { seqFromState } from './ids.js';
 import { nextInt, pick, sideDice } from './rng.js';
@@ -95,18 +96,18 @@ function bandOf(state, dice) {
 }
 
 // --- Prochain achat -----------------------------------------------------------------------------------------------------------
-// Ce que les clients réclament d'abord, puis la machine dont la salle a le moins d'exemplaires. { kind: 'place' | 'buy' | 'full', def, name, offer, cents, missing, wanted }.
+// Ce que les clients réclament d'abord, puis la machine dont la salle a le moins d'exemplaires. { kind: 'place' | 'buy' | 'lot' (salle pleine, parcelle à vendre) | 'full', def, name, offer, cents, missing, wanted }.
 const nexts = new WeakMap();      // une réponse par partie : l'éclaireur (sim/rush.js) joue sur une copie
 export function nextBuy(state) {
   const key = `${state.day}/${state.ledger.length}/${state.inventory.length}/${state.reviews.length}/${siteOf(state).key}${layoutKey(state.items)}`;
   if (nexts.get(state)?.key !== key) nexts.set(state, { key, value: choose(state) });
-  const v = nexts.get(state).value; return v.kind === 'buy' ? F({ ...v, missing: Math.max(0, v.cents - state.cashCents) }) : v;
+  const v = nexts.get(state).value; return v.cents ? F({ ...v, missing: Math.max(0, v.cents - state.cashCents) }) : v;
 }
 function choose(state) {
   const box = state.inventory.find((i) => firstSpot(state, i.def)); if (box) return F({ kind: 'place', def: box.def, name: DEFS[box.def].name });
   const shop = shopOf(state); const asked = demandOf(state).missing.map((m) => shop.find((o) => o.id === m.offer)).filter(Boolean);
   const rest = shop.filter((o) => !o.delivers.some((d) => SERVICES.some((t) => DEFS[d].provides[t]))).sort((a, b) => owned(state, a.delivers[0]) - owned(state, b.delivers[0]) || a.priceCents - b.priceCents);
-  const offer = [...asked, ...rest].find((o) => fits(state, o.delivers)); if (!offer) return F({ kind: 'full' });
+  const offer = [...asked, ...rest].find((o) => fits(state, o.delivers)); if (!offer) { const lot = terrainOpen(state) ? nextParcel(state) : null; return lot ? F({ kind: 'lot', name: 'une parcelle pour agrandir', offer: lot.id, cents: lot.priceCents }) : F({ kind: 'full' }); }
   const def = offer.delivers[0]; return F({ kind: 'buy', def, name: offer.delivers.map((d, i) => (i ? lower(DEFS[d].name) : DEFS[d].name)).join(' et '), offer: offer.id, cents: offer.priceCents, wanted: asked.includes(offer) });
 }
 

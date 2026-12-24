@@ -43,7 +43,7 @@ export function createToday({ game, say, openApp, leave, redraw, timers }) {
   function todo() {
     const b = game.board?.(); if (!b) return []; const { next } = b;
     const swap = (g) => btn(GOAL_TEXT.swap, () => { game.swapGoal(g.slot); redraw(); }, { key: `swap:${g.slot}`, aria: `Changer l’objectif « ${g.text} »` });
-    const go = next.kind === 'buy' ? btn(GOAL_TEXT.see, () => openApp('catalog', { show: next.offer }), { kind: 'solid', key: 'next-buy' }) : btn(GOAL_TEXT.stock, () => openApp('stock'), { kind: 'solid', key: 'next-buy' });
+    const go = next.kind === 'buy' ? btn(GOAL_TEXT.see, () => openApp('catalog', { show: next.offer }), { kind: 'solid', key: 'next-buy' }) : next.kind === 'lot' ? btn(GOAL_TEXT.see, () => openApp('expand'), { kind: 'solid', key: 'next-buy' }) : btn(GOAL_TEXT.stock, () => openApp('stock'), { kind: 'solid', key: 'next-buy' });
     const line = [b.faits ? fmt(b.faits > 1 ? GOAL_TEXT.count : GOAL_TEXT.countOne, { n: b.faits }) : null, fmt(b.title ? GOAL_TEXT.rank : GOAL_TEXT.none, { titre: b.title, n: b.left })].filter(Boolean).join('. ');
     return [heading(GOAL_TEXT.head), rows([...b.goals.map((g) => row({ title: g.text, sub: [SLOTS[g.slot], countText(g)].filter(Boolean).join(' · ') }, swap(g))), row({ title: buyText(next), sub: next.wanted ? GOAL_TEXT.wanted : null }, go)], { 'aria-label': GOAL_TEXT.head }), note(line)];
   }

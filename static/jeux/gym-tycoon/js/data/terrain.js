@@ -17,5 +17,5 @@ export const WALL = F({ thick: 0.1, door: 2.1, max: 200, kinds: F(['wall', 'door
 
 export const TERRAIN_TEXT = F({
   closed: 'Termine d’abord la mission du premier essai offert.', unknown: 'Cette parcelle n’existe pas.', owned: 'Elle est déjà à toi.', far: 'Achète d’abord une parcelle voisine.',
-  bought: '{nom} est à toi : 60 m² de plus.',
+  bought: '{nom} est à toi : 60 m² de plus. Le mur est tombé, va voir.', all: 'Tout est à toi. Quatre parcelles, plus aucun voisin.',
 });
