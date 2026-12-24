@@ -54,7 +54,7 @@ test('WC : une cabine de plus dès le deuxième jour, sans limite, et le serveur
 
 test('WC : une deuxième cabine ouverte suffit quand la première fuit, et fait passer la queue', async () => {
   const { cabinTrouble, mainCabin } = await S('sim/cabins.js'); const cabine = (id, x = {}) => ({ id, def: 'wc', stored: false, ...x }); const monde = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`v${i}`, { state: 'use' }]));
-  assert.equal(cabinTrouble({ items: [], visitors: monde(30) }), null); assert.equal(cabinTrouble({ items: [cabine('a', { leak: true })] }), 'leak'); assert.equal(cabinTrouble({ items: [cabine('a', { closed: true, leak: true })] }), 'closed');
+  assert.equal(cabinTrouble({ items: [], visitors: monde(30) }), null); assert.equal(cabinTrouble({ items: [cabine('a', { stored: true })], scenario: { bought_wc_kit: true } }), 'closed', 'tout ranger ne fait pas taire les clients'); assert.equal(cabinTrouble({ items: [cabine('a', { leak: true })] }), 'leak'); assert.equal(cabinTrouble({ items: [cabine('a', { closed: true, leak: true })] }), 'closed');
   assert.equal(cabinTrouble({ items: [cabine('a', { leak: true }), cabine('b')], visitors: monde(3) }), null); assert.equal(mainCabin({ items: [cabine('b'), cabine('a', { leak: true })] }).id, 'a', 'les gestes visent celle qui fuit');
   assert.equal(cabinTrouble({ items: [cabine('a')], visitors: monde(10) }), null); assert.equal(cabinTrouble({ items: [cabine('a')], visitors: monde(11) }), 'busy'); assert.equal(cabinTrouble({ items: [cabine('a'), cabine('b')], visitors: monde(11) }), null);
 });

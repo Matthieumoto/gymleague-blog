@@ -82,11 +82,11 @@ export function availableOffers(state) {
   return Object.values(OFFERS).filter((o) => (o.tutorial ? state.quests.flags.tutorialShop === o.id || state.quests.flags.tutorialShop === 'all' : state.flags.catalogOpen));
 }
 
-// Lots de la réouverture : un seul au départ. Dès le lendemain, vélo et kettlebells s'achètent et se rachètent ; les haltères y ont déjà leur offre.
+// Lots de la réouverture : un seul au départ. Une fois la salle ouverte, vélo et kettlebells s'achètent et se rachètent ; les haltères y ont déjà leur offre.
 function lotBlock(state, offer) {
   if (!state.scenario.lot) return null;
   if (!offer.repeat) return state.scenario.lot === offer.id ? 'Déjà acheté.' : 'Prends plutôt le lot d’haltères du catalogue.';
-  return state.flags.catalogOpen || state.day > 1 ? null : 'Un seul lot pour la réouverture. Les autres : dès demain.';
+  return state.flags.catalogOpen || state.day > 1 ? null : 'Un seul lot avant la réouverture. Les autres arrivent juste après.';
 }
 
 // Offre du début déjà prise : null si elle s'achète, sinon la raison. Celle qui se rachète attend la fin des achats de la réouverture : l'argent
