@@ -30,6 +30,18 @@ test('un objectif d’achat se finit en achetant, et compte une fois', async () 
   s.quests.sansFin = { ...s.quests.sansFin, actifs: [s.quests.sansFin.actifs[0], s.quests.sansFin.actifs[1], { m: 'achat', n: 1, d: MEASURES.achat.count(s, def), k: 0, x: def }] }; const { faits } = s.quests.sansFin;
   assert.ok(g.buy(offer, 'but').ok); assert.equal(g.board().faits, faits + 1); assert.equal(g.board().next.kind, 'place'); updateGoals(s); assert.equal(g.board().faits, faits + 1);
 });
+const force = (s, slot, g) => { s.quests.sansFin = { ...s.quests.sansFin, actifs: s.quests.sansFin.actifs.map((a, i) => (i === slot ? g : a)) }; };
+test('« déballe un carton » compte même si une machine vient d’être rangée', async () => {
+  const g = await finie(5); const s = g.state; const n = s.items.find((i) => !i.stored && i.id !== 'i1' && !s.visitors[i.occ]); assert.ok(g.pickUp ? g.pickUp(n.id).ok : true); s.inventory = s.inventory.slice(-1); assert.equal(s.inventory.length, 1);
+  force(s, 0, { m: 'carton', n: 1, d: MEASURES.carton.count(s), k: 0 }); const { faits } = s.quests.sansFin; const [c] = s.inventory; assert.ok(g.place({ uid: c.uid, ...firstSpot(s, c.def) }).ok); assert.equal(s.quests.sansFin.faits, faits + 1);
+});
+test('un objectif d’achat se finit en un achat, même après une revente du même modèle', async () => {
+  const g = await finie(5); const s = g.state; s.cashCents = 500000; const x = s.items.find((i) => !i.stored && i.def === 'dumbbell_rack' && i.id !== 'i1') ?? s.items.find((i) => !i.stored && i.def === 'treadmill'); assert.ok(x);
+  force(s, 2, { m: 'achat', n: 1, d: MEASURES.achat.count(s), k: 0, x: x.def }); const { faits } = s.quests.sansFin; s.items = s.items.filter((i) => i !== x); assert.ok(g.buy(x.def === 'treadmill' ? 'treadmill_refurb' : 'dumbbell_set', 'rachat').ok); assert.equal(s.quests.sansFin.faits, faits + 1);
+});
+test('tout rangé : les objectifs tiennent, sans tirage en boucle', async () => {
+  const g = await finie(5); const s = g.state; s.items = s.items.map((i) => ({ ...i, stored: true })); updateGoals(s); const { tirage } = s.quests.sansFin; for (let k = 0; k < 20; k += 1) updateGoals(s); assert.equal(s.quests.sansFin.tirage, tirage); assert.equal(g.board().goals.length, 3);
+});
 test('le prochain achat tient toujours dans la salle, et une salle pleine le dit', async () => {
   const g = await finie(4); g.state.cashCents = 9e6; let pas = 0;
   for (; pas < 60; pas += 1) { const n = nextBuy(g.state); if (n.kind === 'full') break; if (n.kind === 'buy') assert.ok(g.buy(n.offer, `t${pas}`).ok, n.offer); else { const inv = g.state.inventory.find((x) => x.def === n.def); assert.ok(g.place({ uid: inv.uid, ...firstSpot(g.state, n.def) }).ok, n.def); } }

@@ -338,3 +338,9 @@ Mise en service de la sauvegarde allégée, dans l'ordre : le jeu qui sait lire,
 
 ## Prochaine action
 Lot 1 du jeu sans fin : fontaine et objets, machines, agent d'entretien, caissier, objectifs sans fin.
+
+## Lot 1, étape A (objectifs sans fin) : terminée le 24/12/2026
+- Après Q08 : trois objectifs à la fois (maintenant, ce soir, grand projet) et le prochain achat, dans la salle et au PC. « Changer » est gratuit. Un titre tous les cinq objectifs.
+- Règles : `sim/goals.js`, textes : `data/goals.js`, affichage : `fp/goal-card.js`. État : `quests.sansFin` (`etat-v2.md`). Aucun effet sur la caisse ni sur la partie des clients, aucun changement du serveur.
+- Relecture : 7 constats, tous corrigés (`tests/tycoon/objectifs.test.mjs`).
+- Suite du lot 1 (objets de confort, machines, employés) : en cours, attend les règles du serveur.

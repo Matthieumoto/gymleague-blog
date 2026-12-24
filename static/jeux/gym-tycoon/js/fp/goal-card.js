@@ -44,7 +44,7 @@ export function createGoalCard({ el, board = () => null, onGoal = NOOP, timers =
     ...base, get phase() { return base.phase; }, get doneTitle() { return base.doneTitle; },
     update(objective, o = {}) {
       base.update(objective, o); const free = !objective && !more.hidden && !o.closing; if (el.dataset.free !== String(free)) el.dataset.free = String(free);
-      if (o.hold) return; if (wait > 0) { wait -= 1; return; } wait = READ_EVERY; if (objective) { if (!more.hidden) more.hidden = true; } else read(o.skip);
+      if (o.hold) { if (o.skip) faits = board()?.faits ?? faits; return; } if (wait > 0) { wait -= 1; return; } wait = READ_EVERY; if (objective) { if (!more.hidden) more.hidden = true; } else read(o.skip);
     },
     dispose() { timers.clearTimeout(timer); base.dispose(); },
   };

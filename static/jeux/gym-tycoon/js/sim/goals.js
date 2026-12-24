@@ -1,7 +1,7 @@
 // Objectifs sans fin (après Q08) : trois à la fois, un par horizon, et le prochain achat. État dans quests.sansFin : { v, faits, tirage, actifs: [{ m, n, d, k, x }],
 // fini }, m : mesure ; n : combien ; d : compteur au départ ; k : rang du texte ; x : machine. Aucun tirage dans state.rng, aucun évènement au journal : les
 // clients vivent la même partie avec ou sans objectifs. Les mesures relisent des compteurs déjà sauvegardés, qui ne redescendent pas.
-import { DEFS, isDemo } from '../data/catalog.js';
+import { DEFS, OFFERS, isDemo } from '../data/catalog.js';
 import { EXERCISES } from '../data/training.js';
 import { GOALS, STEP, TITLES } from '../data/goals.js';
 import { POINTS } from '../data/reputation.js';
@@ -11,6 +11,7 @@ import { roomIsClean } from './cleaning.js';
 import { demandOf } from './demand.js';
 import { layoutKey, validatePlacement } from './geometry.js';
 import { kept, TOP } from './reputation.js';
+import { seqFromState } from './ids.js';
 import { nextInt, pick, sideDice } from './rng.js';
 import { availableOffers, tutorialBlock } from './state.js';
 
@@ -38,6 +39,15 @@ function scan(room, def) {
 // --- Compteurs ----------------------------------------------------------------------------------------------------------------
 const posed = (state) => state.items.filter((i) => !i.stored);
 const owned = (state, def) => [...state.items, ...state.inventory, ...state.orders].filter((i) => i.def === def && !isDemo(i)).length;
+// Toutes les machines d'une offre tiennent ensemble : chacune prend sa place avant qu'on cherche celle de la suivante.
+function fits(state, defs) {
+  if (defs.length < 2) return defs.every((d) => firstSpot(state, d)); let { items } = state;
+  return defs.every((def, i) => { const at = i ? scan({ items, visitors: {} }, def) : firstSpot(state, def); if (at) items = [...items, { id: `essai${i}`, def, stored: false, ...at }]; return Boolean(at); });
+}
+// Rang de la prochaine écriture de caisse, mois clos compris : il ne redescend jamais, même après une revente ou une clôture de mois.
+const written = (state) => (state.books?.count ?? 0) + state.ledger.length;
+const brings = (e, def) => (e.type === 'purchase' ? !isDemo(e) && Boolean(OFFERS[e.offer]?.delivers.includes(def)) : e.type === 'gift' && e.def === def);
+const numberOf = (id) => Number(/^i(\d+)$/.exec(id)?.[1] ?? 0);
 // Visites payées, relues seulement quand le registre a grandi (appelé à chaque pas).
 const paid = new WeakMap();
 function paidVisits(state) {
@@ -57,19 +67,19 @@ function eveningGain(state) {
 }
 
 // --- Mesures ------------------------------------------------------------------------------------------------------------------
-// count : compteur ; can : faisable maintenant ; what : la machine visée ; flat : le compteur se lit tel quel, sans départ ; size : combien viser.
+// count : compteur ; can : faisable maintenant ; what : la machine visée ; flat : le compteur se lit tel quel, sans départ ; done : ce qui est fait depuis le départ, quand une différence ne suffit pas ; size : combien viser.
 const trains = (state) => posed(state).some((i) => Object.hasOwn(EXERCISES, i.def));
 const always = (state) => posed(state).length > 0;
 export const MEASURES = F({
-  clients: F({ count: (s) => paidVisits(s) + tonight(s), can: always }),
+  clients: F({ count: (s) => paidVisits(s) + tonight(s), can: () => true }),
   finies: F({ count: (s) => salle(s, 'finies', POINTS.finies), can: trains }),
   propre: F({ count: (s) => salle(s, 'propre', POINTS.propre), can: (s) => always(s) && roomIsClean(s) }),
-  ventes: F({ count: (s) => (s.seq?.contract ?? 1) - 1, can: always }),
+  ventes: F({ count: (s) => (s.seq ?? seqFromState(s)).contract - 1, can: always }),
   series: F({ count: (s) => s.body?.series ?? 0, can: trains }),
   chiffon: F({ count: (s) => (kept(s) ? 1 : 0), can: (s) => always(s) && roomIsClean(s), start: (s) => !kept(s), flat: true }),
-  carton: F({ count: (s) => posed(s).length, can: (s) => s.inventory.some((i) => firstSpot(s, i.def)) }),
+  carton: F({ count: (s) => s.nextUid, done: (s, g) => posed(s).filter((i) => numberOf(i.id) >= g.d).length, can: (s) => s.inventory.some((i) => firstSpot(s, i.def)) }),
   reputation: F({ count: (s) => s.longue?.salle.frise ?? 0, can: (s) => Boolean(s.longue) && s.longue.salle.frise < TOP }),
-  achat: F({ count: (s, x) => owned(s, x), can: (s, x) => sold(s, x), what: (s) => { const b = nextBuy(s); return b.kind === 'buy' && b.missing <= Math.max(REACH.least, REACH.evenings * eveningGain(s)) ? b.def : null; } }),
+  achat: F({ count: written, done: (s, g) => s.ledger.slice(Math.max(0, g.d - (s.books?.count ?? 0))).filter((e) => brings(e, g.x)).length, can: (s, x) => sold(s, x), what: (s) => { const b = nextBuy(s); return b.kind === 'buy' && b.missing <= Math.max(REACH.least, REACH.evenings * eveningGain(s)) ? b.def : null; } }),
   bande: F({ count: (s, x) => posed(s).filter((i) => i.def === x).length, can: (s, x) => sold(s, x), flat: true, what: bandOf, size: (s, x) => posed(s).filter((i) => i.def === x).length + 1 }),
 });
 const offerOf = (state, def) => shopOf(state).filter((o) => o.delivers[0] === def).sort((a, b) => a.priceCents - b.priceCents)[0] ?? null;
@@ -83,17 +93,17 @@ function bandOf(state, dice) {
 
 // --- Prochain achat -----------------------------------------------------------------------------------------------------------
 // Ce que les clients réclament d'abord, puis la machine dont la salle a le moins d'exemplaires. { kind: 'place' | 'buy' | 'full', def, name, offer, cents, missing, wanted }.
-let next = { key: null, value: null };
+const nexts = new WeakMap();      // une réponse par partie : l'éclaireur (sim/rush.js) joue sur une copie
 export function nextBuy(state) {
   const key = `${state.day}/${state.ledger.length}/${state.inventory.length}/${state.reviews.length}/${layoutKey(state.items)}`;
-  if (next.key !== key || next.state !== state) next = { key, state, value: choose(state) };
-  const v = next.value; return v.kind === 'buy' ? F({ ...v, missing: Math.max(0, v.cents - state.cashCents) }) : v;
+  if (nexts.get(state)?.key !== key) nexts.set(state, { key, value: choose(state) });
+  const v = nexts.get(state).value; return v.kind === 'buy' ? F({ ...v, missing: Math.max(0, v.cents - state.cashCents) }) : v;
 }
 function choose(state) {
   const box = state.inventory.find((i) => firstSpot(state, i.def)); if (box) return F({ kind: 'place', def: box.def, name: DEFS[box.def].name });
   const shop = shopOf(state); const asked = demandOf(state).missing.map((m) => shop.find((o) => o.id === m.offer)).filter(Boolean);
   const rest = shop.filter((o) => !o.delivers.some((d) => SERVICES.some((t) => DEFS[d].provides[t]))).sort((a, b) => owned(state, a.delivers[0]) - owned(state, b.delivers[0]) || a.priceCents - b.priceCents);
-  const offer = [...asked, ...rest].find((o) => o.delivers.every((d) => firstSpot(state, d))); if (!offer) return F({ kind: 'full' });
+  const offer = [...asked, ...rest].find((o) => fits(state, o.delivers)); if (!offer) return F({ kind: 'full' });
   const def = offer.delivers[0]; return F({ kind: 'buy', def, name: offer.delivers.map((d, i) => (i ? lower(DEFS[d].name) : DEFS[d].name)).join(' et '), offer: offer.id, cents: offer.priceCents, wanted: asked.includes(offer) });
 }
 
@@ -113,7 +123,7 @@ function draw(state, goals, slot, old) {
   goal ??= make(GOALS[slot].find((s) => FALLBACK.includes(s.id))) ?? { m: 'clients', n: slot + 2, d: MEASURES.clients.count(state), k: 0 };
   return { ...goals, tirage, actifs: GOALS.map((_, i) => (i === slot ? goal : goals.actifs[i] ?? null)) };
 }
-const progress = (state, g) => Math.max(0, Math.min(g.n, MEASURES[g.m].count(state, g.x) - g.d));
+const progress = (state, g) => Math.max(0, Math.min(g.n, MEASURES[g.m].done ? MEASURES[g.m].done(state, g) : MEASURES[g.m].count(state, g.x) - g.d));
 const known = (slot, g) => Boolean(g && MEASURES[g.m] && specOf(slot, g));
 const specOf = (slot, g) => GOALS[slot].find((s) => s.id === g.m);
 const doable = (state, g) => MEASURES[g.m].can(state, g.x);
