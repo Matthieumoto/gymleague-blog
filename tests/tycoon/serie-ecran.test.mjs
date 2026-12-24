@@ -185,3 +185,11 @@ test('règles du projet : modules neufs sans innerHTML, eval ni console.log, 400
     const src = readFileSync(new URL(`../../static/jeux/gym-tycoon/js/${f}`, import.meta.url), 'utf8'); assert.ok(src.split('\n').length <= 400, f); assert.ok(!/\.innerHTML|\beval\(|console\.log/.test(src), f); if (f !== 'ui/app.js') assert.ok(!/https?:\/\//.test(src), f);
   }
 });
+
+test('le corps n’est pas prêt : on réessaie sans bouger la série, et il s’installe dès que son geste arrive', async () => {
+  const t = await salle(); try {
+    let essais = 0; let pret = false; const vrai = t.lift.start; t.lift.start = function start(o) { essais += 1; return pret ? vrai.call(this, o) : false; };
+    assert.equal(t.ctl.begin(libre(t).itemId).ok, true); assert.equal(essais, 1); t.image(1); assert.ok(essais >= 3 && essais <= 6, `${essais}`); assert.equal(t.lift.on, null);
+    pret = true; t.image(0.3); assert.ok(t.lift.on); const fait = essais; t.image(1); assert.equal(essais, fait, 'installé : plus d’essai'); assert.equal(t.ctl.phase, 'pick');
+  } finally { t.fin(); }
+});

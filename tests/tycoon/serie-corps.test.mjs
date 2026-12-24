@@ -34,3 +34,10 @@ test('corps pendant la série : chaque machine joue son mouvement ; haltères et
 test('corps absent : la série se joue debout, rien ne casse', async () => {
   const lift = createLiftBody({ player: { person: { userData: { ready: Promise.reject(new Error('fichier absent')) } } }, items: { station: () => null }, layer: 2 }); await lift.prepare(); assert.equal(lift.ready, false); assert.equal(lift.start({ def: 'bench', itemId: 'i1', item: {}, from: {} }), false); assert.equal(lift.update(0.1), null); lift.stop(); lift.dispose();
 });
+
+test('gestes chargés à part : pas encore là, on les demande et la série attend debout ; arrivés, le corps s’installe', async () => {
+  const { m } = heros(); await m.userData.ready; let la = false; let demandes = 0; m.userData.person.moves.info = () => (la ? { duree: 2.8 } : undefined); const group = new THREE.Group();
+  const lift = createLiftBody({ player: { person: m }, items: { station: () => ({ group }) }, layer: 2, late: () => { demandes += 1; } }); await lift.prepare();
+  const assis = () => lift.start({ def: 'rower', itemId: 'i1', item: { def: 'rower', x: 4, z: 6, rot: 0 }, from: { x: 4, y: 1.65, z: 3, yaw: 0, pitch: 0 } });
+  assert.equal(assis(), false); assert.equal(demandes, 1); assert.equal(lift.active, false); la = true; assert.equal(assis(), true); assert.equal(demandes, 1); assert.equal(lift.active, true);
+});
