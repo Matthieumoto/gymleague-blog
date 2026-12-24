@@ -28,6 +28,7 @@ export function createExpand({ game, say, rid, redraw, build = null }) {
       const missing = offer ? Math.max(0, offer.priceCents - game.state.cashCents) : 0; const price = offer ? eurText(offer.priceCents) : '';
       const text = !offer ? TERRAIN_TEXT.all : missing ? `La prochaine parcelle coûte ${price}. Il te manque ${eurText(missing)}.` : `La prochaine parcelle coûte ${price}, quelle que soit celle que tu choisis.`;
       const tools = build && game.walls.open() ? [btn(WALL_TEXT.start, () => build(), { key: 'walls' })] : [];
+      const rooms = game.walls.rooms().filter((r) => r.kind !== 'empty'); if (rooms.length) tools.push(note(`Tes pièces : ${rooms.map((r) => `${r.name} (${r.area} m²)`).join(', ')}.`));
       return [groundPlan(lots), ...tools, note(text), rows(lots.map((l, i) => row({ title: `${i + 1}. ${l.name}`, sub: l.owned ? 'À toi.' : l.ready ? '60 m² de plus.' : TERRAIN_TEXT.far },
         l.ready && open && !missing ? btn('Acheter', () => { say(game.buyParcel(l.id, rid()), 'parcel'); redraw(); }, { kind: 'solid', key: `lot:${l.id}`, aria: `Acheter ${l.name}, ${price}` }) : null)))];
     },

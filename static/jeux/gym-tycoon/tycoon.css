@@ -69,3 +69,4 @@ body { overflow: hidden; }
 /* Première personne : la scène prend tout l'écran, les commandes et les points d'action appartiennent à la vue plan. */
 body.fp :is(#bar, .view-ctl, #hots, #place-bar, #build-bar) { display: none; }
 @media (max-width: 48rem) { .talk { grid-template-columns: 1fr; padding: 1.25rem; } .talk-who { display: none; } .plan-bar { left: var(--marge); flex-wrap: wrap; border-radius: var(--r-carte); } .talk-row { grid-template-columns: 1fr; gap: .25rem; } }
+.room-tag { position: absolute; left: 0; top: 0; padding: .25rem .625rem; border-radius: var(--r-pilule); background: rgb(29 29 31 / .72); color: #fff; font-size: .8125rem; font-weight: 600; white-space: nowrap; pointer-events: none; } .room-tag[hidden] { display: none; }

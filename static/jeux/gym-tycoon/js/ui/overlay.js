@@ -114,11 +114,18 @@ export function createOverlay({ game, renderer, hotsEl, namesEl, onAction, now }
     for (const el of have.values()) el.remove();
   }
 
+  // Vue plan : le nom des pièces fermées, au sol. Relu quand un mur ou un objet change.
+  let rooms = []; let read = ''; const tags = [];
+  function roomTags(s, shown) {
+    const key = shown ? `${game.site?.().key ?? ''}|${s.items.map((i) => `${i.def},${i.x},${i.z},${i.stored}`).join(';')}` : ''; if (key !== read) { read = key; rooms = shown ? game.walls?.rooms() ?? [] : []; while (tags.length < rooms.length) { const el = h('span', { class: 'room-tag' }); hotsEl.before(el); tags.push(el); } }
+    for (const [i, el] of tags.entries()) { const r = rooms[i]; const p = r && renderer.screenOf(r.x, r.z, 0.05); el.hidden = !p?.visible; if (el.hidden) continue; const text = `${r.name}, ${r.area}\u00a0m²`; if (el.textContent !== text) el.textContent = text; el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)`; }
+  }
+
   return {
     // Une phrase se lit près du joueur : le temps ne file pas (ui/waitctl.js).
     get reading() { return reading; },
     // avoid : panneaux du HUD à contourner (ui/hudlayout.js). Renvoie l'objectif en cours.
     // answering : client à qui le joueur répond (cercle ouvert) ; son nom est déjà dans le titre du cercle. serving : client servi au comptoir.
-    update(s, { eye = null, camera = null, viewport = null, avoid = [], answering = null, serving = null } = {}) { const o = game.objective(); if (!eye) hots(s, o, viewport, avoid); names(s, { eye, camera, viewport, avoid, answering, serving }); return o; },
+    update(s, { eye = null, camera = null, viewport = null, avoid = [], answering = null, serving = null } = {}) { const o = game.objective(); if (!eye) hots(s, o, viewport, avoid); roomTags(s, !eye); names(s, { eye, camera, viewport, avoid, answering, serving }); return o; },
   };
 }

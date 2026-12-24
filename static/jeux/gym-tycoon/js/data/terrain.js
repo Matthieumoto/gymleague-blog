@@ -15,6 +15,8 @@ export const LOTS = F({
 export const OPENING = F({ x: 12, z0: 1, z1: 8, y0: 3 });
 export const WALL = F({ thick: 0.1, door: 2.1, max: 200, kinds: F(['wall', 'door']) });      // un segment fait 1 m ; type : son rang dans kinds
 
+// Pièces fermées par le joueur (sim/rooms.js), nommées d'après leur contenu.
+export const ROOM_NAMES = F({ changing: 'Vestiaire', cardio: 'Salle cardio', weights: 'Salle de musculation', toilets: 'Toilettes', room: 'Pièce', empty: 'Pièce vide' });
 export const WALL_TEXT = F({
   hint_wall: 'Clique ou glisse pour monter un mur. C’est gratuit.', hint_door: 'Clique pour une porte, même dans un mur.', hint_remove: 'Clique sur un mur ou une porte à enlever.', start: 'Poser des murs',
   closed: 'Termine d’abord la mission du premier essai offert.', outside: 'Un mur se pose dans ta salle, entre deux mètres carrés à toi.', same: 'Il y en a déjà un ici.', none: 'Il n’y a rien à retirer ici.', max: 'Tu as posé tout ce que tu pouvais : retire un mur d’abord.',
