@@ -337,7 +337,7 @@ Limite : avec cette salle et ces patiences, les gens repartent avant d'être 60 
 Mise en service de la sauvegarde allégée, dans l'ordre : le jeu qui sait lire, le serveur (accord de Matt), `BOOKS.on`, puis `CARDS.on`. Contrat : `etat-v2.md`, règle 22. Tests : `un-an`, `sauvegarde-allegee`, `avis-tries`, `casiers`.
 
 ## Prochaine action
-Lot 1 du jeu sans fin : fontaine et objets, machines, agent d'entretien, caissier, objectifs sans fin.
+Mettre en ligne le serveur avec les quatre machines et les deux embauches, puis le jeu de la branche `feat/tycoon-machines`. Ensuite, lot 2 : parcelles, murs, portes.
 
 ## Lot 1, étape A (objectifs sans fin) : terminée le 24/12/2026
 - Après Q08 : trois objectifs à la fois (maintenant, ce soir, grand projet) et le prochain achat, dans la salle et au PC. « Changer » est gratuit. Un titre tous les cinq objectifs.
@@ -347,7 +347,6 @@ Lot 1 du jeu sans fin : fontaine et objets, machines, agent d'entretien, caissie
 
 ## Lot 1, étape C (objets de confort) : codée le 24/12/2026, éteinte
 - Fontaine à eau, banc d'attente, poubelle, miroir sur pied, plante, distributeur : `sim/comfort.js`, rayon « Confort » du catalogue, tests `confort.test.mjs`. Interrupteur `LOT1.on` (`data/lot1.js`), à allumer après la mise en ligne du serveur.
-- Reste du lot 1 : rameur, barre de traction, banc incliné, agent d'entretien, caissier.
 
 ## Lot 1, étape B (machines) : fait, branche `feat/tycoon-machines`
 | Machine | Besoin | Prix / revente | Geste |
@@ -359,3 +358,9 @@ Lot 1 du jeu sans fin : fontaine et objets, machines, agent d'entretien, caissie
 - Gestes des nouvelles machines dans `animations-lot1.glb` et `mouvements-lot1.json` (`tools/blender/gens_machines.py`), demandés dès l'achat et jamais au départ (`LATE_MOVES`). Modèles chargés après l'ouverture.
 - Câbles et piles suivent la barre tout seuls : `tieParts` (`ui/people-machines.js`). Tests : `machines-lot1.test.mjs`.
 - Après Q08, une part des nouveaux clients veut le rameur (60 % des hybrides, 40 % des coureurs) ou la barre (50 % des porteurs) : `sim/wishes.js`, par hachage, sans tirage ; jamais obligatoire.
+
+## Lot 1, étape D (employés) : codée le 24/12/2026, branche `feat/tycoon-machines`
+- Après Q08, application « Équipe » du PC : trois candidats par poste, 12, 15 ou 18 € par soir. Agent d'entretien (120 €) et caissier (150 €), niveaux 2 à 5 après 5, 12, 25 et 45 soirs. Caisse trop basse : congé annoncé, jamais de dette.
+- Règles : `sim/staff.js`, `sim/duty.js` ; réglages : `data/staff.js` ; corps en salle : `ui/staff.js` ; contrat : `etat-v2.md`, règle 23. Tests : `equipe.test.mjs`, `equipe-ecran.test.mjs`.
+- Mesure (8 graines, 25 soirs, par soir) : joueur seul 110 €, avec l'agent 113 €, avec les deux 98 € ; joueur absent avec les deux 97 €, contre une perte de 4 € sans eux.
+- À ne publier qu'après le serveur qui connaît `hire_cleaner` et `hire_cashier`.
