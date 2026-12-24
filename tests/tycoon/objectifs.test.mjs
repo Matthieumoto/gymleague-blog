@@ -44,7 +44,7 @@ test('tout rangé : les objectifs tiennent, sans tirage en boucle', async () => 
 });
 test('le prochain achat tient toujours dans la salle, et une salle pleine le dit', async () => {
   const g = await finie(4); g.state.cashCents = 9e6; let pas = 0;
-  for (; pas < 60; pas += 1) { const n = nextBuy(g.state); if (n.kind === 'full') break; if (n.kind === 'buy') assert.ok(g.buy(n.offer, `t${pas}`).ok, n.offer); else { const inv = g.state.inventory.find((x) => x.def === n.def); assert.ok(g.place({ uid: inv.uid, ...firstSpot(g.state, n.def) }).ok, n.def); } }
+  for (; pas < 120; pas += 1) { const n = nextBuy(g.state); if (n.kind === 'full') break; if (n.kind === 'buy') assert.ok(g.buy(n.offer, `t${pas}`).ok, n.offer); else { const inv = g.state.inventory.find((x) => x.def === n.def); assert.ok(g.place({ uid: inv.uid, ...firstSpot(g.state, n.def) }).ok, n.def); } }
   assert.equal(nextBuy(g.state).kind, 'full'); verifier(g, 'salle pleine');
 });
 test('le serveur en ligne accepte une partie avec objectifs', async () => { const g = await finie(4); const etats = [g.serialize()]; for (const j of [8, 12, 16]) { g.devSkipTo(j); etats.push(g.serialize()); } assert.deepEqual(refus(etats.map((etat, k) => ({ sorte: k ? 'envoi' : 'base', etat }))), []); });

@@ -4,7 +4,10 @@ import { juger } from './serveur.mjs';
 
 export const MAX_ETAT = 1048576; export const MAX_ENVOI = 1200000; export const copie = (x) => JSON.parse(JSON.stringify(x));
 export const refus = (envois) => juger(envois).map((r, i) => r && `envoi ${i} : ${r}`).filter(Boolean).slice(0, 5);
-export const allege = async (f) => { const { BOOKS } = await S('sim/books.js'); const { CARDS } = await S('sim/cards.js'); BOOKS.on = CARDS.on = true; try { return await f(); } finally { BOOKS.on = CARDS.on = false; } };
+const regle = async (books, cards, f) => { const { BOOKS } = await S('sim/books.js'); const { CARDS } = await S('sim/cards.js'); const avant = [BOOKS.on, CARDS.on]; [BOOKS.on, CARDS.on] = [books, cards]; try { return await f(); } finally { [BOOKS.on, CARDS.on] = avant; } };
+export const allege = (f) => regle(true, true, f);
+// Registre jamais clos : pour les règles qui se lisent sur chaque écriture depuis le premier jour. Avec clôture, c'est le vrai serveur qui juge.
+export const sansCloture = (f) => regle(false, false, f);
 // Machines achetées et posées au fil de la partie : la salle se remplit.
 export async function acheter(g, i) {
   const envie = ['lockers_mod', 'lot_force', 'lot_cardio', 'treadmill_refurb', 'lat_pulldown_buy', 'leg_curl_buy', 'pec_fly_buy', 'lockers_mod', 'lot_hybrid', 'wc_kit']; const { OFFERS } = await S('data/catalog.js');

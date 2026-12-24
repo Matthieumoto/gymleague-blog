@@ -10,7 +10,7 @@ export const MONTH = 30;
 export const KEEP = 15;                 // jours gardés en clair après la fin d'un mois : un de plus que les rapports du soir (sim/purge.js)
 // Sauvegarde allégée (clôture et fiches courtes, sim/cards.js). Éteinte tant que les règles du serveur qui connaissent `books` ne sont pas en ligne :
 // l'ancien serveur refuserait la sauvegarde. Le jeu sait déjà relire une partie allégée : revenir à cette version ne perd rien.
-export const BOOKS = { on: false };
+export const BOOKS = { on: true };
 
 export const BOOKS_V = 1;
 export const emptyBooks = () => ({ v: BOOKS_V, through: 0, count: 0, cents: 0, byType: {}, owned: { bench: 1 }, gifts: {}, once: [], visits: [0, 0] });

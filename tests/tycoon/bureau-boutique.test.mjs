@@ -48,7 +48,7 @@ test('boutique : l’étape demande une offre, jamais en Q07 (la réponse est da
 test('boutique : ordre à l’ouverture (demandées, achetables, trop chères, déjà achetées), figé ensuite ; rayons', async () => {
   const { shelf, SHELVES } = await T(); const g = await etatApresQ03(); const s = g.state; s.flags.catalogOpen = true;
   const debut = shelf(s, { objective: g.objective() }); const etats = debut.map((v) => v.state); const rang = { buy: 1, short: 2, done: 3, off: 3 };
-  assert.deepEqual(etats.map((e) => rang[e]), [...etats.map((e) => rang[e])].sort()); assert.equal(debut.length, 14);
+  assert.deepEqual(etats.map((e) => rang[e]), [...etats.map((e) => rang[e])].sort()); assert.equal(debut.length, 20);
   g.buy('treadmill_refurb', 'r1'); const apres = shelf(s, { objective: g.objective(), order: debut.map((v) => v.id) });
   assert.deepEqual(apres.map((v) => v.id), debut.map((v) => v.id), 'aucune carte ne bouge après un achat'); assert.notDeepEqual(apres.map((v) => v.state), etats);
   assert.deepEqual(SHELVES.map((r) => r.label), ['Tout', 'Cardio', 'Charges libres', 'Machines', 'Services']);

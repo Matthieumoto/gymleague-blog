@@ -1,5 +1,6 @@
 // Règles serveur 9 à 15 et 18 du contrat (docs/jeux/etat-v2.md §4) : la simulation honnête ne produit jamais un état que le serveur refuse.
 // Chaque contrôle renvoie la liste des écarts (vide = conforme) ; un auto-test vérifie qu'il voit chaque entorse.
+import { sansCloture } from './helpers/allegee.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { S, firstEvening, etatApresQ03, clubEquipe, menage } from './helpers.mjs';
@@ -231,7 +232,7 @@ test('§4 règles 10 à 12 : la soirée jouée par la façade jusqu’au jour 2 
   assert.deepEqual(await ecartsServeur(g.state), []);
 });
 
-test('§4 règles 10 à 12 : devSkipTo jusqu’à J91 (échéances J31 et J61 comprises) respecte les règles serveur à chaque étape', async () => {
+test('§4 règles 10 à 12 : devSkipTo jusqu’à J91 (échéances J31 et J61 comprises) respecte les règles serveur à chaque étape', () => sansCloture(async () => {
   const g = await clubEquipe();
   let renouvellements = 0;
   for (const n of [2, 31, 32, 33, 34, 61, 62, 91]) {
@@ -240,7 +241,7 @@ test('§4 règles 10 à 12 : devSkipTo jusqu’à J91 (échéances J31 et J61 co
     renouvellements = g.state.ledger.filter((e) => e.type === 'subscription' && e.period > 0).length;
   }
   assert.ok(renouvellements > 0, 'des renouvellements ont eu lieu : la règle 10 est exercée au-delà de la période 0');
-});
+}));
 
 // Abonné de fidélité moyenne dont l'intention (60) tombe entre askAt et keepAt : « à demander » à l'échéance J31.
 async function abonneHesitant() {
@@ -385,7 +386,7 @@ test('§4 règles 13 à 15 : soirée par la façade après Q03, démonstration e
   assert.equal([...g.state.items, ...g.state.inventory].some((i) => i.demo), false);
 });
 
-test('§4 règles 13 à 15 : devSkipTo jusqu’à J91, renouvellements « à demander » répondus en retard au PC, états pris pendant chaque journée', async () => {
+test('§4 règles 13 à 15 : devSkipTo jusqu’à J91, renouvellements « à demander » répondus en retard au PC, états pris pendant chaque journée', () => sansCloture(async () => {
   const cat = await S('data/catalog.js'); const con = await S('sim/contracts.js'); const { CFG } = await S('data/config.js');
   const g = await clubEquipe();
   const suivi = suivreSynchros(cat);
@@ -419,7 +420,7 @@ test('§4 règles 13 à 15 : devSkipTo jusqu’à J91, renouvellements « à dem
   assert.ok(n.renouveles > 0 && n.liberes > 0 && n.sansReponse > 0, JSON.stringify(n));
   const tard = g.state.ledger.filter((e) => e.type === 'subscription' && e.period > 0 && e.day > g.state.contracts[e.ref].paidPeriods[e.period]);
   assert.ok(tard.length > 0, 'des renouvellements écrits après leur échéance (réponse tardive au PC)');
-});
+}));
 
 test('§4 règle 18 : ménage suivi geste par geste, avec des retours en arrière du chiffon, puis trois journées : jamais refusé', async () => {
   const cat = await S('data/catalog.js'); const { Game } = await S('game.js'); const g = Game.fresh({ dev: true }); const suivi = suivreSynchros(cat); suivi.prendre(g.state, 'création');

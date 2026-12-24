@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { S, etatApresQ03, clubEquipe } from './helpers.mjs';
 
 const copie = (o) => JSON.parse(JSON.stringify(o));
-const LISTE_BLANCHE = new Set('v seed rng day t phase clubName cashCents ledger items inventory orders nextUid people contracts visitors visits promises thoughts reviews calls messes queue reservations dayStats closedDays quests flags scenario eventsLog eventSeq paint nextDueDay activeMembers objective ledgerSeq layoutVersion schedule report callbacks purchaseSeq seq renov parcels body hero longue'.split(' '));
+const LISTE_BLANCHE = new Set('v seed rng day t phase clubName cashCents ledger items inventory orders nextUid people contracts visitors visits promises thoughts reviews calls messes queue reservations dayStats closedDays quests flags scenario eventsLog eventSeq paint nextDueDay activeMembers objective ledgerSeq layoutVersion schedule report callbacks purchaseSeq seq renov parcels body hero longue books equipe'.split(' '));
 const numero = (id, prefixe) => Number(new RegExp(`^${prefixe}(\\d+)$`).exec(id)?.[1] ?? 0);
 
 // Une sauvegarde v1 fabriquée : on part d'un état v2 et on le rabaisse (étape numérique, file d'évènements, sans seq ni blocs).
@@ -365,8 +365,9 @@ function ecartsClotures(s) {
   if (new Set(clos).size !== clos.length) ecarts.push('closedDays : doublon');
   for (let j = 1; j < s.day; j += 1) if (!clos.includes(j)) ecarts.push(`jour ${j} non clôturé`);
   for (const j of clos) if (!Number.isInteger(j) || j < 1 || j > s.day) ecarts.push(`closedDays : ${j} hors de 1..${s.day}`);
-  const frais = s.ledger.filter((e) => e.type === 'fixed_costs');
-  for (const j of new Set(clos)) {
+  const frais = s.ledger.filter((e) => e.type === 'fixed_costs'); const fini = s.books?.through ?? 0;   // mois clos (règle 22) : leurs frais sont au bilan
+  if (fini && s.books.byType.fixed_costs !== -1500 * fini) ecarts.push(`bilan : ${s.books.byType.fixed_costs} de frais fixes pour ${fini} jours`);
+  for (const j of new Set(clos.filter((x) => x > fini))) {
     const n = frais.filter((e) => e.id === `fixed_costs:club:d${j}` && e.day === j && e.cents === -1500).length;
     if (n !== 1) ecarts.push(`jour ${j} : ${n} écriture(s) fixed_costs`);
   }
