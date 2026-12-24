@@ -3,12 +3,13 @@
 import * as THREE from 'three';
 import { decodeEnvByte } from './pbr-data.js';
 import { ASSETS_BASE } from './pbr.js';
+import { fetchOk } from './insist.js';
 
 export const ENV_URL = `${ASSETS_BASE}env/interieur.webp`;
 const FALLBACK_BLUR = 0.04;
 
 async function readPixels(url) {
-  const answer = await fetch(url); if (!answer.ok) throw new Error(`réponse ${answer.status}`);
+  const answer = await fetchOk(url);
   const image = await createImageBitmap(await answer.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
   const { width, height } = image; const c = document.createElement('canvas'); c.width = width; c.height = height;
   const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(image, 0, 0); image.close();

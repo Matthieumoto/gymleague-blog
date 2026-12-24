@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { SURFACES, mapsFor, mapUrl, memoryOf, parseName, qualityOf, surfaceOf, tintOf, turnsAround, variantUse } from './pbr-data.js';
 import { projectUv } from './pbr-uv.js';
 import { addWear } from './pbr-wear.js';
+import { fetchImage } from './insist.js';
 
 export * from './pbr-data.js';
 
@@ -14,12 +15,6 @@ export const ASSETS_BASE = new URL('../../assets/', import.meta.url).href;
 const GLASS = 'verre';                       // seule matière sans texture : transparente, reflets nets
 const GLASS_OPACITY = 0.07;                  // part de lumière arrêtée par le verre, vu de face
 const RETRY_MS = 5000;                       // après un échec, get() ne redemande pas les images avant ce délai
-
-async function loadImage(url) {
-  const img = new Image(); img.decoding = 'async'; img.src = url;
-  await img.decode();
-  return img;
-}
 
 // Réduit une image pour la qualité basse.
 function shrink(img, px) {
@@ -67,7 +62,7 @@ export function createPbr(renderer, { quality = 'moyen', base = ASSETS_BASE, onE
   async function fetchMaps(surface) {
     const found = await Promise.all(mapsFor(surface, q.id).map(async ({ map, px, channels }) => {
       const url = mapUrl(base, surface, map);
-      try { const t = toTexture(shrink(await loadImage(url), px), map, channels); reported.delete(url); return [map, t]; } catch (error) { report(url, error); return [map, null]; }
+      try { const t = toTexture(shrink(await fetchImage(url), px), map, channels); reported.delete(url); return [map, t]; } catch (error) { report(url, error); return [map, null]; }
     }));
     return Object.fromEntries(found);
   }

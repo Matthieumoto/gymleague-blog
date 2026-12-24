@@ -13,6 +13,7 @@ import { createWardrobe } from './people-outfits.js';
 import { createMoves } from './people-moves.js';
 import { withStand } from './people-stand.js';
 import { FAR, FITTED, FREE, HERO, MAP_WIDTH, PEOPLE, moveName } from './people-data.js';
+import { fetchOk, insist } from './insist.js';
 
 export const PEOPLE_BASE = new URL('../../assets/people/', import.meta.url).href;
 const FADE = 0.3;                    // s : fondu entre deux animations
@@ -32,7 +33,7 @@ const frame = () => new Promise((ok) => { requestAnimationFrame(() => ok()); });
 export function createPeople({ base = PEOPLE_BASE, quality = 'haut', anisotropy = 4, renderer = null, onError = () => {} } = {}) {
   const width = MAP_WIDTH[quality] ?? MAP_WIDTH.moyen; let bytes = 0;
   const loader = new GLTFLoader(); const models = new Map(); let moves = null; const persons = new Set();
-  const read = (url) => loader.loadAsync(url); let sending = Promise.resolve();
+  const read = (url) => insist(() => loader.loadAsync(url)); let sending = Promise.resolve();
   // Une image par affichage, l'une après l'autre, même quand plusieurs personnes arrivent ensemble.
   function send(maps) { for (const t of Object.values(maps)) if (t && renderer) sending = sending.then(() => { renderer.initTexture(t); return document.hidden ? undefined : frame(); }); return sending; }
 
@@ -57,7 +58,7 @@ export function createPeople({ base = PEOPLE_BASE, quality = 'haut', anisotropy 
     return models.get(id);
   }
   function loadMoves() {
-    moves ??= Promise.all([read(`${base}animations.glb`), fetch(`${base}mouvements.json`).then((r) => { if (!r.ok) throw new Error(`réponse ${r.status}`); return r.json(); })])
+    moves ??= Promise.all([read(`${base}animations.glb`), fetchOk(`${base}mouvements.json`).then((r) => r.json())])
       .then(([g, raw]) => { const { clips, data } = withStand(new Map(g.animations.map((c) => [c.name, c])), raw); return { clips, table: createMoves(data) }; }).catch((error) => { moves = null; onError('Animations illisibles', error); throw error; });
     return moves;
   }

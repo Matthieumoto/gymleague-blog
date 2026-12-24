@@ -1,6 +1,7 @@
 // Fichiers de la rue (assets/rue/) → géométries et textures. rue.glb est un conteneur (tools/rue-glb.mjs) autour du fichier écrit par tools/blender/rue_export.py : en-tête JSON puis
 // tableaux rangés par colonnes, le tout en gzip. Les images sont rangées dans les formats les plus légers que la carte accepte.
 import * as THREE from 'three';
+import { fetchImage, fetchOk } from './insist.js';
 
 const LAYERS = 10; const LAYER = 512;             // couches de matieres.webp et leur côté
 const TYPES = { u8: Uint8Array, u16: Uint16Array, u32: Uint32Array };
@@ -12,12 +13,11 @@ function unwrap(file) {
   const size = view.getUint32(12, true); const json = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 20, size))); const at = 20 + size + 8; return file.slice(at, at + json.buffers[0].byteLength);
 }
 async function fetchBytes(url) {
-  const answer = await fetch(url); if (!answer.ok) throw new Error(`réponse ${answer.status}`);
+  const answer = await fetchOk(url);
   const raw = unwrap(await answer.arrayBuffer()); const head = new Uint8Array(raw, 0, 2);
   if (head[0] !== GZIP[0] || head[1] !== GZIP[1]) return raw;      // contenu rangé sans compression
   return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
-async function loadImage(url) { const img = new Image(); img.decoding = 'async'; img.src = url; await img.decode(); return img; }
 
 // Colonnes → sommets : [x x x…, y y y…, z z z…] devient [x y z, x y z…].
 function weave(source, n, make) {
@@ -80,7 +80,7 @@ export async function loadShapes(base, file = 'rue.glb') {
   return { head, geometries: Object.fromEntries(Object.entries(head.maillages).map(([name, entry]) => [name, toGeometry(entry, buffer, 4 + length)])) };
 }
 // Garde les images en mémoire centrale : un changement de qualité ne les redemande pas au serveur.
-export async function loadPictures(base) { const names = ['matieres', 'lumiere', 'decoupes', 'ciels']; const all = await Promise.all(names.map((n) => loadImage(`${base}${n}.webp`))); return Object.fromEntries(names.map((n, i) => [n, all[i]])); }
+export async function loadPictures(base) { const names = ['matieres', 'lumiere', 'decoupes', 'ciels']; const all = await Promise.all(names.map((n) => fetchImage(`${base}${n}.webp`))); return Object.fromEntries(names.map((n, i) => [n, all[i]])); }
 export function makeTextures(renderer, pictures, id) {
   const l = LEVELS[id]; const anisotropy = Math.min(l.anisotropy, renderer.capabilities.getMaxAnisotropy());
   const out = { layers: toLayers(pictures.matieres, l.layer, anisotropy), light: toLight(pictures.lumiere, l.light), cut: toPicture(pictures.decoupes, { mipmaps: true, anisotropy, side: l.cut }), skies: toPicture(pictures.ciels, { mipmaps: false }) };

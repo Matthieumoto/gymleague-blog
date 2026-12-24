@@ -7,6 +7,7 @@ import { ASSETS_BASE } from './pbr.js';
 import { createEngraving } from './engraving.js';
 import { MODELS, SLOT, dumbbellSize, isModel, kettlebellScale, modelUrl } from './assets-data.js';
 import { stackPlates } from './assets-machines.js';
+import { insist } from './insist.js';
 
 const KEPT = ['position', 'normal', 'uv'];   // uv1 (saleté) n'est pas encore utilisé : on n'envoie pas ses octets à la carte
 const STOCK = 'halteres';                   // nom du groupe posé par stockRack()
@@ -85,7 +86,7 @@ export function createAssets(pbr, { base = ASSETS_BASE, onError = () => {} } = {
     if (!isModel(name)) return Promise.reject(new Error(`Modèle inconnu : ${name}`));
     if (!loading.has(name)) {
       const url = modelUrl(base, name);
-      loading.set(name, loader.loadAsync(url).then((g) => { const t = prepare(name, g.scene); ready.set(name, t); return t; }).catch((error) => { loading.delete(name); if (!reported.has(url)) { reported.add(url); onError(`Modèle illisible : ${url}`, error); } return null; }));
+      loading.set(name, insist(() => loader.loadAsync(url)).then((g) => { const t = prepare(name, g.scene); ready.set(name, t); return t; }).catch((error) => { loading.delete(name); if (!reported.has(url)) { reported.add(url); onError(`Modèle illisible : ${url}`, error); } return null; }));
     }
     return loading.get(name);
   }

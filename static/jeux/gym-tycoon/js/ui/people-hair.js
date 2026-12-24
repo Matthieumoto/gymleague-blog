@@ -1,6 +1,7 @@
 // Coupes du héros : « courte » et « dégradé » (assets/people/heros-tenues/, faites par tools/blender/gens_coupes.py). Le volume des cheveux
 // rentre vers le crâne, l'image du crâne est repeinte par-dessus celle d'origine, et les mèches en relief s'effacent, toutes ou sur les côtés.
 import * as THREE from 'three';
+import { fetchImage } from './insist.js';
 
 // above : hauteur (m) à partir de laquelle une mèche reste (Infinity : aucune) ; behind : elle ne va pas plus loin vers l'arrière (m) ; drop : elle se couche (m).
 const CUTS = Object.freeze({ courte: Object.freeze({ above: Infinity }), degrade: Object.freeze({ above: 1.745, behind: 0.045, drop: 0.004 }) });
@@ -13,7 +14,7 @@ export function keptLocks(index, position, id) {
 
 export const dropOf = (id) => CUTS[id]?.drop ?? 0;
 
-async function picture(url) { const img = new Image(); img.decoding = 'async'; img.src = url; await img.decode(); return img; }
+const picture = (url) => fetchImage(url);
 // La tête occupe la moitié gauche de l'image du héros ; le reste n'est pas touché.
 function repaint(base, over) {
   const { width, height } = base.image; const c = document.createElement('canvas'); c.width = width; c.height = height; const g = c.getContext('2d'); g.drawImage(base.image, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(over, 0, 0, width / 2, height);

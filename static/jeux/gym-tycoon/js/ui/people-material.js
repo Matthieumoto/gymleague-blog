@@ -1,6 +1,7 @@
 // Matières des personnages : peau satinée, tissu mat reteintable, mèches de cheveux découpées nettes.
 // orm.webp : rouge = tissu du haut, vert = rugosité, bleu = tissu du bas. La tête occupe la moitié gauche de l'image, le corps la droite.
 import * as THREE from 'three';
+import { fetchImage } from './insist.js';
 
 const CUT = 0.34;                    // seuil de découpe des mèches
 const RELIEF = 0.9;
@@ -102,7 +103,7 @@ function shrink(img, width) {
 
 // width : largeur maximale ; flat : relief sur deux canaux (Three.js retrouve le troisième), moitié moins de mémoire.
 export async function loadMap(url, { srgb = false, flat = false, width = 0, anisotropy = 4 } = {}) {
-  const img = new Image(); img.decoding = 'async'; img.src = url; await img.decode(); const image = shrink(img, width);
+  const img = await fetchImage(url); const image = shrink(img, width);
   const t = new THREE.Texture(image); t.flipY = false; t.anisotropy = anisotropy; if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (flat) t.format = THREE.RGFormat; t.needsUpdate = true;
   t.userData.bytes = Math.round(image.width * image.height * (flat ? 2 : 4) * 4 / 3);
   return t;
