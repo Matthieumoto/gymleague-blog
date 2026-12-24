@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-const MAX = 48;
+const MAX = 120;
 export const LED = Object.freeze({ free: 0x30c46b, busy: 0xffa31a, broken: 0xe5484d, closed: 0xff9f0a, dirty: 0xb08a3a });
 const TAG = Object.freeze({ w: 0.21, h: 0.148, string: 0.075 });      // m : un carton au format A5
 // Où pend l'étiquette, dans le repère du modèle (avant vers −z) : [x, y, z] du nœud de la ficelle, rotation autour de y, puis

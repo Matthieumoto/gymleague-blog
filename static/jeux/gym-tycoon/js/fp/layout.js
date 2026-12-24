@@ -141,6 +141,8 @@ function segmentHitsBox(a, b, box) {
   }
   return true;
 }
-export function lineOfSight(plan, from, to) {
-  return plan.walls.filter((w) => (w.y0 ?? 0) < EYE_LEVEL && (w.y1 ?? Infinity) > EYE_LEVEL).every((w) => !segmentHitsBox(from, to, w));
+// walls : aussi ceux d'une salle agrandie (sightWalls).
+export const sightWalls = (plan, site) => (site?.key ? [...plan.walls, ...site.walls, ...site.exterior] : plan.walls);
+export function lineOfSight(plan, from, to, walls = plan.walls) {
+  return walls.filter((w) => (w.y0 ?? 0) < EYE_LEVEL && (w.y1 ?? Infinity) > EYE_LEVEL).every((w) => !segmentHitsBox(from, to, w));
 }

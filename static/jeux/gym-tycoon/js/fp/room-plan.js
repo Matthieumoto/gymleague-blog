@@ -3,11 +3,14 @@
 // Repère du jeu : x vers la droite, z s'éloigne de la façade (z = 0), y vertical.
 import { parquetZones, facadePiers, facadeSpans, facadePanels } from './layout.js';
 import { cornerShade } from '../ui/pbr-uv.js';
+import { OPENING, WALL } from '../data/terrain.js';
+import { outline } from '../sim/terrain.js';
 
 export const DOOR_HEAD = 2.3;        // m : hauteur sous traverse de la porte de façade
 export const KICK = 0.1;             // m : soubassement de la façade
 export const NEON = Object.freeze({ length: 1.26, width: 0.13 });
 const NEON_GRID = Object.freeze({ x: [0.135, 0.385, 0.615, 0.865], z: [0.18, 0.5, 0.82] });      // parts de la salle
+const ANNEX_NEONS = Object.freeze({ x: [0.25, 0.75], z: [0.18, 0.5, 0.82] });
 const LAMP_GRID = Object.freeze({ x: [0.258, 0.742], z: [0.18, 0.5, 0.82] });
 const ROOM_LAMP = 0.2;               // une petite pièce fermée demande moins de lumière que la salle
 const CLEAR = 1.7;                   // m entre une lampe et une cloison : plus près, le mur serait brûlé
@@ -55,6 +58,16 @@ export function outerFaces(plan) {
   const { w, d, h } = plan.room;
   return Object.freeze([face('wall_left', 'wall_left', RIGHT, 0, 0, 0, d, 0, h), face('wall_right', 'wall_right', LEFT, w, w, 0, d, 0, h), face('wall_back', 'wall_back', TOWARD, 0, w, d, d, 0, h)]);
 }
+// --- Parcelles (sim/terrain.js) : murs vus de dedans, ancien mur de droite ouvert, néons, et ce qui fait de l'ombre dans les angles ---
+export const annexFaces = (site, h) => outline(site.lots).filter((o) => o.lot !== 'base').map((o) => ({ side: o.side, axis: o.axis, sign: o.sign, face: o.axis === 'x' ? face(`${o.lot}_${o.side}`, o.side, { x: -o.sign, z: 0 }, o.at, o.at, o.from, o.to, 0, h) : face(`${o.lot}_${o.side}`, o.side, { x: 0, z: -o.sign }, o.from, o.to, o.at, o.at, 0, h) }));
+// Bouts de mur restants (room : côté salle, annex : côté parcelle), leurs tranches, et le linteau des deux côtés.
+export function openingFaces({ d, h }) {
+  const { x, z0, z1, y0 } = OPENING; const x1 = x + WALL.thick; const at = (id, n, a, b, lo, hi) => (n.x ? face(id, 'wall_right', n, n.x < 0 ? x : x1, n.x < 0 ? x : x1, a, b, lo, hi) : face(id, 'wall_right', n, x, x1, a, a, lo, hi));
+  return Object.freeze({ room: [at('jambe_r0', LEFT, 0, z0, 0, h), at('jambe_r1', LEFT, z1, d, 0, h)], annex: [at('jambe_a0', RIGHT, 0, z0, 0, h), at('jambe_a1', RIGHT, z1, d, 0, h)],
+    ends: [at('bout_0', AWAY, z0, z0, 0, y0), at('bout_1', TOWARD, z1, z1, 0, y0), at('bout_2', AWAY, d, d, 0, h)], top: [at('linteau_r', LEFT, z0, z1, y0, h), at('linteau_a', RIGHT, z0, z1, y0, h)] });
+}
+export const annexNeons = (site) => freeze(site.lots.filter((l) => l.id !== 'base').flatMap((l) => ANNEX_NEONS.z.flatMap((fz) => ANNEX_NEONS.x.map((fx) => ({ x: l.x0 + (l.x1 - l.x0) * fx, z: l.z0 + (l.z1 - l.z0) * fz, room: l.id, turn: false })))));
+export const siteBoxes = (plan, site) => [...site.exterior, ...site.walls.filter((w) => !w.kind), ...plan.walls];
 // Cloisons pleine hauteur et linteaux : chaque face, sauf celles qui touchent un autre mur ou le dehors.
 export function innerFaces(plan) {
   const { w, d } = plan.room; const walls = fullWalls(plan);
@@ -69,9 +82,9 @@ const outside = ({ w, d }) => [{ x0: -1, x1: 0, z0: -1, z1: d + 1 }, { x0: w, x1
 const alongX = (b) => b.x1 - b.x0 > b.z1 - b.z0;
 // Ombre douce des angles au point p d'une surface de normale n : 1 = pleine lumière. Seul ce qui est devant la face compte (un mur ne
 // s'assombrit pas lui-même), et deux pans du même alignement ne comptent qu'une fois.
-export function shadeAt(plan, p, n) {
+export function shadeAt(plan, p, n, boxes = [...outside(plan.room), ...plan.walls]) {
   const flat = Math.abs(n.y) > 0.5; const behind = (b) => !flat && (n.x > 0 ? b.x1 <= p.x : n.x < 0 ? b.x0 >= p.x : n.z > 0 ? b.z1 <= p.z : b.z0 >= p.z);
-  const near = [Infinity, Infinity]; for (const b of [...outside(plan.room), ...plan.walls]) { if (behind(b) || p.y < (b.y0 ?? 0) || p.y > (b.y1 ?? Infinity)) continue; const k = alongX(b) ? 1 : 0; near[k] = Math.min(near[k], gap(b, p.x, p.z)); }
+  const near = [Infinity, Infinity]; for (const b of boxes) { if (behind(b) || p.y < (b.y0 ?? 0) || p.y > (b.y1 ?? Infinity)) continue; const k = alongX(b) ? 1 : 0; near[k] = Math.min(near[k], gap(b, p.x, p.z)); }
   return cornerShade([...near, ...(flat ? [] : [p.y, plan.room.h - p.y])].filter(Number.isFinite));
 }
 

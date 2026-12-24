@@ -37,15 +37,16 @@ function dressed(pbr, name, use, power, dust) {
 }
 
 // plan : plan du local ; power : { value } partagé, 0 = courant coupé, 1 = néons allumés ; dust : poussière au sol (dirt-floor.js).
-export function createSurfaces(pbr, plan, power, dust = null) {
-  const panes = glassPanes(plan);
+// shade, sky : ombre des angles et jour en un point, pour un lieu que le plan ne connaît pas (ui/annex.js).
+export function createSurfaces(pbr, plan, power, dust = null, { shade = (p, g) => shadeAt(plan, p, g), sky = null } = {}) {
+  const panes = sky ? null : glassPanes(plan); const seen = sky ?? ((p, g) => skyAt(plan, p, g, panes));
   function light(geometry, n, glow) {
     const at = geometry.attributes.position; const count = at.count; const color = new Float32Array(count * 3); const lueur = new Float32Array(count); const jour = new Float32Array(count); const upright = Math.abs(n.y) < 0.5; const down = n.y < -0.5 ? DIM.down : 1; const least = n.y > 0.5 ? DIM.ground : DIM.floor;
     const g = { x: n.x, y: n.y, z: -n.z };
     for (let i = 0; i < count; i += 1) {
-      const p = { x: at.getX(i), y: at.getY(i), z: -at.getZ(i) }; const k = shadeAt(plan, p, g) * (upright ? scuffs(p) : 1); color.fill(k, i * 3, i * 3 + 3); lueur[i] = glow(p);
+      const p = { x: at.getX(i), y: at.getY(i), z: -at.getZ(i) }; const k = shade(p, g) * (upright ? scuffs(p) : 1); color.fill(k, i * 3, i * 3 + 3); lueur[i] = glow(p);
       // Le calcul part de 2 cm devant la face : au ras d'un mur, le mur lui-même cacherait la vitrine.
-      jour[i] = down * Math.min(DIM.max, least + DIM.gain * skyAt(plan, { x: p.x + g.x * 0.02, y: p.y + g.y * 0.02, z: Math.max(0.02, p.z + g.z * 0.02) }, g, panes));
+      jour[i] = down * Math.min(DIM.max, least + DIM.gain * seen({ x: p.x + g.x * 0.02, y: p.y + g.y * 0.02, z: Math.max(0.02, p.z + g.z * 0.02) }, g));
     }
     geometry.setAttribute('color', new THREE.BufferAttribute(color, 3)); geometry.setAttribute('lueur', new THREE.BufferAttribute(lueur, 1)); geometry.setAttribute('jour', new THREE.BufferAttribute(jour, 1));
     return geometry;
@@ -60,7 +61,12 @@ export function createSurfaces(pbr, plan, power, dust = null) {
     const y0 = band ? band.y0 : face.y0; const h = band ? band.y1 - band.y0 : face.h; const n = new THREE.Vector3(face.n.x, 0, -face.n.z);
     return panel({ name, origin: P(face.origin.x, face.origin.z, y0).addScaledVector(n, lift), u: new THREE.Vector3().crossVectors(UP, n), v: UP, w: face.w, h, start: [start[0], start[1] + y0], cell }, { use, glow });
   }
-  return { panel, wall, panelMaterial: (name, use) => dressed(pbr, name, use, power, dust) };
+  // Un mur est tombé : l'ombre de ses angles s'en va aussi du sol et du plafond déjà posés.
+  function reshade({ geometry: { attributes: { position: at, normal: n, color } } }, next) {
+    for (let i = 0; i < at.count; i += 1) { const k = next({ x: at.getX(i), y: at.getY(i), z: -at.getZ(i) }, { x: n.getX(i), y: n.getY(i), z: -n.getZ(i) }); color.setXYZ(i, k, k, k); }
+    color.needsUpdate = true;
+  }
+  return { panel, wall, reshade, panelMaterial: (name, use) => dressed(pbr, name, use, power, dust) };
 }
 
 // Pans de même matière réunis : un seul appel de dessin par matière. Renvoie les maillages ajoutés à g.

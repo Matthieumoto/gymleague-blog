@@ -38,10 +38,13 @@ export function createGhost(world, { room, layer = 0, hasModel, modelOf }) {
   const foot = flat(LOOK.foot, 5); const zone = flat(LOOK.zone, 4); group.add(body, foot, zone); const lines = [0.22, 0.5].map((opacity) => { const o = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity })); grid.add(o); return o; });
   for (const o of [group, grid]) o.traverse((x) => x.layers.set(layer)); let def = null; let forced = false; let built = null;
 
+  let lots = [{ x0: 0, x1: room.w, z0: 0, z1: room.d }];
   function setStep(step) {
     if (step === built) return; built = step; const [thin, bold] = [[], []];
-    for (let x = 0; x <= room.w + 1e-6; x += step) (Math.abs(x - Math.round(x)) < 1e-6 ? bold : thin).push(P(x, 0, GRID_Y), P(x, room.d, GRID_Y));
-    for (let z = 0; z <= room.d + 1e-6; z += step) (Math.abs(z - Math.round(z)) < 1e-6 ? bold : thin).push(P(0, z, GRID_Y), P(room.w, z, GRID_Y));
+    for (const l of lots) {
+      for (let x = l.x0; x <= l.x1 + 1e-6; x += step) (Math.abs(x - Math.round(x)) < 1e-6 ? bold : thin).push(P(x, l.z0, GRID_Y), P(x, l.z1, GRID_Y));
+      for (let z = l.z0; z <= l.z1 + 1e-6; z += step) (Math.abs(z - Math.round(z)) < 1e-6 ? bold : thin).push(P(l.x0, z, GRID_Y), P(l.x1, z, GRID_Y));
+    }
     [thin, bold].forEach((pts, i) => { lines[i].geometry.dispose(); lines[i].geometry = new THREE.BufferGeometry().setFromPoints(pts); });
   }
   setStep(0.5);
@@ -52,7 +55,7 @@ export function createGhost(world, { room, layer = 0, hasModel, modelOf }) {
   }
 
   return {
-    group, grid,
+    group, grid, setSite(site) { lots = site.lots; const step = built; built = null; setStep(step); },
     // hatched : pose refusée, hachures sur l'emprise.
     set(defId, x, z, rot, ok, { hatched = false } = {}) {
       if (!defId) { group.visible = false; def = null; grid.visible = forced; return; } grid.visible = true; group.visible = true; def = defId; const d = DEFS[defId]; const geometry = shapeOf(defId); if (back.geometry !== geometry) { back.geometry = geometry; front.geometry = geometry; }

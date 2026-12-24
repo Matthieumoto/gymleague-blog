@@ -18,6 +18,8 @@ import { buildFacade, buildSign } from './room-facade.js';
 import { buildWing } from './room-wing.js';
 import { SHUTTER, buildShutter } from './room-shutter.js';
 import { createRoomLights, shadowScreen } from './room-lights.js';
+import { createAnnex } from './annex.js';
+import { ANNEX, ANNEX_GAIN } from './annex-light.js';
 import { buildSimpleOutside } from './room-outside.js';
 import { ROOM_NIGHT } from './room-night.js';
 
@@ -43,9 +45,9 @@ const CLUB = '#ff6a13';
 export function buildRoom(world, plan, { renderer, scene, pbr, batch, quality, reflections = true, onError, still = () => false, dust = null }) {
   const { w, d, h } = plan.room; const power = { value: 0 }; const surfaces = createSurfaces(pbr, plan, power, dust); const shared = { pbr, plan, surfaces };
   const floors = new THREE.Group(); floors.name = 'sols'; const inside = new THREE.Group(); inside.name = 'plafond'; const model = new THREE.Group(); model.name = 'plan'; model.visible = false; world.add(floors, inside, model);
-  const floorTrims = new THREE.Group(); floors.add(floorTrims); buildFloors(floors, floorTrims, shared);
+  const floorTrims = new THREE.Group(); floors.add(floorTrims); const ground = buildFloors(floors, floorTrims, shared);
   const walls = [...buildOuterWalls(world, { ...shared, color: CLUB }), buildFacade(world, shared)]; const facade = walls[walls.length - 1];
-  const wing = buildWing(world, shared); inside.add(wing.openings); buildCeiling(inside, shared); const neons = buildNeons(inside, plan);
+  const wing = buildWing(world, shared); inside.add(wing.openings); ground.push(buildCeiling(inside, shared)); const neons = buildNeons(inside, plan);
   const sign = buildSign(facade.group, inside, shared); const shutter = buildShutter(world, shared); facade.deco.push(shutter.group, facade.leaves.group, sign.front, sign.back);
   const lights = createRoomLights(renderer, scene, plan, { quality, power }); world.add(lights.group);
   const screenParts = shadowScreen(plan, facadePiers(plan)); const screen = new THREE.Mesh(mergeGeometries(screenParts), new THREE.MeshBasicMaterial({ name: 'ecran', colorWrite: false, depthWrite: false })); screen.name = 'ecran'; screen.castShadow = true; world.add(screen); screenParts.forEach((g) => g.dispose());
@@ -64,12 +66,12 @@ export function buildRoom(world, plan, { renderer, scene, pbr, batch, quality, r
   // Drap devant la glace : glace, profilé et plaque attendent qu'il tombe.
   let covered = false; const mirrorShown = () => { mirror.group.visible = reflections && !covered; plate.visible = !covered && (view === 'plan' || !reflections); };
   const coverMirror = (on) => { if (covered === Boolean(on)) return; covered = Boolean(on); mirrorShown(); };
-  let view = 'fp'; let powerT = null; let level = -1; let calm = null; let hour = null; let clock = null; let sky = null; let shownSky = null; let day = 1; let wait = 0; let color = ''; const behind = new THREE.Color(); const fresh = { wanted: false };
+  let annex = null; let view = 'fp'; let powerT = null; let level = -1; let calm = null; let hour = null; let clock = null; let sky = null; let shownSky = null; let day = 1; let wait = 0; let color = ''; const behind = new THREE.Color(); const fresh = { wanted: false };
   function show() {
     const plan3d = view === 'plan'; inside.visible = !plan3d; street.mesh.visible = !plan3d && streetOk; simple.visible = plan3d || !streetOk; facade.model.visible = plan3d; mirrorShown(); wing.tops.visible = plan3d; for (const wl of walls) if (wl.solid) wl.solid.visible = plan3d;
   }
   function setView(v) {
-    view = v; wing.inner.scale.y = v === 'plan' ? PLAN_INNER / h : 1;
+    view = v; annex?.setView(v); wing.inner.scale.y = v === 'plan' ? PLAN_INNER / h : 1;
     if (v !== 'plan') for (const wl of walls) { wl.k = 1; wl.group.scale.y = 1; wl.deco.forEach((o) => { o.visible = true; }); }
     show();
   }
@@ -89,7 +91,7 @@ export function buildRoom(world, plan, { renderer, scene, pbr, batch, quality, r
     if (powerT === null) powerT = on ? NEON_START : -1; else if (on) powerT = powerT < 0 ? 0 : Math.min(NEON_START, powerT + dt); else powerT = -1;
     const next = neonLevel(powerT, { still: still() }); const before = calm;
     calm = calm === null || Math.abs(low - calm) < CALM_STEP ? low : calm + (low - calm) * (1 - Math.exp(-dt * CALM_RATE)); if (next === level && calm === before) return;
-    level = next; lights.setPower(next, calm); neons.setLevel(next * calm); sign.setPower(next); if ((next === 0 || next === 1) && calm === low) fresh.wanted = true;
+    level = next; lights.setPower(next, calm); ANNEX.uAnnexe.value = annex ? ANNEX_GAIN * next * calm : 0; neons.setLevel(next * calm); sign.setPower(next); if ((next === 0 || next === 1) && calm === low) fresh.wanted = true;
   }
   // Nuit : la première, gardée jusqu'à l'écran du lendemain (holdNight), ou celle de l'intro (setScene). La rue est vide tant qu'elle dure.
   // sudden : le changement se fait sous un noir, le ciel saute ; sinon le jour revient en deux secondes (fp/evening.js).
@@ -116,10 +118,16 @@ export function buildRoom(world, plan, { renderer, scene, pbr, batch, quality, r
     lights.tick(); if (view === 'plan') return; wait -= dt; if (reflections && (fresh.wanted || wait < 0)) { fresh.wanted = false; wait = REFLECT_SEC; street.renewReflection(); }
     if (streetOk) street.update(dt);
   }
+  // Salle agrandie (sim/terrain.js) : le mur de droite s'ouvre, les parcelles se montrent, les ombres les couvrent. À appeler quand la liste des parcelles change.
+  function setSite(site) {
+    if (site.lots.length < 2) return; annex ??= createAnnex({ plan, pbr, power, dust, batch, surfaces, walls, world, floors, inside, ground, mats: neons.mats }); annex.setView(view); annex.set(site, color || CLUB);
+    const parts = shadowScreen(plan, facadePiers(plan), site); screen.geometry.dispose(); screen.geometry = mergeGeometries(parts); parts.forEach((g) => g.dispose());
+    lights.setSite(site); ANNEX.uAnnexe.value = ANNEX_GAIN * Math.max(0, level) * (calm ?? 1); mirror.renewStill(); fresh.wanted = true;
+  }
   // Photo de la salle : néons à plein, le temps de la prise. Renvoie de quoi revenir.
   function fullLight() { const [k, c] = [Math.max(0, level), calm ?? 1]; lights.setPower(1, 1); neons.setLevel(1); sign.setPower(1); return () => { lights.setPower(k, c); neons.setLevel(k * c); sign.setPower(k); }; }
   return {
-    coverMirror, fullLight, setView, planWalls, update, live, addDeco, dropDeco, lights, mirror, street, ready, shutter,
+    coverMirror, fullLight, setSite, setView, planWalls, update, live, addDeco, dropDeco, lights, mirror, street, ready, shutter,
     // hour : heure du jeu ; clock : celle de l'horloge du mur, parfois arrêtée ; sky : celle du dehors et de la crasse des vitres ; staged : l'intro tient la salle ;
     // abandoned : la première nuit dure, rien n'a encore vécu ici.
     get hour() { return hour; }, get clock() { return clock; }, get sky() { return sky; }, get night() { return Boolean(night); }, get staged() { return Boolean(posed); }, get abandoned() { return left; }, get power() { return level; },
@@ -138,6 +146,6 @@ export function buildRoom(world, plan, { renderer, scene, pbr, batch, quality, r
     renewReflection() { fresh.wanted = true; },
     resize(width, height) { mirror.resize(width, height); },
     setQuality(id) { mirror.setQuality(id); lights.setQuality(id); street.setQuality(id); fresh.wanted = true; },
-    dispose() { for (const g of joinery) batch.remove(g); mirror.dispose(); street.dispose(); lights.dispose(); },
+    dispose() { for (const g of joinery) batch.remove(g); annex?.dispose(); mirror.dispose(); street.dispose(); lights.dispose(); },
   };
 }

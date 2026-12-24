@@ -6,7 +6,7 @@
 // premier mur (ligne de vue du plan) : un sol caché n'est jamais posable, mais depuis la salle viser un mur colle la machine à son pied.
 // Rien n'est sauvegardé.
 import { startPlacing, placingAim, placingKey, placingKeyAction, placementCommand, ghostLook, DEFAULT_SNAP, HIDDEN_MESSAGE } from '../fp/placement.js';
-import { lineOfSight } from '../fp/layout.js';
+import { lineOfSight, sightWalls } from '../fp/layout.js';
 import { DEFS } from '../data/catalog.js';
 
 const NOTHING = Object.freeze({ ok: false, message: '' });
@@ -54,7 +54,7 @@ export function createPlaceControl({ game, renderer, hud }) {
     // Renvoie l'aspect du fantôme (ghostLook) ou null (pas de pose, rien de visé).
     frame({ view, eye = null, yaw = 0, pitch = 0, player = null } = {}) {
       if (!state) return null;
-      if (view === 'fp' && eye) state = placingAim(state, { eye, yaw, pitch }, { visible: (p) => lineOfSight(plan, eye, p), against: !game.roomAt(eye), settle });
+      if (view === 'fp' && eye) state = placingAim(state, { eye, yaw, pitch }, { visible: (p) => lineOfSight(plan, eye, p, sightWalls(plan, game.site?.())), against: !game.roomAt(eye), settle });
       leanBack();
       return check(view, player);
     },

@@ -25,7 +25,7 @@ export function skirt(pbr, face) {
 }
 
 export function buildFloors(group, trims, { pbr, plan, surfaces }) {
-  const zones = floorZones(plan); mergePanels(group, zones.map((f) => surfaces.panel({ name: f.name, origin: P(f.x0, f.z0), u: X, v: IN, w: f.x1 - f.x0, h: f.z1 - f.z0, start: [f.x0, f.z0], cell: 0.3 })));
+  const zones = floorZones(plan); const laid = mergePanels(group, zones.map((f) => surfaces.panel({ name: f.name, origin: P(f.x0, f.z0), u: X, v: IN, w: f.x1 - f.x0, h: f.z1 - f.z0, start: [f.x0, f.z0], cell: 0.3 })));
   // Barres de seuil là où le parquet touche le caoutchouc.
   const steel = (x0, x1, z0, z1) => trims.add(block(pbr, 'acier-brosse', x0, x1, z0, z1, 0, BAR.h, { uv: { turn: z1 - z0 > x1 - x0 } })); const half = BAR.w / 2;
   for (const a of zones.filter((f) => f.name === 'parquet')) for (const b of zones.filter((f) => f.name === 'caoutchouc')) {
@@ -33,7 +33,7 @@ export function buildFloors(group, trims, { pbr, plan, surfaces }) {
     const [x0, x1] = [Math.max(a.x0, b.x0), Math.min(a.x1, b.x1)]; if (a.z1 === b.z0 && x1 > x0) steel(x0, x1, a.z1 - half, a.z1 + half);
   }
   const o = plan.openings.find((x) => x.id === 'reserve_door'); steel(o.x0 - 0.01, o.x1 + 0.01, o.z0, o.z1);
-  const middle = (plan.door.x0 + plan.door.x1) / 2; trims.add(box(pbr, 'tapis-entree', [MAT.w, MAT.h, MAT.d], [middle, MAT.h / 2, MAT.z]));
+  const middle = (plan.door.x0 + plan.door.x1) / 2; trims.add(box(pbr, 'tapis-entree', [MAT.w, MAT.h, MAT.d], [middle, MAT.h / 2, MAT.z])); return laid;
 }
 
 // Murs extérieurs : { group, n (normale sortante, repère de la scène), id, stripe }. solid : épaisseur, montrée en vue plan seulement.
@@ -53,16 +53,19 @@ export function buildOuterWalls(world, { pbr, plan, surfaces, color }) {
 
 // Plafond : aucune lampe ne l'éclaire par-dessous. Lumière rebondie par la salle, plus la tache claire autour de chaque néon.
 export function buildCeiling(group, { plan, surfaces }) {
-  const { w, d, h } = plan.room; const spots = neonSpots(plan); const half = NEON.length / 2;
-  const glow = (p) => CEILING.bounce + spots.reduce((sum, f) => { const [a, b] = f.turn ? [Math.abs(p.z - f.z), Math.abs(p.x - f.x)] : [Math.abs(p.x - f.x), Math.abs(p.z - f.z)]; const dx = Math.max(0, a - half); return sum + CEILING.glow / (1 + (dx * dx + b * b) / CEILING.reach ** 2) ** 1.5; }, 0);
-  return mergePanels(group, [surfaces.panel({ name: 'dalle-plafond', origin: P(0, d, h), u: X, v: OUT, w, h: d, cell: 0.2 }, { glow })])[0];
+  const { w, d, h } = plan.room;
+  return mergePanels(group, [surfaces.panel({ name: 'dalle-plafond', origin: P(0, d, h), u: X, v: OUT, w, h: d, cell: 0.2 }, { glow: ceilingGlow(neonSpots(plan)) })])[0];
+}
+export function ceilingGlow(spots) {
+  const half = NEON.length / 2;
+  return (p) => CEILING.bounce + spots.reduce((sum, f) => { const [a, b] = f.turn ? [Math.abs(p.z - f.z), Math.abs(p.x - f.x)] : [Math.abs(p.x - f.x), Math.abs(p.z - f.z)]; const dx = Math.max(0, a - half); return sum + CEILING.glow / (1 + (dx * dx + b * b) / CEILING.reach ** 2) ** 1.5; }, 0);
 }
 
 // Néons : réglettes à deux tubes. La tôle blanche, à quelques centimètres des tubes, brille un peu par elle-même. Deux matières
-// partagées par toute la salle. Renvoie setLevel(0 à 1).
-export function buildNeons(group, plan) {
+// partagées par toute la salle (mats, pour en poser d'autres). Renvoie setLevel(0 à 1).
+export function buildNeons(group, plan, spots = neonSpots(plan), mats = null) {
   const bodies = []; const tubes = []; const long = NEON.length - 0.06; const y = plan.room.h;
-  for (const f of neonSpots(plan)) {
+  for (const f of spots) {
     const place = (g) => { if (f.turn) g.rotateY(Math.PI / 2); const c = P(f.x, f.z, y); g.translate(c.x, c.y, c.z); return g; }; const tin = (g) => tileUv(g, 'metal-peint');
     bodies.push(place(tin(new THREE.BoxGeometry(NEON.length, 0.05, NEON.width)).translate(0, -0.025, 0)));
     for (const s of [-1, 1]) {
@@ -70,7 +73,7 @@ export function buildNeons(group, plan) {
       for (const e of [-1, 1]) bodies.push(place(tin(new THREE.BoxGeometry(0.03, 0.05, 0.034)).translate(e * (long / 2), -0.068, s * 0.035)));
     }
   }
-  const sheet = new THREE.MeshStandardMaterial({ name: 'tole-neon', color: 0xf0efea, roughness: 0.45, emissive: 0xfff4e4, emissiveIntensity: 0 }); const tube = new THREE.MeshBasicMaterial({ name: 'neon', color: NEON_INK });
+  const sheet = mats?.sheet ?? new THREE.MeshStandardMaterial({ name: 'tole-neon', color: 0xf0efea, roughness: 0.45, emissive: 0xfff4e4, emissiveIntensity: 0 }); const tube = mats?.tube ?? new THREE.MeshBasicMaterial({ name: 'neon', color: NEON_INK });
   const body = new THREE.Mesh(mergeGeometries(bodies), sheet); const lit = new THREE.Mesh(mergeGeometries(tubes), tube); body.name = 'reglettes'; lit.name = 'tubes'; group.add(body, lit); [...bodies, ...tubes].forEach((g) => g.dispose());
-  return { setLevel(k) { sheet.emissiveIntensity = TUBE.sheet * k; tube.color.set(NEON_INK).multiplyScalar(TUBE.off + (TUBE.on - TUBE.off) * k); } };
+  return { mats: { sheet, tube }, meshes: [body, lit], setLevel(k) { sheet.emissiveIntensity = TUBE.sheet * k; tube.color.set(NEON_INK).multiplyScalar(TUBE.off + (TUBE.on - TUBE.off) * k); } };
 }

@@ -5,8 +5,8 @@ import * as THREE from 'three';
 import { LIFT, MARGIN, PASSES, TOP, blurMaterial, depthMaterial, sumMaterial } from './contact.js';
 
 const CELL = 256;                    // pixels : côté d'une case
-const COLUMNS = 5;                   // cases par ligne de la planche
-const MAX = 64;                      // meubles et machines posés en même temps
+const COLUMNS = 6;                   // cases par ligne de la planche
+const MAX = 200;                     // meubles et machines posés en même temps
 const TAPS = 4;                      // pas du flou, comme dans contact.js
 
 // Case n° i de la planche, en repère d'image (0 à 1).

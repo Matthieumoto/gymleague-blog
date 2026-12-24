@@ -2,6 +2,7 @@
 // orm.webp : rouge = tissu du haut, vert = rugosité, bleu = tissu du bas. La tête occupe la moitié gauche de l'image, le corps la droite.
 import * as THREE from 'three';
 import { fetchImage } from './insist.js';
+import { litAnnex } from './annex-light.js';
 
 const CUT = 0.34;                    // seuil de découpe des mèches
 const RELIEF = 0.9;
@@ -60,7 +61,7 @@ export function bodyMaterial(maps, clartes) {
       .replace('#include <normal_fragment_maps>', RELIEFS)
       // Tissu, cheveux ras et peau mate : peu de reflet rasant, sinon le dessus du crâne et les épaules virent au gris.
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularF90 = mix( 1.0, 0.35, smoothstep( 0.66, 0.8, roughnessFactor ) );')
-      .replace('#include <lights_fragment_end>', SKIN);
+      .replace('#include <lights_fragment_end>', SKIN); litAnnex(shader);
   };
   m.customProgramCacheKey = () => 'gl-gens'; m.userData.uniforms = uniforms; m.userData.blink = (v) => { uniforms.clin.value = v; }; m.userData.nuance = nuancer(uniforms); m.userData.veil = (v) => { uniforms.voile.value = v; }; m.userData.muscle = (v) => { uniforms.muscle.value = v; }; m.userData.cloth = (v) => { uniforms.clartes.value.x = v; };
   m.userData.tint = (part, color) => { const u = part === 'bas' ? uniforms.teinteBas : uniforms.teinteHaut; if (color === null || color === undefined) { u.value.w = 0; return; } const c = new THREE.Color(color); u.value.set(c.r, c.g, c.b, 1); };
@@ -80,7 +81,7 @@ export function hairMaterial(map, boule = null) {
         { vec2 pas = fwidth( vMapUv ) * 1024.0; diffuseColor.a = min( 1.0, diffuseColor.a * ( 1.0 + 0.22 * max( 0.0, log2( max( pas.x, pas.y ) ) ) ) ); }`)
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize( vNormal ); nonPerturbedNormal = normal;')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularF90 = 0.05; material.specularColor *= 0.5;')   // pas de reflet rasant : une carte vue par la tranche virait au gris
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directSpecular *= 0.45; reflectedLight.indirectSpecular *= 0.35;');
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directSpecular *= 0.45; reflectedLight.indirectSpecular *= 0.35;'); litAnnex(shader);
   };
   if (boule) { Object.assign(m, { polygonOffset: true, polygonOffsetUnits: boule.retrait, roughness: 1 }); m.color.setScalar(boule.clarte); }
   m.customProgramCacheKey = () => 'gl-gens-cheveux'; m.userData.nuance = nuancer(uniforms); m.userData.veil = (v) => { uniforms.voile.value = v; };

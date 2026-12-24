@@ -10,7 +10,7 @@ import { qualityOf } from './pbr-data.js';
 import { screenRect } from './mirror-rect.js';
 
 const MAX_SIDE = 1600;               // pixels : côté le plus long de l'image du reflet
-const MAX_DISTANCE = 14;             // m : au-delà, le reflet n'est plus recalculé
+const MAX_DISTANCE = 20;             // m : au-delà, le reflet n'est plus recalculé
 const FRAME = 0.018;                 // m : largeur du profilé
 const GLASS_FRONT = 0.012;           // m : la glace est posée 12 mm devant le mur
 const FRAME_DEPTH = 0.016;

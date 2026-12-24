@@ -7,6 +7,7 @@ import { qualityOf } from './pbr-data.js';
 import { roomDaylight } from './street-time.js';
 import { lampSpots } from '../fp/room-plan.js';
 import { P } from './materials.js';
+import { BASE, outline } from '../sim/terrain.js';
 
 // Tonalité Neutral : elle garde les vraies couleurs des matières et ne brûle pas les murs blancs.
 export const TONE = THREE.NeutralToneMapping;
@@ -33,7 +34,7 @@ function fitShadow(light, { w, d }, top) {
 // scene : reçoit l'intensité de l'environnement. power : { value } partagé avec les pans de la salle (room-surfaces.js).
 export function createRoomLights(renderer, scene, plan, { quality, power }) {
   const g = new THREE.Group(); g.name = 'lumieres'; const { w, d, h } = plan.room; const size = qualityOf(quality).shadow;
-  const caster = (color, from, to, { radius, bias, normalBias, top }) => {
+  let bounds = plan.room; const caster = (color, from, to, { radius, bias, normalBias, top }) => {
     const l = new THREE.DirectionalLight(color, 0); l.position.copy(from); l.target.position.copy(to); l.castShadow = true; l.shadow.autoUpdate = false; l.shadow.mapSize.set(size, size); Object.assign(l.shadow, { radius, bias, normalBias }); fitShadow(l, plan.room, top); g.add(l, l.target); return l;
   };
   const sun = caster(0xfff1de, P(w / 2 - SUN.side, SUN.out, SUN.high), P(w / 2 + 0.4, 2, 0), { radius: 3, bias: -0.0004, normalBias: 0.012, top: h + 0.15 });
@@ -55,14 +56,22 @@ export function createRoomLights(renderer, scene, plan, { quality, power }) {
     setHour(hour) { const { intensity, color } = roomDaylight(hour); if (!night) { sun.intensity = NOON * intensity; sun.color.set(color); } return intensity; },
     // Nuit (room-night.js) ou null : la même lampe, posée à la hauteur du lampadaire. Au retour du jour, setHour lui rend sa force et sa couleur.
     setNight(next) {
-      night = next; const { high, side } = next ?? SUN; sun.position.copy(P(w / 2 - side, SUN.out, high)); if (next) { sun.color.set(next.color); sun.intensity = next.lamp; } fitShadow(sun, plan.room, h + 0.15); setPower(level); renew();
+      night = next; const { high, side } = next ?? SUN; sun.position.copy(P(w / 2 - side, SUN.out, high)); if (next) { sun.color.set(next.color); sun.intensity = next.lamp; } fitShadow(sun, bounds, h + 0.15); setPower(level); renew();
     },
+    // Salle agrandie : les deux cartes d'ombre la couvrent, sinon le soleil passerait à travers murs et toit.
+    setSite(site) { bounds = { w: site.w, d: site.d }; const k = w / site.w; fitShadow(sun, bounds, h + 0.15); fitShadow(overhead, bounds, h - 0.6); sun.shadow.radius = 3 * k; overhead.shadow.radius = 7 * k; renew(); },
     setQuality(id) { const s = qualityOf(id).shadow; for (const l of casters) { if (l.shadow.mapSize.x === s) continue; l.shadow.mapSize.set(s, s); l.shadow.map?.dispose(); l.shadow.map = null; } renew(); },
     dispose() { for (const l of casters) l.dispose(); } };
 }
 
 // Écran invisible : murs, cloisons, plafond et trumeaux arrêtent la lumière, qui n'entre que par la vitrine et les portes.
-export function shadowScreen(plan, piers) {
+export function shadowScreen(plan, piers, site = BASE) {
   const { w, d, h } = plan.room; const slab = (x0, x1, z0, z1, y0, y1) => new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, -(z0 + z1) / 2);
-  return [slab(-0.3, w + 0.3, -0.3, d + 0.3, h + 0.01, h + 0.11), slab(-0.13, -0.01, 0, d, 0, h), slab(w + 0.01, w + 0.13, 0, d, 0, h), ...piers.map((p) => slab(p.x0, p.x1, -0.12, -0.02, 0, h)), ...plan.walls.map((b) => slab(b.x0 + 0.01, b.x1 - 0.01, b.z0 + 0.01, b.z1 - 0.01, b.y0, b.y1))];
+  const shell = [...piers.map((p) => slab(p.x0, p.x1, -0.12, -0.02, 0, h)), ...plan.walls.map((b) => slab(b.x0 + 0.01, b.x1 - 0.01, b.z0 + 0.01, b.z1 - 0.01, b.y0, b.y1))];
+  // Parcelles : un toit chacune, leurs murs extérieurs, et ce qui reste de l'ancien mur de droite.
+  if (site !== BASE && site.lots.length > 1) {
+    const out = outline(site.lots).filter((o) => o.lot !== 'base').map((o) => { const [a, b] = o.sign < 0 ? [o.at - 0.13, o.at - 0.01] : [o.at + 0.01, o.at + 0.13]; return o.axis === 'x' ? slab(a, b, o.from, o.to, 0, h) : slab(o.from, o.to, a, b, 0, h); });
+    return [...site.lots.map((l) => slab(l.x0 - 0.3, l.x1 + 0.3, l.z0 - 0.3, l.z1 + 0.3, h + 0.01, h + 0.11)), slab(-0.13, -0.01, 0, d, 0, h), ...out, ...site.walls.filter((b) => !b.kind).map((b) => slab(b.x0 + 0.01, b.x1 - 0.01, b.z0, b.z1, b.y0, b.y1)), ...shell];
+  }
+  return [slab(-0.3, w + 0.3, -0.3, d + 0.3, h + 0.01, h + 0.11), slab(-0.13, -0.01, 0, d, 0, h), slab(w + 0.01, w + 0.13, 0, d, 0, h), ...shell];
 }

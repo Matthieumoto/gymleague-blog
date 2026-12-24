@@ -32,10 +32,10 @@ function onFloor(it, { x, z }) { const a = modelRot(it) * QUARTER; const [c, s] 
 const gapTo = (p, b) => Math.hypot(Math.max(b.x0 - p.x, 0, p.x - b.x1), Math.max(b.z0 - p.z, 0, p.z - b.z1));
 
 // Côtés de montée et de descente d'une machine posée : opposés si les deux sont libres (le suivant ne croise pas celui qui part), sinon le plus
-// libre ; s'il est lui aussi trop étroit, au plus près. items : objets de la partie ; room : { w, d } ; solids : autres obstacles, en boîtes { x0, x1, z0, z1 }.
+// libre ; s'il est lui aussi trop étroit, au plus près. items : objets de la partie ; room : { w, d }, ou null si les murs sont dans solids ; solids : autres obstacles, en boîtes { x0, x1, z0, z1 }.
 export function sidesOf(it, items, { room, solids = [] }) {
   const boxes = [...solids, ...items.filter((o) => o.id !== it.id && !o.stored && Object.hasOwn(DEFS, o.def) && !DEFS[o.def].walkable).map((o) => footprint(DEFS[o.def], o.x, o.z, o.rot))];
-  const free = (side) => { const b = boardingOf(it.def, side); if (!b) return 0; return Math.min(...[...b.way, b.at].map((q) => { const p = onFloor(it, q); return Math.min(p.x, room.w - p.x, p.z, room.d - p.z, ...boxes.map((o) => gapTo(p, o))); })); };
+  const free = (side) => { const b = boardingOf(it.def, side); if (!b) return 0; return Math.min(...[...b.way, b.at].map((q) => { const p = onFloor(it, q); return Math.min(...(room ? [p.x, room.w - p.x, p.z, room.d - p.z] : []), ...boxes.map((o) => gapTo(p, o))); })); };
   const same = (side) => Object.freeze({ in: side, out: side }); const narrow = (side) => (BOARDING[it.def]?.tight ? same(side * NARROW) : same(side));
   const forced = BOARDING[it.def]?.side; if (forced) return free(forced) >= ROOMY ? same(forced) : narrow(forced);
   const [right, left] = [free(1), free(-1)]; if (right >= ROOMY && left >= ROOMY) return Object.freeze({ in: 1, out: -1 }); const best = right >= left ? 1 : -1; return Math.max(right, left) >= ROOMY ? same(best) : narrow(best);

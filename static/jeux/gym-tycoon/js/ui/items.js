@@ -107,11 +107,11 @@ export function createItems(world, { stage, floor, storedAt = () => null, onChan
   const stateOf = (it) => (it.status === 'broken' ? 'broken' : it.closed ? 'closed' : NO_LED.includes(it.def) ? null : it.occ ? 'busy' : 'free');
 
   // Ombres de contact, signaux et côtés libres : refaits seulement quand une machine bouge ou change d'état.
-  const solids = plan ? [...plan.walls.filter((w) => !(w.y0 > 1)), ...plan.furniture, plan.counter] : [];
+  const fixed = plan ? [...plan.walls.filter((w) => !(w.y0 > 1)), ...plan.furniture, plan.counter] : []; let solids = fixed; let area = plan?.room;
   function refresh(items) {
     const shades = []; const list = [];
     for (const it of items) {
-      const e = all.get(it.id); if (!e || it.stored || it.id === held) continue; const matrix = e.root.matrixWorld; shades.push({ name: it.def, matrix }); if (plan) e.sides = sidesOf(it, items, { room: plan.room, solids });
+      const e = all.get(it.id); if (!e || it.stored || it.id === held) continue; const matrix = e.root.matrixWorld; shades.push({ name: it.def, matrix }); if (plan) e.sides = sidesOf(it, items, { room: area, solids });
       list.push({ def: it.def, matrix, height: e.height, size: Math.max(e.def.w, e.def.d), state: stateOf(it), dirty: it.def === 'wc' && it.dirt > 0.5, leak: Boolean(it.leak), lent: isDemo(it) });
     }
     floor.set([...extra, ...shades]); signs.set(list);
@@ -138,6 +138,8 @@ export function createItems(world, { stage, floor, storedAt = () => null, onChan
     // Retire du support la charge que son client tient, ou la remet.
     lend(id, taken) { const e = all.get(id); if (e?.real) assets.lend(e.root, taken); },
     // Machine en main (identifiant, ou null) : son ombre et son voyant la quittent aussi.
+    // Salle agrandie : ses murs, posés ou d'origine, à la place des quatre d'avant.
+    setSite(site) { area = null; solids = [...fixed, ...site.exterior, ...site.walls.filter((w) => !(w.y0 > 1))]; signature = ''; },
     hold(id) { if (held === id) return; held = id; signature = ''; },
     // Meubles fixes qui ont, eux aussi, une ombre de contact : [{ name, matrix }].
     setFixed(list) { extra.splice(0, extra.length, ...list); signature = ''; },

@@ -22,6 +22,7 @@ import { createCrowd } from './crowd.js';
 import { createCourier } from './courier.js';
 import { createStaff } from './staff.js';
 import { createGhost } from './ghost.js';
+import { BASE, siteOf } from '../sim/terrain.js';
 import { HERO } from './people-data.js';
 import { bodyOfClient } from './people-look.js';
 import { startFiles } from './assets-start.js';
@@ -83,10 +84,15 @@ export function createRenderer(canvas, plan, { quality, onError, intro = false }
 
   // Vue plan : caméra orientable (Q/E tournent de 45°, la molette zoome), lissée.
   const view = { yaw: 0, yawT: 0, zoom: 0.9, zoomT: 0.9, aspect: 1.5 };
-  const center = P(ROOM.w / 2, ROOM.d / 2 - 0.3);
+  const center = P(ROOM.w / 2, ROOM.d / 2 - 0.3); let site = BASE; let lots = 'base';
+  // Parcelle achetée ou mur posé : décor, grille et côtés des machines suivent.
+  function follow(next) {
+    if (next === site) return; site = next; items?.setSite(site); const now = site.lots.map((l) => l.id).join(); if (now === lots) return; lots = now;
+    center.copy(P(site.w / 2, site.d / 2 - 0.3)); room.setSite(site); ghost?.setSite(site); setView(active); room.renewReflection();
+  }
   function placeCamera() {
-    const base = Math.max(15.5, 15.5 * (1.5 / Math.min(1.5, view.aspect))); const dist = base * view.zoom;
-    const back = 2.2 + dist * 0.5 + ROOM.d / 2 - 0.3; // recul horizontal depuis le centre
+    const base = Math.max(15.5, 15.5 * (1.5 / Math.min(1.5, view.aspect))); const dist = base * view.zoom * Math.max(site.w / ROOM.w, site.d / ROOM.d);
+    const back = 2.2 + dist * 0.5 + site.d / 2 - 0.3; // recul horizontal depuis le centre
     cam.position.set(center.x + Math.sin(view.yaw) * back, dist * 0.78, center.z + Math.cos(view.yaw) * back);
     cam.lookAt(center); cam.updateProjectionMatrix();
   }
@@ -201,7 +207,7 @@ export function createRenderer(canvas, plan, { quality, onError, intro = false }
     // opts.poses / opts.k : Game.visitorPoses() et Game.interpolation(), pour des clients qui glissent entre deux pas ;
     // opts.answering : client à qui le joueur répond (cercle ouvert), son « ! » s'efface.
     // opts.parcels : Game.parcels(), les cartons de la réserve ; opts.haste : allure du temps, les clients vivent aussi vite que lui (pas et gestes accordés).
-    sync(state, { poses = [], k = 0, answering = null, parcels: stock = null, haste = 1 } = {}) { asked = answering; rush = haste; if (stock) parcels?.sync(stock); room.paintSign(state.paint.name || state.clubName, state.paint.color); motion = new Map(poses.map((p) => [p.id, p])); blend = k; current = state; },
+    sync(state, { poses = [], k = 0, answering = null, parcels: stock = null, haste = 1 } = {}) { follow(siteOf(state)); asked = answering; rush = haste; if (stock) parcels?.sync(stock); room.paintSign(state.paint.name || state.clubName, state.paint.color); motion = new Map(poses.map((p) => [p.id, p])); blend = k; current = state; },
     // Fantôme de pose : setGhost(null) l'enlève. opts.hatched : pose refusée (hachures sur l'emprise).
     carry, get parcels() { return parcels; },
     setGhost: (...o) => ghost?.set(...o), setGrid: (on, step) => ghost?.setGrid(on, step),

@@ -4,6 +4,7 @@
 // Le même canal porte la saleté d'une machine, de 1 (propre) à 0,1 (très sale) : poussière et traces dans la matière elle-même. WIPE : ce
 // que le chiffon a déjà nettoyé, un petit volume calé sur chaque machine entamée (dirt-items.js), partagé par toutes les matières.
 import * as THREE from 'three';
+import { litAnnex } from './annex-light.js';
 
 export const CUT = Object.freeze({ off: 1, base: 10, band: 0.16, dirt: 0.9 });      // off : pièce entière ; base + hauteur (m) : pièce coupée ; dirt : part du canal prise par la saleté
 const FAR = new THREE.Matrix4().makeTranslation(-9, -9, -9);
@@ -64,7 +65,7 @@ export function cuttable(material) {
   if (material.userData.coupe) return material; material.userData.coupe = true;
   const before = material.onBeforeCompile; const key = material.customProgramCacheKey();
   material.onBeforeCompile = function onBeforeCompile(shader, renderer) {
-    before.call(this, shader, renderer); if (shader.uniforms) Object.assign(shader.uniforms, WIPE);
+    before.call(this, shader, renderer); litAnnex(shader); if (shader.uniforms) Object.assign(shader.uniforms, WIPE);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', PARS).replace('#include <project_vertex>', `#include <project_vertex>${VERTEX}`);
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', READ).replace('#include <normal_fragment_begin>', DIRT).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>${DISCARD}`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>${GLOW}\n  totalEmissiveRadiance += vec3( 1.0, 0.93, 0.78 ) * eclatPiece * 0.5;`);
   };

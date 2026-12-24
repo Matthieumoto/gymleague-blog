@@ -4,7 +4,7 @@
 import { mainCabin } from '../sim/cabins.js';
 import { h } from './dom.js';
 import { HOTSPOTS_2D as HOTSPOTS } from '../data/hotspots.js';
-import { lineOfSight } from '../fp/layout.js';
+import { lineOfSight, sightWalls } from '../fp/layout.js';
 import { projectPoint } from '../fp/indicators.js';
 import { icon } from '../fp/icons.js';
 import { beaconSpot, clearOf } from '../fp/beacon.js';
@@ -106,7 +106,7 @@ export function createOverlay({ game, renderer, hotsEl, namesEl, onAction, now }
       // Nom seul déjà dit ailleurs : au comptoir par le panneau, à une main levée par l'invite « Répondre à … » (il couvrirait le « ! »).
       const told = !speaks && (v.id === serving || (asking && near));
       const sc = spotOf(an, asking ? ASKING_Y : an.y ?? HEAD_Y, { eye, camera, viewport, near, speaks, size: () => roomOf(el, text) });
-      const far = eye && (away > FP_NAME_RANGE || !lineOfSight(plan, eye, an));
+      const far = eye && (away > FP_NAME_RANGE || !lineOfSight(plan, eye, an, sightWalls(plan, game.site?.())));
       el.hidden = told || !sc.visible || Boolean(far) || v.id === answering || Boolean(serving && v.id !== serving) || !clearOf(sc, sizeOf(el, text), avoid);
       if (eye && speaks && !el.hidden && bubbles.unread(v.id)) reading = true;
       el.style.transform = `translate(${sc.x}px, ${sc.y}px) translate(-50%, -100%)`;
