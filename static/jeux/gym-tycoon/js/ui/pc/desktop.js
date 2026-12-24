@@ -81,7 +81,7 @@ export function createDesktop({ game, say, face, machine, rid, startPlacing, sta
     const active = activeId(desk);
     desk.windows.forEach((w, i) => (views.get(w.id) ?? createView(w.id)).place(rectOf(desk, w.id), { z: i + 1, active: w.id === active, max: w.max, fixed: desk.compact, min: w.min }));
     el.dataset.compact = String(desk.compact); icons.el.hidden = desk.compact;
-    const s = game.state; const state = { badges, open: desk.windows.map((w) => w.id), day: s.day }; icons.update(state); dock.update(state);
+    const s = game.state; const state = { badges, open: desk.windows.map((w) => w.id), day: s.day }; icons.update(state); dock.update(state); const hidden = game.grounds?.().shown === false ? ['expand'] : []; icons.hide(hidden); dock.hide(hidden);
     if (day !== s.day) { day = s.day; views.get('today')?.setMark(appIcon('today', { day, small: true })); }
     const look = `${s.clubName}|${s.paint.color}`; if (look !== club) { club = look; clear(wall).append(wallpaper({ name: s.clubName, color: s.paint.color })); }
   }

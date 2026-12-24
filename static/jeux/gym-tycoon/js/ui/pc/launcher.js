@@ -17,7 +17,7 @@ export function createLauncher({ apps, kind, label, cols = apps.length, onOpen }
   function stop(id) { current = id; items.forEach((it, k) => it.button.setAttribute('tabindex', k === id ? '0' : '-1')); }
   const move = Object.freeze({ ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols === ids.length ? 1 : cols, ArrowUp: cols === ids.length ? -1 : -cols });
   el.addEventListener('keydown', (e) => {
-    const at = ids.indexOf(current); const to = e.key === 'Home' ? 0 : e.key === 'End' ? ids.length - 1 : move[e.key] ? Math.min(ids.length - 1, Math.max(0, at + move[e.key])) : null;
+    const ids = apps.map((a) => a.id).filter((id) => !items.get(id).button.hidden); const at = ids.indexOf(current); const to = e.key === 'Home' ? 0 : e.key === 'End' ? ids.length - 1 : move[e.key] ? Math.min(ids.length - 1, Math.max(0, at + move[e.key])) : null;
     if (to === null) return;
     e.preventDefault(); stop(ids[to]); items.get(ids[to]).button.focus();
   });
@@ -25,6 +25,8 @@ export function createLauncher({ apps, kind, label, cols = apps.length, onOpen }
     el,
     button: (id) => items.get(id)?.button ?? null,
     focus(id) { const it = items.get(id); if (it) { stop(id); it.button.focus(); } },
+    // hidden : applications que la partie n'a pas encore.
+    hide(hidden) { for (const [id, it] of items) { const off = hidden.includes(id); if (it.button.hidden !== off) it.button.hidden = off; } if (hidden.includes(current)) stop(ids[0]); },
     // badges : ui/pc/notify.js ; open : identifiants des fenêtres ouvertes ; day : numéro écrit sur l'icône d'Aujourd'hui.
     update({ badges, open, day }) {
       items.forEach((it, id) => {

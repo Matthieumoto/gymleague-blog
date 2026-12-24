@@ -1,6 +1,6 @@
 // Livraison des achats, câblée pour app.js : la façade dit ce qui part (game.road), fp/delivery.js fait avancer la tournée, ui/courier.js la montre,
 // et les flèches mènent à la réserve jusqu'au premier carton pris. Rien n'est sauvegardé, rien n'est décidé ici sur la partie.
-import { DODGE, VAN, beside, createDelivery, deliveryRoute, dodge } from '../fp/delivery.js';
+import { DODGE, VAN, beside, createDelivery, deliveryRoute, dodge, pointAt } from '../fp/delivery.js';
 
 const HEAD = 1.95;                   // m : hauteur de rideau sous laquelle le livreur ne passe pas
 const INSIDE = 0.6;                  // m : passé la porte, il peut s'écarter
@@ -32,6 +32,8 @@ export function createDeliveryControl({ game, renderer, place, still = () => fal
       if (run.busy) { run.keep((u) => stock.has(u)); run.frame(step, { ready, clear: renderer.room.street?.traffic?.clear ?? true, blocked: makeWay(pos, step), open: passes() }); }
       renderer.courier?.set(run.busy && run.phase !== 'called' ? { van: run.van, walker: run.walker && { ...run.walker, x: run.walker.x + aside.x, z: run.walker.z + aside.z }, moving: run.along !== was, cargo: run.cargo } : null);
     },
+    // Où il marche encore, un point tous les 20 cm : un mur posé en travers le ferait passer au travers.
+    get trail() { const { walker, way, along } = run; if (!walker) return []; const [a, b] = run.phase === 'back' ? [0, along] : [0, way.track.total]; return Array.from({ length: Math.ceil((b - a) / 0.2) + 1 }, (_, i) => { const { x, z } = pointAt(way.track, Math.min(b, a + i * 0.2)); return { x, z }; }); },
     // Des cartons livrés attendent encore qu'on vienne les chercher.
     get waiting() { return landed.size > 0; },
     // Ce carton vient-il d'une livraison ? (la ligne « Livré dans la réserve », ui/movectl.js)

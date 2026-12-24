@@ -309,7 +309,7 @@ function run(entry, opening, intro) {
   }
   // Fin de pose dans un clic : retour en première personne avec la souris capturée (geste de l'utilisateur).
   const backToPlay = (o) => { if (isFp()) input.click(o); };
-  const build = createBuildControl({ game, renderer, $, body: () => fp.body, onStart: () => syncCursor(), onStop: () => syncCursor() }); const planView = createPlanView({ game, renderer, canvas, $, place, build, isPlan, onCommit: commitPlace, onCancelPlacing: () => { stopPlacing(); backToPlay(); },
+  const build = createBuildControl({ game, renderer, $, body: () => fp.body, workers: () => [...delivery.trail, ...Object.values(renderer.staff?.at ?? {})], onStart: () => syncCursor(), onStop: () => syncCursor() }); const planView = createPlanView({ game, renderer, canvas, $, place, build, isPlan, onCommit: commitPlace, onCancelPlacing: () => { stopPlacing(); backToPlay(); },
     // Clic sur un client : sa fiche, ou la feuille de décision s'il lève la main (secours accessible du choix en cercle).
     onMachine: move.take, onSpeed: () => story.sped(), onPerson: (id) => { if (id && game.decisionView(id)) sheets.open('decision', { visitId: id }); else if (id) who.show(id); else who.hide(); },
     onPc: () => { if (story.locked) return; const r = game.pcAccess(); if (r.ok) sheets.open('pc'); else tell(r, 'pc'); }, onQuit: quit, onBack: () => { setView('toggle'); backToPlay(); } });
@@ -364,7 +364,7 @@ function run(entry, opening, intro) {
     renov.frame(dt, { playing, target: playing ? fp.target : null, sight: fp.sight(), idle: goal.phase === 'idle' });
     const hushed = story.hushed(goal.phase); story.frame(dt, { playing, actions: input.actions, busy: busy || place.active || gesturing() || who.open || renov.quiet || input.state.mode === MODES.PAUSE, goal: goal.phase, photoOpen: renov.photoOpen, photoDue: renov.photoDue, reading: overlay.reading });
     ambience.update(s, { running: simRuns(input.state), screen: busy || story.waiting }); curtain.tick(dt, playing ? fp.target?.id : null); leaveNotes.update(now, { busy: busy || veiled });
-    framePlacing(fpShown); move.frame(playing && !busy && !place.active); delivery.frame(dt, { running: simRuns(input.state), ready: !busy && !veiled, pos: fpShown ? fp.body : null });
+    framePlacing(fpShown); move.frame(playing && !busy && !place.active); delivery.frame(dt, { running: simRuns(input.state) && !build.active, ready: !busy && !veiled, pos: fpShown ? fp.body : null });
     const box = canvas.getBoundingClientRect(); const viewport = { width: box.width, height: box.height }; const room = layout.measure(now, viewport);
     const camera = fpShown ? { ...fp.cameraView(), aspect: viewport.width / Math.max(1, viewport.height) } : null;
     guide.frame(now, { enabled: shell.settings.guides, view: view.view, busy: busy || renov.quiet || hushed, placing: place.active, pos: fp.body, camera, viewport, avoid: room.avoid, signals, aimed: fp.target, working: renov.zone, quiet: goal.phase === 'quest' });

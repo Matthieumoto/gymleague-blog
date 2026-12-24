@@ -21,10 +21,11 @@ export const WALL_TEXT = F({
   hint_wall: 'Clique ou glisse pour monter un mur. C’est gratuit.', hint_door: 'Clique pour une porte, même dans un mur.', hint_remove: 'Clique sur un mur ou une porte à enlever.', start: 'Poser des murs',
   closed: 'Termine d’abord la mission du premier essai offert.', outside: 'Un mur se pose dans ta salle, entre deux mètres carrés à toi.', same: 'Il y en a déjà un ici.', none: 'Il n’y a rien à retirer ici.', max: 'Tu as posé tout ce que tu pouvais : retire un mur d’abord.',
   staff: 'C’est l’espace du personnel : aucun mur ici.', door: 'La sortie serait condamnée : laisse la porte dégagée.', queue: 'La file du comptoir passe ici.', old: 'L’ancien mur est encore là.',
-  item: 'Déplace d’abord : {nom}.', person: 'Quelqu’un se tient là : attends qu’il passe.', player: 'Tu es juste à cet endroit : recule un peu.', cut: 'Ce mur couperait l’accès à : {nom}.', access: 'Ce mur couperait ton accès {nom}.',
+  item: 'Déplace d’abord : {nom}.', person: 'Quelqu’un est sur le passage : termine, laisse-le passer, puis reviens.', player: 'Tu es juste à cet endroit : recule un peu.', cut: 'Ce mur couperait l’accès à : {nom}.', access: 'Ce mur couperait ton accès {nom}.',
   inside: 'Tu serais enfermé derrière.', sealed: 'Cette pièce n’aurait plus de sortie. Pose d’abord une porte.',
 });
 export const TERRAIN_TEXT = F({
+  wait: 'Rien d’autre à acheter pour l’instant.',
   closed: 'Termine d’abord la mission du premier essai offert.', unknown: 'Cette parcelle n’existe pas.', owned: 'Elle est déjà à toi.', far: 'Achète d’abord une parcelle voisine.',
   bought: '{nom} est à toi : 60 m² de plus. Le mur est tombé, va voir.', all: 'Tout est à toi. Quatre parcelles, plus aucun voisin.',
 });

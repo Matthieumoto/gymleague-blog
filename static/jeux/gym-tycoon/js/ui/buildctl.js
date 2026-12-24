@@ -2,13 +2,15 @@
 // travail. Règles : Game.walls. Ici, seulement l'outil, l'aperçu et la barre.
 import { h } from './dom.js';
 import { segmentNear } from '../sim/walls.js';
+import { segmentBox } from '../sim/terrain.js';
+import { circleHitsBox } from '../sim/geometry.js';
 import { WALL, WALL_TEXT as T } from '../data/terrain.js';
 
 const TOOLS = Object.freeze([['wall', 'Mur'], ['door', 'Porte'], ['remove', 'Enlever']]);
-const NOTHING = 'none';
+const NOTHING = 'none'; const WORKER = 0.25;      // m : rayon d'un employé ou du livreur
 
-// $ : élément par identifiant ; body() : place du joueur ; onStart(), onStop() : l'interface suit ; onDone(outil) : un bruit, par exemple.
-export function createBuildControl({ game, renderer, $, body, onStart, onStop, onDone = () => {} }) {
+// $ : élément par identifiant ; body() : place du joueur ; workers() : employés et trajet du livreur, que la partie ne connaît pas ; onStart(), onStop() : l'interface suit ; onDone(outil) : un bruit, par exemple.
+export function createBuildControl({ game, renderer, $, body, workers = () => [], onStart, onStop, onDone = () => {} }) {
   let tool = null; let seg = null; let look = null; let line = null;      // line : [axe, repère] du trait en cours
   const buttons = TOOLS.map(([id, label]) => h('button', { type: 'button', 'data-tool': id, 'aria-pressed': 'false', onclick: () => pick(id) }, label)); $('build-tools').append(...buttons); $('build-end').onclick = () => stop();
   const full = () => [...seg, WALL.kinds.indexOf(tool)];
@@ -16,7 +18,7 @@ export function createBuildControl({ game, renderer, $, body, onStart, onStop, o
   const say = (text, bad = false) => { const m = $('build-msg'); if (m.textContent !== text) m.textContent = text; $('build-bar').dataset.tone = bad ? 'refused' : 'ok'; };
   function judge() {
     if (!seg) { look = null; renderer.previewWall(null); say(T[`hint_${tool}`]); return; }
-    if (tool === 'remove') look = game.walls.at(seg) ? { ok: true } : { ok: false, code: NOTHING }; else look = game.walls.check(full(), body());
+    if (tool === 'remove') look = game.walls.at(seg) ? { ok: true } : { ok: false, code: NOTHING }; else { look = game.walls.check(full(), body()); const box = segmentBox(full()); if (look.ok && workers().some((p) => circleHitsBox(p, WORKER, box))) look = { ok: false, code: 'person', message: T.person }; }
     const quiet = look.code === NOTHING || look.code === 'same'; renderer.previewWall(quiet ? null : seg, look.ok && tool !== 'remove'); say(look.ok || quiet ? T[`hint_${tool}`] : look.message, !look.ok && !quiet);
   }
   function apply() {

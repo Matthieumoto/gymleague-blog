@@ -26,7 +26,7 @@ export function createExpand({ game, say, rid, redraw, build = null }) {
     draw() {
       const { open, offer, lots } = game.grounds(); if (!open && !lots.some((l) => l.owned)) return [empty('expand', TERRAIN_TEXT.closed)];
       const missing = offer ? Math.max(0, offer.priceCents - game.state.cashCents) : 0; const price = offer ? eurText(offer.priceCents) : '';
-      const text = !offer ? TERRAIN_TEXT.all : missing ? `La prochaine parcelle coûte ${price}. Il te manque ${eurText(missing)}.` : `La prochaine parcelle coûte ${price}, quelle que soit celle que tu choisis.`;
+      const text = !offer ? TERRAIN_TEXT.all : !open ? TERRAIN_TEXT.wait : missing ? `La prochaine parcelle coûte ${price}. Il te manque ${eurText(missing)}.` : `La prochaine parcelle coûte ${price}, quelle que soit celle que tu choisis.`;
       const tools = build && game.walls.open() ? [btn(WALL_TEXT.start, () => build(), { key: 'walls' })] : [];
       const rooms = game.walls.rooms().filter((r) => r.kind !== 'empty'); if (rooms.length) tools.push(note(`Tes pièces : ${rooms.map((r) => `${r.name} (${r.area} m²)`).join(', ')}.`));
       return [groundPlan(lots), ...tools, note(text), rows(lots.map((l, i) => row({ title: `${i + 1}. ${l.name}`, sub: l.owned ? 'À toi.' : l.ready ? '60 m² de plus.' : TERRAIN_TEXT.far },

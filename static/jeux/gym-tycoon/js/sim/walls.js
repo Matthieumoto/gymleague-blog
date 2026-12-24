@@ -4,7 +4,7 @@ import { DEFS } from '../data/catalog.js';
 import { CFG } from '../data/config.js';
 import { TERRAIN, TERRAIN_V, WALL, WALL_TEXT } from '../data/terrain.js';
 import { fmt } from '../data/texts.js';
-import { COUNTER, DOOR, KIOSK, PLAYER_ACCESS, QUEUE_SPOTS, STAFF_ZONES, accessBefore, accessFor, circleHitsBox, cutBefore, footprint, nearReached, overlaps, planIssue, playerGrid, narrowed, queueReach, unreached, walkGrid } from './geometry.js';
+import { COUNTER, DOOR, KIOSK, PLAYER_ACCESS, QUEUE_SPOTS, STAFF_ZONES, accessBefore, accessFor, circleHitsBox, cutBefore, footprint, nearReached, overlaps, planIssue, narrowed, queueReach, shutCells, unreached, walkGrid } from './geometry.js';
 import { lotsOf, terrainOpen, wallFits } from './parcels.js';
 import { rerouteWalkers } from './relayout.js';
 import { segmentBox, siteOf } from './terrain.js';
@@ -44,8 +44,7 @@ function roomIssue(state, murs, player, box = null) {
   const before = accessBefore(items, site); const frames = narrowed(items, next); const after = accessFor(items, frames, next);
   const lost = PLAYER_ACCESS.find((a, i) => before.access[i] && !after.access[i]); if (lost) return no('access', lost.name);
   if (player && nearReached(before.seen, player, site) && !nearReached(after.seen, player, next)) return no('inside');
-  const grid = playerGrid(items, [], { frames, site: next }); let shut = 0; for (let i = 0; i < grid.blocked.length; i += 1) if (before.seen[i] && !after.seen[i] && !grid.blocked[i]) shut += 1;
-  return shut >= POCKET ? no('sealed') : null;
+  return shutCells(before, after) >= POCKET ? no('sealed') : null;
 }
 const planCovers = (it, box) => overlaps(box, footprint(DEFS[it.def], it.x, it.z, it.rot));
 
