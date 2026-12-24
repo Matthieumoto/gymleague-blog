@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { S, firstEvening } from './helpers.mjs';
 
 const T = () => S('data/texts.js');
-const besoins = ['bench', 'run', 'bike', 'dumbbells', 'carry', 'kettlebells', 'rower', 'wc', 'locker', 'lat', 'chest', 'legs'];
+const besoins = ['bench', 'run', 'bike', 'dumbbells', 'carry', 'kettlebells', 'rower', 'wc', 'locker', 'lat', 'chest', 'legs', 'pull'];
 // Fautes à ne jamais lire, quel que soit l'équipement et l'attente.
 const FAUTES = [/\((?:e|s|es)\)/, /\{|\}/, /\bde un\b|\bde une\b|\bde des\b|\bde le\b|\bde les\b|\bà le\b|\bde [aeéiou]|\bde h/i, /\b[01] minutes\b/, /undefined|null/, /\s{2,}/, /\b(?:sont|étaient) (?:libre|prise?|occupée?)\b(?<!pris)/, /\b(?:est|était) (?:libres|prises|occupée?s)\b/, /[^.!?…»]$/];
 

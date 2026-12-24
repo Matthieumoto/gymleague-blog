@@ -10,7 +10,7 @@ const NB = '\u00a0';
 const NAMES = Object.freeze({ bench_kit: 'Kit du banc', lot_force: 'Lot Force', lot_cardio: 'Lot Cardio', lot_hybrid: 'Lot Hybride', wc_kit: 'Remise en service des WC', treadmill_new: 'Tapis neuf', lat_pulldown_buy: 'Tirage vertical', treadmill_demo: 'Démonstration fournisseur' });
 // Apport d'une machine, d'après son champ provides. « cardio » double toujours course ou vélo : il ne s'affiche pas.
 const GAINS = Object.freeze({ bench: 'banc', dumbbells: 'poste d’haltères', bike: 'poste de vélo', kettlebells: 'poste de kettlebells', carry: 'couloir de portage', run: 'poste de course',
-  locker: 'casiers', chest: 'poste pectoraux', lat: 'poste de poulie', rower: 'poste de rameur', legs: 'poste jambes', wc: 'cabine WC' });
+  locker: 'casiers', chest: 'poste pectoraux', lat: 'poste de poulie', pull: 'poste de traction', rower: 'poste de rameur', legs: 'poste jambes', wc: 'cabine WC' });
 const LOTS = Object.freeze(['lot_force', 'lot_cardio', 'lot_hybrid']);
 const WANTED = Object.freeze({ 'Q02/kit': ['bench_kit'], 'Q03/lot': LOTS, 'Q03/lockers': ['lockers_mod'], 'Q03/wckit': ['wc_kit'] });
 const RANK = Object.freeze({ buy: 1, short: 2, done: 3, off: 3 });

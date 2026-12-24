@@ -45,5 +45,5 @@ export const ARCHETYPES = Object.freeze({
 // Machines du lot 1 : part des nouveaux clients (en %) qui les veulent après les missions (sim/wishes.js). Jamais obligatoire, et un autre poste
 // dépanne. instead : l'étape remplacée ; sans lui, l'étape s'ajoute à la fin.
 const wish = (percent, need, alts, instead = null) => Object.freeze({ percent, instead, step: Object.freeze({ need, min: 8, alts: Object.freeze(alts) }) });
-export const WISHES = Object.freeze({ hybrid: wish(60, 'rower', { bike: 0.75, dumbbells: 0.75 }, 'dumbbells'), runner: wish(40, 'rower', { bike: 0.75 }) });
+export const WISHES = Object.freeze({ hybrid: wish(60, 'rower', { bike: 0.75, dumbbells: 0.75 }, 'dumbbells'), runner: wish(40, 'rower', { bike: 0.75 }), carry: wish(50, 'pull', { lat: 0.75, dumbbells: 0.75 }) });
 export const ARCH_ORDER = Object.freeze(['runner', 'runner_strict', 'bike', 'upper', 'hybrid', 'carry', 'upper', 'runner']);

@@ -29,5 +29,5 @@ const TIES = Object.freeze({
 });
 export const tieParts = (def, group) => { if (Object.hasOwn(TIES, def ?? '')) TIES[def](group); };
 // Mouvement joué sur chaque machine du catalogue.
-export const MOVE_OF = Object.freeze({ bench: 'developpe', treadmill: 'course', bike_upright: 'velo', pec_fly: 'pecs', lat_pulldown: 'tirage', leg_curl: 'legcurl', cable_station: 'poulie', rower: 'rameur', dumbbell_rack: 'curl', kettlebell_rack: 'swing', carry_lane: 'portage' });
+export const MOVE_OF = Object.freeze({ bench: 'developpe', treadmill: 'course', bike_upright: 'velo', pec_fly: 'pecs', lat_pulldown: 'tirage', leg_curl: 'legcurl', cable_station: 'poulie', rower: 'rameur', pullup_bar: 'traction', dumbbell_rack: 'curl', kettlebell_rack: 'swing', carry_lane: 'portage' });
 export const syncMachine = (move, group, part) => { if (Object.hasOwn(PILOTS, move)) PILOTS[move](group, part); };

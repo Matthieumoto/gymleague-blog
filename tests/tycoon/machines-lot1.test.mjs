@@ -11,6 +11,7 @@ const donnees = JSON.parse(readFileSync(join(JEU, 'assets/people/mouvements.json
 const ATTENDU = Object.freeze({
   cable_station: ['cable_station_buy', 26000, 13000, 'lat', 'poulie', 'machines'],
   rower: ['rower_buy', 20000, 9000, 'rower', 'rameur', 'cardio'],
+  pullup_bar: ['pullup_bar_buy', 12000, 5400, 'pull', 'traction', 'free'],
 });
 // Nœuds du .glb, avec leur place et leurs longueurs : les vraies pièces, sans charger le modèle.
 function pieces(def) {

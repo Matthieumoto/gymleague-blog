@@ -14,6 +14,7 @@ const spec = (way, at, yaw, more = {}) => Object.freeze({ way: Object.freeze(way
 export const BOARDING = Object.freeze({
   bench: spec([[0.6, 0.94]], [0.62, 0.32], -QUARTER, { tight: spec([], [0, 0.98], Math.PI) }), treadmill: spec([], [0.1, 1.26], 0), bike_upright: spec([[0.48, 0.84]], [0.52, 0.16], 0, { tight: spec([], [0, 0.9], 0) }),
   rower: spec([[0.5, 1.22]], [0.54, 0.24], 0, { tight: spec([], [0, 1.4], 0) }),
+  pullup_bar: spec([], [0, 0.85], 0),
   cable_station: spec([], [0, 0.95], 0), pec_fly: spec([], [0, -0.98], 0), lat_pulldown: spec([[0.72, -1]], [0.7, -0.4], 0.35, { tight: spec([[0.5, -1]], [0.5, -0.42], 0.35) }), leg_curl: spec([[0.72, -0.95]], [0.6, 0.02], -QUARTER, { side: -1, tight: spec([[0.44, -0.98]], [0.44, 0.02], -QUARTER) }),
 });
 

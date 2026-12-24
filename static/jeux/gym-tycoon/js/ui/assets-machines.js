@@ -11,6 +11,7 @@ export const MACHINE_MODELS = Object.freeze({
   leg_curl: model(true, 'maintien', 'bras'),
   cable_station: model(true, 'barre', 'cable_avant', 'pile_mobile', 'cable'),
   rower: model(true, 'poignee', 'chaine', 'siege', 'volant'),
+  pullup_bar: model(true),
   kettlebell_rack: model(true),
   carry_lane: model(true),
   plate: model(false),

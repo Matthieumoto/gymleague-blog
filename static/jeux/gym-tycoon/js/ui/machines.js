@@ -73,6 +73,12 @@ const BUILDERS = {
     g.add(box(0.3, 0.06, 0.25, PAD(), 0, 0.34, 0.16), cyl(0.014, 0.5, STEEL(), 0, 0.735, -0.652, 'x')); for (const s of [-1, 1]) g.add(box(0.11, 0.014, 0.28, BLACK(), s * 0.1, 0.18, -0.33).rotateX(0.73));
     return g;
   },
+  // Barre de traction : deux montants, deux longerons, la barre en avant.
+  pullup_bar(def) {
+    const g = new THREE.Group(); const fr = M(def.color); g.add(box(1.0, 0.08, 0.06, fr, 0, 2.16, -0.43), box(1.0, 0.06, 0.06, fr, 0, 0.017, -0.43), cyl(0.016, 1.02, STEEL(), 0, 2.2, 0, 'x'));
+    for (const s of [-1, 1]) g.add(box(0.07, 0.06, 1.2, fr, s * 0.535, 0.017, 0), box(0.07, 2.18, 0.07, fr, s * 0.535, 0.07, -0.43), box(0.05, 0.06, 0.46, fr, s * 0.535, 2.17, -0.18), box(0.15, 0.03, 0.046, BLACK(), s * 0.43, 0.405, -0.43));
+    return g;
+  },
   // Poulie réglable : colonne et pile devant, deux longerons au sol, barre au bout du câble.
   cable_station(def) {
     const g = new THREE.Group(); const fr = M(def.color);

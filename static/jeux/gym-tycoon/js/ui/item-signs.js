@@ -10,7 +10,7 @@ const TAG = Object.freeze({ w: 0.21, h: 0.148, string: 0.075 });      // m : un 
 // Où pend l'étiquette, dans le repère du modèle (avant vers −z) : [x, y, z] du nœud de la ficelle, rotation autour de y, puis
 // de x : à plat sur le couloir de portage, qui n'a rien où la pendre.
 const HANGS = Object.freeze({
-  bench: [0.28, 0.965, -0.378, 0], treadmill: [0, 1.5, -0.64, Math.PI], bike_upright: [0, 1.365, -0.352, Math.PI], pec_fly: [0, 1.42, -0.12, 0], lat_pulldown: [-0.39, 1.69, -0.386, 0], leg_curl: [0, 0.94, -0.078, 0], cable_station: [0, 1.69, -0.355, Math.PI], rower: [0, 0.96, -0.858, Math.PI],
+  bench: [0.28, 0.965, -0.378, 0], treadmill: [0, 1.5, -0.64, Math.PI], bike_upright: [0, 1.365, -0.352, Math.PI], pec_fly: [0, 1.42, -0.12, 0], lat_pulldown: [-0.39, 1.69, -0.386, 0], leg_curl: [0, 0.94, -0.078, 0], cable_station: [0, 1.69, -0.355, Math.PI], rower: [0, 0.96, -0.858, Math.PI], pullup_bar: [0, 2.13, -0.392, Math.PI],
   dumbbell_rack: [0, 0.74, -0.07, 0], kettlebell_rack: [0, 0.69, -0.08, 0], wc: [-0.12, 1.32, -0.8, 0], lockers: [0.5, 1.25, -0.27, 0], carry_lane: [0, 0.014, -1.35, 0, -Math.PI / 2],
 });
 const FALLBACK = Object.freeze([0, 1, -0.4, 0]);
