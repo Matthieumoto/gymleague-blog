@@ -82,6 +82,14 @@ export function availableOffers(state) {
   return Object.values(OFFERS).filter((o) => (o.tutorial ? state.quests.flags.tutorialShop === o.id || state.quests.flags.tutorialShop === 'all' : state.flags.catalogOpen));
 }
 
+// Offre du début déjà prise : null si elle s'achète, sinon la raison. Celle qui se rachète attend la fin des achats de la réouverture : l'argent
+// des WC ne part pas en casiers.
+export function tutorialBlock(state, offer) {
+  if (!offer.tutorial || offer.id === 'bench_kit' || !state.scenario[`bought_${offer.id}`]) return null;
+  if (!offer.repeat) return 'Déjà acheté.';
+  return state.scenario.bought_wc_kit ? null : 'Remets d’abord les WC en service.';
+}
+
 export function buyOffer(state, offerId, { requestId = null } = {}) {
   const offer = OFFERS[offerId];
   if (!offer) return { ok: false, message: 'Offre inconnue.' };
@@ -95,7 +103,7 @@ export function buyOffer(state, offerId, { requestId = null } = {}) {
     state.scenario.demoUsed = true;
   }
   if (offer.lot && state.scenario.lot) return { ok: false, message: 'Un seul lot subventionné par club.' };
-  if (offer.tutorial && offerId !== 'bench_kit' && state.scenario[`bought_${offerId}`]) return { ok: false, message: 'Déjà acheté.' };
+  const already = tutorialBlock(state, offer); if (already) return { ok: false, message: already };
   if (offerId === 'bench_kit' && !state.items.some((i) => i.def === 'bench' && !i.serviceable)) return { ok: false, message: 'Aucun châssis de banc à remettre en service.' };
   if (state.cashCents < offer.priceCents) return { ok: false, message: 'Caisse insuffisante.', short: offer.priceCents - state.cashCents };
   if (offer.priceCents > 0) addEntry(state, { type: 'purchase', cents: -offer.priceCents, ref: rid, note: offer.name }); else state.ledger.push({ id: `purchase:${rid}`, type: 'purchase', ref: rid, period: null, day: state.day, t: Math.round(state.t), cents: 0, note: offer.name });

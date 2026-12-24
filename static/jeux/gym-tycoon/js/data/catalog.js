@@ -17,12 +17,13 @@ export const DEFS = Object.freeze({
 });
 
 // Offres : ce que le joueur achète. « delivers » = références livrées. Occasion : livrée tout de suite ; neuf : le lendemain.
+// repeat : offre du début qui se rachète ensuite sans limite.
 export const OFFERS = Object.freeze({
   bench_kit:   { id: 'bench_kit', name: 'Kit de remise en service du banc (barre et disques)', priceCents: 18000, delivers: [], note: 'Le châssis stocké devient un banc utilisable.', tutorial: true },
   lot_force:   { id: 'lot_force', name: 'Lot Force : petits haltères et support', priceCents: 8000, delivers: ['dumbbell_rack'], tutorial: true, lot: true },
   lot_cardio:  { id: 'lot_cardio', name: 'Lot Cardio : vélo droit', priceCents: 8000, delivers: ['bike_upright'], tutorial: true, lot: true },
   lot_hybrid:  { id: 'lot_hybrid', name: 'Lot Hybride : kettlebells et marquage de portage', priceCents: 8000, delivers: ['kettlebell_rack', 'carry_lane'], tutorial: true, lot: true },
-  lockers_mod: { id: 'lockers_mod', name: 'Module de quatre casiers', priceCents: 6000, delivers: ['lockers'], tutorial: true },
+  lockers_mod: { id: 'lockers_mod', name: 'Module de quatre casiers', priceCents: 6000, delivers: ['lockers'], tutorial: true, repeat: true },
   wc_kit:      { id: 'wc_kit', name: 'Remise en service des WC', priceCents: 4500, delivers: ['wc'], tutorial: true },
   treadmill_refurb: { id: 'treadmill_refurb', name: 'Tapis reconditionné', priceCents: 16000, delivers: ['treadmill'], delay: 0 },
   treadmill_new:    { id: 'treadmill_new', name: 'Tapis neuf (livré demain)', priceCents: 29000, delivers: ['treadmill'], delay: 1 },

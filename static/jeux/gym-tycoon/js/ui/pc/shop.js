@@ -2,7 +2,7 @@
 // Aucune règle ici : l'achat passe par Game.buy, qui juge seul. L'état affiché doit dire la même chose que lui, un test compare
 // les deux offre par offre (tests/tycoon/bureau-boutique.test.mjs).
 import { DEFS, OFFERS } from '../../data/catalog.js';
-import { availableOffers } from '../../sim/state.js';
+import { availableOffers, tutorialBlock } from '../../sim/state.js';
 
 const NB = '\u00a0';
 const NAMES = Object.freeze({ bench_kit: 'Kit du banc', lot_force: 'Lot Force', lot_cardio: 'Lot Cardio', lot_hybrid: 'Lot Hybride', wc_kit: 'Remise en service des WC', treadmill_new: 'Tapis neuf', treadmill_demo: 'Démonstration fournisseur' });
@@ -25,9 +25,10 @@ export const sizeText = (def) => `${meters(DEFS[def].w)} × ${meters(DEFS[def].d
 // Offres demandées par l'étape en cours. Rien en Q07 : le joueur doit lire les avis pour choisir.
 export const wantedOffers = (objective) => (objective ? WANTED[`${objective.quest}/${objective.step}`] ?? [] : []);
 
-const mine = (state, offer) => (offer.id === 'bench_kit' ? !state.items.some((i) => i.def === 'bench' && !i.serviceable) : offer.lot ? state.scenario.lot === offer.id : Boolean(offer.tutorial && state.scenario[`bought_${offer.id}`]));
+const mine = (state, offer) => (offer.id === 'bench_kit' ? !state.items.some((i) => i.def === 'bench' && !i.serviceable) : offer.lot ? state.scenario.lot === offer.id : tutorialBlock(state, offer) === 'Déjà acheté.');
 function blocked(state, offer) {
   if (offer.lot && state.scenario.lot) return 'Un seul lot par club';
+  const later = tutorialBlock(state, offer); if (later) return later.replace(/\.$/, '');
   if (!offer.demo) return null;
   if (state.scenario.demoUsed) return 'Une seule fois par partie';
   return state.cashCents >= OFFERS.treadmill_refurb.priceCents ? `Sous ${OFFERS.treadmill_refurb.priceCents / 100}${NB}€ en caisse` : null;
@@ -47,12 +48,19 @@ function tagOf(state, offer, defs, choice) {
   return n ? `${n} en stock` : null;
 }
 
+// Casiers : combien de modules on possède (posés, en réserve ou en route), et pour combien de clients à la fois.
+function ownedNote(state, offer) {
+  if (!offer.repeat) return '';
+  const n = [...state.items, ...state.inventory, ...state.orders].filter((i) => offer.delivers.includes(i.def)).length; if (!n) return '';
+  return `Tu as ${n} module${n > 1 ? 's' : ''}, ${n * DEFS[offer.delivers[0]].capacity} places.`;
+}
+
 // Une offre telle que la carte la montre.
 export function offerView(state, offer, { objective = null } = {}) {
   const defs = offer.delivers.length ? offer.delivers : ['bench']; const wanted = wantedOffers(objective); const main = DEFS[defs[0]];
   const name = NAMES[offer.id] ?? offer.name; const gain = defs.map(gainOf).join(', '); const isWanted = wanted.includes(offer.id);
   return Object.freeze({
-    id: offer.id, name, gain, note: offer.note ?? '', def: main.id, defs, priceCents: offer.priceCents, size: defs.map(sizeText).join(' + '),
+    id: offer.id, name, gain, note: offer.note ?? ownedNote(state, offer), def: main.id, defs, priceCents: offer.priceCents, size: defs.map(sizeText).join(' + '),
     tag: tagOf(state, offer, defs, isWanted && wanted.length > 1), wanted: isWanted, missing: 0, share: 1, reason: '', ...availability(state, offer),
     spoken: `${name}, ${offer.priceCents ? `${offer.priceCents / 100} euros` : 'gratuit'}, ${gain}, ${defs.map((d) => `${meters(DEFS[d].w)} sur ${meters(DEFS[d].d)} mètres`).join(' et ')}`,
   });

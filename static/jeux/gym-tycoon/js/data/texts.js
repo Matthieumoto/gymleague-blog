@@ -117,9 +117,11 @@ export const WHY_LEAVE_CASE = Object.freeze({
 export const LEAVE_SHORT = Object.freeze({
   MISSING: '{nom} s’en va : pas {de} ici.', WAITED: '{nom} s’en va : {minutes} d’attente pour {le}.', FULL: '{nom} s’en va : trop de monde pour {le}.', BROKEN: '{nom} s’en va : {le} en panne.',
   BLOCKED: '{nom} s’en va : passage bouché vers {le}.', TIME: '{nom} s’en va : plus le temps pour {le}.', ALT: '{nom} s’en va sans avoir eu {le}.', DIRTY: '{nom} s’en va : pas assez propre.',
-  NO_LOCKER: '{nom} s’en va : pas de casier libre.', WC_CLOSED: '{nom} s’en va : WC fermés.', PROMISE: '{nom} s’en va sans avoir eu {le} comme prévu.', PRICE: '{nom} s’en va : budget trop juste.',
+  NO_LOCKER: '{nom} s’en va : plus de casier libre. Un module de plus : 4 places.', WC_CLOSED: '{nom} s’en va : WC fermés.', PROMISE: '{nom} s’en va sans avoir eu {le} comme prévu.', PRICE: '{nom} s’en va : budget trop juste.',
   COUNTER: '{nom} s’en va : plus le temps d’attendre.', DEFERRED: '{nom} revient demain pour {le}.',
 });
+// Dit dès qu'un client garde son sac avec lui, abonné ou non.
+export const LOCKERS_FULL = 'Plus de casier libre. Un module de plus au catalogue : 4 places.';
 // Deuxième raison, dite à la suite quand elle a compté aussi.
 export const WHY_ALSO = Object.freeze({
   NO_LOCKER: ['Et aucun casier pour mon sac.', 'Et je n’ai pas trouvé de casier.'],
