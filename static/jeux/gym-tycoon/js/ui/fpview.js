@@ -11,6 +11,7 @@ import { cueSnapshot, cuesBetween, ringAction } from '../fp/cues.js';
 import { footstepSound, SOUNDS } from '../fp/audio.js';
 import { parquetZones, phoneSpot, bellSpot, tillSpot, kioskSpot } from '../fp/layout.js';
 import { viewDir } from '../sim/reach.js';
+import { APART } from '../sim/player.js';
 import { BADGE } from '../fp/stance.js';
 import { CURTAIN, curtainPrompt } from '../fp/closing.js';
 import { callVoices } from '../data/voices.js';
@@ -38,7 +39,9 @@ export function createFpView({ game, renderer, hud, audio, getSettings, start = 
   // Clients visés à leur position affichée (interpolée, ou assis sur une machine).
   const persons = () => game.visitorPoses().map((v) => ({ id: v.id, label: v.name || undefined, ...(renderer.anchorOf(v.id) ?? { x: v.x, z: v.z }) }));
   const aim = () => game.aim(eye(), viewDir(body.yaw, body.pitch), { persons: persons() });
-  const step = (p, d) => game.stepPlayer(p, d, persons());
+  // L'équipe se contourne, mais ne se vise pas. Arrivé sur le joueur, un employé ne compte plus tant qu'il n'en est pas sorti : jamais coincé.
+  const team = (p) => (renderer.staff?.solid ?? []).filter((c) => Math.hypot(c.x - p.x, c.z - p.z) > APART - 0.01);
+  const step = (p, d) => game.stepPlayer(p, d, [...persons(), ...team(p)]);
   // Contexte des invites : côté du comptoir, téléphone qui sonne, mains levées, clients au comptoir.
   const contextOf = (signals) => ({ counterBusy: game.atCounter().length > 0, behindCounter: game.behindCounter(body),
     ringing: Boolean(game.ringing()), decisionIds: idsOf(signals, 'decision'), counterIds: idsOf(signals, 'counter') });

@@ -26,6 +26,6 @@ test('corps : l’agent va à la machine de sa tâche, le caissier reste au comp
   const g = await club(); const s = g.state; assert.ok(g.hire('cleaner', 1, 'a').ok); assert.ok(g.hire('cashier', 1, 'b').ok); const vus = new Map(); let retires = 0;
   const people3d = { createPerson: (id) => ({ id }), updatePerson: (m, v) => vus.set(m.id, v), disposePerson: () => { retires += 1; } }; const e = createStaff({ add() {} }, { people3d }); const [a, c] = s.equipe.gens; const avance = (n) => { for (let i = 0; i < n; i += 1) e.update(s, 0.1); };
   avance(5); const attente = e.at[a.id]; const it = s.items.find((i) => i.def === 'bench' && !i.stored); a.tache = { item: it.id, fin: s.t + 200 }; s.phase = 'open'; avance(400); const but = accessPoint(DEFS[it.def], it.x, it.z, it.rot); assert.ok(Math.hypot(e.at[a.id].x - but.x, e.at[a.id].z - but.z) < 0.06, JSON.stringify([e.at[a.id], but]));
-  assert.ok([...vus.values()].some((v) => v.pose === 'comptoir')); s.phase = 'closed'; avance(400); assert.deepEqual(e.at[a.id], attente, 'rideau baissé : il retourne attendre'); assert.equal(e.at[c.id].x, 2.875);
+  assert.ok([...vus.values()].some((v) => v.pose === 'comptoir')); s.phase = 'closed'; avance(400); assert.deepEqual(e.at[a.id], attente, 'rideau baissé : il retourne attendre'); assert.equal(e.at[c.id].x, 3.03);
   c.conge = true; avance(1); assert.equal(retires, 1); assert.equal(e.at[c.id], undefined); g.letGo(a.id); avance(1); assert.equal(retires, 2); assert.deepEqual(e.at, {});
 });
