@@ -1,5 +1,8 @@
 // Migration des sauvegardes vers le contrat v2 (docs/jeux/etat-v2.md §1). Pure et idempotente : renvoie toujours une copie.
 import { STAFF_V } from '../data/staff.js';
+import { TERRAIN_V } from '../data/terrain.js';
+import { soundCrew } from './duty.js';
+import { soundTerrain } from './parcels.js';
 import { SAVE_VERSION, optionalBlocks } from './state.js';
 import { QUEST_BY_ID } from './quests.js';
 import { seqFromState } from './ids.js';
@@ -47,7 +50,10 @@ function readSave(json) {
   const src = typeof json === 'string' ? JSON.parse(json) : json;
   if (!src || typeof src !== 'object' || Array.isArray(src)) throw new SaveVersionError('Sauvegarde illisible : un objet JSON est attendu.', undefined);
   checkVersion(src.v);
-  if (!knownCards(src.people) || (src.books && src.books.v !== BOOKS_V) || (src.equipe && src.equipe.v !== STAFF_V)) throw new SaveVersionError('Sauvegarde écrite par une version plus récente du jeu : recharge la page pour mettre le jeu à jour.', SAVE_VERSION + 1);
+  if (!knownCards(src.people) || (src.books && src.books.v !== BOOKS_V) || (src.equipe && src.equipe.v !== STAFF_V) || (src.terrain && src.terrain.v !== TERRAIN_V)) throw new SaveVersionError('Sauvegarde écrite par une version plus récente du jeu : recharge la page pour mettre le jeu à jour.', SAVE_VERSION + 1);
+  // Abîmé, pas plus récent : l'écran « partie illisible », sauvegarde intacte (ui/account.js). Rien n'est réparé ni retiré en silence.
+  if (!soundCrew(src.equipe, src.day)) throw new Error('Sauvegarde illisible : équipe invalide.');
+  if (!soundTerrain(src.terrain)) throw new Error('Sauvegarde illisible : terrain invalide.');
   return src;
 }
 

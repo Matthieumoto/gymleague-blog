@@ -17,7 +17,7 @@ import { visitorsAtCounter, resetPathCache, motionOf } from './sim/visits.js';
 import { initQuests, updateQuests, answerCall, ignoreCall, callView, objectiveOf } from './sim/quests.js';
 import { interact, canInteract, paintClub, scriptedEvents, availableInteractions } from './sim/interactions.js';
 import { refreshAggregates, resolveRenewal, normalizeContracts, answerByDay } from './sim/contracts.js';
-import { siteOf } from './sim/terrain.js'; import { ROOM, DOOR, WALLS, ROOMS, OPENINGS, FURNITURE, COUNTER, PC, PHONE, NOTEBOOK, CAP, FIXED, STAFF_ZONES, PLAYER_SPAWN, PLAYER_ACCESS, validatePlacement, roomAt, behindCounterAt, playerGrid, stackedPairs } from './sim/geometry.js';
+import { siteOf } from './sim/terrain.js'; import { buyParcel, nextParcel, lotList, terrainOpen } from './sim/parcels.js'; import { ROOM, DOOR, WALLS, ROOMS, OPENINGS, FURNITURE, COUNTER, PC, PHONE, NOTEBOOK, CAP, FIXED, STAFF_ZONES, PLAYER_SPAWN, PLAYER_ACCESS, validatePlacement, roomAt, behindCounterAt, playerGrid, stackedPairs } from './sim/geometry.js';
 import { openTarget, pcAccess, canPickUpPhone, pickUpPhone, badPosition, deskClient } from './sim/places.js';
 import { signalsOf, decisionView, thoughtsSince } from './sim/signals.js';
 import { cleanEverything, cleanZone, roomIsClean, wipePiece, wipeView, zonePercent, zonesLeft } from './sim/cleaning.js';
@@ -178,6 +178,7 @@ export class Game {
   hands() { return { held: [this.held, this.set?.itemId].filter(Boolean) }; }
   // --- Employés (règles dans sim/staff.js) : team() est une lecture ; les autres renvoient { ok, message } ---
   team() { return teamView(this.state, { priceOf: (id) => OFFERS[id].priceCents }); }
+  grounds() { return { open: terrainOpen(this.state), offer: nextParcel(this.state), lots: lotList(this.state) }; } buyParcel(lot, requestId = null) { return this.run(() => buyParcel(this.state, lot, { requestId })); }      // offer : prochaine parcelle, ou null
   hire(job, cand, requestId = null) { return this.run(() => hire(this.state, job, cand, { requestId })); }
   letGo(id) { return this.run(() => release(this.state, id)); }
   chooseBonus(id, bonus) { return this.run(() => chooseBonus(this.state, id, bonus)); }
@@ -238,7 +239,7 @@ export class Game {
   paint(color, name) { return this.run(() => paintClub(this.state, { color, name })); }
   // Prénom du héros : { ok, message } ; champ vide : hero revient à null. Aucun évènement.
   nameHero(text) { return this.run(() => nameHero(this.state, text)); }
-  buy(offerId, requestId) { if (OFFERS[offerId]?.staff) return { ok: false, message: 'Les embauches se font dans Équipe, au PC.' }; return this.run(() => this.road.ship(this.state, () => buyOffer(this.state, offerId, { requestId }))); }
+  buy(offerId, requestId) { if (OFFERS[offerId]?.staff) return { ok: false, message: 'Les embauches se font dans Équipe, au PC.' }; if (OFFERS[offerId]?.terrain) return { ok: false, message: 'Les parcelles s’achètent dans Agrandir, au PC.' }; return this.run(() => this.road.ship(this.state, () => buyOffer(this.state, offerId, { requestId }))); }
   // arg.player { x, z } (facultatif) : position du joueur, sur laquelle rien ne se pose.
   place(arg) {
     return this.run(() => {
@@ -311,8 +312,7 @@ export class Game {
   // N'ouvre la récompense que si l'amélioration est mesurée.
   compare(reviewId) { return this.run(() => compareReturn(this.state, reviewId)); }
   // --- Première personne : lectures pour le rendu (rien de tout cela n'entre dans la sauvegarde) ---
-  plan() { return PLAN; } site() { return siteOf(this.state); }      // salle d'origine ; salle d'aujourd'hui, parcelles et murs compris (sim/terrain.js)
-  spawn() { return PLAYER_SPAWN; }
+  spawn() { return PLAYER_SPAWN; } plan() { return PLAN; } site() { return siteOf(this.state); }      // salle d'origine ; salle d'aujourd'hui, parcelles et murs compris (sim/terrain.js)
   // Solides du joueur : ceux de la disposition (même tableau tant qu'elle ne change pas).
   playerSolids() { return playerSolids(this.itemsAround(), this.site()); }
   itemsAround() { const { items } = this.state; return this.carried ? items.filter((i) => i.id !== this.carried) : items; }

@@ -59,6 +59,11 @@ export const OFFERS = Object.freeze({
   // Employés (data/staff.js) : l'embauche se fait dans l'application Équipe, jamais en boutique.
   hire_cleaner: { id: 'hire_cleaner', name: 'Embauche : agent d’entretien', priceCents: 12000, delivers: [], delay: 0, hidden: true, staff: true },
   hire_cashier: { id: 'hire_cashier', name: 'Embauche : caissier', priceCents: 15000, delivers: [], delay: 0, hidden: true, staff: true },
+  // Parcelles (data/terrain.js) : le prix suit le rang de l'achat, pas l'endroit. On choisit sa parcelle dans l'application Agrandir.
+  parcel_1: { id: 'parcel_1', name: 'Première parcelle', priceCents: 35000, delivers: [], delay: 0, hidden: true, terrain: true },
+  parcel_2: { id: 'parcel_2', name: 'Deuxième parcelle', priceCents: 45000, delivers: [], delay: 0, hidden: true, terrain: true },
+  parcel_3: { id: 'parcel_3', name: 'Troisième parcelle', priceCents: 55000, delivers: [], delay: 0, hidden: true, terrain: true },
+  parcel_4: { id: 'parcel_4', name: 'Quatrième parcelle', priceCents: 65000, delivers: [], delay: 0, hidden: true, terrain: true },
 });
 // OFFERS[].delivers est copié tel quel par le serveur (GL_TYCOON_OFFER_DELIVERS, contrat etat-v2 §4 règle 12, test de parité).
 // Démonstration fournisseur (miroir serveur GL_TYCOON_DEMO_OFFER) : son tapis n'est jamais un exemplaire possédé, il est repris à

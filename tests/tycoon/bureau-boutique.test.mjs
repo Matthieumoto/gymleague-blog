@@ -22,7 +22,7 @@ test('boutique : l’état affiché d’une offre dit la même chose que la règ
     if (v.state === 'short') { assert.equal(v.missing, essai.short, `${nom}, ${o.id}`); assert.ok(v.share >= 0 && v.share < 1); }
     if (['done', 'off'].includes(v.state)) assert.ok(v.reason.length > 3, `${o.id} : une raison est écrite`);
   }
-  assert.ok(vus > 80); assert.ok(Object.keys(OFFERS).length === 27);
+  assert.ok(vus > 80); assert.ok(Object.keys(OFFERS).length === 31);
 });
 
 test('boutique : nom court, apport tiré du catalogue, emprise au sol, étiquettes', async () => {

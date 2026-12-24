@@ -3,13 +3,19 @@
 const F = Object.freeze;
 export const TERRAIN = { on: false };
 export const TERRAIN_V = 1;
+export const PARCELS = F(['parcel_1', 'parcel_2', 'parcel_3', 'parcel_4']);      // une offre par rang d'achat (data/catalog.js)
 // La salle d'origine (base) garde ses coordonnées ; les parcelles s'ajoutent à sa droite, puis derrière elles. near : une voisine à posséder d'abord.
 export const LOTS = F({
-  d1: F({ id: 'd1', x0: 12, x1: 18, z0: 0, z1: 10, near: F(['base']) }),
-  d2: F({ id: 'd2', x0: 18, x1: 24, z0: 0, z1: 10, near: F(['d1']) }),
-  a1: F({ id: 'a1', x0: 12, x1: 18, z0: 10, z1: 20, near: F(['d1']) }),
-  a2: F({ id: 'a2', x0: 18, x1: 24, z0: 10, z1: 20, near: F(['d2', 'a1']) }),
+  d1: F({ id: 'd1', name: 'Le local d’à côté', x0: 12, x1: 18, z0: 0, z1: 10, near: F(['base']) }),
+  d2: F({ id: 'd2', name: 'Le fond de la rue', x0: 18, x1: 24, z0: 0, z1: 10, near: F(['d1']) }),
+  a1: F({ id: 'a1', name: 'L’arrière-cour', x0: 12, x1: 18, z0: 10, z1: 20, near: F(['d1']) }),
+  a2: F({ id: 'a2', name: 'Le vieil entrepôt', x0: 18, x1: 24, z0: 10, z1: 20, near: F(['d2', 'a1']) }),
 });
 // L'ancien mur de droite s'ouvre entre z0 et z1 : restent deux bouts de mur, et un linteau à partir de y0.
 export const OPENING = F({ x: 12, z0: 1, z1: 8, y0: 3 });
 export const WALL = F({ thick: 0.1, door: 2.1, max: 200, kinds: F(['wall', 'door']) });      // un segment fait 1 m ; type : son rang dans kinds
+
+export const TERRAIN_TEXT = F({
+  closed: 'Termine d’abord la mission du premier essai offert.', unknown: 'Cette parcelle n’existe pas.', owned: 'Elle est déjà à toi.', far: 'Achète d’abord une parcelle voisine.',
+  bought: '{nom} est à toi : 60 m² de plus.',
+});

@@ -20,7 +20,7 @@ export function foldEntries(b, entries, through, since) {
   const out = JSON.parse(JSON.stringify(b)); const more = (map, key, n) => { map[key] = (map[key] ?? 0) + n; };
   for (const e of entries) {
     out.count += 1; out.cents += e.cents; more(out.byType, e.type, e.cents);
-    if (e.type === 'purchase') { if (e.offer === DEMO_OFFER) out.once.push('demo'); else for (const def of OFFERS[e.offer]?.delivers ?? []) more(out.owned, def, 1); }
+    if (e.type === 'purchase') { if (e.offer === DEMO_OFFER) out.once.push('demo'); else if (OFFERS[e.offer]?.terrain) out.once.push(`terrain:${e.offer}`); else for (const def of OFFERS[e.offer]?.delivers ?? []) more(out.owned, def, 1); }
     if (e.type === 'gift') { more(out.owned, e.def, 1); more(out.gifts, e.def, 1); out.once.push(e.id); }
     if (e.type === 'resale' && e.def) more(out.owned, e.def, -1);
   }
