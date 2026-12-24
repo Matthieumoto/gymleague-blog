@@ -17,6 +17,7 @@ const placedFor = (state, need) => state.items.filter((i) => !i.stored && gives(
 // Exemplaires achetés après ce jour-là, d'après la caisse.
 const boughtAfter = (state, need, day) => state.ledger.filter((e) => e.day > day && ['purchase', 'gift'].includes(e.type)).flatMap((e) => (e.offer ? OFFERS[e.offer]?.delivers ?? [] : [e.def])).filter((d) => gives(d, need)).length;
 const hadOne = (state, need, day) => placedFor(state, need).length > boughtAfter(state, need, day);
+const inner = (need) => { const n = NEED_NAME[need] ?? ''; return need === 'wc' ? n : n.charAt(0).toLowerCase() + n.slice(1); };      // au milieu d'une phrase
 const topic = (kind, need = null) => Object.freeze({ kind, need, key: need ? `${kind}:${need}` : kind });
 
 // Sujet d'une cause, telle qu'elle est écrite dans une visite ou un avis ; null : rien à redire.
@@ -60,7 +61,7 @@ function missingOf(state, visits) {
   for (const r of state.reviews) { const day = r.forDay ?? r.day - 1; const t = day >= state.day - DAYS && !r.request ? reviewTopic(state, r) : null; if (t) add(t, r.personId, day); }
   return [...seen.values()].map(({ topic: t, who, last }) => ({ t, n: who.size, last, fixed: solved(state, t, last) }))
     .filter((e) => !e.fixed || e.last >= state.day - 1).sort((a, b) => a.fixed - b.fixed || b.n - a.n).slice(0, LINES)
-    .map(({ t, n, fixed }) => Object.freeze({ key: t.key, n, fixed, label: fmt(TEXT.topics[t.kind], { nom: NEED_NAME[t.need] ?? '' }), hint: fixed ? TEXT.fixed : TEXT.hints[t.kind] ?? '',
+    .map(({ t, n, fixed }) => Object.freeze({ key: t.key, n, fixed, label: fmt(TEXT.topics[t.kind], { nom: t.kind === 'none' ? NEED_NAME[t.need] ?? '' : inner(t.need) }), hint: fixed ? TEXT.fixed : TEXT.hints[t.kind] ?? '',
       offer: fixed || !['none', 'wait', 'locker', 'wcbusy', 'wc'].includes(t.kind) || (t.kind === 'wc' && placedFor(state, 'wc').length) ? null : offerFor(state, t.need), stock: !fixed && t.kind === 'blocked' }));
 }
 // Seulement ce que des clients ont vraiment utilisé hier, et dont aucun ne s'est plaint.
