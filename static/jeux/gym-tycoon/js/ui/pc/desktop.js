@@ -35,7 +35,7 @@ export function createDesktop({ game, say, face, machine, rid, startPlacing, sta
   const wall = h('div', { class: 'pc-back', 'aria-hidden': 'true' });
   const icons = createLauncher({ apps: APPS, kind: 'desk', label: 'Bureau', cols: ICON_COLS, onOpen: (id) => openApp(id) });
   const dock = createLauncher({ apps: APPS, kind: 'dock', label: 'Dock', onOpen: (id) => openApp(id) });
-  const mission = createMission({ timers, onStep, onQuest, onOpen: (id) => openApp(id) });
+  const mission = createMission({ timers, onStep, onQuest, onOpen: (id) => openApp(id), board: () => game.board?.() ?? null });
   const screen = h('div', { class: 'fp-monitor-screen' });
   const el = h('div', { class: 'fp-monitor pc', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'PC du bureau', 'data-calm': 'true' }, wall, menubar.el, icons.el, mission.el, screen, dock.el, mission.banner, live);
   el.hidden = true;

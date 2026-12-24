@@ -42,7 +42,7 @@ import { relayoutMessage } from '../sim/relayout.js';
 import { firstArrived } from '../sim/places.js';
 import { bindInput, describeMode, simRuns, MODES } from '../fp/input.js';
 import { INITIAL_VIEW, VIEWS, nextView, wantsCursor, cursorAction, escapeTarget, staysOpen, tabLeaves } from '../fp/view.js';
-import { createObjectiveCard } from '../fp/objective-card.js';
+import { createGoalCard } from '../fp/goal-card.js';
 import { stepText } from '../fp/steps.js';
 import { guideNow, zoneReached } from '../fp/guide.js';
 import { eveningShare, holdText } from '../fp/closing.js';
@@ -111,7 +111,7 @@ function run(entry, opening, intro) {
   // --- HUD, son, objectif ---
   // Reprendre (menu pause) et voile : resume() demande la capture en pause comme sous un voile (un clic seul ne reprend pas en pause).
   const cheers = { onStep: () => shell.audio.play(SOUNDS.STEP_DONE), onQuest: () => shell.audio.play(SOUNDS.CHIME) };
-  const goal = createObjectiveCard({ el: $('objective'), ...cheers });
+  const goal = createGoalCard({ el: $('objective'), board: () => game.board(), onGoal: cheers.onQuest, ...cheers });
   // Bureau du PC : posé sous le voile et les messages. « Se lever », le jour suivant et une pose le referment ; la caméra ne revient
   // qu'une fois l'écran refermé.
   const pc = createDesktop({ game, rid, still, ...cheers, face: thumbs.face, machine: thumbs.machine, say: (r, action, o) => tell(r, action, o), sound: () => shell.audio.play(SOUNDS.CLICK), settingsForm: () => shell.settingsForm(), startTraining: (id) => startTraining(id),

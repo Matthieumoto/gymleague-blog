@@ -2,7 +2,9 @@
 import { actions, btn, heading, note, row, rows, tiles } from '../pieces.js';
 import { canCloseCash } from '../notify.js';
 import { eurText } from '../../../fp/status.js';
-import { DEMO_TEXT, phrase } from '../../../data/texts.js';
+import { DEMO_TEXT, fmt, phrase } from '../../../data/texts.js';
+import { GOAL_TEXT, SLOTS } from '../../../data/goals.js';
+import { buyText, countText } from '../../../fp/goal-card.js';
 
 export const CLOSED_MS = 900;           // « Caisse clôturée » reste affiché : « Passer au jour suivant » ne prend pas sa place d'un coup
 
@@ -37,10 +39,18 @@ export function createToday({ game, say, openApp, leave, redraw, timers }) {
     return [heading('Renouvellements à demander'), rows(list.map((r) => row({ title: r.name, sub: `Hésite à renouveler. Réponds avant la fin du jour ${r.lastDay}.`, attrs: { 'data-contract': r.contractId } },
       btn('Renouveler', () => answer(r.contractId, 'renew'), { kind: 'solid', key: `renew:${r.contractId}`, aria: `Renouveler ${r.name}` }), btn('Laisser partir', () => answer(r.contractId, 'release'), { key: `release:${r.contractId}`, aria: `Laisser partir ${r.name}` }))), { 'aria-label': 'Renouvellements à demander' })];
   }
+  // Objectifs sans fin et prochain achat (sim/goals.js) ; changer d'objectif ne coûte rien.
+  function todo() {
+    const b = game.board?.(); if (!b) return []; const { next } = b;
+    const swap = (g) => btn(GOAL_TEXT.swap, () => { game.swapGoal(g.slot); redraw(); }, { key: `swap:${g.slot}`, aria: `Changer l’objectif « ${g.text} »` });
+    const go = next.kind === 'buy' ? btn(GOAL_TEXT.see, () => openApp('catalog', { show: next.offer }), { kind: 'solid', key: 'next-buy' }) : btn(GOAL_TEXT.stock, () => openApp('stock'), { kind: 'solid', key: 'next-buy' });
+    const line = [b.faits ? fmt(b.faits > 1 ? GOAL_TEXT.count : GOAL_TEXT.countOne, { n: b.faits }) : null, fmt(b.title ? GOAL_TEXT.rank : GOAL_TEXT.none, { titre: b.title, n: b.left })].filter(Boolean).join('. ');
+    return [heading(GOAL_TEXT.head), rows([...b.goals.map((g) => row({ title: g.text, sub: [SLOTS[g.slot], countText(g)].filter(Boolean).join(' · ') }, swap(g))), row({ title: buyText(next), sub: next.wanted ? GOAL_TEXT.wanted : null }, go)], { 'aria-label': GOAL_TEXT.head }), note(line)];
+  }
   return {
     draw() {
       const s = game.state; const tidy = canCloseCash(s) ? game.reputation?.().tidy : null;      // dit tant qu'on peut encore l'avoir, jamais après
-      return [tiles([['Caisse', eurText(s.cashCents)], ['Membres', String(s.activeMembers)], ['Échéance', s.nextDueDay ? `Jour ${s.nextDueDay}` : 'Aucune']]), ...(tidy ? [note(tidy)] : []), ...(lent(s) ?? []), ...[moment(s)].filter(Boolean), ...renewals()];
+      return [tiles([['Caisse', eurText(s.cashCents)], ['Membres', String(s.activeMembers)], ['Échéance', s.nextDueDay ? `Jour ${s.nextDueDay}` : 'Aucune']]), ...(tidy ? [note(tidy)] : []), ...(lent(s) ?? []), ...[moment(s)].filter(Boolean), ...renewals(), ...todo()];
     },
     closed() { fresh = false; timers.clearTimeout(timer); timer = null; },
   };

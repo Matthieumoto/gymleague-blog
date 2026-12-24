@@ -218,3 +218,14 @@ export function compareVisits(state, firstId, backId) {
   return { first, back, improved: back.score > first.score || back.done > first.done || back.waitSec < first.waitSec, memory: p.memory };
 }
 export { thought };
+
+// Q08 : compare la première visite et le dernier retour d'après le journal. La mission n'est réussie que si l'amélioration est mesurée.
+export function compareReturn(state, reviewId) {
+  const r = state.reviews.find((x) => x.id === reviewId); const first = r?.visitId && state.visits[r.visitId];
+  const back = first && Object.values(state.visits).findLast((v) => v.retryOf === first.id && v.closed);
+  if (!first || !back) return { ok: false, message: 'Le retour n’a pas encore eu lieu.' };
+  const cmp = compareVisits(state, first.id, back.id); const person = state.people[first.personId]; cmp.intent = person.lastIntent ?? null;
+  if (cmp.improved && cmp.back.done >= cmp.first.done) { state.quests.flags.firstRecovery = true; person.fixedVerified = true; emit(state, 'FirstRecovery', { person: first.personId }); }
+  else { state.quests.flags.recoveryFailed = true; cmp.diagnosis = back.steps.find((s) => s.cause)?.cause ?? 'NONE'; }
+  return { ok: true, comparison: cmp };
+}

@@ -1,11 +1,11 @@
-// Mission en cours, posée sur le bureau : la même carte que dans la salle (fp/objective-card.js, fêtes comprises), et un bouton qui
+// Mission en cours, posée sur le bureau : la même carte que dans la salle (fp/goal-card.js, fêtes comprises), et un bouton qui
 // ouvre l'application de l'étape. Sans bouton si l'étape ne se fait pas au PC.
 import { h } from '../dom.js';
-import { createObjectiveCard } from '../../fp/objective-card.js';
+import { createGoalCard } from '../../fp/goal-card.js';
 
 // onStep, onQuest : sons d'une étape et d'une mission finies.
-export function createMission({ timers, onOpen, onStep, onQuest }) {
-  const card = h('div', { class: 'pc-goal-card' }); const goal = createObjectiveCard({ el: card, timers, onStep, onQuest }); let app = null;
+export function createMission({ timers, onOpen, onStep, onQuest, board }) {
+  const card = h('div', { class: 'pc-goal-card' }); const goal = createGoalCard({ el: card, timers, onStep, onQuest, onGoal: onQuest, board }); let app = null;
   const open = h('button', { type: 'button', class: 'goal-btn pc-big', onclick: () => { if (app) onOpen(app.id); } });
   const el = h('section', { class: 'pc-goal', 'aria-label': 'Objectif' }, card, open); open.hidden = true;
   el.dataset.out = 'false';

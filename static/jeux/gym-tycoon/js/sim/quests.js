@@ -7,6 +7,7 @@ import { emit, addEntry } from './state.js';
 import { beginDay } from './day.js';
 import { nextId } from './ids.js';
 import { zonesLeft } from './cleaning.js';
+import { updateGoals } from './goals.js';
 
 const F = (s, k) => Boolean(s.quests.flags[k]);
 const placed = (s, def) => s.items.some((i) => i.def === def && !i.stored && (def !== 'bench' || i.serviceable));
@@ -186,6 +187,7 @@ export function updateQuests(state, { aliases = STEP_ALIASES } = {}) {
   }
   const cur = objectiveOf(state);
   state.objective = cur ? cur.text : 'Journée libre : accueille, équipe, fidélise.';
+  if (state.quests.done.Q08) updateGoals(state);
 }
 
 export function objectiveOf(state) {

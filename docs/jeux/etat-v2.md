@@ -15,6 +15,9 @@ Mesure qui motive la v2 (graine 5, politique de `devSkipTo`) : l'état v1 pèse 
 
 Ce que fait la migration v1 → v2 :
 1. `quests.step[id]` passe d'un indice numérique à l'**identifiant d'étape** (`'curtain'`, `'kit'`…), pris dans `QUESTS`. Un indice au-delà de la dernière étape donne `null` (quête terminée, elle est déjà dans `done`).
+
+   `quests.sansFin` (facultatif, dès la fin de Q08) : `{ v: 1, faits, tirage, actifs: [{ m, n, d, k, x? }] × 3, fini }`. Mesure, cible, compteur au départ, rang du texte, machine. Aucun effet sur la caisse ; le serveur ne juge pas `quests`. Règles : `sim/goals.js`.
+
 2. Ajoute les blocs facultatifs avec leur valeur par défaut (§3) s'ils manquent.
 3. Supprime `pendingEvents`.
 4. Ne modifie **jamais** les écritures existantes du registre (ajout seul) : une revente v1 sans `def` reste telle quelle ; le serveur la tolère parce qu'elle fait partie du registre déjà enregistré (§4).

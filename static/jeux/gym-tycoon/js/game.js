@@ -2,10 +2,11 @@
 import { CFG, at } from './data/config.js';
 import { DEFS } from './data/catalog.js';
 import { SCRIPTED } from './data/people.js';
-import { createState, loadState, buyOffer, moveBlock, placeItem, pickUpItem, sellItem, repairItem, repairWithoutBreakdowns, normalizeDemo, replaceOldNeeds, drainEvents, emit, cashFromLedger } from './sim/state.js';
+import { createState, loadState, buyOffer, moveBlock, placeItem, pickUpItem, sellItem, repairItem, repairWithoutBreakdowns, normalizeDemo, replaceOldNeeds, drainEvents, cashFromLedger } from './sim/state.js';
 import { migrate } from './sim/migrate.js';
 import { BOOKS, closeMonths } from './sim/books.js'; import { CARDS, shortCards } from './sim/cards.js'; import { clearPaths, storeMisplaced, NO_RELAYOUT } from './sim/relayout.js'; import { demoDeal, keepDemo } from './sim/demo.js';
-import { beginDay, tick, closeDay, nextDay, proposeTrial, compareVisits } from './sim/day.js';
+import { beginDay, tick, closeDay, nextDay, proposeTrial, compareReturn } from './sim/day.js';
+import { boardOf, swapGoal } from './sim/goals.js';
 import { serve, intervene, counterInfo } from './sim/counter.js';
 import { firstLull, shortestDay } from './sim/lull.js';
 import { carryOver, createScout, evenPace, longWait, rushPace, someoneComing, spentAtLeast } from './sim/rush.js';
@@ -215,6 +216,9 @@ export class Game {
   // --- La réputation (R6 à R9, sim/reputation.js) : { level, points, from, to, share, left, next, sources, tonight, waiting, objects, wall, clean } ---
   reputation() { return reputationView(this.state); }
   watchers() { return watchers(this.state); }
+  // Objectifs sans fin, dès la fin de Q08 : { goals, next, faits, title, left, last } ou null ; swapGoal(case) : un autre à la place, gratuit.
+  board() { return boardOf(this.state); }
+  swapGoal(slot) { return this.run(() => swapGoal(this.state, slot), 'soft'); }
   goals() { return goalsOf(this.state, this.objective()); }
   photoStep() { return photoStep(this.state); }
   hasSeen(id) { return hasSeen(this.state, id); }
@@ -296,19 +300,7 @@ export class Game {
   proposeTrial(reviewId) { return this.run(() => proposeTrial(this.state, reviewId)); }
   // Q08 : compare la première visite et le dernier retour à partir du journal (un essai raté à la pointe se propose à nouveau).
   // N'ouvre la récompense que si l'amélioration est mesurée.
-  compare(reviewId) {
-    return this.run(() => {
-      const st = this.state; const r = st.reviews.find((x) => x.id === reviewId);
-      const first = r?.visitId && st.visits[r.visitId];
-      const back = first && Object.values(st.visits).findLast((v) => v.retryOf === first.id && v.closed);
-      if (!first || !back) return { ok: false, message: 'Le retour n’a pas encore eu lieu.' };
-      const cmp = compareVisits(st, first.id, back.id);
-      cmp.intent = st.people[first.personId].lastIntent ?? null;
-      if (cmp.improved && cmp.back.done >= cmp.first.done) { st.quests.flags.firstRecovery = true; st.people[first.personId].fixedVerified = true; emit(st, 'FirstRecovery', { person: first.personId }); }
-      else { st.quests.flags.recoveryFailed = true; cmp.diagnosis = back.steps.find((s) => s.cause)?.cause ?? 'NONE'; }
-      return { ok: true, comparison: cmp };
-    });
-  }
+  compare(reviewId) { return this.run(() => compareReturn(this.state, reviewId)); }
   // --- Première personne : lectures pour le rendu (rien de tout cela n'entre dans la sauvegarde) ---
   plan() { return PLAN; }
   spawn() { return PLAYER_SPAWN; }
