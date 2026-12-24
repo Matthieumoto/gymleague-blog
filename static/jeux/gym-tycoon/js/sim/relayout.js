@@ -62,9 +62,11 @@ function crosses(a, b, box) {
   }
   return t0 < t1;
 }
+// Un mur posé est plus mince que cette tolérance : on l'épaissit, sinon il ne barrerait aucun chemin.
+const thick = (w) => ({ ...w, x0: w.x0 - SKIN, x1: w.x1 + SKIN, z0: w.z0 - SKIN, z1: w.z1 + SKIN });
 const blockedPath = (v, rest, solids) => rest.some((q, i) => solids.some((s) => crosses(i ? rest[i - 1] : v, q, s)));
 export function rerouteWalkers(state, extra = []) {
-  let grid = null; const badgeAt = badgeTarget(state); const solids = [...SOLIDS, ...siteOf(state).walls.filter((w) => w.y0 === 0), ...extra];
+  let grid = null; const badgeAt = badgeTarget(state); const solids = [...SOLIDS, ...siteOf(state).walls.filter((w) => w.y0 === 0).map(thick), ...extra];
   for (const v of Object.values(state.visitors)) {
     const rest = v.path?.slice(v.pathI ?? 0) ?? []; if (!rest.length) continue;
     const end = rest[rest.length - 1];

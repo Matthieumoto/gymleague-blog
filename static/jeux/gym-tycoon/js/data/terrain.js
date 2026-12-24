@@ -1,7 +1,7 @@
 // Agrandir la salle : parcelles à acheter, murs et portes à poser. Règles dans sim/terrain.js. Contrat docs/jeux/etat-v2.md.
 // Allumé une fois que le serveur connaît ces achats : un achat inconnu bloquerait toutes les sauvegardes suivantes. Éteint, une salle déjà agrandie le reste.
 const F = Object.freeze;
-export const TERRAIN = { on: false };
+export const TERRAIN = { on: false, walls: false };      // walls : poser des murs, allumé à part
 export const TERRAIN_V = 1;
 export const PARCELS = F(['parcel_1', 'parcel_2', 'parcel_3', 'parcel_4']);      // une offre par rang d'achat (data/catalog.js)
 // La salle d'origine (base) garde ses coordonnées ; les parcelles s'ajoutent à sa droite, puis derrière elles. near : une voisine à posséder d'abord.
@@ -15,6 +15,12 @@ export const LOTS = F({
 export const OPENING = F({ x: 12, z0: 1, z1: 8, y0: 3 });
 export const WALL = F({ thick: 0.1, door: 2.1, max: 200, kinds: F(['wall', 'door']) });      // un segment fait 1 m ; type : son rang dans kinds
 
+export const WALL_TEXT = F({
+  closed: 'Termine d’abord la mission du premier essai offert.', outside: 'Un mur se pose dans ta salle, entre deux mètres carrés à toi.', same: 'Il y en a déjà un ici.', none: 'Il n’y a rien à retirer ici.', max: 'Tu as posé tout ce que tu pouvais : retire un mur d’abord.',
+  staff: 'C’est l’espace du personnel : aucun mur ici.', door: 'La sortie serait condamnée : laisse la porte dégagée.', queue: 'La file du comptoir passe ici.', old: 'L’ancien mur est encore là.',
+  item: 'Déplace d’abord : {nom}.', person: 'Quelqu’un se tient là : attends qu’il passe.', player: 'Tu es juste à cet endroit : recule un peu.', cut: 'Ce mur couperait l’accès à : {nom}.', access: 'Ce mur couperait ton accès {nom}.',
+  inside: 'Tu serais enfermé derrière.', sealed: 'Cette pièce n’aurait plus de sortie. Pose d’abord une porte.',
+});
 export const TERRAIN_TEXT = F({
   closed: 'Termine d’abord la mission du premier essai offert.', unknown: 'Cette parcelle n’existe pas.', owned: 'Elle est déjà à toi.', far: 'Achète d’abord une parcelle voisine.',
   bought: '{nom} est à toi : 60 m² de plus. Le mur est tombé, va voir.', all: 'Tout est à toi. Quatre parcelles, plus aucun voisin.',

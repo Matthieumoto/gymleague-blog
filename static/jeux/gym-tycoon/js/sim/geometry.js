@@ -265,12 +265,13 @@ function depthIssue(def, fp, items) {
 }
 // Contre un mur : ceux du contour, ou un mur posé. known : objet déjà en place, l'ancien mur de droite compte encore, même ouvert.
 function againstWall(fp, site, known) {
-  const near = 0.3; const old = fp.x0 < near || fp.z0 < near || fp.x1 > BASE.w - near || fp.z1 > BASE.d - near; if (site === BASE || (known && old)) return old;
+  const near = 0.3; const old = fp.x0 < near || fp.z0 < near || fp.x1 > BASE.w - near || fp.z1 > BASE.d - near; if (site === BASE || (known && old && fp.x1 < BASE.w + EPS && fp.z1 < BASE.d + EPS)) return old;
   const wide = { x0: fp.x0 - near, x1: fp.x1 + near, z0: fp.z0 - near, z1: fp.z1 + near }; return [...site.exterior, ...lowWalls(site)].some((w) => overlaps(wide, w));
 }
 function roomIssue(def, x, z, rot, fp, items, site = BASE, known = false) {
   const doorBox = { x0: DOOR.x0 - 0.2, x1: DOOR.x1 + 0.2, z0: 0, z1: 1.4 };
   if (!def.walkable && overlaps(fp, doorBox)) return no('door', 'La sortie serait condamnée : laisse la porte dégagée.');
+  if (!def.walkable && site.walls.some((w) => w.kind === 'door' && overlaps(fp, w))) return no('doorway', 'C’est le passage d’une porte : laisse-le libre.');
   if (def.id === 'lockers') {
     if (!againstWall(fp, site, known)) return no('wall', 'Les casiers se posent contre un mur.');
   }
