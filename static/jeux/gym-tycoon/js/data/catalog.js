@@ -17,7 +17,7 @@ export const DEFS = Object.freeze({
 });
 
 // Offres : ce que le joueur achète. « delivers » = références livrées. Occasion : livrée tout de suite ; neuf : le lendemain.
-// repeat : offre du début qui se rachète ensuite sans limite.
+// repeat : offre du début qui se rachète ensuite sans limite. hidden : plus en boutique, mais les commandes déjà passées arrivent (prix gardé au serveur).
 export const OFFERS = Object.freeze({
   bench_kit:   { id: 'bench_kit', name: 'Kit de remise en service du banc (barre et disques)', priceCents: 18000, delivers: [], note: 'Le châssis stocké devient un banc utilisable.', tutorial: true },
   lot_force:   { id: 'lot_force', name: 'Lot Force : petits haltères et support', priceCents: 8000, delivers: ['dumbbell_rack'], tutorial: true, lot: true },
@@ -26,7 +26,7 @@ export const OFFERS = Object.freeze({
   lockers_mod: { id: 'lockers_mod', name: 'Module de quatre casiers', priceCents: 6000, delivers: ['lockers'], tutorial: true, repeat: true },
   wc_kit:      { id: 'wc_kit', name: 'Remise en service des WC', priceCents: 4500, delivers: ['wc'], tutorial: true, repeat: true },
   treadmill_refurb: { id: 'treadmill_refurb', name: 'Tapis reconditionné', priceCents: 16000, delivers: ['treadmill'], delay: 0 },
-  treadmill_new:    { id: 'treadmill_new', name: 'Tapis neuf (livré demain)', priceCents: 29000, delivers: ['treadmill'], delay: 1 },
+  treadmill_new:    { id: 'treadmill_new', name: 'Tapis neuf (livré demain)', priceCents: 29000, delivers: ['treadmill'], delay: 1, hidden: true },      // le même tapis en plus cher : hors boutique jusqu'aux niveaux de machines
   bench_2:     { id: 'bench_2', name: 'Deuxième banc', priceCents: 15000, delivers: ['bench'], delay: 0 },
   dumbbell_set:{ id: 'dumbbell_set', name: 'Lot d’haltères', priceCents: 11000, delivers: ['dumbbell_rack'], delay: 0 },
   treadmill_demo: { id: 'treadmill_demo', name: 'Démonstration fournisseur : tapis pour une journée', priceCents: 0, delivers: ['treadmill'], delay: 0, demo: true, note: 'Gratuit, un seul essai par partie, repris à la clôture suivante, sans renouvellement.' },

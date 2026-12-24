@@ -5,9 +5,9 @@ import { COUNTER_LINES, WHY_SIGN, WHY_LEAVE, WHY_LEAVE_CASE, WHY_ALSO, minutesTe
 import { hasAccess } from './contracts.js';
 
 const W = CFG.satisfaction;
-const WAIT_NOTICED = 60;            // s : en dessous, le client n'a pas l'impression d'avoir attendu
+export const WAIT_NOTICED = 60;            // s : en dessous, le client n'a pas l'impression d'avoir attendu
 const CLEAN_ENOUGH = 0.85;          // propreté moyenne (0 à 1) à partir de laquelle il la remarque en bien
-const DIRTY_BELOW = 0.6;            // en dessous, il la remarque en mal
+export const DIRTY_BELOW = 0.6;            // en dessous, il la remarque en mal
 
 // Tournure d'une liste, choisie par un texte d'identité (visite, personne) : hachage FNV-1a.
 export function variantOf(list, identity) {
@@ -17,7 +17,7 @@ export function variantOf(list, identity) {
 }
 
 const minutesOf = (sec) => Math.round((sec ?? 0) / 60);
-const cleanOf = (v) => (v.cleanSamples?.length ? v.cleanSamples.reduce((a, b) => a + b, 0) / v.cleanSamples.length : 1);
+export const cleanOf = (v) => (v.cleanSamples?.length ? v.cleanSamples.reduce((a, b) => a + b, 0) / v.cleanSamples.length : 1);
 const longestWait = (v) => v.steps.reduce((a, s) => ((s.waitSec ?? 0) > (a?.waitSec ?? 0) ? s : a), null);
 // Exercice manqué à cause de l'attente : poste pris, poste réservé, ou file si longue qu'il ne restait plus le temps de le faire.
 const lostWaiting = (s) => ['FULL', 'RESERVATION'].includes(s.cause) || (s.cause === 'TIME' && (s.waitSec ?? 0) >= WAIT_NOTICED);
@@ -52,6 +52,16 @@ function heaviestLoss(state, v) {
     { points: v.promiseResult === 'broken' ? -W.promiseBroken : 0, cause: 'PROMISE', need: state.promises?.[v.promiseId]?.need ?? v.steps[0]?.need },
   ];
   return facts.reduce((a, f) => (f.points > a.points ? f : a));
+}
+
+// Avis d'un client qui a tout fait : { key, cause, need }. key : la liste de REVIEWS. Une mauvaise note dit toujours pourquoi.
+const NOTICED_POINTS = 6;           // en dessous, une bonne note ne s'attarde pas sur ce détail
+const LOW_SCORE = 70;               // trois étoiles ou moins (arrondi de score / 20)
+export function doneReview(state, v) {
+  const low = v.score < LOW_SCORE; const loss = heaviestLoss(state, v); const need = loss.need ?? v.steps[0]?.need;
+  if (loss.points >= (low ? 1 : NOTICED_POINTS)) { const waited = ['WAITED', 'FULL', 'TIME'].includes(loss.cause); return { key: waited ? 'WAITED' : loss.cause, cause: waited ? 'WAITED' : loss.cause, need }; }
+  if (low) return { key: 'PRICE', cause: 'PRICE', need };
+  return { key: (v.waitSec ?? 0) >= WAIT_NOTICED ? 'FINE' : 'OK', cause: 'OK', need };
 }
 
 function leaveFact(state, v) {

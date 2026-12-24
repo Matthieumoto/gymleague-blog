@@ -17,10 +17,10 @@ const FALLBACK = Object.freeze([0, 1, -0.4, 0]);
 export const hangOf = (def) => (Object.hasOwn(HANGS, def) ? HANGS[def] : FALLBACK);
 
 // Carton blanc à œillet, bandeau rouge, texte noir. La ficelle prend sa couleur dans un coin sombre de l'image.
-function tagTexture() {
-  const c = document.createElement('canvas'); c.width = 384; c.height = 288; const g = c.getContext('2d'); g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, 384, 288); g.fillStyle = '#c3201c'; g.fillRect(0, 60, 384, 74);
-  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 50px "Helvetica Neue", Arial, sans-serif'; g.fillText('HORS SERVICE', 192, 99, 350);
-  g.fillStyle = '#26282c'; g.font = '600 34px "Helvetica Neue", Arial, sans-serif'; g.fillText('Ne pas utiliser', 192, 188, 330); g.fillRect(40, 236, 304, 3);
+function tagTexture([title, sub, band] = ['HORS SERVICE', 'Ne pas utiliser', '#c3201c']) {
+  const c = document.createElement('canvas'); c.width = 384; c.height = 288; const g = c.getContext('2d'); g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, 384, 288); g.fillStyle = band; g.fillRect(0, 60, 384, 74);
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 50px "Helvetica Neue", Arial, sans-serif'; g.fillText(title, 192, 99, 350);
+  g.fillStyle = '#26282c'; g.font = '600 34px "Helvetica Neue", Arial, sans-serif'; g.fillText(sub, 192, 188, 330); g.fillRect(40, 236, 304, 3);
   g.beginPath(); g.arc(192, 28, 11, 0, Math.PI * 2); g.fill(); g.fillStyle = '#1b1c1f'; g.fillRect(0, 280, 8, 8);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
@@ -38,6 +38,7 @@ function puddleGeometry() {
 export function createItemSigns(world) {
   const make = (geometry, material, name) => { const o = new THREE.InstancedMesh(geometry, material, MAX); o.name = name; o.count = 0; o.frustumCulled = false; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); world.add(o); return o; };
   const tag = make(tagGeometry(), new THREE.MeshStandardMaterial({ name: 'etiquette', map: tagTexture(), roughness: 0.75 }), 'etiquettes'); tag.castShadow = true; tag.receiveShadow = true;
+  const loan = make(tag.geometry.clone(), new THREE.MeshStandardMaterial({ name: 'etiquette_pret', map: tagTexture(['PRÊTÉ', 'Repris demain', '#1f6f8b']), roughness: 0.75 }), 'etiquettes_pret'); loan.castShadow = true; loan.receiveShadow = true;
   const puddle = make(puddleGeometry(), new THREE.MeshStandardMaterial({ name: 'flaque', color: 0x23282b, roughness: 0.03, metalness: 0, envMapIntensity: 2.6, transparent: true, opacity: 0.72, depthWrite: false }), 'flaques'); puddle.receiveShadow = true; puddle.renderOrder = 2;
   const ringShape = new THREE.RingGeometry(0.42, 0.5, 40); ringShape.rotateX(-Math.PI / 2); const color = new THREE.Color(LED.free);
   const led = make(new THREE.SphereGeometry(0.05, 12, 8), new THREE.MeshBasicMaterial({ name: 'diode', toneMapped: false }), 'diodes'); const ring = make(ringShape, new THREE.MeshBasicMaterial({ name: 'anneau', transparent: true, opacity: 0.9 }), 'anneaux');
@@ -45,19 +46,19 @@ export function createItemSigns(world) {
   const m = new THREE.Matrix4(); const local = new THREE.Matrix4(); const pose = new THREE.Euler(); let plan = false;
   const put = (o, matrix, hex) => { if (o.count >= MAX) return; o.setMatrixAt(o.count, matrix); if (hex !== undefined) o.setColorAt(o.count, color.setHex(hex)); o.count += 1; };
   return {
-    setView(v) { plan = v === 'plan'; led.visible = plan; ring.visible = plan; tag.visible = !plan; },
+    setView(v) { plan = v === 'plan'; led.visible = plan; ring.visible = plan; tag.visible = !plan; loan.visible = !plan; },
     // list : une fiche par machine posée { def, matrix, height, size, state } ; state : 'free', 'busy', 'broken' ou 'closed' ; dirty, leak.
     set(list) {
-      for (const o of [tag, puddle, led, ring]) o.count = 0;
-      for (const { def, matrix, height, size, state, dirty, leak } of list) {
-        const out = state === 'broken' || state === 'closed'; if (out) { const [x, y, z, turn, lie = 0] = hangOf(def); put(tag, m.multiplyMatrices(matrix, local.makeRotationFromEuler(pose.set(lie, turn, 0)).setPosition(x, y, z))); }
+      for (const o of [tag, loan, puddle, led, ring]) o.count = 0;
+      for (const { def, matrix, height, size, state, dirty, leak, lent } of list) {
+        const out = state === 'broken' || state === 'closed'; if (out || lent) { const [x, y, z, turn, lie = 0] = hangOf(def); put(out ? tag : loan, m.multiplyMatrices(matrix, local.makeRotationFromEuler(pose.set(lie, turn, 0)).setPosition(x, y, z))); }
         if (leak) put(puddle, m.multiplyMatrices(matrix, local.makeTranslation(0.1, 0.006, -size / 2 - 0.35)));
         if (state) put(led, m.multiplyMatrices(matrix, local.makeTranslation(0, height + 0.16, 0)), out ? LED.broken : LED[state]);
         if (out || dirty) put(ring, m.multiplyMatrices(matrix, local.makeScale(size * 1.05, 1, size * 1.05).setPosition(0, 0.02, 0)), out ? LED[state] : LED.dirty);
       }
-      for (const o of [tag, puddle, led, ring]) { o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; }
+      for (const o of [tag, loan, puddle, led, ring]) { o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; }
     },
-    get tags() { return tag.count; },
-    dispose() { for (const o of [tag, puddle, led, ring]) { o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); o.dispose(); o.removeFromParent(); } },
+    get tags() { return tag.count; }, get loans() { return loan.count; },
+    dispose() { for (const o of [tag, loan, puddle, led, ring]) { o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); o.dispose(); o.removeFromParent(); } },
   };
 }

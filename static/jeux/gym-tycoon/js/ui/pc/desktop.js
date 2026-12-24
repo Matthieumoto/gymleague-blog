@@ -85,11 +85,12 @@ export function createDesktop({ game, say, face, machine, rid, startPlacing, sta
     if (day !== s.day) { day = s.day; views.get('today')?.setMark(appIcon('today', { day, small: true })); }
     const look = `${s.clubName}|${s.paint.color}`; if (look !== club) { club = look; clear(wall).append(wallpaper({ name: s.clubName, color: s.paint.color })); }
   }
-  // side 'right' : contre le bord droit (Finances, à côté d'Aujourd'hui).
-  function openApp(id, { side = null } = {}) {
+  // side 'right' : contre le bord droit (Finances, à côté d'Aujourd'hui). show : ce que l'application doit montrer d'abord (une offre du catalogue).
+  function openApp(id, { side = null, show = null } = {}) {
     if (!open || !APP_BY_ID[id]) return;
+    if (show) program(id).show?.(show);
     const fresh = !windowOf(desk, id); desk = openWindow(desk, id, APP_BY_ID[id].size, { side });
-    if (fresh) { createView(id); draw(id); sound(); }
+    if (fresh) { createView(id); draw(id); sound(); } else if (show) draw(id);
     sync(); views.get(id).head.focus({ preventScroll: true });
   }
   function closeApp(id) {

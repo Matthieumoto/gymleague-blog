@@ -11,7 +11,7 @@ import { createSettings } from './settings.js';
 
 const app = (id, title, w, h, create) => Object.freeze({ id, title, size: Object.freeze({ w, h }), create });
 export const APPS = Object.freeze([
-  app('today', 'Aujourd’hui', 34, 30, createToday), app('catalog', 'Catalogue', 64, 36, createCatalog), app('stock', 'Stock et salle', 46, 33, createStock), app('reviews', 'Avis', 36, 34, createReviews),
+  app('today', 'Aujourd’hui', 34, 30, createToday), app('catalog', 'Catalogue', 64, 36, createCatalog), app('stock', 'Stock et salle', 46, 33, createStock), app('reviews', 'Avis', 44, 38, createReviews),
   app('repute', 'Réputation', 34, 38, createRepute), app('money', 'Finances', 36, 36, createMoney), app('style', 'Style', 26, 34, createStyle), app('settings', 'Réglages', 42, 33, createSettings),
 ]);
 export const APP_BY_ID = Object.freeze(Object.fromEntries(APPS.map((a) => [a.id, a])));

@@ -125,7 +125,7 @@ function run(entry, opening, intro) {
   // Pendant le tutoriel et en fin de soirée, le joueur arrive face aux flèches ; sinon à l'entrée, face à la salle.
   const start = startPose({ spawn: game.spawn(), target: guideNow(st(), { plan }).target, path: (a, b) => game.playerPath(a, b) });
   const leaveNotes = createLeaveNotes({ game, hud });      // un client repart sans signer : sa raison, en une ligne
-  const fp = createFpView({ game, renderer, hud, audio, getSettings: () => shell.settings, start, onSaid: leaveNotes.said, onEvents: (list) => { story.events(list); progress.events(list); }, extra: (t, invite) => progress.invite(t, invite) });
+  const fp = createFpView({ game, renderer, hud, audio, getSettings: () => shell.settings, start, onSaid: leaveNotes.said, onEvents: (list) => { leaveNotes.events(list); story.events(list); progress.events(list); }, extra: (t, invite) => progress.invite(t, invite) });
   const progress = createProgress({ views: growth, game, renderer, shell, fp, still, held: () => input.pressing, drop: () => dropHolds(), tell });
   renderer.present.then(() => thumbs.warm(['marc']));      // l'appel du début
   renderer.onEnter((id, name) => { thumbs.face(id, name); });      // les autres visages quand leur corps est déjà dans la salle : rien d'inutile n'est chargé

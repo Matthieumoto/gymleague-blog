@@ -2,7 +2,7 @@
 // écran, dessinés par les lots. Un modèle absent, ou pas encore arrivé, laisse sa place à la machine en formes simples (machines.js).
 // Aucune règle : tout vient de state.items, à chaque image. Pose ou déplacement : la machine s'imprime du bas vers le haut.
 import * as THREE from 'three';
-import { DEFS } from '../data/catalog.js';
+import { DEFS, isDemo } from '../data/catalog.js';
 import { modelRot, nudge } from '../data/facing.js';
 import { ITEM_HEIGHT, DEFAULT_ITEM_HEIGHT } from '../data/hotspots.js';
 import { footprint } from '../sim/geometry.js';
@@ -110,7 +110,7 @@ export function createItems(world, { stage, floor, storedAt = () => null, onChan
     const shades = []; const list = [];
     for (const it of items) {
       const e = all.get(it.id); if (!e || it.stored || it.id === held) continue; const matrix = e.root.matrixWorld; shades.push({ name: it.def, matrix }); if (plan) e.sides = sidesOf(it, items, { room: plan.room, solids });
-      list.push({ def: it.def, matrix, height: e.height, size: Math.max(e.def.w, e.def.d), state: stateOf(it), dirty: it.def === 'wc' && it.dirt > 0.5, leak: Boolean(it.leak) });
+      list.push({ def: it.def, matrix, height: e.height, size: Math.max(e.def.w, e.def.d), state: stateOf(it), dirty: it.def === 'wc' && it.dirt > 0.5, leak: Boolean(it.leak), lent: isDemo(it) });
     }
     floor.set([...extra, ...shades]); signs.set(list);
   }
@@ -124,7 +124,7 @@ export function createItems(world, { stage, floor, storedAt = () => null, onChan
         if (!Object.hasOwn(DEFS, it.def)) continue; live.add(it.id); want(it.def); let e = all.get(it.id);
         if (e && !e.real && assets.has(it.def)) { e = upgrade(e, it); all.set(it.id, e); }
         if (!e) { e = build(it); all.set(it.id, e); } e.it = it;
-        if (put(e, it)) moved = true; if (e.real) batch.soil(e.root, it.stored ? 0 : dirtOf(it)); doors(e, it, state.visitors, dt); cabinDoor(e, it, dt); sig += `${it.id}${e.sig}${stateOf(it)}${it.leak ? 'f' : ''}${it.dirt > 0.5 ? 's' : ''}|`;
+        if (put(e, it)) moved = true; if (e.real) batch.soil(e.root, it.stored ? 0 : dirtOf(it)); doors(e, it, state.visitors, dt); cabinDoor(e, it, dt); sig += `${it.id}${e.sig}${stateOf(it)}${it.leak ? 'f' : ''}${isDemo(it) ? 'p' : ''}${it.dirt > 0.5 ? 's' : ''}|`;
       }
       for (const [id, e] of all) if (!live.has(id)) { drop(e); all.delete(id); moved = true; }
       for (const p of prints) { p.update(dt, 0); if (p.done) prints.delete(p); }

@@ -2,6 +2,7 @@
 // caméra, visée (Game.aim), invite du HUD, pas selon le sol, signaux sonores (clochette à chaque arrivée au comptoir,
 // sonnerie positionnelle du téléphone, main levée, tiroir-caisse). Aucune règle ici : une interaction est une commande
 // Game.interactAt par geste terminé, jamais par image. La position du joueur reste hors sauvegarde (décision 1 du plan).
+import { isDemo } from '../data/catalog.js';
 import { bodyAt, stepBody, withLook, teleportBody } from '../fp/frame.js';
 import { STILL, jump, lift, headroom, grounded } from '../fp/leap.js';
 import { look, turnBy, glideLook, surfaceAt } from '../fp/controls.js';
@@ -44,7 +45,7 @@ export function createFpView({ game, renderer, hud, audio, getSettings, start = 
 
   // Invite de la cible : celle du ménage d'abord (first, donnée à frame ; elle parle parfois sans cible), sinon fp/prompts.js.
   const statusOf = (t) => (t.kind === 'item' ? itemStatus(game.state.items.find((i) => i.id === t.id), game.moveBlock(t.id)) : null);
-  const promptOf = (t) => (t.id === CURTAIN ? curtainPrompt(game.curtain()) : promptFor(t, { ...promptCtx, status: statusOf(t) }));      // rideau : à maintenir, ou la raison d'attendre
+  const promptOf = (t) => (t.id === CURTAIN ? curtainPrompt(game.curtain()) : promptFor(t, { ...promptCtx, status: statusOf(t), lent: isDemo(game.state.items.find((i) => i.id === t.id)) }));      // rideau : à maintenir, ou la raison d'attendre
   // Machine posée et libre : sa touche de déplacement s'ajoute, qu'on puisse ou non l'essuyer.
   const withMove = (t, invite) => (invite && t?.kind === 'item' && !game.moveBlock(t.id) ? { ...invite, move: true } : invite);
   const inviteOf = (t) => extra(t, withMove(t, first(t) ?? (t ? promptOf(t) : null)));

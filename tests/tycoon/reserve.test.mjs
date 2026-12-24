@@ -102,7 +102,7 @@ test('touche B : réglable, sans conflit ; chez qui l’a déjà prise, la premi
 test('PC : après l’achat, une ligne dit où aller chercher le carton ; Stock montre la même liste, avec « Placer sans marcher »', async () => {
   const g = await etatApresQ03(); g.state.flags.catalogOpen = true; g.state.cashCents = 900000;
   await bureau(g, (t) => {
-    t.icone('catalog').click(); t.image(0); t.carte('dumbbell_set').querySelector('button').click(); assert.match(t.$('.pc-where').textContent, /Support d’haltères : le livreur arrive\. Va chercher le carton dans la réserve/); t.carte('treadmill_new').querySelector('button').click(); assert.match(t.$('.pc-where').textContent, /livré demain, dans la réserve/);
+    t.icone('catalog').click(); t.image(0); t.carte('dumbbell_set').querySelector('button').click(); assert.match(t.$('.pc-where').textContent, /Support d’haltères : le livreur arrive\. Va chercher le carton dans la réserve/); g.state.orders.push({ uid: 'o900', def: 'treadmill', offer: 'treadmill_new', deliverDay: g.state.day + 1 });
     t.icone('stock').click(); const texte = t.$('.pc-win[data-app="stock"]').textContent; assert.match(texte, /carton sur l’étagère de la réserve/); assert.match(texte, /Livraison demain/); assert.match(texte, /Placer sans marcher/); assert.equal(g.parcels().length, 1);
   });
 });

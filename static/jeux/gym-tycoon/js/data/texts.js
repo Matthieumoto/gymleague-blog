@@ -4,6 +4,16 @@ export const NEED_LABEL = Object.freeze({
   bench: 'le banc', run: 'un tapis de course', bike: 'un vélo', dumbbells: 'des haltères', carry: 'le couloir de portage',
   kettlebells: 'des kettlebells', rower: 'un rameur', wc: 'les WC', locker: 'un casier', lat: 'une poulie', chest: 'une machine pectoraux', legs: 'une machine jambes',
 });
+// Nom d'un équipement en tête de ligne.
+export const NEED_NAME = Object.freeze({ bench: 'Banc', run: 'Tapis de course', bike: 'Vélo', dumbbells: 'Haltères', carry: 'Couloir de portage', kettlebells: 'Kettlebells', rower: 'Rameur', wc: 'WC', locker: 'Casiers', lat: 'Poulie', chest: 'Machine pectoraux', legs: 'Machine jambes' });
+// Résumé des avis (sim/demand.js).
+export const DEMAND_TEXT = Object.freeze({
+  topics: Object.freeze({ none: '{nom}', wait: 'Trop d’attente : {nom}', locker: 'Casiers', dirty: 'Propreté', wc: 'WC fermés', wcbusy: 'La queue aux WC', broken: 'En panne : {nom}', blocked: 'Passage bouché : {nom}' }),
+  hints: Object.freeze({ none: 'Il n’y en a pas dans la salle', wait: 'Il y en a, mais c’est toujours pris', locker: 'Tous pris', dirty: 'Essuie les machines dans la salle', wc: 'À remettre en état', wcbusy: 'Pas assez de cabines', broken: 'À réparer dans la salle', blocked: 'Déplace ce qui gêne' }),
+  tags: Object.freeze({ none: 'Manque : {nom}', wait: 'Attente : {nom}', locker: 'Pas de casier', dirty: 'Sale', wc: 'WC fermés', wcbusy: 'Attente : WC', broken: 'En panne : {nom}', blocked: 'Bouché : {nom}', price: 'Trop cher', ok: 'Content', request: 'Demande' }),
+  good: Object.freeze({ one: '1 séance finie', many: '{n} séances finies', clean: 'Propreté', cleanDetail: 'personne ne s’est plaint', wc: 'ouverts', locker: 'assez pour tout le monde' }),
+  fixed: 'Réglé, à confirmer ce soir',
+});
 export const NEED_SHORT = Object.freeze({ bench: 'banc', run: 'tapis', bike: 'vélo', dumbbells: 'haltères', carry: 'portage', kettlebells: 'kettlebells', rower: 'rameur', wc: 'WC', locker: 'casier', lat: 'poulie', chest: 'pectoraux', legs: 'jambes' });
 
 // Formes accordées d'un équipement, pour des phrases justes : article défini, « pas de… », verbe et participe au bon genre et au bon
@@ -53,7 +63,12 @@ export const REVIEWS = Object.freeze({
   MISSING: ['J’avais prévu {dur} minutes {sport}. J’ai fait deux fois le tour de la salle, sans trouver {le}.', 'Pas {de}. Dommage, le reste est correct.'],
   FULL: ['{Le} {occupe}. {wait}', 'À l’heure de pointe, trop d’attente pour {le}.'],
   ALT: ['J’ai fait autre chose à la place. La prochaine fois, je voudrais vraiment {le}.', 'Séance correcte, mais je venais pour {le}.'],
-  OK: ['Séance terminée sans attendre. Accueil sympa.', 'Rien à redire ce soir.'],
+  OK: ['Séance terminée sans attendre. Accueil sympa.', 'Rien à redire ce soir.'], FINE: ['Rien à redire ce soir.'],
+  BROKEN: ['{Le} {est} en panne. Dommage, je venais pour ça.'], BLOCKED: ['Je voyais {le}, mais impossible d’y aller : le passage est bouché.'], TIME: ['Je n’ai pas eu le temps de faire {le}. Séance trop courte.'],
+  // Séance finie, mais quelque chose a gêné (sim/reasons.js doneReview).
+  NO_LOCKER: ['Bonne séance, mais aucun casier libre. J’ai gardé mon sac avec moi.'], DIRTY: ['Les machines sont bien, mais il faudrait passer un coup de chiffon.'],
+  WC_CLOSED: ['WC fermés. Pour une séance d’une heure, c’est long.'], WC_BUSY: ['Bonne séance, mais une seule file pour les WC. Il faudrait une autre cabine.'],
+  WAITED: ['J’ai tout fait, mais j’ai beaucoup attendu {le}.'], PROMISE: ['On m’avait promis {le} sans longue attente. Ce n’était pas le cas.'], PRICE: ['La salle me plaît, mais c’est un peu cher pour moi.'],
   COMPLIMENT: ['Petite salle mais bien tenue. J’y reviens.'],
 });
 // « On essaie d'abord, on signe après » : ce que dit le client au comptoir, pourquoi il signe, pourquoi il s'en va. La raison est lue
@@ -156,3 +171,9 @@ export const DECISION_CHOICES = Object.freeze({
 });
 // Choix qui ne peut pas marcher : montré grisé avec sa vraie raison. {min} : attente annoncée, en minutes.
 export const DECISION_BLOCKED = Object.freeze({ wait: '{min}\u00a0min d’attente : il ne lui reste pas assez de temps' });
+
+// Tapis prêté par le fournisseur : annoncé sur la machine, au PC à la clôture, puis le matin.
+export const DEMO_TEXT = Object.freeze({
+  tag: 'Prêté, repris demain', ask: 'Le fournisseur reprend son tapis demain. Le garder : {prix}.', keep: 'Le garder', back: 'Le rendre',
+  short: 'Il manque {manque} pour le garder.', noted: 'Le tapis prêté repart demain matin.', gone: 'Le fournisseur a repris son tapis prêté.',
+});

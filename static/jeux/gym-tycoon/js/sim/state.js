@@ -79,7 +79,7 @@ export function drainEvents(state) { const e = pendingQueue(state); state.pendin
 // --- Achats -----------------------------------------------------------------
 const uid = (state, p) => `${p}${state.nextUid++}`;
 export function availableOffers(state) {
-  return Object.values(OFFERS).filter((o) => (o.tutorial ? state.quests.flags.tutorialShop === o.id || state.quests.flags.tutorialShop === 'all' : state.flags.catalogOpen));
+  return Object.values(OFFERS).filter((o) => !o.hidden && (o.tutorial ? state.quests.flags.tutorialShop === o.id || state.quests.flags.tutorialShop === 'all' : state.flags.catalogOpen));
 }
 
 // Lots de la réouverture : un seul au départ. Une fois la salle ouverte, vélo et kettlebells s'achètent et se rachètent ; les haltères y ont déjà leur offre.

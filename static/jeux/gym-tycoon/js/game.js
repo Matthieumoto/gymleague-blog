@@ -4,7 +4,7 @@ import { DEFS } from './data/catalog.js';
 import { SCRIPTED } from './data/people.js';
 import { createState, loadState, buyOffer, moveBlock, placeItem, pickUpItem, sellItem, repairItem, repairWithoutBreakdowns, normalizeDemo, replaceOldNeeds, drainEvents, emit, cashFromLedger } from './sim/state.js';
 import { migrate } from './sim/migrate.js';
-import { clearPaths, storeMisplaced, NO_RELAYOUT } from './sim/relayout.js';
+import { clearPaths, storeMisplaced, NO_RELAYOUT } from './sim/relayout.js'; import { demoDeal, keepDemo } from './sim/demo.js';
 import { beginDay, tick, closeDay, nextDay, proposeTrial, compareVisits } from './sim/day.js';
 import { serve, intervene, counterInfo } from './sim/counter.js';
 import { firstLull, shortestDay } from './sim/lull.js';
@@ -65,7 +65,7 @@ export class Game {
     this.capTaken = false;         // bonnet du lendemain ramassé : en mémoire seulement, il peut reparaître après un rechargement
     this.set = null; this.lastSet = null; this.yieldFrom = null;      // série en cours, bilan de la dernière, heure où un client a voulu la machine : en mémoire seulement
     this.relayout = NO_RELAYOUT;   // objets rangés au chargement (plan du local changé) : voir restore()
-    this.state.flags ??= {}; normalizeContracts(this.state); normalizeDemo(this.state); replaceOldNeeds(this.state); repairWithoutBreakdowns(this.state); ensureProgress(this.state); initQuests(this.state); refreshAggregates(this.state);
+    this.state.flags ??= {}; normalizeContracts(this.state); this.lost = normalizeDemo(this.state); replaceOldNeeds(this.state); repairWithoutBreakdowns(this.state); ensureProgress(this.state); initQuests(this.state); refreshAggregates(this.state);
     if (this.state.quests.flags.clockRunning && !this.state.schedule) beginDay(this.state);
   }
   // preview : aperçu du mode développement (sim/preview.js), une partie neuve déjà menée jusqu'à un moment à montrer.
@@ -76,8 +76,7 @@ export class Game {
   static restore(json, opts) {
     resetPathCache();
     const loaded = loadState(migrate(json)); const state = repairNames(loaded); const older = !state.body || !state.longue; const g = new Game(state, opts);
-    g.relayout = storeMisplaced(g.state);
-    if (g.relayout.moved.length || state !== loaded || older) g.dirty = true;
+    g.relayout = { ...storeMisplaced(g.state), ...(g.lost ? { returned: g.lost } : {}) }; if (g.lost || g.relayout.moved.length || state !== loaded || older) g.dirty = true;
     return g;
   }
   // La file d'évènements à afficher est transitoire : jamais écrite dans la sauvegarde.
@@ -249,6 +248,7 @@ export class Game {
   backTo(defId, point) { return backTo(defId, point); }
   // Machine posée à prendre directement en main, lecture : null si elle est libre, sinon { code, message } (occupée, attendue, réservée).
   moveBlock(itemId) { return moveBlock(this.state, itemId); }
+  demoDeal() { return demoDeal(this.state); } keepDemo() { return this.run(() => keepDemo(this.state)); }      // tapis prêté : le garder
   pickUp(itemId) { return this.run(() => pickUpItem(this.state, itemId)); }
   sell(itemId) { return this.run(() => sellItem(this.state, itemId)); }
   repair(itemId) { return this.run(() => repairItem(this.state, itemId)); }

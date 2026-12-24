@@ -4,6 +4,7 @@
 // disposition valide. Rien de nouveau dans la sauvegarde (aucune version de plan) : refait à chaque chargement, il suffit.
 import { DEFS } from '../data/catalog.js';
 import { planIssue, stationIssue, queueReach, queueSpot, spotHolder, inStaffZone, walkGrid, findPath, footprint, narrowed, stackedPairs, COUNTER, COUNTER_QUEUE, KIOSK, STAFF_ZONES } from './geometry.js';
+import { DEMO_TEXT } from '../data/texts.js';
 import { pickUpItem } from './state.js';
 import { badgeTarget } from './visits.js';
 
@@ -107,7 +108,7 @@ export function storeMisplaced(state) {
 // Texte affiché au joueur après le chargement ; '' s'il n'y a rien à dire. key : touche « déplacer ».
 export function relayoutMessage(r, { key = 'B' } = {}) {
   const names = (list) => (list ?? []).map((m) => m.name).join(', ');
-  const parts = [];
+  const parts = r?.returned ? [DEMO_TEXT.gone] : [];
   if (r?.moved?.length) parts.push(`Nouveau plan du local : ${names(r.moved)} rangé(s) dans le stock. Repose-les depuis le PC (Stock et salle).`);
   if (r?.stuck?.length) parts.push(`${names(r.stuck)} est mal placé : range-le dès qu’il est libre (PC, Stock et salle).`);
   if (r?.stacked?.length) { const [{ a, b }] = r.stacked; parts.push(`${a.name} et ${b.name} se chevauchent${r.stacked.length > 1 ? ', et d’autres aussi' : ''} : vise l’un des deux et appuie sur ${key} pour le déplacer.`); }

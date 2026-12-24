@@ -3,7 +3,8 @@ import { CFG, at } from '../data/config.js';
 import { SCRIPTED, ARCHETYPES, ARCH_ORDER, FIRST_NAMES } from '../data/people.js';
 import { REVIEWS, NEED_SHORT, phrase } from '../data/texts.js';
 import { nextFloat, nextInt, pick } from './rng.js';
-import { addEntry, emit, deliverOrders, returnDemo } from './state.js';
+import { doneReview, WAIT_NOTICED } from './reasons.js';
+import { addEntry, announce, emit, deliverOrders, returnDemo } from './state.js';
 import { makePerson, spawnVisit, stepAll, thought } from './visits.js';
 import { dayWindow, arrivalTime, promisedTime } from './evening.js';
 import { processDue, hasAccess, refreshAggregates } from './contracts.js';
@@ -146,7 +147,7 @@ export function closeDay(state) {
 export function nextDay(state, { purge = true } = {}) {
   if (!state.closedDays.includes(state.day)) return { ok: false, message: 'Clôture la caisse d’abord.' };
   const prev = state.day;
-  returnDemo(state);   // la démonstration fournisseur est reprise (drapeau demo ou offre treadmill_demo)
+  const returned = returnDemo(state); if (returned) announce(state, 'DemoReturned');   // la démonstration fournisseur est reprise (drapeau demo ou offre treadmill_demo)
   state.day += 1; state.visitors = {}; state.queue = []; state.reservations = []; state.phase = 'open';
   state.dayStats[state.day] = { visits: 0, entered: 0, before_badge: 0, sales: 0, trials: 0 };
   for (const it of state.items) { it.occ = null; it.until = 0; it.queue = []; it.slots = it.def === 'lockers' ? [] : it.slots; it.dirt = Math.min(1, it.dirt + 0.02); }
@@ -155,9 +156,10 @@ export function nextDay(state, { purge = true } = {}) {
   if (purge) purgeState(state);
   beginDay(state);
   refreshAggregates(state);
-  return { ok: true, day: state.day, due };
+  return { ok: true, day: state.day, due, returned };
 }
 
+const missedKey = (s) => (['FULL', 'RESERVATION'].includes(s.cause) || (s.cause === 'TIME' && (s.waitSec ?? 0) >= WAIT_NOTICED) ? 'FULL' : ['BROKEN', 'BLOCKED', 'TIME'].includes(s.cause) ? s.cause : 'MISSING');
 // Avis du lendemain, générés par ce qui s'est produit la veille. Un avis est une publication fictive volontaire.
 export function generateReviews(state, day) {
   const visits = Object.values(state.visits).filter((v) => v.day === day && v.score !== null);
@@ -168,9 +170,10 @@ export function generateReviews(state, day) {
     const alt = v.steps.find((s) => s.status === 'alt');
     const wrote = missed || (alt && p.writes) || (p.writes && v.score < 75) || (v.waitSec > 240 && p.writes);
     if (!wrote) continue;
-    const need = (missed ?? alt)?.need ?? v.steps[0]?.need;
-    const cause = missed?.cause ?? (alt ? 'ALT' : 'OK');
-    const key = missed ? (missed.cause === 'FULL' || missed.cause === 'RESERVATION' ? 'FULL' : 'MISSING') : alt ? 'ALT' : 'OK';
+    const said = missed || alt ? null : doneReview(state, v);      // tout fait : la vraie raison d'une note moyenne
+    const need = (missed ?? alt ?? said).need;
+    const cause = missed?.cause ?? (alt ? 'ALT' : said.cause);
+    const key = missed ? missedKey(missed) : alt ? 'ALT' : said.key;
     const tpl = (REVIEWS[key] ?? REVIEWS.OK)[state.eventSeq % (REVIEWS[key] ?? REVIEWS.OK).length];
     const dur = (missed ?? alt)?.min ?? 20;
     const text = phrase(tpl, { need, min: Math.round((missed?.waitSec ?? v.waitSec) / 60) || Math.round(v.waitSec / 60), dur });

@@ -2,6 +2,7 @@
 // machine (dans l'invite, ou l'infobulle de la vue plan). Fonctions pures, aucune règle : la cible et l'état viennent de la simulation.
 // Rien à faire (machine, téléphone muet, mauvais côté du comptoir) : invite d'information, info: true, sans touche.
 import { COPY } from '../data/intro.js';
+import { DEMO_TEXT } from '../data/texts.js';
 
 const PERSON_FALLBACK = 'du client';
 const WRONG_SIDE = 'Passe derrière le comptoir pour servir';
@@ -27,7 +28,7 @@ const TEXTS = Object.freeze({
   phone: (t, o) => (o.ringing ? 'Décrocher le téléphone' : told('Le téléphone ne sonne pas')),
   notebook: () => 'Lire le carnet',
   cap: () => COPY.cap, bell: () => 'Faire sonner la clochette',
-  item: (t, o) => told(o.status ? `${t.label}, ${o.status.text.toLowerCase()}` : t.label),
+  item: (t, o) => told(o.lent ? `${t.label}, ${DEMO_TEXT.tag.toLowerCase()}` : o.status ? `${t.label}, ${o.status.text.toLowerCase()}` : t.label),
   parcel: (t) => `Prendre le carton : ${t.label}`,
   stored: (t) => (t.ready ? `Prendre : ${t.label}` : told(`${t.label} : il lui faut son kit, au PC`)),
   person: personText,

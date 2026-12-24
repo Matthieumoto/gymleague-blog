@@ -117,3 +117,11 @@
 @media (max-width: 68rem) { .pc-active, .pc-day .ic { display: none; } .pc-step { margin-left: .875rem !important; } }
 .pc[data-compact="true"] :is(.pc-active, .pc-day .ic, .pc-step-count) { display: none; } .pc[data-compact="true"] .pc-goal { left: 50%; right: auto; max-width: calc(100% - 1rem); transform: translateX(-50%); }
 @media (max-width: 40rem) { .pc-club, .pc-logo { display: none; } .pc-dock { gap: .25rem; } .pc-dock .pc-icon { width: 2.5rem; height: 2.5rem; } .fp-monitor-stand { padding: 0 .9375rem; } .fp-monitor-stand kbd { display: none; } }
+
+/* Avis : résumé en deux colonnes, filtres, étiquette sous chaque avis. */
+.pc-summary { display: grid; grid-template-columns: 1.35fr 1fr; gap: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid var(--filet-doux); } .pc-col h3 { margin: 0 0 .375rem; font-size: .9375rem; font-weight: 600; color: var(--encre-2); } .pc-col ul { display: grid; gap: .125rem; margin: 0; padding: 0; list-style: none; }
+.pc-col li { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; } .pc-said { flex: 1; display: grid; gap: .0625rem; padding: .3125rem .5rem; margin-left: -.5rem; border: 0; border-radius: .5rem; background: none; color: inherit; font: inherit; text-align: left; } .pc-said strong { font-weight: 600; } .pc-said small { font-size: .8125rem; color: var(--encre-3); }
+button.pc-said { cursor: pointer; } button.pc-said:hover, button.pc-said[aria-pressed="true"] { background: var(--filet-doux); } .pc-col li[data-fixed="true"] strong { font-weight: 500; color: var(--encre-2); }
+.pc-filters { display: flex; flex-wrap: wrap; gap: .5rem .75rem; margin: 1rem 0 .25rem; } .pc-about { display: flex; align-items: center; justify-content: space-between; margin: .875rem 0 0; font-weight: 600; }
+.pc .pc-review .pc-topic { display: inline-block; margin: 0 0 .75rem; padding: .125rem .5rem; border-radius: .375rem; background: var(--filet-doux); font-size: .8125rem; } .pc .pc-review .pc-topic:last-child { margin-bottom: 0; }
+.pc-card[data-sought="true"] { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: .75rem; }
