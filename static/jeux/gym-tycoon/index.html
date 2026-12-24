@@ -33,11 +33,13 @@
   </div>
   <div id="bar" class="plan-bar" role="group" aria-label="Commandes de la vue plan">
     <div id="speeds" class="segs" role="group" aria-label="Vitesse"></div>
+    <button id="build" type="button" class="quiet sm" hidden>Murs</button>
     <button id="pc" type="button" class="quiet sm">PC du bureau</button>
     <button id="quit" type="button" class="round" title="Sauvegarder et quitter" aria-label="Sauvegarder et quitter"></button>
     <button id="back" type="button" class="goal-btn sm">Revenir en main<kbd id="back-key" class="key fine">Tab</kbd></button>
   </div>
   <div id="place-bar" class="plan-bar place-bar" role="group" aria-label="Pose" hidden><span id="place-msg" role="status"></span><button id="place-rot" type="button" class="quiet sm">Pivoter (R)</button><button id="place-snap" type="button" class="quiet sm" aria-pressed="true"></button><button id="place-cancel" type="button" class="quiet sm">Annuler</button></div>
+  <div id="build-bar" class="plan-bar place-bar" role="group" aria-label="Murs et portes" hidden><span id="build-msg" role="status"></span><div id="build-tools" class="segs" role="group" aria-label="Outil"></div><button id="build-end" type="button" class="goal-btn sm">Terminer</button></div>
   <p id="save" class="save" role="status"></p>
 </main>
 <div id="sheet" class="overlay" hidden></div>

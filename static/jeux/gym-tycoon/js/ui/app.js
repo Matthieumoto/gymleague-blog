@@ -19,7 +19,7 @@ import { createFpHooks, isDevHost } from './fphooks.js';
 import { createSeatControl } from './seatctl.js';
 import { createRadialControl } from './radialctl.js';
 import { createSignalsView } from './signalsview.js';
-import { createPlaceControl } from './placectl.js';
+import { createPlaceControl } from './placectl.js'; import { createBuildControl } from './buildctl.js';
 import { createMoveControl } from './movectl.js'; import { createDeliveryControl } from './deliveryctl.js';
 import { createPlanView } from './planview.js';
 import { createWhoCard } from './whocard.js';
@@ -115,7 +115,7 @@ function run(entry, opening, intro) {
   // Bureau du PC : posé sous le voile et les messages. « Se lever », le jour suivant et une pose le referment ; la caméra ne revient
   // qu'une fois l'écran refermé.
   const pc = createDesktop({ game, rid, still, ...cheers, face: thumbs.face, machine: thumbs.machine, say: (r, action, o) => tell(r, action, o), sound: () => shell.audio.play(SOUNDS.CLICK), settingsForm: () => shell.settingsForm(), startTraining: (id) => startTraining(id),
-    openPhoto: () => renov.openPhoto(), startPlacing: (p) => startPlacing(p), onLeave: () => sheets.close(), onClosed: () => { if (seat.seated) { seat.stand(); syncCursor(); } } });
+    openPhoto: () => renov.openPhoto(), startPlacing: (p) => startPlacing(p), startBuilding: () => { sheets.close({ instant: true }); if (isFp()) setView('toggle'); build.start(); }, onLeave: () => sheets.close(), onClosed: () => { if (seat.seated) { seat.stand(); syncCursor(); } } });
   const growth = progressViews();      // série du héros, réputation de la salle
   const shell = createFpShell({ root: document.body, onResume: () => input.resume(), face: thumbs.face, machine: thumbs.machine, layers: [goal.banner, ...growth.layers, pc.el], still,
     menuActions: [{ id: 'plan', label: 'Vue plan', key: 'plan', onClick: (e) => setView('toggle', { keyboard: e?.detail === 0 }) }, { id: 'intro', label: COPY.replay, onClick: () => story.replay() }, { id: 'quit', label: 'Sauvegarder et quitter', foot: true, onClick: quit }],
@@ -162,7 +162,7 @@ function run(entry, opening, intro) {
   // --- écrans et souris : tout écran ouvert libère la souris ; Échap ferme celui du dessus ---
   // Assis au PC (et pendant le glissement de la caméra), la souris est libre comme sous une feuille.
   // Pose en main : la souris reste capturée en première personne ; seule la pose en vue plan demande le curseur.
-  const screens = () => ({ view: view.view, placing: place.active && isPlan(), sheet: sheets.kind ?? (seat.busy ? 'seat' : null), sheetClosable: sheets.closable, card: who.open || renov.photoOpen });
+  const screens = () => ({ view: view.view, placing: (place.active || build.active) && isPlan(), sheet: sheets.kind ?? (seat.busy ? 'seat' : null), sheetClosable: sheets.closable, card: who.open || renov.photoOpen });
   function syncCursor() {
     if (!input) return;
     const act = cursorAction(input.state.sheetOpen, wantsCursor(screens()));
@@ -172,14 +172,14 @@ function run(entry, opening, intro) {
     if (renov.photoOpen) { renov.closePhoto(); return; }      // devant tout le reste, PC compris
     if (seat.busy) { standUp(); return; }
     const t = escapeTarget(screens());
-    if (t === 'placing') stopPlacing(); else if (t === 'sheet') sheets.close(); else if (t === 'card') who.hide(); else if (t === 'plan') setView('toggle');
+    if (t === 'placing') (build.active ? build.stop : stopPlacing)(); else if (t === 'sheet') sheets.close(); else if (t === 'card') who.hide(); else if (t === 'plan') setView('toggle');
   }
   // keyboard : la vue plan s'ouvre d'une touche sur un bouton ; le focus y va, et Tab passe d'un bouton à l'autre. Dans le noir du lendemain, seule
   // l'histoire change de vue (inDark).
   function setView(type, { keyboard = false, inDark = false } = {}) {
     if (story.frozen && !inDark) return; progress.reset(); const next = nextView(view, type); if (next === view) return;
     const changed = next.view !== view.view; view = next;
-    if (changed) { renderer.setView(view.view); document.body.classList.toggle('fp', isFp()); hud.setPlanView(isPlan()); planView.hideTip(); hud.clearFlash(); renderer.resize(); }
+    if (changed) { build.stop(); renderer.setView(view.view); document.body.classList.toggle('fp', isFp()); hud.setPlanView(isPlan()); planView.hideTip(); hud.clearFlash(); renderer.resize(); }
     syncCursor(); navigating = keyboard && isPlan(); if (navigating) planView.land();
   }
   // Le temps ne court que si le joueur est aux commandes (simRuns) : jamais sous un voile ni dans le menu pause.
@@ -309,7 +309,7 @@ function run(entry, opening, intro) {
   }
   // Fin de pose dans un clic : retour en première personne avec la souris capturée (geste de l'utilisateur).
   const backToPlay = (o) => { if (isFp()) input.click(o); };
-  const planView = createPlanView({ game, renderer, canvas, $, place, isPlan, onCommit: commitPlace, onCancelPlacing: () => { stopPlacing(); backToPlay(); },
+  const build = createBuildControl({ game, renderer, $, body: () => fp.body, onStart: () => syncCursor(), onStop: () => syncCursor() }); const planView = createPlanView({ game, renderer, canvas, $, place, build, isPlan, onCommit: commitPlace, onCancelPlacing: () => { stopPlacing(); backToPlay(); },
     // Clic sur un client : sa fiche, ou la feuille de décision s'il lève la main (secours accessible du choix en cercle).
     onMachine: move.take, onSpeed: () => story.sped(), onPerson: (id) => { if (id && game.decisionView(id)) sheets.open('decision', { visitId: id }); else if (id) who.show(id); else who.hide(); },
     onPc: () => { if (story.locked) return; const r = game.pcAccess(); if (r.ok) sheets.open('pc'); else tell(r, 'pc'); }, onQuit: quit, onBack: () => { setView('toggle'); backToPlay(); } });

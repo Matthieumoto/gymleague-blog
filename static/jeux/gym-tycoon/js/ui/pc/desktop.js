@@ -24,7 +24,7 @@ const setText = (el, v) => { if (el.textContent !== v) el.textContent = v; };
 
 // say(résultat, action, { written }) : retour d'une commande (ui/tell.js) ; startPlacing(machine) ; settingsForm() ; onLeave() : le joueur part
 // (« Se lever », jour suivant, pose) ; onClosed() : le bureau a fini de se refermer ; onStep, onQuest : sons des fêtes ; page() : { width, height, rem } en pixels.
-export function createDesktop({ game, say, face, machine, rid, startPlacing, startTraining = NOOP, settingsForm, onLeave, onClosed = NOOP, sound = NOOP, onStep = NOOP, onQuest = NOOP, openPhoto = NOOP, timers = globalThis, still = () => false, win = globalThis.window, page = () => pageOf(win) }) {
+export function createDesktop({ game, say, face, machine, rid, startPlacing, startBuilding = null, startTraining = NOOP, settingsForm, onLeave, onClosed = NOOP, sound = NOOP, onStep = NOOP, onQuest = NOOP, openPhoto = NOOP, timers = globalThis, still = () => false, win = globalThis.window, page = () => pageOf(win) }) {
   const plan = game.plan(); let desk = null; let open = false; let timer = null; let club = ''; let badges = {}; let wanted = null; let closing = null; let spec = null; let opener = null; let day = null;
   const views = new Map(); const programs = new Map();
 
@@ -45,7 +45,7 @@ export function createDesktop({ game, say, face, machine, rid, startPlacing, sta
     game, face, machine, rid, timers, settingsForm, announce, stepApp: () => wanted, leave: () => onLeave(), redraw: () => refresh(), openApp: (id, o) => openApp(id, o),
     openPhoto: () => openPhoto(),
     // Le bouton « Placer » : le PC se referme d'un coup et la machine passe en main.
-    place: (p) => startPlacing(p),
+    place: (p) => startPlacing(p), build: startBuilding,
     // « Encore une série ? » : le PC se referme d'un coup, le joueur est à la machine.
     train: (itemId) => startTraining(itemId),
     // before(résultat) : ce que l'application retient avant d'être redessinée ; written : le refus s'écrit déjà dans la fenêtre.

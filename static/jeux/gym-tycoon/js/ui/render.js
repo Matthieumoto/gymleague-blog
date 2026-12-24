@@ -86,9 +86,10 @@ export function createRenderer(canvas, plan, { quality, onError, intro = false }
   const view = { yaw: 0, yawT: 0, zoom: 0.9, zoomT: 0.9, aspect: 1.5 };
   const center = P(ROOM.w / 2, ROOM.d / 2 - 0.3); let site = BASE; let lots = 'base';
   // Parcelle achetée ou mur posé : décor, grille et côtés des machines suivent.
-  function follow(next) {
-    if (next === site) return; site = next; items?.setSite(site); const now = site.lots.map((l) => l.id).join(); if (now === lots) return; lots = now;
-    center.copy(P(site.w / 2, site.d / 2 - 0.3)); room.setSite(site); ghost?.setSite(site); setView(active); room.renewReflection();
+  function follow(next, murs = []) {
+    if (next === site) return; site = next; items?.setSite(site); const now = site.lots.map((l) => l.id).join();
+    if (now !== lots) { lots = now; center.copy(P(site.w / 2, site.d / 2 - 0.3)); room.setSite(site); ghost?.setSite(site); setView(active); room.renewReflection(); }
+    room.setWalls(site, murs);
   }
   function placeCamera() {
     const base = Math.max(15.5, 15.5 * (1.5 / Math.min(1.5, view.aspect))); const dist = base * view.zoom * Math.max(site.w / ROOM.w, site.d / ROOM.d);
@@ -207,10 +208,10 @@ export function createRenderer(canvas, plan, { quality, onError, intro = false }
     // opts.poses / opts.k : Game.visitorPoses() et Game.interpolation(), pour des clients qui glissent entre deux pas ;
     // opts.answering : client à qui le joueur répond (cercle ouvert), son « ! » s'efface.
     // opts.parcels : Game.parcels(), les cartons de la réserve ; opts.haste : allure du temps, les clients vivent aussi vite que lui (pas et gestes accordés).
-    sync(state, { poses = [], k = 0, answering = null, parcels: stock = null, haste = 1 } = {}) { follow(siteOf(state)); asked = answering; rush = haste; if (stock) parcels?.sync(stock); room.paintSign(state.paint.name || state.clubName, state.paint.color); motion = new Map(poses.map((p) => [p.id, p])); blend = k; current = state; },
+    sync(state, { poses = [], k = 0, answering = null, parcels: stock = null, haste = 1 } = {}) { follow(siteOf(state), state.terrain?.murs); asked = answering; rush = haste; if (stock) parcels?.sync(stock); room.paintSign(state.paint.name || state.clubName, state.paint.color); motion = new Map(poses.map((p) => [p.id, p])); blend = k; current = state; },
     // Fantôme de pose : setGhost(null) l'enlève. opts.hatched : pose refusée (hachures sur l'emprise).
     carry, get parcels() { return parcels; },
-    setGhost: (...o) => ghost?.set(...o), setGrid: (on, step) => ghost?.setGrid(on, step),
+    previewWall: (...o) => room.previewWall(...o), setGhost: (...o) => ghost?.set(...o), setGrid: (on, step) => ghost?.setGrid(on, step),
     draw, resize, floorPoint, screenOf, rotate, zoom, pick, pickItem, footprint, setFp, setView,
     guide,
     // Intro (ui/intro/intro.js) : start() rend une promesse, vraie quand son décor est prêt ; set(scène, dt) à chaque image, avant draw() ; stop() rend la salle.

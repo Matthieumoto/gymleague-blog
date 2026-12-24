@@ -19,6 +19,7 @@ import { buildWing } from './room-wing.js';
 import { SHUTTER, buildShutter } from './room-shutter.js';
 import { createRoomLights, shadowScreen } from './room-lights.js';
 import { createAnnex } from './annex.js';
+import { createPlacedWalls } from './walls.js';
 import { ANNEX, ANNEX_GAIN } from './annex-light.js';
 import { buildSimpleOutside } from './room-outside.js';
 import { ROOM_NIGHT } from './room-night.js';
@@ -66,12 +67,12 @@ export function buildRoom(world, plan, { renderer, scene, pbr, batch, quality, r
   // Drap devant la glace : glace, profilé et plaque attendent qu'il tombe.
   let covered = false; const mirrorShown = () => { mirror.group.visible = reflections && !covered; plate.visible = !covered && (view === 'plan' || !reflections); };
   const coverMirror = (on) => { if (covered === Boolean(on)) return; covered = Boolean(on); mirrorShown(); };
-  let annex = null; let view = 'fp'; let powerT = null; let level = -1; let calm = null; let hour = null; let clock = null; let sky = null; let shownSky = null; let day = 1; let wait = 0; let color = ''; const behind = new THREE.Color(); const fresh = { wanted: false };
+  const placed = createPlacedWalls({ plan, pbr, power, dust, batch, world, plain: wing.plain, flat: PLAN_INNER }); let annex = null; let view = 'fp'; let powerT = null; let level = -1; let calm = null; let hour = null; let clock = null; let sky = null; let shownSky = null; let day = 1; let wait = 0; let color = ''; const behind = new THREE.Color(); const fresh = { wanted: false };
   function show() {
     const plan3d = view === 'plan'; inside.visible = !plan3d; street.mesh.visible = !plan3d && streetOk; simple.visible = plan3d || !streetOk; facade.model.visible = plan3d; mirrorShown(); wing.tops.visible = plan3d; for (const wl of walls) if (wl.solid) wl.solid.visible = plan3d;
   }
   function setView(v) {
-    view = v; annex?.setView(v); wing.inner.scale.y = v === 'plan' ? PLAN_INNER / h : 1;
+    view = v; annex?.setView(v); placed.setView(v); wing.inner.scale.y = v === 'plan' ? PLAN_INNER / h : 1;
     if (v !== 'plan') for (const wl of walls) { wl.k = 1; wl.group.scale.y = 1; wl.deco.forEach((o) => { o.visible = true; }); }
     show();
   }
@@ -121,13 +122,17 @@ export function buildRoom(world, plan, { renderer, scene, pbr, batch, quality, r
   // Salle agrandie (sim/terrain.js) : le mur de droite s'ouvre, les parcelles se montrent, les ombres les couvrent. À appeler quand la liste des parcelles change.
   function setSite(site) {
     if (site.lots.length < 2) return; annex ??= createAnnex({ plan, pbr, power, dust, batch, surfaces, walls, world, floors, inside, ground, mats: neons.mats }); annex.setView(view); annex.set(site, color || CLUB);
-    const parts = shadowScreen(plan, facadePiers(plan), site); screen.geometry.dispose(); screen.geometry = mergeGeometries(parts); parts.forEach((g) => g.dispose());
-    lights.setSite(site); ANNEX.uAnnexe.value = ANNEX_GAIN * Math.max(0, level) * (calm ?? 1); mirror.renewStill(); fresh.wanted = true;
+    lights.setSite(site); ANNEX.uAnnexe.value = ANNEX_GAIN * Math.max(0, level) * (calm ?? 1); setWalls(site, []);
+  }
+  // Murs posés : cloisons et ombres refaites à chaque pose. murs : les segments de state.terrain.
+  function setWalls(site, murs) {
+    placed.set(site, murs); const parts = shadowScreen(plan, facadePiers(plan), site); screen.geometry.dispose(); screen.geometry = mergeGeometries(parts); parts.forEach((g) => g.dispose());
+    lights.renew(); mirror.renewStill(); fresh.wanted = true;
   }
   // Photo de la salle : néons à plein, le temps de la prise. Renvoie de quoi revenir.
   function fullLight() { const [k, c] = [Math.max(0, level), calm ?? 1]; lights.setPower(1, 1); neons.setLevel(1); sign.setPower(1); return () => { lights.setPower(k, c); neons.setLevel(k * c); sign.setPower(k); }; }
   return {
-    coverMirror, fullLight, setSite, setView, planWalls, update, live, addDeco, dropDeco, lights, mirror, street, ready, shutter,
+    coverMirror, fullLight, setSite, setWalls, previewWall: placed.preview, setView, planWalls, update, live, addDeco, dropDeco, lights, mirror, street, ready, shutter,
     // hour : heure du jeu ; clock : celle de l'horloge du mur, parfois arrêtée ; sky : celle du dehors et de la crasse des vitres ; staged : l'intro tient la salle ;
     // abandoned : la première nuit dure, rien n'a encore vécu ici.
     get hour() { return hour; }, get clock() { return clock; }, get sky() { return sky; }, get night() { return Boolean(night); }, get staged() { return Boolean(posed); }, get abandoned() { return left; }, get power() { return level; },
@@ -146,6 +151,6 @@ export function buildRoom(world, plan, { renderer, scene, pbr, batch, quality, r
     renewReflection() { fresh.wanted = true; },
     resize(width, height) { mirror.resize(width, height); },
     setQuality(id) { mirror.setQuality(id); lights.setQuality(id); street.setQuality(id); fresh.wanted = true; },
-    dispose() { for (const g of joinery) batch.remove(g); annex?.dispose(); mirror.dispose(); street.dispose(); lights.dispose(); },
+    dispose() { for (const g of joinery) batch.remove(g); annex?.dispose(); placed.dispose(); mirror.dispose(); street.dispose(); lights.dispose(); },
   };
 }

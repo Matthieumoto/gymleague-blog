@@ -11,7 +11,7 @@ const HINT = 'Clique dans la salle pour poser';
 
 // $ : élément par identifiant ; isPlan() ; place : ui/placectl.js ; onPerson(id), onMachine(id) : machine posée à prendre, onSpeed() : ×2 ou Calme choisi, onCommit(), onCancelPlacing() ; actions du bas :
 // onPc(), onQuit(), onBack().
-export function createPlanView({ game, renderer, canvas, $, place, isPlan, onPerson, onMachine = () => false, onSpeed = () => {}, onCommit, onCancelPlacing, onPc, onQuit, onBack }) {
+export function createPlanView({ game, renderer, canvas, $, place, isPlan, build = null, onPerson, onMachine = () => false, onSpeed = () => {}, onCommit, onCancelPlacing, onPc, onQuit, onBack }) {
   const tip = $('tip'); let gridOn = false; let landing = false;
   const speeds = SPEEDS.map(([id, label]) => h('button', { type: 'button', 'data-speed': id, 'aria-pressed': 'false', onclick: () => { game.setSpeed(id); if (id !== 'normal') onSpeed(); } }, label));
   $('speeds').append(...speeds);
@@ -44,11 +44,13 @@ export function createPlanView({ game, renderer, canvas, $, place, isPlan, onPer
   $('pc').onclick = onPc; $('quit').onclick = onQuit; $('back').onclick = onBack;
   syncMagnet();
 
-  canvas.addEventListener('pointermove', (e) => { if (!isPlan()) return; if (place.active) { hideTip(); aimAt(e); } else hover(e); });
-  canvas.addEventListener('pointerleave', () => { if (isPlan()) hideTip(); });
+  canvas.addEventListener('pointermove', (e) => { if (!isPlan()) return; if (build?.active) { hideTip(); build.move(renderer.floorPoint(e.clientX, e.clientY), e.buttons === 1); } else if (place.active) { hideTip(); aimAt(e); } else hover(e); });
+  canvas.addEventListener('pointerdown', (e) => { if (isPlan() && build?.active && e.button === 0) build.press(renderer.floorPoint(e.clientX, e.clientY)); });
+  globalThis.addEventListener?.('pointerup', () => build?.release()); if (build) $('build').onclick = () => build.start();
+  canvas.addEventListener('pointerleave', () => { if (isPlan()) { hideTip(); build?.leave(); } });
   canvas.addEventListener('wheel', (e) => { if (!isPlan()) return; e.preventDefault(); renderer.zoom(e.deltaY > 0 ? 1.08 : 1 / 1.08); }, { passive: false });
   canvas.addEventListener('click', (e) => {
-    if (!isPlan()) return;
+    if (!isPlan() || build?.active) return;
     if (place.active) { aimAt(e); onCommit(); return; }
     const person = renderer.pick(e.clientX, e.clientY); const hit = person ? null : renderer.pickItem(e.clientX, e.clientY);
     onPerson(person); if (hit) { hideTip(); onMachine(hit.id); }
@@ -67,13 +69,14 @@ export function createPlanView({ game, renderer, canvas, $, place, isPlan, onPer
     },
     // Barre de pose (vue plan seulement) : la raison du refus, ou quoi faire.
     placing(on, look) {
-      const bar = $('place-bar'); if (bar.hidden === on) bar.hidden = !on; $('bar').hidden = on;
+      const bar = $('place-bar'); if (build?.active) { bar.hidden = true; return; } if (bar.hidden === on) bar.hidden = !on; $('bar').hidden = on;
       if (!on) return;
       const refused = Boolean(look && !look.ok); const text = !look ? HINT : refused ? look.message : 'Clique pour poser ici';
       const msg = $('place-msg'); if (msg.textContent !== text) msg.textContent = text;
       bar.dataset.tone = refused ? 'refused' : 'ok';
     },
     frame() {
+      if (build && $('build').hidden === build.open) $('build').hidden = !build.open;
       if (landing) { landing = false; ($('hots').querySelector('.hot') ?? $('back')).focus(); }
       for (const b of speeds) { const on = String(game.speed === b.dataset.speed); if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); }
     },

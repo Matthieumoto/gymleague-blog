@@ -17,7 +17,7 @@ import { visitorsAtCounter, resetPathCache, motionOf } from './sim/visits.js';
 import { initQuests, updateQuests, answerCall, ignoreCall, callView, objectiveOf } from './sim/quests.js';
 import { interact, canInteract, paintClub, scriptedEvents, availableInteractions } from './sim/interactions.js';
 import { refreshAggregates, resolveRenewal, normalizeContracts, answerByDay } from './sim/contracts.js';
-import { siteOf } from './sim/terrain.js'; import { buyParcel, nextParcel, lotList, terrainOpen } from './sim/parcels.js'; import { ROOM, DOOR, WALLS, ROOMS, OPENINGS, FURNITURE, COUNTER, PC, PHONE, NOTEBOOK, CAP, FIXED, STAFF_ZONES, PLAYER_SPAWN, PLAYER_ACCESS, validatePlacement, roomAt, behindCounterAt, playerGrid, stackedPairs } from './sim/geometry.js';
+import { siteOf } from './sim/terrain.js'; import { buyParcel, nextParcel, lotList, terrainOpen } from './sim/parcels.js'; import { removeWall, setWall, validateWall, wallAt, wallsOpen } from './sim/walls.js'; import { ROOM, DOOR, WALLS, ROOMS, OPENINGS, FURNITURE, COUNTER, PC, PHONE, NOTEBOOK, CAP, FIXED, STAFF_ZONES, PLAYER_SPAWN, PLAYER_ACCESS, validatePlacement, roomAt, behindCounterAt, playerGrid, stackedPairs } from './sim/geometry.js';
 import { openTarget, pcAccess, canPickUpPhone, pickUpPhone, badPosition, deskClient } from './sim/places.js';
 import { signalsOf, decisionView, thoughtsSince } from './sim/signals.js';
 import { cleanEverything, cleanZone, roomIsClean, wipePiece, wipeView, zonePercent, zonesLeft } from './sim/cleaning.js';
@@ -178,7 +178,7 @@ export class Game {
   hands() { return { held: [this.held, this.set?.itemId].filter(Boolean) }; }
   // --- Employés (règles dans sim/staff.js) : team() est une lecture ; les autres renvoient { ok, message } ---
   team() { return teamView(this.state, { priceOf: (id) => OFFERS[id].priceCents }); }
-  grounds() { return { open: terrainOpen(this.state), offer: nextParcel(this.state), lots: lotList(this.state) }; } buyParcel(lot, requestId = null) { return this.run(() => buyParcel(this.state, lot, { requestId })); }      // offer : prochaine parcelle, ou null
+  walls = Object.freeze({ open: () => wallsOpen(this.state), at: (seg) => wallAt(this.state, seg), check: (seg, player) => validateWall(this.state, seg, { player }), set: (seg, player) => this.run(() => setWall(this.state, seg, { player })), remove: (seg) => this.run(() => removeWall(this.state, seg)) }); grounds() { return { open: terrainOpen(this.state), offer: nextParcel(this.state), lots: lotList(this.state) }; } buyParcel(lot, requestId = null) { return this.run(() => buyParcel(this.state, lot, { requestId })); }      // offer : prochaine parcelle, ou null
   hire(job, cand, requestId = null) { return this.run(() => hire(this.state, job, cand, { requestId })); }
   letGo(id) { return this.run(() => release(this.state, id)); }
   chooseBonus(id, bonus) { return this.run(() => chooseBonus(this.state, id, bonus)); }

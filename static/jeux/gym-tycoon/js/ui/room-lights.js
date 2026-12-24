@@ -67,7 +67,7 @@ export function createRoomLights(renderer, scene, plan, { quality, power }) {
 // Écran invisible : murs, cloisons, plafond et trumeaux arrêtent la lumière, qui n'entre que par la vitrine et les portes.
 export function shadowScreen(plan, piers, site = BASE) {
   const { w, d, h } = plan.room; const slab = (x0, x1, z0, z1, y0, y1) => new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, -(z0 + z1) / 2);
-  const shell = [...piers.map((p) => slab(p.x0, p.x1, -0.12, -0.02, 0, h)), ...plan.walls.map((b) => slab(b.x0 + 0.01, b.x1 - 0.01, b.z0 + 0.01, b.z1 - 0.01, b.y0, b.y1))];
+  const shell = [...piers.map((p) => slab(p.x0, p.x1, -0.12, -0.02, 0, h)), ...plan.walls.map((b) => slab(b.x0 + 0.01, b.x1 - 0.01, b.z0 + 0.01, b.z1 - 0.01, b.y0, b.y1)), ...site.walls.filter((b) => b.kind).map((b) => slab(b.x0, b.x1, b.z0, b.z1, b.y0, b.y1))];
   // Parcelles : un toit chacune, leurs murs extérieurs, et ce qui reste de l'ancien mur de droite.
   if (site !== BASE && site.lots.length > 1) {
     const out = outline(site.lots).filter((o) => o.lot !== 'base').map((o) => { const [a, b] = o.sign < 0 ? [o.at - 0.13, o.at - 0.01] : [o.at + 0.01, o.at + 0.13]; return o.axis === 'x' ? slab(a, b, o.from, o.to, 0, h) : slab(o.from, o.to, a, b, 0, h); });

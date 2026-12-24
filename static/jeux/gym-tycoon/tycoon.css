@@ -24,7 +24,7 @@ body { overflow: hidden; }
 .view-ctl button[aria-pressed="true"] { background: var(--encre); color: #fff; }
 .plan-bar { position: absolute; right: var(--marge); bottom: var(--marge); display: flex; align-items: center; gap: .75rem; min-height: 3.5rem; padding: .5rem; border-radius: var(--r-pilule); background: var(--plaque); box-shadow: var(--ombre-hud); }
 .plan-bar .sm { min-height: 2.5rem; padding: 0 1.125rem; } .plan-bar .goal-btn .key { margin-right: -.625rem; }
-.place-bar { padding-left: 1.25rem; font-weight: 500; } .place-bar[data-tone="refused"] #place-msg { color: var(--rouge); font-weight: 600; }
+.place-bar { padding-left: 1.25rem; font-weight: 500; } .place-bar[data-tone="refused"] :is(#place-msg, #build-msg) { color: var(--rouge); font-weight: 600; }
 /* Enregistrement : visible seulement s'il y a un problème ; toujours lu par les lecteurs d'écran. */
 .save { position: absolute; right: var(--marge); top: calc(var(--marge) + 6.5rem); margin: 0; padding: .375rem 1rem; border-radius: var(--r-pilule); background: var(--rouge); color: #fff; font-size: .9375rem; font-weight: 500; }
 .save:not([data-problem="true"]) { width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
@@ -67,5 +67,5 @@ body { overflow: hidden; }
 .talk .talk-refusal { margin-top: 1rem; color: var(--rouge); font-weight: 600; } .talk .actions .goal-btn { flex: 1 1 14rem; } .talk .actions .quiet { flex: 0 1 auto; white-space: nowrap; }
 
 /* Première personne : la scène prend tout l'écran, les commandes et les points d'action appartiennent à la vue plan. */
-body.fp :is(#bar, .view-ctl, #hots, #place-bar) { display: none; }
+body.fp :is(#bar, .view-ctl, #hots, #place-bar, #build-bar) { display: none; }
 @media (max-width: 48rem) { .talk { grid-template-columns: 1fr; padding: 1.25rem; } .talk-who { display: none; } .plan-bar { left: var(--marge); flex-wrap: wrap; border-radius: var(--r-carte); } .talk-row { grid-template-columns: 1fr; gap: .25rem; } }

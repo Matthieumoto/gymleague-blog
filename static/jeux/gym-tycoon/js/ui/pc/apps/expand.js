@@ -3,7 +3,7 @@ import { svg } from '../../dom.js';
 import { btn, empty, note, row, rows } from '../pieces.js';
 import { eurText } from '../../../fp/status.js';
 import { ROOM } from '../../../sim/plan.js';
-import { TERRAIN_TEXT } from '../../../data/terrain.js';
+import { TERRAIN_TEXT, WALL_TEXT } from '../../../data/terrain.js';
 
 const SCALE = 10; const PAD = 6;      // unités de dessin par mètre, marge
 const INK = '#1d1d1f'; const LOOK = Object.freeze({ mine: { fill: '#2457c5' }, ready: { fill: '#dfe8fb', stroke: '#2457c5' }, far: { fill: '#f2f2f5', stroke: '#c3c6cc' } });
@@ -21,13 +21,14 @@ function groundPlan(lots) {
   el.append(word(w / 2, d + 13, 'La rue', '#6e6e73')); return el;
 }
 
-export function createExpand({ game, say, rid, redraw }) {
+export function createExpand({ game, say, rid, redraw, build = null }) {
   return {
     draw() {
       const { open, offer, lots } = game.grounds(); if (!open && !lots.some((l) => l.owned)) return [empty('expand', TERRAIN_TEXT.closed)];
       const missing = offer ? Math.max(0, offer.priceCents - game.state.cashCents) : 0; const price = offer ? eurText(offer.priceCents) : '';
       const text = !offer ? TERRAIN_TEXT.all : missing ? `La prochaine parcelle coûte ${price}. Il te manque ${eurText(missing)}.` : `La prochaine parcelle coûte ${price}, quelle que soit celle que tu choisis.`;
-      return [groundPlan(lots), note(text), rows(lots.map((l, i) => row({ title: `${i + 1}. ${l.name}`, sub: l.owned ? 'À toi.' : l.ready ? '60 m² de plus.' : TERRAIN_TEXT.far },
+      const tools = build && game.walls.open() ? [btn(WALL_TEXT.start, () => build(), { key: 'walls' })] : [];
+      return [groundPlan(lots), ...tools, note(text), rows(lots.map((l, i) => row({ title: `${i + 1}. ${l.name}`, sub: l.owned ? 'À toi.' : l.ready ? '60 m² de plus.' : TERRAIN_TEXT.far },
         l.ready && open && !missing ? btn('Acheter', () => { say(game.buyParcel(l.id, rid()), 'parcel'); redraw(); }, { kind: 'solid', key: `lot:${l.id}`, aria: `Acheter ${l.name}, ${price}` }) : null)))];
     },
   };

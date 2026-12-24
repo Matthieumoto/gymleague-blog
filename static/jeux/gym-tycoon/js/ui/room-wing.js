@@ -50,5 +50,5 @@ export function buildWing(world, { pbr, plan, surfaces }) {
     const [x0, x1] = [o.x0 - FRAME.out, o.x1 + FRAME.out]; const jamb = (z0, z1, y0, y1) => openings.add(block(pbr, 'metal-peint.blanc', x0, x1, z0, z1, y0, y1));
     jamb(o.z0 - FRAME.side, o.z0 + FRAME.lip, 0, o.y1); jamb(o.z1 - FRAME.lip, o.z1 + FRAME.side, 0, o.y1); jamb(o.z0 - FRAME.side, o.z1 + FRAME.side, o.y1 - FRAME.lip, o.y1 + FRAME.top); buildDoor(openings, pbr, plan, o);
   }
-  return { inner, low, trims: [trims, caps, openings], openings, tops };
+  return { inner, low, trims: [trims, caps, openings], openings, tops, plain };
 }
