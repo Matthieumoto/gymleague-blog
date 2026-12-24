@@ -10,6 +10,7 @@ import { fmt } from '../data/texts.js';
 import { roomIsClean } from './cleaning.js';
 import { demandOf } from './demand.js';
 import { layoutKey, validatePlacement } from './geometry.js';
+import { BASE, siteOf } from './terrain.js';
 import { kept, TOP } from './reputation.js';
 import { seqFromState } from './ids.js';
 import { nextInt, pick, sideDice } from './rng.js';
@@ -27,12 +28,14 @@ const SERVICES = F(['locker', 'wc']);                          // achetés quand
 // Première place où cette machine tient dans la disposition en place, ou null. Gardée tant que rien ne bouge ; les gens présents ne comptent pas.
 let spots = { key: null, map: new Map() };
 export function firstSpot(state, def) {
-  const key = layoutKey(state.items); if (spots.key !== key) spots = { key, map: new Map() };
-  if (!spots.map.has(def)) spots.map.set(def, scan({ items: state.items, visitors: {} }, def));
+  const key = siteOf(state).key + layoutKey(state.items); if (spots.key !== key) spots = { key, map: new Map() };
+  if (!spots.map.has(def)) spots.map.set(def, scan({ items: state.items, visitors: {}, terrain: state.terrain }, def));
   return spots.map.get(def);
 }
+// La salle d'origine d'abord, puis chaque parcelle.
 function scan(room, def) {
-  for (let rot = 0; rot < 4; rot += 1) for (let x = SCAN.x0; x <= SCAN.x1; x += SCAN.step) for (let z = SCAN.z0; z <= SCAN.z1; z += SCAN.step) if (validatePlacement(room, def, x, z, rot).ok) return F({ x, z, rot });
+  const lots = siteOf(room).lots.map((l) => (l === BASE.lots[0] ? SCAN : { x0: l.x0 + SCAN.step, x1: l.x1 - SCAN.step, z0: l.z0 + SCAN.step, z1: l.z1 - SCAN.step }));
+  for (const a of lots) for (let rot = 0; rot < 4; rot += 1) for (let x = a.x0; x <= a.x1; x += SCAN.step) for (let z = a.z0; z <= a.z1; z += SCAN.step) if (validatePlacement(room, def, x, z, rot).ok) return F({ x, z, rot });
   return null;
 }
 
@@ -42,7 +45,7 @@ const owned = (state, def) => [...state.items, ...state.inventory, ...state.orde
 // Toutes les machines d'une offre tiennent ensemble : chacune prend sa place avant qu'on cherche celle de la suivante.
 function fits(state, defs) {
   if (defs.length < 2) return defs.every((d) => firstSpot(state, d)); let { items } = state;
-  return defs.every((def, i) => { const at = i ? scan({ items, visitors: {} }, def) : firstSpot(state, def); if (at) items = [...items, { id: `essai${i}`, def, stored: false, ...at }]; return Boolean(at); });
+  return defs.every((def, i) => { const at = i ? scan({ items, visitors: {}, terrain: state.terrain }, def) : firstSpot(state, def); if (at) items = [...items, { id: `essai${i}`, def, stored: false, ...at }]; return Boolean(at); });
 }
 // Rang de la prochaine écriture de caisse, mois clos compris : il ne redescend jamais, même après une revente ou une clôture de mois.
 const written = (state) => (state.books?.count ?? 0) + state.ledger.length;
@@ -95,7 +98,7 @@ function bandOf(state, dice) {
 // Ce que les clients réclament d'abord, puis la machine dont la salle a le moins d'exemplaires. { kind: 'place' | 'buy' | 'full', def, name, offer, cents, missing, wanted }.
 const nexts = new WeakMap();      // une réponse par partie : l'éclaireur (sim/rush.js) joue sur une copie
 export function nextBuy(state) {
-  const key = `${state.day}/${state.ledger.length}/${state.inventory.length}/${state.reviews.length}/${layoutKey(state.items)}`;
+  const key = `${state.day}/${state.ledger.length}/${state.inventory.length}/${state.reviews.length}/${siteOf(state).key}${layoutKey(state.items)}`;
   if (nexts.get(state)?.key !== key) nexts.set(state, { key, value: choose(state) });
   const v = nexts.get(state).value; return v.kind === 'buy' ? F({ ...v, missing: Math.max(0, v.cents - state.cashCents) }) : v;
 }

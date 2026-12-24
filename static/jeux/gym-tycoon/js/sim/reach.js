@@ -4,6 +4,7 @@
 // clients est fournie par l'appelant (rendu interpolé).
 // Repère : x vers la droite, z s'éloigne de la façade, y vertical. Cap 0 = regard vers +z, cap positif vers +x.
 import { DEFS } from '../data/catalog.js';
+import { siteOf } from './terrain.js';
 import { mainCabin } from './cabins.js';
 import { hotspotOf, WC_BOWL, WC_HOTSPOTS, WC_SCREENS, ITEM_HEIGHT, DEFAULT_ITEM_HEIGHT, PERSON } from '../data/hotspots.js';
 import { REACH_OF, WEB_REACH } from '../data/renov.js';
@@ -167,6 +168,6 @@ export function aimAt(state, eye, dir, { persons = [], reach = REACH, cap = true
   if (first?.t.kind === 'person' && !isDecision(state.visitors?.[first.t.id])) first = nearest(hits.filter((h) => h.t.kind === 'person' && isDecision(state.visitors?.[h.t.id]))) ?? first;
   if (!first) return null;
   const best = { id: first.t.id, kind: first.t.kind, label: first.t.label, dist: first.dist, ...(first.t.kind === 'stored' ? { ready: first.t.ready } : {}) };
-  const hidden = OCCLUDERS.some((b) => { if (b.id === first.t.through) return false; const t = rayBox(eye, d, b, best.dist); return t !== null && t < best.dist - TIE; });
+  const { walls } = siteOf(state); const hidden = (walls.length ? [...OCCLUDERS, ...walls] : OCCLUDERS).some((b) => { if (b.id === first.t.through) return false; const t = rayBox(eye, d, b, best.dist); return t !== null && t < best.dist - TIE; });
   return hidden ? null : best;
 }

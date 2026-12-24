@@ -1,0 +1,15 @@
+// Agrandir la salle : parcelles à acheter, murs et portes à poser. Règles dans sim/terrain.js. Contrat docs/jeux/etat-v2.md.
+// Allumé une fois que le serveur connaît ces achats : un achat inconnu bloquerait toutes les sauvegardes suivantes. Éteint, une salle déjà agrandie le reste.
+const F = Object.freeze;
+export const TERRAIN = { on: false };
+export const TERRAIN_V = 1;
+// La salle d'origine (base) garde ses coordonnées ; les parcelles s'ajoutent à sa droite, puis derrière elles. near : une voisine à posséder d'abord.
+export const LOTS = F({
+  d1: F({ id: 'd1', x0: 12, x1: 18, z0: 0, z1: 10, near: F(['base']) }),
+  d2: F({ id: 'd2', x0: 18, x1: 24, z0: 0, z1: 10, near: F(['d1']) }),
+  a1: F({ id: 'a1', x0: 12, x1: 18, z0: 10, z1: 20, near: F(['d1']) }),
+  a2: F({ id: 'a2', x0: 18, x1: 24, z0: 10, z1: 20, near: F(['d2', 'a1']) }),
+});
+// L'ancien mur de droite s'ouvre entre z0 et z1 : restent deux bouts de mur, et un linteau à partir de y0.
+export const OPENING = F({ x: 12, z0: 1, z1: 8, y0: 3 });
+export const WALL = F({ thick: 0.1, door: 2.1, max: 200, kinds: F(['wall', 'door']) });      // un segment fait 1 m ; type : son rang dans kinds

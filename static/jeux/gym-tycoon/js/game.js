@@ -17,7 +17,7 @@ import { visitorsAtCounter, resetPathCache, motionOf } from './sim/visits.js';
 import { initQuests, updateQuests, answerCall, ignoreCall, callView, objectiveOf } from './sim/quests.js';
 import { interact, canInteract, paintClub, scriptedEvents, availableInteractions } from './sim/interactions.js';
 import { refreshAggregates, resolveRenewal, normalizeContracts, answerByDay } from './sim/contracts.js';
-import { ROOM, DOOR, WALLS, ROOMS, OPENINGS, FURNITURE, COUNTER, PC, PHONE, NOTEBOOK, CAP, FIXED, STAFF_ZONES, PLAYER_SPAWN, PLAYER_ACCESS, validatePlacement, roomAt, behindCounterAt, playerGrid, stackedPairs } from './sim/geometry.js';
+import { siteOf } from './sim/terrain.js'; import { ROOM, DOOR, WALLS, ROOMS, OPENINGS, FURNITURE, COUNTER, PC, PHONE, NOTEBOOK, CAP, FIXED, STAFF_ZONES, PLAYER_SPAWN, PLAYER_ACCESS, validatePlacement, roomAt, behindCounterAt, playerGrid, stackedPairs } from './sim/geometry.js';
 import { openTarget, pcAccess, canPickUpPhone, pickUpPhone, badPosition, deskClient } from './sim/places.js';
 import { signalsOf, decisionView, thoughtsSince } from './sim/signals.js';
 import { cleanEverything, cleanZone, roomIsClean, wipePiece, wipeView, zonePercent, zonesLeft } from './sim/cleaning.js';
@@ -254,11 +254,11 @@ export class Game {
   stackedWith(id) { const p = stackedPairs(this.state.items).find(({ a, b }) => a.id === id || b.id === id); return p ? (p.a.id === id ? p.b : p.a).name : null; }
   canPlace(defId, x, z, rot, { ignoreId = null, player = null } = {}) { return validatePlacement(this.state, defId, x, z, rot, ignoreId, { player }); }
   // Position rendue pour un point visé : grille, et bords collés aux murs et aux voisines (sim/magnet.js). Lecture pure.
-  settle(defId, point, rot, { step = 0, ignoreId = null } = {}) { return settle(defId, point, rot, { step, ignoreId, items: this.state.items }); }
+  settle(defId, point, rot, { step = 0, ignoreId = null } = {}) { return settle(defId, point, rot, { step, ignoreId, items: this.state.items, site: this.site() }); }
   // Place d'où vient la machine en main, si le point visé en est proche ; null sinon.
   homeSpot(itemId, point, rot) { return homeSpot(this.state.items, itemId, point, rot); }
   // Rotation qui met le dos au mur visé, ou null loin des murs.
-  backTo(defId, point) { return backTo(defId, point); }
+  backTo(defId, point) { return backTo(defId, point, this.site()); }
   // Machine posée à prendre directement en main, lecture : null si elle est libre, sinon { code, message } (occupée, attendue, réservée).
   moveBlock(itemId) { return moveBlock(this.state, itemId); }
   demoDeal() { return demoDeal(this.state); } keepDemo() { return this.run(() => keepDemo(this.state)); }      // tapis prêté : le garder
@@ -311,20 +311,20 @@ export class Game {
   // N'ouvre la récompense que si l'amélioration est mesurée.
   compare(reviewId) { return this.run(() => compareReturn(this.state, reviewId)); }
   // --- Première personne : lectures pour le rendu (rien de tout cela n'entre dans la sauvegarde) ---
-  plan() { return PLAN; }
+  plan() { return PLAN; } site() { return siteOf(this.state); }      // salle d'origine ; salle d'aujourd'hui, parcelles et murs compris (sim/terrain.js)
   spawn() { return PLAYER_SPAWN; }
   // Solides du joueur : ceux de la disposition (même tableau tant qu'elle ne change pas).
-  playerSolids() { return playerSolids(this.itemsAround()); }
+  playerSolids() { return playerSolids(this.itemsAround(), this.site()); }
   itemsAround() { const { items } = this.state; return this.carried ? items.filter((i) => i.id !== this.carried) : items; }
   carry(itemId = null) { this.carried = itemId; }
   // among : personnes debout autour, là où elles se voient.
   stepPlayer(pos, delta, among = []) { return stepPlayer(pos, delta, this.playerSolids(), { among }); }
   // Machine rendue à sa place (itemId) : où mettre le joueur s'il s'y tenait, ou null s'il ne gêne pas. À lire après carry(null).
-  standClear(pos, itemId = null) { return standClear(pos, { before: playerGrid(this.state.items.filter((i) => i.id !== itemId)), after: this.playerGrid() }); }
+  standClear(pos, itemId = null) { return standClear(pos, { before: playerGrid(this.state.items.filter((i) => i.id !== itemId), [], { site: this.site() }), after: this.playerGrid() }); }
   // Grille du joueur (cases de 25 cm) de la disposition en place, et plus court chemin lissé (flèches, robots, crochets).
   playerGrid() {
     const solids = this.playerSolids();
-    if (this.gridCache.solids !== solids) this.gridCache = { solids, grid: playerGrid(this.itemsAround()) };
+    if (this.gridCache.solids !== solids) this.gridCache = { solids, grid: playerGrid(this.itemsAround(), [], { site: this.site() }) };
     return this.gridCache.grid;
   }
   playerPath(from, to) { return findPlayerPath(this.playerGrid(), from, to); }

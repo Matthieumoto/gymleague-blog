@@ -3,6 +3,7 @@
 // La position du joueur reste hors sauvegarde (décision 1).
 import { CFG } from '../data/config.js';
 import { circleHitsBox, playerBlockers, layoutKey } from './geometry.js';
+import { BASE } from './terrain.js';
 
 export const PLAYER = CFG.player;
 export const SUBSTEP = PLAYER.radius / 2;        // aucun sous-pas plus long que la moitié du rayon : pas de traversée possible
@@ -13,11 +14,11 @@ export const APART = 0.45;                        // m : du centre du joueur à 
 
 // Solides du joueur pour une disposition, en cache par clé de disposition (même disposition : même tableau).
 const solidsCache = new Map();
-export function playerSolids(items) {
-  const key = layoutKey(items);
+export function playerSolids(items, site = BASE) {
+  const key = site.key + layoutKey(items);
   if (!solidsCache.has(key)) {
     if (solidsCache.size >= SOLIDS_CACHE_MAX) solidsCache.clear();
-    solidsCache.set(key, Object.freeze(playerBlockers(items)));
+    solidsCache.set(key, Object.freeze(playerBlockers(items, { site })));
   }
   return solidsCache.get(key);
 }

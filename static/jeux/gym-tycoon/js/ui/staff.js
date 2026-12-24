@@ -2,6 +2,7 @@
 // ici on lit l'état à chaque image. Les corps viennent de la bibliothèque des clients. Qui a pris sa soirée n'est pas là.
 import { DEFS } from '../data/catalog.js';
 import { OUTSIDE_SPAWN, accessPoint, findPath, layoutKey, walkGrid } from '../sim/geometry.js';
+import { siteOf } from '../sim/terrain.js';
 import { profileOf } from '../sim/staff.js';
 import { arrivedAtCounter } from '../sim/places.js';
 import { bodyOfClient } from './people-look.js';
@@ -51,7 +52,7 @@ export function createStaff(world, { people3d }) {
       const here = (state.equipe?.gens ?? []).filter((p) => !p.conge);
       for (const [id, s] of [...shown]) { const p = here.find((x) => x.id === id); if (!p || profileOf(state, p).look !== s.look) remove(id); }
       if (!here.length) return;
-      const now = layoutKey(state.items); if (now !== key) { key = now; grid = walkGrid(state.items); }
+      const site = siteOf(state); const now = site.key + layoutKey(state.items); if (now !== key) { key = now; grid = walkGrid(state.items, site); }
       for (const p of here) { if (p.metier === 'cleaner') clean(state, p, dt, walked); else serve(state, p, dt); }
     },
     // Pour les essais : où chacun se tient, par identifiant.

@@ -4,6 +4,7 @@
 // disposition valide. Rien de nouveau dans la sauvegarde (aucune version de plan) : refait à chaque chargement, il suffit.
 import { DEFS } from '../data/catalog.js';
 import { planIssue, stationIssue, queueReach, queueSpot, spotHolder, inStaffZone, walkGrid, findPath, footprint, narrowed, stackedPairs, COUNTER, COUNTER_QUEUE, KIOSK, STAFF_ZONES } from './geometry.js';
+import { siteOf } from './terrain.js';
 import { DEMO_TEXT } from '../data/texts.js';
 import { pickUpItem } from './state.js';
 import { badgeTarget } from './visits.js';
@@ -18,14 +19,14 @@ const without = (items, id) => items.filter((it) => it.id !== id);
 // Objet posé sur la première place gênée de la file, sinon celui dont le retrait la rend atteinte (le plus récent d'abord) ;
 // null si la file est entière.
 function queueBlocker(state) {
-  const cut = queueReach(state.items).indexOf(false);
+  const cut = queueReach(state.items, siteOf(state)).indexOf(false);
   if (cut < 0) return null;
-  const list = placedItems(state).reverse(); const on = spotHolder(state.items, queueSpot(cut), { frames: narrowed(state.items) });
-  const item = on !== null ? list.find((it) => it.id === on) : list.find((it) => queueReach(without(state.items, it.id))[cut]);
+  const list = placedItems(state).reverse(); const on = spotHolder(state.items, queueSpot(cut), { frames: narrowed(state.items, siteOf(state)) });
+  const item = on !== null ? list.find((it) => it.id === on) : list.find((it) => queueReach(without(state.items, it.id), siteOf(state))[cut]);
   return item ? { item, code: 'queue' } : null;
 }
 function nextAccessIssue(state) {
-  const st = stationIssue(state.items);
+  const st = stationIssue(state.items, siteOf(state));
   if (!st) return queueBlocker(state);
   const item = placedItems(state).find((it) => it.id === st.with);
   return item ? { item, code: st.code } : null;
@@ -62,14 +63,14 @@ function crosses(a, b, box) {
   return t0 < t1;
 }
 const blockedPath = (v, rest, solids) => rest.some((q, i) => solids.some((s) => crosses(i ? rest[i - 1] : v, q, s)));
-function rerouteWalkers(state, extra = []) {
-  let grid = null; const badgeAt = badgeTarget(state); const solids = [...SOLIDS, ...extra];
+export function rerouteWalkers(state, extra = []) {
+  let grid = null; const badgeAt = badgeTarget(state); const solids = [...SOLIDS, ...siteOf(state).walls.filter((w) => w.y0 === 0), ...extra];
   for (const v of Object.values(state.visitors)) {
     const rest = v.path?.slice(v.pathI ?? 0) ?? []; if (!rest.length) continue;
     const end = rest[rest.length - 1];
     if (v.state === 'approach' && v.member && Math.hypot(end.x - badgeAt.x, end.z - badgeAt.z) > EPS) { v.path = null; v.pathI = 0; continue; }
     if (!blockedPath(v, rest, solids)) continue;
-    grid ??= walkGrid(state.items);
+    grid ??= walkGrid(state.items, siteOf(state));
     const path = findPath(grid, { x: v.x, z: v.z }, end);
     if (path) { v.path = path; v.pathI = 0; }
   }
@@ -93,7 +94,7 @@ export function storeMisplaced(state) {
     return ok;
   };
   for (const it of placedItems(state)) {
-    const issue = planIssue(it.def, it.x, it.z, it.rot);
+    const issue = planIssue(it.def, it.x, it.z, it.rot, siteOf(state));
     if (issue) store(it, issue.code);
   }
   for (let round = 0; round < MAX_ROUNDS; round += 1) {
