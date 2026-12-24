@@ -90,10 +90,10 @@ test('Catalogue : acheter le kit, la carte le dit, la caisse suit, l’étape su
   });
 });
 
-test('Catalogue : trop cher, déjà acheté, un seul lot ; images gardées ; rayons ; refus de la simulation dit tel quel', async () => {
+test('Catalogue : trop cher, déjà acheté, vélo achetable ; images gardées ; rayons ; refus de la simulation dit tel quel', async () => {
   const g = await etatApresQ03(); g.state.flags.catalogOpen = true;
   await bureau(g, (t) => {
-    t.icone('catalog').click(); assert.equal(t.$$('.pc-card').length, 15); assert.match(t.carte('treadmill_new').textContent, /Il manque 55,00/); meme(t.carte('treadmill_new').querySelector('button'), null); assert.match(t.carte('lot_cardio').textContent, /Un seul lot par club/);
+    t.icone('catalog').click(); assert.equal(t.$$('.pc-card').length, 15); assert.match(t.carte('treadmill_new').textContent, /Il manque 55,00/); meme(t.carte('treadmill_new').querySelector('button'), null); assert.match(t.carte('lot_cardio').textContent, /Vélo droit/); assert.ok(t.carte('lot_cardio').querySelector('button'), 'le vélo s’achète');
     const images = t.log.images; const ordre = t.$$('.pc-card').map((c) => c.getAttribute('data-offer')); t.carte('treadmill_refurb').querySelector('button').click(); t.timers.run(1000);
     assert.deepEqual(t.$$('.pc-card').map((c) => c.getAttribute('data-offer')), ordre, 'rien ne bouge'); assert.equal(t.log.images, images, 'aucune image redemandée'); assert.match(t.carte('treadmill_refurb').textContent, /1 en stock.*Il manque 85,00/s); assert.equal(g.state.inventory.length, 1);
     t.bouton('catalog', 'Services').click(); assert.deepEqual(t.$$('.pc-card').map((c) => c.getAttribute('data-offer')).sort(), ['lockers_mod', 'wc_kit']); t.bouton('catalog', 'Tout').click();

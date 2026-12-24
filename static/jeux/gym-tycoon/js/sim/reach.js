@@ -4,6 +4,7 @@
 // clients est fournie par l'appelant (rendu interpolé).
 // Repère : x vers la droite, z s'éloigne de la façade, y vertical. Cap 0 = regard vers +z, cap positif vers +x.
 import { DEFS } from '../data/catalog.js';
+import { mainCabin } from './cabins.js';
 import { hotspotOf, WC_BOWL, WC_HOTSPOTS, WC_SCREENS, ITEM_HEIGHT, DEFAULT_ITEM_HEIGHT, PERSON } from '../data/hotspots.js';
 import { REACH_OF, WEB_REACH } from '../data/renov.js';
 import { INTERACTIONS } from './interactions.js';
@@ -41,7 +42,7 @@ const wcScreens = (it) => WC_SCREENS.map((s) => {
   const a = wcPoint(it, { side: s.side0, fwd: s.fwd0 }); const b = wcPoint(it, { side: s.side1, fwd: s.fwd1 });
   return { x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x), z0: Math.min(a.z, b.z), z1: Math.max(a.z, b.z), y0: s.y0, y1: s.y1 };
 });
-const wcPlaced = (state) => state.items.find((i) => i.def === 'wc' && !i.stored) ?? null;
+const wcPlaced = mainCabin;
 // Où se tenir (x, z) pour atteindre un point de la cabine posée.
 export const wcStand = (state, id) => { const it = wcPlaced(state); const h = it && WC_HOTSPOTS[id]; if (!h) return null; const { x, z } = wcPoint(it, { side: h.side, fwd: h.stand }); return { x, z }; };
 // Milieu de la cuvette de la cabine posée, ou null.

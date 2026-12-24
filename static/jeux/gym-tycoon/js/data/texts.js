@@ -42,6 +42,7 @@ export const THOUGHTS = Object.freeze({
   SERVICE_BROKEN: ['On m’avait promis {le} sans longue attente. J’ai attendu bien plus.'],
   COUNTER: ['Personne à l’accueil. Je repars.', 'J’attends au comptoir depuis un moment. Tant pis.'],
   WC_CLOSED: ['Les WC sont fermés. Pas pratique.', 'Cabine WC fermée ce soir. J’espère que ça ne dure pas.'],
+  WC_BUSY: ['La queue pour les WC, à cette heure-ci. Il en faudrait d’autres.', 'Une cabine pour tout ce monde ? J’ai attendu longtemps.'],
   WC_LEAK: ['Le sol est trempé devant les WC. Personne n’a épongé ?', 'Une flaque devant les WC. Pas très propre ce soir.'],
 });
 
@@ -84,6 +85,7 @@ export const WHY_LEAVE = Object.freeze({
   DIRTY: ['Ce n’était pas assez propre pour moi.', 'Les machines n’étaient pas assez propres pour moi.'],
   NO_LOCKER: ['Je n’ai pas trouvé de casier pour mon sac.', 'Pas de casier libre : j’ai gardé mon sac avec moi.'],
   WC_CLOSED: ['Les WC étaient fermés. Ça ne me va pas.', 'Pas de WC ouverts ce soir : je préfère chercher ailleurs.'],
+  WC_BUSY: ['Trop de monde aux WC. Il faudrait une autre cabine.', 'J’ai fait la queue pour les WC : ça ne me va pas.'],
   PROMISE: ['On m’avait promis {le}, et ça n’a pas marché.', 'Je n’ai pas eu {le} comme prévu.'],
   PRICE: ['La séance était bien, mais c’est au-dessus de mon budget.', 'Ça me plaît, mais mon budget ne suit pas.'],
   COUNTER: ['Je voulais m’inscrire, mais je dois filer.', 'Je n’ai plus le temps d’attendre pour m’inscrire.'],
@@ -117,7 +119,7 @@ export const WHY_LEAVE_CASE = Object.freeze({
 export const LEAVE_SHORT = Object.freeze({
   MISSING: '{nom} s’en va : pas {de} ici.', WAITED: '{nom} s’en va : {minutes} d’attente pour {le}.', FULL: '{nom} s’en va : trop de monde pour {le}.', BROKEN: '{nom} s’en va : {le} en panne.',
   BLOCKED: '{nom} s’en va : passage bouché vers {le}.', TIME: '{nom} s’en va : plus le temps pour {le}.', ALT: '{nom} s’en va sans avoir eu {le}.', DIRTY: '{nom} s’en va : pas assez propre.',
-  NO_LOCKER: '{nom} s’en va : plus de casier libre. Un module de plus : 4 places.', WC_CLOSED: '{nom} s’en va : WC fermés.', PROMISE: '{nom} s’en va sans avoir eu {le} comme prévu.', PRICE: '{nom} s’en va : budget trop juste.',
+  NO_LOCKER: '{nom} s’en va : plus de casier libre. Un module de plus : 4 places.', WC_CLOSED: '{nom} s’en va : WC fermés.', WC_BUSY: '{nom} s’en va : la queue aux WC. Il faut une autre cabine.', PROMISE: '{nom} s’en va sans avoir eu {le} comme prévu.', PRICE: '{nom} s’en va : budget trop juste.',
   COUNTER: '{nom} s’en va : plus le temps d’attendre.', DEFERRED: '{nom} revient demain pour {le}.',
 });
 // Dit dès qu'un client garde son sac avec lui, abonné ou non.

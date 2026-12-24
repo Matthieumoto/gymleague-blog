@@ -4,11 +4,12 @@
 import { at } from '../data/config.js';
 import { emit } from './state.js';
 import { emptyForGood, eveningRunning, firstNight, lowerCurtain } from './evening.js';
+import { mainCabin } from './cabins.js';
 import { cleanName } from './names.js';
 import { updateQuests } from './quests.js';
 
 const F = (s, k) => Boolean(s.quests.flags[k]);
-const wc = (s) => s.items.find((i) => i.def === 'wc' && !i.stored);
+const wc = mainCabin;
 const ok = (message = '') => ({ ok: true, message });
 const no = (message) => ({ ok: false, message });
 const needsWater = (s) => (F(s, 'water') ? null : 'Ouvre d’abord l’arrivée d’eau.');

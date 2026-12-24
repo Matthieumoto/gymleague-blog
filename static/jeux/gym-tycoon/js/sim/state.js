@@ -82,12 +82,21 @@ export function availableOffers(state) {
   return Object.values(OFFERS).filter((o) => (o.tutorial ? state.quests.flags.tutorialShop === o.id || state.quests.flags.tutorialShop === 'all' : state.flags.catalogOpen));
 }
 
+// Lots de la réouverture : un seul au départ. Dès le lendemain, vélo et kettlebells s'achètent et se rachètent ; les haltères y ont déjà leur offre.
+function lotBlock(state, offer) {
+  if (!state.scenario.lot) return null;
+  if (!offer.repeat) return state.scenario.lot === offer.id ? 'Déjà acheté.' : 'Prends plutôt le lot d’haltères du catalogue.';
+  return state.flags.catalogOpen || state.day > 1 ? null : 'Un seul lot pour la réouverture. Les autres : dès demain.';
+}
+
 // Offre du début déjà prise : null si elle s'achète, sinon la raison. Celle qui se rachète attend la fin des achats de la réouverture : l'argent
 // des WC ne part pas en casiers.
 export function tutorialBlock(state, offer) {
+  if (offer.lot) return lotBlock(state, offer);
   if (!offer.tutorial || offer.id === 'bench_kit' || !state.scenario[`bought_${offer.id}`]) return null;
   if (!offer.repeat) return 'Déjà acheté.';
-  return state.scenario.bought_wc_kit ? null : 'Remets d’abord les WC en service.';
+  if (!state.scenario.bought_wc_kit) return 'Remets d’abord les WC en service.';
+  return offer.id === 'wc_kit' && state.day < 2 ? 'Une cabine de plus : dès demain.' : null;      // le premier soir, la fuite se joue avec une seule cabine
 }
 
 export function buyOffer(state, offerId, { requestId = null } = {}) {
@@ -102,13 +111,12 @@ export function buyOffer(state, offerId, { requestId = null } = {}) {
     if (state.cashCents >= 16000) return { ok: false, message: 'La démonstration n’est proposée que si la caisse ne permet pas d’acheter un tapis.' };
     state.scenario.demoUsed = true;
   }
-  if (offer.lot && state.scenario.lot) return { ok: false, message: 'Un seul lot subventionné par club.' };
   const already = tutorialBlock(state, offer); if (already) return { ok: false, message: already };
   if (offerId === 'bench_kit' && !state.items.some((i) => i.def === 'bench' && !i.serviceable)) return { ok: false, message: 'Aucun châssis de banc à remettre en service.' };
   if (state.cashCents < offer.priceCents) return { ok: false, message: 'Caisse insuffisante.', short: offer.priceCents - state.cashCents };
   if (offer.priceCents > 0) addEntry(state, { type: 'purchase', cents: -offer.priceCents, ref: rid, note: offer.name }); else state.ledger.push({ id: `purchase:${rid}`, type: 'purchase', ref: rid, period: null, day: state.day, t: Math.round(state.t), cents: 0, note: offer.name });
   state.ledger[state.ledger.length - 1].offer = offerId;
-  if (offer.lot) state.scenario.lot = offerId;
+  if (offer.lot) state.scenario.lot ??= offerId;      // le lot choisi à la réouverture reste celui des missions
   if (offer.tutorial) state.scenario[`bought_${offerId}`] = true;
   if (offerId === 'bench_kit') state.items.find((i) => i.def === 'bench' && !i.serviceable).serviceable = true;
   for (const def of offer.delivers) {
@@ -156,7 +164,7 @@ export function placeItem(state, { uid: invUid = null, itemId = null, x, z, rot 
   if (!check.ok) return check;
   if (inv) {
     state.inventory = state.inventory.filter((i) => i.uid !== invUid);
-    item = { id: uid(state, 'i'), def: defId, stored: false, serviceable: true, x, z, rot, level: 1, wear: 0, dirt: defId === 'wc' ? 0.85 : 0.05, status: 'ok', offer: inv.offer, water: defId !== 'wc' || Boolean(state.quests.flags.water), demo: isDemo(inv) };
+    item = { id: uid(state, 'i'), def: defId, stored: false, serviceable: true, x, z, rot, level: 1, wear: 0, dirt: defId === 'wc' && !(state.quests.flags.cleanWc && state.quests.flags.cleanSink) ? 0.85 : 0.05, status: 'ok', offer: inv.offer, water: defId !== 'wc' || Boolean(state.quests.flags.water), demo: isDemo(inv) };
     state.items.push(item);
   } else {
     Object.assign(item, { x, z, rot, stored: false });

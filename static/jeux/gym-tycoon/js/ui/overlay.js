@@ -1,6 +1,7 @@
 // Pastilles posées sur la scène : points d'action cliquables (vue plan) et noms des clients avec leur dernière pensée.
 // En première personne, seuls les noms proches et vus (aucun mur entre le joueur et le client) restent ; à moins de 2 m, la bulle d'un
 // client qui parle est ramenée dans le champ (tête au-dessus de l'écran, client à côté ou derrière). Un nom seul reste avec sa personne.
+import { mainCabin } from '../sim/cabins.js';
 import { h } from './dom.js';
 import { HOTSPOTS_2D as HOTSPOTS } from '../data/hotspots.js';
 import { lineOfSight } from '../fp/layout.js';
@@ -46,7 +47,7 @@ export function createOverlay({ game, renderer, hotsEl, namesEl, onAction }) {
         const el = h('button', { type: 'button', class: 'hot', onclick: (e) => onAction(a.id, e) }, h('span', { class: 'hot-mark', 'aria-hidden': 'true' }, icon(BEACONS[a.id]?.icon)), h('span', {}, a.label));
         hotsEl.append(el); e = { el, size: { width: el.offsetWidth || 220, height: el.offsetHeight || 36 } }; hotEls.set(a.id, e);
       }
-      const w = s.items.find((i) => i.def === 'wc' && !i.stored); const pos = HOTSPOTS[a.id] ?? (w ? [w.x, w.z] : [6, 5]);
+      const w = mainCabin(s); const pos = HOTSPOTS[a.id] ?? (w ? [w.x, w.z] : [6, 5]);
       const sc = renderer.screenOf(pos[0], pos[1], a.id === 'clean_sink' ? 2.0 : 1.2); const at = (viewport && beaconSpot(sc, e.size, viewport, taken)) ?? sc;
       e.el.dataset.moved = String(Boolean(at.moved)); e.el.style.transform = `translate(${at.x}px, ${at.y}px) translate(-50%, -100%)`;
       taken = [...taken, { x0: at.x - e.size.width / 2, x1: at.x + e.size.width / 2, y0: at.y - e.size.height, y1: at.y }];

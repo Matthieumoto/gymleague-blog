@@ -48,6 +48,7 @@ function heaviestLoss(state, v) {
     { points: gap ? lost('program', W.weightProgram) : 0, ...(gap?.status === 'missed' ? stepFact(gap) : { cause: 'ALT', need: gap?.need, step: gap }) },
     { points: v.noLocker ? lost('service', W.weightService) : 0, cause: 'NO_LOCKER' },
     { points: !v.noLocker && v.service <= CFG.wcClosedService ? lost('service', W.weightService) : 0, cause: 'WC_CLOSED' },
+    { points: !v.noLocker && v.service === CFG.wcBusyService ? lost('service', W.weightService) : 0, cause: 'WC_BUSY' },
     { points: v.promiseResult === 'broken' ? -W.promiseBroken : 0, cause: 'PROMISE', need: state.promises?.[v.promiseId]?.need ?? v.steps[0]?.need },
   ];
   return facts.reduce((a, f) => (f.points > a.points ? f : a));

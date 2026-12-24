@@ -10,7 +10,9 @@ import { hasAccess } from './contracts.js';
 import { nextId } from './ids.js';
 import { visitScore, priceFit, nextMemory, repeatedMotive } from './satisfaction.js';
 import { comeBackTomorrow } from './evening.js';
-import { reasonOf, comeBackLine } from './reasons.js';
+import { reasonOf, comeBackLine, variantOf } from './reasons.js';
+import { cabinTrouble } from './cabins.js';
+import { THOUGHTS } from '../data/texts.js';
 import { say, thought } from './thoughts.js';
 import { visitFinished } from './reputation.js';
 import { diceFor } from './curious.js';
@@ -302,16 +304,19 @@ function leaveWithReason(state, v) {
 function zoneDirt(state, def) { const it = state.items.find((i) => i.def === def && !i.stored); return it ? it.dirt : 0; }
 
 // Passage aux WC en sortant du vestiaire. Une cabine fermée n'est pas utilisée : le visiteur le remarque (service moindre).
-// Une fuite laissée ouverte salit le passage (propreté nulle). Une cabine ouverte et sans fuite ne change rien.
+// Une fuite laissée ouverte salit le passage (propreté nulle). Une cabine ouverte et sans fuite ne change rien,
+// sauf si la salle est trop pleine pour elle (sim/cabins.js).
 function passByWc(state, v) {
-  const w = state.items.find((i) => i.def === 'wc' && !i.stored);
-  if (!w) return;
-  if (w.closed) {
+  const trouble = cabinTrouble(state);
+  if (trouble === 'closed') {
     v.service = Math.min(v.service, CFG.wcClosedService);
     log(state, v, 'wc_closed'); thought(state, v, 'WC_CLOSED', { need: 'wc' });
-  } else if (w.leak) {
+  } else if (trouble === 'leak') {
     v.cleanSamples.push(0);
     log(state, v, 'wc_leak'); thought(state, v, 'WC_LEAK', { need: 'wc' });
+  } else if (trouble === 'busy') {
+    v.service = Math.min(v.service, CFG.wcBusyService);
+    log(state, v, 'wc_busy'); say(state, v, { cause: 'WC_BUSY', text: variantOf(THOUGHTS.WC_BUSY, `${v.id}:WC_BUSY`), need: 'wc' });
   }
 }
 

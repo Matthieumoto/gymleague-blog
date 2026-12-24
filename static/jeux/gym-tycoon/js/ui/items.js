@@ -6,6 +6,7 @@ import { DEFS } from '../data/catalog.js';
 import { modelRot, nudge } from '../data/facing.js';
 import { ITEM_HEIGHT, DEFAULT_ITEM_HEIGHT } from '../data/hotspots.js';
 import { footprint } from '../sim/geometry.js';
+import { mainCabin } from '../sim/cabins.js';
 import { nearestHit, rayBox } from '../fp/pick.js';
 import { sidesOf } from '../fp/boarding.js';
 import { modelsFor } from './assets-start.js';
@@ -40,7 +41,7 @@ function createPrint(batch, root, height) {
 // onChange() : une machine est arrivée, partie ou a bougé ; dirtOf(objet) : saleté à montrer, de 0 à 1 (dirtview.js) ; plan : murs et meubles à contourner pour s'installer sur une machine.
 export function createItems(world, { stage, floor, storedAt = () => null, onChange = () => {}, plan = null, dirtOf = shownDirt }) {
   const { assets, batch, screens, pbr } = stage; const group = new THREE.Group(); group.name = 'machines'; world.add(group); const signs = createItemSigns(world);
-  const all = new Map(); const wanted = new Set(); const failed = new Map(); let clock = 0; const prints = new Set(); let primed = false; let signature = ''; let held = null; const cabin = { open: false, for: 0 }; const extra = [];
+  const all = new Map(); const wanted = new Set(); const failed = new Map(); let clock = 0; const prints = new Set(); let primed = false; let signature = ''; let held = null; const cabin = { open: false, for: 0, id: null }; const extra = [];
 
   // Demande les fichiers d'une machine, une fois : dès l'achat, donc bien avant la pose. L'ombre de contact se fait à leur arrivée. Un fichier
   // manquant est redemandé plus tard : une coupure de réseau ne laisse pas la machine en formes simples toute la partie.
@@ -96,9 +97,9 @@ export function createItems(world, { stage, floor, storedAt = () => null, onChan
       e.doors[i] += (to - e.doors[i]) * Math.min(1, dt * DOOR_EASE); e.rig.set(`porte_0${i + 1}`, e.doors[i]);
     }
   }
-  // Cabine WC : ouverte pendant qu'on en nettoie la cuvette.
+  // Cabine WC : celle dont on nettoie la cuvette s'ouvre, pas les autres.
   function cabinDoor(e, it, dt) {
-    if (!e.rig || it.def !== 'wc') return; const to = cabin.open || cabin.for > 0 ? 1 : 0; const [door] = e.doors; if (Math.abs(to - door) < 1e-3) return;
+    if (!e.rig || it.def !== 'wc') return; const to = it.id === cabin.id && (cabin.open || cabin.for > 0) ? 1 : 0; const [door] = e.doors; if (Math.abs(to - door) < 1e-3) return;
     e.doors[0] = door + (to - door) * Math.min(1, dt * DOOR_EASE); for (const part of CABIN_PARTS) e.rig.set(part, e.doors[0]);
   }
   const stateOf = (it) => (it.status === 'broken' ? 'broken' : it.closed ? 'closed' : NO_LED.includes(it.def) ? null : it.occ ? 'busy' : 'free');
@@ -118,7 +119,7 @@ export function createItems(world, { stage, floor, storedAt = () => null, onChan
     group,
     // Une image : state de la partie, dt secondes.
     sync(state, dt = 0) {
-      clock += dt; cabin.for = Math.max(0, cabin.for - dt); for (const i of state.inventory ?? []) want(i.def); const live = new Set(); let moved = false; let sig = '';
+      clock += dt; cabin.for = Math.max(0, cabin.for - dt); if (!(cabin.for > 0) || cabin.open) cabin.id = mainCabin(state)?.id ?? null; for (const i of state.inventory ?? []) want(i.def); const live = new Set(); let moved = false; let sig = '';
       for (const it of state.items) {
         if (!Object.hasOwn(DEFS, it.def)) continue; live.add(it.id); want(it.def); let e = all.get(it.id);
         if (e && !e.real && assets.has(it.def)) { e = upgrade(e, it); all.set(it.id, e); }
