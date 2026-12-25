@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 // Pages de pied de page : seules les pages listées dans footer_pages (config.php) sont admises.
 // Pages légales : aucun lien externe.
-const LEGAL_PAGE_SLUGS = ['mentions-legales'];
+const LEGAL_PAGE_SLUGS = ['mentions-legales', 'politique-de-confidentialite'];
 
 /** @return array{items: list<array>, errors: list<array>} */
 function load_pages(array $ctx): array

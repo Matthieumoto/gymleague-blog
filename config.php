@@ -61,6 +61,8 @@ return [
     // Pages obligatoires (liées dans le pied de page) : slug => libellé.
     'footer_pages' => [
         'a-propos' => 'À propos',
+        'contact' => 'Contact',
+        'politique-de-confidentialite' => 'Confidentialité',
         'mentions-legales' => 'Mentions légales',
     ],
 ];
