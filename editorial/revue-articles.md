@@ -318,3 +318,25 @@ Article neuf : pas de champ `updated`. Expressions de `work/creatine-ce-que-dit-
 | Ton | OK : tutoiement, sans promesse |
 
 À revoir : avis Anses 2023-SA-0216 (dose maximale) non lu (PDF servi comme page anti-robot), à lire pour une mise à jour ; résumé de Kreider 2025 écrit 4,9 % pour les troubles digestifs sous créatine alors que le tableau 2 donne 9,2 % (l'article reprend le tableau) ; pas de chiffre sur les femmes ni sur le moment de la prise.
+
+---
+
+## Revue SEO de « Profondeur du squat : jusqu’où descendre ? » (`profondeur-du-squat`), 2026-12-25
+
+Article neuf : pas de champ `updated`. Expressions de `work/profondeur-du-squat/seo.md`.
+
+| Expression | Décision |
+|---|---|
+| profondeur du squat (principale) | gardée : titre, description, introduction, H2 |
+| squat parallèle, demi-squat, squat complet, amplitude complète | gardées : titres et tableaux |
+| genoux, fessiers, adducteurs, quadriceps | gardées |
+| squat barre haute, cale sous les talons | écartées : autre sujet (M12) |
+
+| Axe | Résultat |
+|---|---|
+| Lisibilité | OK : 0 problème (`php tools/lisibilite.php`) |
+| SEO | OK : requête dans titre, description, intro, H2 ; 3 liens internes ; 2 schémas SVG, 1 photo ; couverture SVG sans raster (avertissement connu) |
+| Originalité | OK : calcul 120° à la parallèle, tableau des gains de 1RM, tableau de repères vidéo, 2 schémas |
+| Ton | OK : tutoiement, sans promesse |
+
+À revoir : études lues via leur résumé ; aucune comparaison parallèle contre plus bas trouvée ; le repère « cuisses parallèles » est une lecture Gym League.

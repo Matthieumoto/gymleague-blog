@@ -41,7 +41,7 @@ Dépendances : N01 après N02 ; N06, N08 et N10 après la vérification des tene
 - **Pas de chevauchement** : aucun article du registre ne traite d'un exercice précis ni de l'amplitude ; l'article développé couché parle de charges, pas de technique.
 - **Outil** : aucun
 - **Sources à vérifier** : revue systématique sur l'amplitude de mouvement et la croissance musculaire (PubMed : « range of motion resistance training hypertrophy systematic review ») ; prise de position ACSM 2009 sur la progression (déjà dans le registre, à lier).
-- **Statut** : à faire
+- **Statut** : fait (profondeur-du-squat, 2026-12-25)
 
 ### M02 S'entraîner à l'échec musculaire ?
 - **Intention** : Faut-il aller jusqu'à l'échec à chaque série pour prendre du muscle ?
@@ -143,6 +143,18 @@ Dépendances : N01 après N02 ; N06, N08 et N10 après la vérification des tene
 - **Statut** : à faire
 
 ---
+
+### M12 Squat barre haute ou barre basse ?
+- **Intention** : Faut-il poser la barre haute ou basse sur le dos au squat quand on débute ?
+- **Angle** : Compare les deux positions d'après les études (muscles sollicités, inclinaison du buste, charge soulevée) et dit ce qui relève de la préférence.
+- **Format** : comparatif
+- **Audience** : débutant en salle qui choisit sa technique
+- **Mots-clés** : squat barre haute ou basse ; high bar low bar ; position de la barre au squat ; buste penché au squat
+- **Pas de chevauchement** : l'article profondeur du squat traite l'amplitude, pas la position de la barre.
+- **Outil** : aucun
+- **Sources à vérifier** : PubMed : « high bar low bar back squat systematic review ».
+- **Statut** : à faire
+
 
 ### M11 Repos entre les séries : combien de temps ?
 - **Intention** : Combien de temps dois-je me reposer entre deux séries pour progresser ?

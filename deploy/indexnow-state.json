@@ -1,10 +1,11 @@
 {
     "blog": {
-        "https://gymleague.fr/": "2026-12-23",
-        "https://gymleague.fr/musculation/": "2026-12-18",
+        "https://gymleague.fr/": "2026-12-25",
+        "https://gymleague.fr/musculation/": "2026-12-25",
         "https://gymleague.fr/fitness/": "2026-12-21",
         "https://gymleague.fr/nutrition/": "2026-12-23",
-        "https://gymleague.fr/blog/": "2026-12-23",
+        "https://gymleague.fr/blog/": "2026-12-25",
+        "https://gymleague.fr/musculation/profondeur-du-squat/": "2026-12-25",
         "https://gymleague.fr/nutrition/creatine-ce-que-dit-la-recherche/": "2026-12-23",
         "https://gymleague.fr/fitness/rester-assis-toute-la-journee/": "2026-12-21",
         "https://gymleague.fr/musculation/perte-de-muscle-avec-lage/": "2026-12-18",
@@ -17,9 +18,12 @@
         "https://gymleague.fr/musculation/developpe-couche-poids-selon-niveau/": "2026-12-12",
         "https://gymleague.fr/fitness/combien-de-seances-par-semaine/": "2026-12-12",
         "https://gymleague.fr/nutrition/proteines-par-jour-prise-de-muscle/": "2026-12-12",
-        "https://gymleague.fr/a-propos/": "h:4c382f0ba882cc1f02463736723d1d087b7f4018",
-        "https://gymleague.fr/mentions-legales/": "h:403a7c9d2c635f5ccb42ae2cc7ede212aa2a5079",
-        "https://gymleague.fr/jeu/": "h:8f491468074cc3ed6a254c12ddcf854e5a74c654"
+        "https://gymleague.fr/a-propos/": "h:35dce17131a8a485ebd47052024e73de30f8807e",
+        "https://gymleague.fr/contact/": "h:c24622124769ddf2fec69465880bb3aa625cdaaa",
+        "https://gymleague.fr/mentions-legales/": "h:5f09d98b7c3db1206c1bae6f4e9c9eef8f50ed8a",
+        "https://gymleague.fr/politique-de-confidentialite/": "h:73608374cf82191687e9d7f1f1139666075e7fbe",
+        "https://gymleague.fr/jeu/": "h:7fd4d52287cf500e0f51771afbe8c0adba494dfb",
+        "https://gymleague.fr/jeux/": "h:72c88af58e67918e3ed4068adb58ed901f331a72"
     },
     "app": {
         "https://app.gymleague.fr/": "h:b393fa16ea70c879aff027d9343cc458607795ff",

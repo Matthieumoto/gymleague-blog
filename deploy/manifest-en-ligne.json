@@ -303,8 +303,8 @@
         },
         {
             "path": "index.html",
-            "sha1": "fac73997dab764242eabf079061158b27bd5f3d7",
-            "size": 16947
+            "sha1": "211481779bfece03e109b92c26c9caef729c992d",
+            "size": 17183
         },
         {
             "path": "jeu/affiche.png",
@@ -888,8 +888,8 @@
         },
         {
             "path": "musculation/index.html",
-            "sha1": "40888652da8121864d8faf0b13a21c64fd64d64c",
-            "size": 5876
+            "sha1": "9c7b8171157ee9386dbcbbf2c21389f64e0e9163",
+            "size": 6633
         },
         {
             "path": "musculation/tableau-progression-developpe-couche/couverture.png",
@@ -943,8 +943,8 @@
         },
         {
             "path": "sitemap.xml",
-            "sha1": "e51151b19d7cce75b8c3feb5d30ef26dccae497a",
-            "size": 2321
+            "sha1": "9b326436d401965803e07a0256c71204437d9db2",
+            "size": 2645
         },
         {
             "path": "musculation/double-progression-musculation/progression-60kg.svg",
@@ -1108,8 +1108,8 @@
         },
         {
             "path": "blog/index.html",
-            "sha1": "ff4aba010b844b6adf4cb07b3cc1ddc58c1d403a",
-            "size": 11133
+            "sha1": "29994b024f5a93161d83971ce9ba7c62603f9116",
+            "size": 11890
         },
         {
             "path": "fitness/sentrainer-chez-soi-sans-materiel/charge-pompes.svg",
@@ -1235,6 +1235,31 @@
             "path": "nutrition/creatine-ce-que-dit-la-recherche/cuillere-poudre.webp",
             "sha1": "e6f48d6629bf6b32eac09bec6b48e1d44a430284",
             "size": 108442
+        },
+        {
+            "path": "musculation/profondeur-du-squat/barre-sur-rack.webp",
+            "sha1": "053b1e8d4a43a07b5d661225c293c07453928e23",
+            "size": 80352
+        },
+        {
+            "path": "musculation/profondeur-du-squat/couverture.svg",
+            "sha1": "f15364eb6f4c35c92f5941b9589816ac6c8b92a0",
+            "size": 1222
+        },
+        {
+            "path": "musculation/profondeur-du-squat/index.html",
+            "sha1": "05767f11bf076db978f575ac382a50d4f267fc53",
+            "size": 20604
+        },
+        {
+            "path": "musculation/profondeur-du-squat/muscles-kubo.svg",
+            "sha1": "6b2675bedfa00c3a4a805c384e3d03c6cbd1ec09",
+            "size": 2370
+        },
+        {
+            "path": "musculation/profondeur-du-squat/trois-profondeurs.svg",
+            "sha1": "bcd49a171cf4c762d684bae6bbe02b8ff4d879f5",
+            "size": 2239
         }
     ]
 }

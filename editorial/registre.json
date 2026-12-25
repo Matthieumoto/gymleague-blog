@@ -366,5 +366,33 @@
       "pmc.ncbi.nlm.nih.gov"
     ],
     "date": "2026-12-23"
+  },
+  {
+    "slug": "profondeur-du-squat",
+    "rubrique": "musculation",
+    "titre": "Profondeur du squat : jusqu’où descendre ?",
+    "intention": "Jusqu'où dois-je descendre au squat pour progresser sans me blesser ?",
+    "angle": "Confronte amplitude complète et partielle avec deux méta-analyses et deux essais chiffrés, dit ce qui n'est pas comparé (parallèle contre plus bas) et donne des repères pour un débutant sans coach.",
+    "audience": "débutant en salle qui s'entraîne seul, sans coach (essais : jeunes hommes surtout)",
+    "mots_cles": [
+      "profondeur du squat",
+      "squat parallèle ou complet",
+      "amplitude de mouvement musculation",
+      "technique du squat débutant",
+      "squat genoux",
+      "demi-squat ou squat complet"
+    ],
+    "ce_que_le_lecteur_apprend": [
+      "Sur 16 études (Pallarés 2021), l'amplitude complète est meilleure que la partielle pour la force (taille d'effet 0,56) et le muscle des jambes (0,88).",
+      "En 10 semaines (Kubo 2019, 17 hommes), le grand fessier gagne 6,7 % en squat complet contre 2,2 % en demi-squat, les quadriceps 4,9 contre 4,6 %.",
+      "Dans l'essai de Bloomquist 2013, l'entraînement peu profond gagne 36 % sur le squat court et 9 % sur le squat profond.",
+      "Une revue de 2013 (Hartmann) ne voit pas de risque accru en squat profond, avec technique supervisée et charges progressives."
+    ],
+    "format": "technique",
+    "outil": null,
+    "sources": [
+      "doi.org"
+    ],
+    "date": "2026-12-25"
   }
 ]

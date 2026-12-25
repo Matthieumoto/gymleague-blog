@@ -63,11 +63,17 @@ Seules les questions ont été lues : les réponses affichées par Google ne son
 | Quels sont les grands principes d'entraînement ? | M02, M03 | |
 | Combien de repos entre les séries pour prendre du muscle ? *(recherche)* | M11 | |
 | Faut-il se reposer plus longtemps pour gagner en force ? *(recherche)* | M11 | |
-| Jusqu’où faut-il descendre au squat ? *(recherche)* | M01 | |
+| Jusqu’où faut-il descendre au squat ? *(recherche)* | M01 | profondeur-du-squat |
 | Comment savoir si on a une sarcopénie ? *(recherche)* | M07 | perte-de-muscle-avec-lage |
 | Quelle force de préhension est normale selon l’âge ? *(recherche)* | M07 | |
 | Le cardio fait-il perdre du muscle ? *(recherche)* | M08 | |
 | Faut-il aller à l’échec à chaque série ? *(recherche)* | M02 | |
+| Les genoux peuvent-ils dépasser les orteils au squat ? *(recherche)* | M12 | |
+| Faut-il mettre une cale sous les talons au squat ? *(recherche)* | M12 | |
+| Squat barre haute ou barre basse : que choisir quand on débute ? *(recherche)* | M12 | |
+| Le squat fait-il travailler les ischio-jambiers ? *(recherche)* | M04 | |
+| Faut-il commencer par le goblet squat avant la barre ? *(recherche)* | M04 | |
+| Le squat suffit-il pour muscler les fessiers ? *(recherche)* | M06 | |
 
 ## Nutrition
 
