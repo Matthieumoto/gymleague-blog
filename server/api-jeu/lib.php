@@ -9,16 +9,15 @@ const SCORES_GUARD = "<?php exit; ?>\n";
 const SCORES_TOP = 10;
 const SCORES_MAX_PLAYERS = 2000;
 const SCORES_MIN_INTERVAL_S = 20;
-const SCORES_NEW_PER_HOUR = 5;
 const SCORES_MAX_KG = 1.0e80;
 const SCORES_MAX_COUNT = 1000000000;
-const SCORES_NEW_PER_HOUR_ALL = 30;
+const SCORES_AUTO_NAMES = 9000; // « Athlète 1000 » à « Athlète 9999 », plus que SCORES_MAX_PLAYERS
 const SCORES_RETENTION_S = 90 * 86400;
 const SCORES_EVICT_IDLE_S = 7 * 86400;
 
 function scores_empty_store(): array
 {
-    return ['salt' => bin2hex(random_bytes(16)), 'players' => [], 'signups' => [], 'gone' => []];
+    return ['salt' => bin2hex(random_bytes(16)), 'players' => [], 'gone' => []];
 }
 
 function scores_valid_id($id): bool
@@ -49,29 +48,12 @@ function scores_clean(array $in): ?array
     return array_merge(['name' => $name, 'totalKg' => (float) $kg], $counts);
 }
 
-/** Seau anti-abus : adresse IPv4 entière, ou préfixe /64 pour l'IPv6 (un abonné en possède des milliards). */
-function scores_ip_bucket(string $ip): string
-{
-    if (filter_var($ip, FILTER_VALIDATE_IP) === false) {
-        return 'invalid';
-    }
-    $bin = inet_pton($ip);
-    if (strlen($bin) === 4) {
-        return $ip;
-    }
-    if (substr($bin, 0, 12) === str_repeat("\0", 10) . "\xff\xff") {
-        return inet_ntop(substr($bin, 12)); // ::ffff:1.2.3.4 = 1.2.3.4
-    }
-
-    return bin2hex(substr($bin, 0, 8)) . '/64';
-}
-
-/** Retire ce qui est périmé : scores abandonnés, anciens effacements, empreintes IP de plus d'une heure. */
+/** Retire ce qui est périmé : scores abandonnés, anciens effacements. */
 function scores_prune(array $store, int $now): array
 {
     $store['players'] = array_filter($store['players'], static fn(array $p): bool => $now - $p['at'] <= SCORES_RETENTION_S);
     $store['gone'] = array_filter($store['gone'], static fn(int $at): bool => $now - $at <= SCORES_RETENTION_S);
-    $store['signups'] = array_values(array_filter($store['signups'], static fn(array $s): bool => $now - $s['at'] < 3600));
+    unset($store['signups']); // empreintes d'adresses IP d'avant les comptes
 
     return $store;
 }
@@ -92,39 +74,81 @@ function scores_name_taken(array $players, string $key, string $name): bool
     return false;
 }
 
-/** Nouvelle inscription : 200 (place réservée), 429 (trop d'inscriptions) ou 503 (classement plein). */
-function scores_signup(array $store, string $ip, int $now): array
+/** Nom neutre d'un joueur connecté qui n'a pas choisi de pseudo : jamais son prénom, stable pour un même joueur. */
+function scores_auto_name(array $players, string $key): string
 {
-    $who = hash('sha256', $store['salt'] . scores_ip_bucket($ip));
-    $mine = array_filter($store['signups'], static fn(array $s): bool => $s['who'] === $who);
-    if (count($store['signups']) >= SCORES_NEW_PER_HOUR_ALL || count($mine) >= SCORES_NEW_PER_HOUR) {
-        return [429, $store];
-    }
-    if (count($store['players']) >= SCORES_MAX_PLAYERS) {
-        $ages = array_map(static fn(array $p): int => $p['at'], $store['players']);
-        asort($ages);
-        $oldest = array_key_first($ages);
-        if ($now - $ages[$oldest] < SCORES_EVICT_IDLE_S) {
-            return [503, $store];
+    $start = hexdec(substr($key, 0, 7));
+    for ($i = 0; $i < SCORES_AUTO_NAMES; $i++) {
+        $name = 'Athlète ' . (1000 + ($start + $i) % SCORES_AUTO_NAMES);
+        if (!scores_name_taken($players, $key, $name)) {
+            return $name;
         }
-        unset($store['players'][$oldest]);
     }
-    $store['signups'][] = ['who' => $who, 'at' => $now];
+    throw new RuntimeException('Plus de nom automatique libre');
+}
 
-    return [200, $store];
+/** Place pour un nouveau joueur : le plus ancien inactif part si le classement est plein, null si tous sont actifs. */
+function scores_make_room(array $store, int $now): ?array
+{
+    if (count($store['players']) < SCORES_MAX_PLAYERS) {
+        return $store;
+    }
+    $ages = array_map(static fn(array $p): int => $p['at'], $store['players']);
+    asort($ages);
+    $oldest = array_key_first($ages);
+    if ($now - $ages[$oldest] < SCORES_EVICT_IDLE_S) {
+        return null;
+    }
+    unset($store['players'][$oldest]);
+
+    return $store;
+}
+
+/** Secret partagé avec l'espace membre (includes/games_board.php du dépôt de l'app), hors dépôt. Null s'il manque. */
+function scores_secret(string $file): ?string
+{
+    $conf = is_file($file) ? require $file : null;
+    $secret = is_array($conf) ? ($conf['secret'] ?? null) : null;
+
+    return is_string($secret) && preg_match('/^[a-f0-9]{64}$/D', $secret) === 1 ? $secret : null;
+}
+
+/** L'identifiant vient-il de l'espace membre ? Null : impossible à vérifier (secret absent). */
+function scores_is_member(array $input, ?string $secret): ?bool
+{
+    if ($secret === null) {
+        return null;
+    }
+    $id = $input['id'] ?? null;
+    $proof = $input['proof'] ?? null;
+
+    return scores_valid_id($id) && is_string($proof)
+        && hash_equals(hash_hmac('sha256', "bench-classement|preuve|{$id}", $secret), $proof);
+}
+
+/** Joueurs qui se sont opposés à l'affichage : retirés, et leur retour est refusé (410) tant qu'ils sont dans la liste. */
+function scores_without(array $store, array $keys, int $now): array
+{
+    $listed = array_fill_keys(array_map('strval', $keys), $now);
+
+    return array_merge($store, [
+        'players' => array_diff_key($store['players'], $listed),
+        'gone' => $listed + $store['gone'],
+    ]);
 }
 
 /**
  * Applique une demande (envoi ou suppression) sans modifier $store.
  *
+ * @param ?bool $member voir scores_is_member() ; exigé pour une première inscription seulement (anciens onglets tolérés)
  * @return array{0:int,1:array} code HTTP et nouveau stockage (l'original si rien ne change)
  */
-function scores_apply(array $store, array $input, string $ip, int $now): array
+function scores_apply(array $store, array $input, ?bool $member, int $now): array
 {
     if (!scores_valid_id($input['id'] ?? null)) {
         return [400, $store];
     }
-    // Ni l'identifiant du joueur ni son adresse ne sont conservés : seulement leurs empreintes.
+    // L'identifiant du joueur n'est pas conservé : seulement son empreinte.
     $key = hash('sha256', $input['id']);
     $next = scores_prune($store, $now);
     if (($input['action'] ?? null) === 'delete') {
@@ -139,44 +163,59 @@ function scores_apply(array $store, array $input, string $ip, int $now): array
     if (isset($next['gone'][$key])) {
         return [410, $store];
     }
-    $score = scores_clean($input);
+    if (!isset($next['players'][$key]) && $member !== true) {
+        return [$member === null ? 503 : 403, $store];
+    }
+    // Ancien pseudo de ce navigateur (d'avant les comptes) : son inscription passe sur le compte, jamais en double.
+    $old = $input['replaces'] ?? null;
+    $oldKey = scores_valid_id($old) && $old !== $input['id'] ? hash('sha256', $old) : '';
+    $legacy = $next['players'][$oldKey] ?? null;
+    if ($legacy !== null) {
+        unset($next['players'][$oldKey]);
+        $next['gone'][$oldKey] = $now;
+    }
+    $known = $next['players'][$key] ?? null;
+    $named = array_key_exists('name', $input);
+    $score = scores_clean($named ? $input : array_merge($input, [
+        'name' => $known['name'] ?? $legacy['name'] ?? scores_auto_name($next['players'], $key),
+    ]));
     if ($score === null) {
         return [400, $store];
     }
     if (scores_name_taken($next['players'], $key, $score['name'])) {
         return [409, $store];
     }
-    if (isset($next['players'][$key])) {
-        if ($now - $next['players'][$key]['at'] < SCORES_MIN_INTERVAL_S) {
-            return [429, $store];
-        }
-    } else {
-        [$status, $next] = scores_signup($next, $ip, $now);
-        if ($status !== 200) {
-            return [$status, $store];
+    $renames = $known !== null && $known['name'] !== $score['name'];
+    if ($known !== null && $legacy === null && $now - ($renames ? $known['named'] ?? 0 : $known['at']) < SCORES_MIN_INTERVAL_S) {
+        return [$named ? 429 : 200, $store]; // sans pseudo envoyé : simple rechargement de la page, rien à écrire
+    }
+    if ($known === null && $legacy === null) {
+        $next = scores_make_room($next, $now);
+        if ($next === null) {
+            return [503, $store];
         }
     }
-    $next['players'][$key] = array_merge($score, ['at' => $now]);
+    $next['players'][$key] = array_merge($known ?? [], $score, ['at' => $now], $renames ? ['named' => $now] : []);
 
     return [200, $next];
 }
 
-/** Ce que tout le monde peut voir : totaux et dix premiers. */
-function scores_public(array $store): array
+/** Ce que tout le monde peut voir : totaux et dix premiers. Avec l'identifiant d'un joueur : aussi sa propre place (« me »). */
+function scores_public(array $store, ?string $id = null): array
 {
-    $players = array_values($store['players']);
-    usort($players, static fn(array $a, array $b): int => $b['totalKg'] <=> $a['totalKg']);
+    $ranked = $store['players'];
+    uasort($ranked, static fn(array $a, array $b): int => $b['totalKg'] <=> $a['totalKg']);
+    $players = array_values($ranked);
+    $line = static fn(array $p): array => ['name' => $p['name'], 'totalKg' => $p['totalKg'], 'records' => $p['records']];
+    $place = $id === null ? false : array_search(hash('sha256', $id), array_map('strval', array_keys($ranked)), true);
 
-    return [
+    return array_merge([
         'players' => count($players),
         'totalKg' => (float) array_sum(array_column($players, 'totalKg')),
         'records' => (int) array_sum(array_column($players, 'records')),
         'crates' => (int) array_sum(array_column($players, 'crates')),
-        'top' => array_map(
-            static fn(array $p): array => ['name' => $p['name'], 'totalKg' => $p['totalKg'], 'records' => $p['records']],
-            array_slice($players, 0, SCORES_TOP),
-        ),
-    ];
+        'top' => array_map($line, array_slice($players, 0, SCORES_TOP)),
+    ], $place === false ? [] : ['me' => ['rank' => $place + 1] + $line($players[$place])]);
 }
 
 function scores_decode(string $raw): array

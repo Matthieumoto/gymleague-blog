@@ -20,6 +20,7 @@ export function newOperationId() {
 export function createAccountApi({ fetchImpl = globalThis.fetch?.bind(globalThis), base = apiBase(), timeoutMs = TIMEOUT_MS } = {}) {
   let csrf = '';
   let accountRef = '';
+  let board = null; // identité du classement { id, proof }, en mémoire seulement
 
   async function call(path, { method = 'GET', body = null, keepalive = false } = {}) {
     const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
@@ -52,9 +53,11 @@ export function createAccountApi({ fetchImpl = globalThis.fetch?.bind(globalThis
       if (r.status !== 200 || !r.data?.ok) return { error: true, status: r.status };
       csrf = r.data.csrf ?? '';
       accountRef = r.data.accountRef ?? '';
+      board = r.data.board ?? null;
       return { authenticated: r.data.authenticated === true, accountRef, serverNow: r.data.serverNow };
     },
     get accountRef() { return accountRef; },
+    get board() { return board; },
     summary: () => call('summary.php'),
     load: (game) => call(`load.php?game=${encodeURIComponent(game)}`),
     start: (body) => call('start.php', { method: 'POST', body }),

@@ -7,7 +7,7 @@ import { createInitialState, barWeight, muscleBuild, gearFlags, withMuted, kgPer
 import { unlockedOutfitIds, newlyUnlockedOutfits } from './outfits.js';
 import { rankFor } from './ranks.js';
 import { serialize } from './save.js';
-import { createAccountApi, newOperationId } from './account-api.js';
+import { createAccountApi, newOperationId } from './account-api.js?v=2'; // v=2 : apporte api.board, jamais une copie en cache d'avant
 import { createGate } from './account-ui.js';
 import { enterGame, stateFromServer, deviceLabel, GAME } from './enter.js';
 import { createSync } from './sync.js';
@@ -37,7 +37,7 @@ import { rewardLabel } from './rewards.js';
 import { formatKg, formatMult, formatTrophies } from './format.js';
 import { trophyBonus } from './rebirth.js';
 import { CHAPTERS } from './story.js';
-import { initDashboard } from './dashboard-ui.js';
+import { initDashboard } from './classement-ui.js'; // dashboard-*.js ne servent plus qu'aux main.js encore en cache
 
 const COACH_CHEER_MS = 380;
 const REDUCED_AMPLITUDE = 0.3;
@@ -460,7 +460,7 @@ function start() {
   const gain = loaded.offline;
   if (gain && gain.seconds >= OFFLINE_MIN_ANNOUNCE_SECONDS) showAway(gain, () => setTimeout(offerCalendar, 0)); else offerCalendar();
   syncEntitlements();
-  initDashboard({ root: doc.getElementById('dashboard'), getState: () => ctrl.state });
+  initDashboard({ root: doc.getElementById('dashboard'), getState: () => ctrl.state, member: api.board });
   requestAnimationFrame(frame);
 }
 
