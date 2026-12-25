@@ -224,13 +224,13 @@ test('static : le sitemap sans static/ reste inchangé', function (): void {
     assert_not_contains('/jeu/', $plan['files']['sitemap.xml']);
 });
 
-test('en-tête : lien « Jouer » vers /jeu/ en haut à droite, sur toutes les pages HTML générées', function (): void {
+test('en-tête : lien « Jouer » vers Mes jeux en haut à droite, sur toutes les pages HTML générées', function (): void {
     $files = plan_with_static(make_static_dir(STATIC_GAME_FILES))['files'];
     $pages = array_filter(array_keys($files), fn (string $path): bool => str_ends_with($path, '.html') && !str_starts_with($path, 'jeu/'));
     assert_true(count($pages) > 1, 'plusieurs pages générées');
     foreach ($pages as $path) {
         $html = $files[$path];
-        assert_true(preg_match('~<ul class="nav-list">.*<li class="nav-game"><a href="/jeu/">Jouer</a></li>\s*<li class="nav-member"><a href="https://app.gymleague.fr">Espace membre</a></li>\s*</ul>~s', $html) === 1, "Jouer puis Espace membre, en fin de navigation : $path");
+        assert_true(preg_match('~<ul class="nav-list">.*<li class="nav-game"><a href="https://app.gymleague.fr/mes-jeux.php">Jouer</a></li>\s*<li class="nav-member"><a href="https://app.gymleague.fr">Espace membre</a></li>\s*</ul>~s', $html) === 1, "Jouer puis Espace membre, en fin de navigation : $path");
     }
 });
 
@@ -239,15 +239,15 @@ const STATIC_GAMES_FILES = STATIC_GAME_FILES + [
     'jeux/gym-tycoon/index.html' => "<!doctype html><title>Gym Tycoon</title>\n",
 ];
 
-test('en-tête : avec le catalogue, « Jeux » vers /jeux/ remplace « Jouer », sur toutes les pages HTML générées', function (): void {
+test('en-tête et pied de page : avec le catalogue aussi, « Jouer » mène à Mes jeux, sur toutes les pages HTML générées', function (): void {
     $files = plan_with_static(make_static_dir(STATIC_GAMES_FILES))['files'];
     $pages = array_filter(array_keys($files), fn (string $path): bool => str_ends_with($path, '.html') && !str_starts_with($path, 'jeu/') && !str_starts_with($path, 'jeux/'));
     assert_true(count($pages) > 1, 'plusieurs pages générées');
     foreach ($pages as $path) {
         $html = $files[$path];
-        assert_true(preg_match('~<ul class="nav-list">.*<li class="nav-game"><a href="/jeux/">Jeux</a></li>\s*<li class="nav-member">~s', $html) === 1, "Jeux dans la navigation : $path");
-        assert_not_contains('>Jouer</a></li>', preg_replace('~<section class="section bloc-jeu".*?</section>~s', '', $html));
-        assert_contains('<li><a href="/jeux/">Jeux</a></li>', $html);   // pied de page
+        assert_true(preg_match('~<ul class="nav-list">.*<li class="nav-game"><a href="https://app.gymleague.fr/mes-jeux.php">Jouer</a></li>\s*<li class="nav-member">~s', $html) === 1, "Jeux dans la navigation : $path");
+        assert_not_contains('>Jeux</a></li>', $html);
+        assert_contains('<li><a href="https://app.gymleague.fr/mes-jeux.php">Jouer</a></li>', $html);   // pied de page
     }
 });
 
@@ -258,14 +258,14 @@ test('sitemap : le catalogue /jeux/ est listé, la démo /jeux/gym-tycoon/ (en d
     assert_not_contains('gym-tycoon', $sitemap);
 });
 
-test('en-tête : pas de catalogue généré → « Jouer » vers /jeu/ conservé, jamais de lien /jeux/ mort', function (): void {
+test('en-tête : pas de catalogue généré → « Jouer » vers Mes jeux, jamais de lien /jeux/ mort', function (): void {
     $files = plan_with_static(make_static_dir(STATIC_GAME_FILES))['files'];
     foreach ($files as $path => $html) {
         if (str_ends_with($path, '.html') && !str_starts_with($path, 'jeu/')) {
             assert_not_contains('href="/jeux/"', $html);
         }
     }
-    assert_contains('<li class="nav-game"><a href="/jeu/">Jouer</a></li>', $files['index.html']);
+    assert_contains('<li class="nav-game"><a href="https://app.gymleague.fr/mes-jeux.php">Jouer</a></li>', $files['index.html']);
 });
 
 test('en-tête : lien « Espace membre » vers app.gymleague.fr sur toutes les pages HTML, avec ou sans jeu', function (): void {
@@ -291,6 +291,7 @@ test('en-tête : pas de lien vers le jeu sans jeu/index.html dans la sortie', fu
         foreach ($files as $path => $html) {
             if (str_ends_with($path, '.html')) {
                 assert_not_contains('href="/jeu/"', $html);
+                assert_not_contains('mes-jeux.php', $html);
                 assert_not_contains('nav-game', $html);
             }
         }
