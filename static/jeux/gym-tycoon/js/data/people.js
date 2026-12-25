@@ -28,9 +28,9 @@ export const FIRST_NAMES = Object.freeze([
   'Sandrine', 'Sébastien', 'Simon', 'Sofia', 'Solène', 'Sophie', 'Stéphane', 'Thomas', 'Tristan', 'Valentin', 'Valérie', 'Victor', 'Vincent', 'Virginie', 'Wassim', 'Yasmine', 'Yohan', 'Youssef', 'Yvette', 'Zakaria',
 ]);
 
-// En attendant le rameur, absent du catalogue : l'hybride fait des haltères, un poste que tout club peut acheter.
+// L'hybride fait des haltères, un poste que tout club peut acheter ; le rameur est une envie (WISHES), pas une exigence.
 const HYBRID_DUMBBELLS = Object.freeze({ need: 'dumbbells', min: 8, alts: Object.freeze({ kettlebells: 0.75 }) });
-// Besoins retirés des profils et leur remplaçant : les clients des anciennes parties suivent (sim/state.js, replaceOldNeeds).
+// Tant que le lot 1 est éteint, le rameur ne s'achète pas : les clients des anciennes parties prennent son remplaçant (sim/state.js, replaceOldNeeds).
 export const NEED_STAND_IN = Object.freeze({ rower: HYBRID_DUMBBELLS });
 
 // Profils de séance (les durées règlent le jeu ; ce ne sont pas des prescriptions sportives).
@@ -42,4 +42,8 @@ export const ARCHETYPES = Object.freeze({
   hybrid:   { label: 'Hybride découverte', steps: [{ need: 'run', min: 10, alts: { bike: 0.75 } }, HYBRID_DUMBBELLS, { need: 'carry', min: 10, required: true }], patienceMin: 7, limitMin: 50 },
   carry:    { label: 'Portage', steps: [{ need: 'carry', min: 15, required: true, alts: { kettlebells: 0.75, dumbbells: 0.75 } }], patienceMin: 8, limitMin: 45 },
 });
+// Machines du lot 1 : part des nouveaux clients (en %) qui les veulent après les missions (sim/wishes.js). Jamais obligatoire, et un autre poste
+// dépanne. instead : l'étape remplacée ; sans lui, l'étape s'ajoute à la fin.
+const wish = (percent, need, alts, instead = null) => Object.freeze({ percent, instead, step: Object.freeze({ need, min: 8, alts: Object.freeze(alts) }) });
+export const WISHES = Object.freeze({ hybrid: wish(60, 'rower', { bike: 0.75, dumbbells: 0.75 }, 'dumbbells'), runner: wish(40, 'rower', { bike: 0.75 }), carry: wish(50, 'pull', { lat: 0.75, dumbbells: 0.75 }) });
 export const ARCH_ORDER = Object.freeze(['runner', 'runner_strict', 'bike', 'upper', 'hybrid', 'carry', 'upper', 'runner']);

@@ -1,6 +1,7 @@
 // S'entraîner sur ses propres machines (règles R1 à R3). La série en cours vit en mémoire (façade), jamais dans la sauvegarde ; à la fin, ce qui est
 // fait entre dans le corps, et parfois dans la réputation. L'interface mesure la justesse de chaque répétition ; ici elle est bornée, puis comptée.
 // Un client passe avant : la simulation ne sait pas que le héros est sur la machine, rien ne change pour les visiteurs. Aucun tirage.
+import { covered } from './duty.js';
 import { EXERCISES, REPS, JUDGE, WINDOW, LOADS, LAYERS, STATS, TRAIN_TEXT } from '../data/training.js';
 import { DEFS } from '../data/catalog.js';
 import { fmt } from '../data/texts.js';
@@ -18,7 +19,7 @@ export const exerciseOf = (def) => (Object.hasOwn(EXERCISES, def ?? '') ? EXERCI
 // --- Machines possibles ------------------------------------------------------------------------------------------------------
 // Quelqu'un attend le joueur, main levée ou au comptoir : ce n'est pas un creux.
 const CALLING = F(['counter_wait', 'counter_return', 'wait_decision']);
-const called = (state) => Object.values(state.visitors).some((v) => CALLING.includes(v.state) && (v.state === 'wait_decision' ? v.askPlayer : v.counterWait > 0));
+const called = (state) => Object.values(state.visitors).some((v) => CALLING.includes(v.state) && (v.state === 'wait_decision' ? v.askPlayer : v.counterWait > 0 && !covered(state, v)));
 // Un client veut cette machine : il s'en sert, il y va, il l'attend, ou elle lui est réservée. La série finit sa répétition et s'arrête.
 export const wantedBy = (state, itemId) => { const it = state.items.find((i) => i.id === itemId); return Boolean(it) && (Boolean(it.occ) || (it.queue ?? []).length > 0 || Boolean(reservedAgainst(state, it, null))); };
 export function trainBlock(state, itemId, { held = null } = {}) {

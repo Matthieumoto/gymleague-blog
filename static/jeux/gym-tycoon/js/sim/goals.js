@@ -63,7 +63,7 @@ function usual(state) {
 }
 function eveningGain(state) {
   const last = state.closedDays.slice(-EVENING.days).map((d) => state.report?.[d]).filter(Boolean); if (!last.length) return 0;
-  return last.reduce((a, r) => a + r.collected + r.fixed + r.consumables, 0) / last.length;
+  return last.reduce((a, r) => a + r.collected + r.fixed + r.consumables + (r.salaries ?? 0), 0) / last.length;
 }
 
 // --- Mesures ------------------------------------------------------------------------------------------------------------------

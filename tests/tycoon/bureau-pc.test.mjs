@@ -10,7 +10,7 @@ test('PC : il prend toute la page, arrête le temps, et se referme avant de rend
   await bureau(await kitDemande(), (t) => {
     assert.deepEqual([t.sheets.kind, t.sheets.closable, t.game.paused, t.pc.covers, t.pc.el.hidden, t.root.hidden], ['pc', true, true, true, false, true]);
     assert.deepEqual([t.pc.el.getAttribute('role'), t.pc.el.getAttribute('aria-modal'), t.pc.el.getAttribute('aria-label')], ['dialog', 'true', 'PC du bureau']);
-    assert.deepEqual([t.desk.querySelectorAll('.pc-icon').map((b) => b.getAttribute('data-app')), t.dock.querySelectorAll('.pc-icon').length], [APPS, 8]); assert.equal(t.$('.fp-monitor-screen').children.length, 0, 'aucune fenêtre au départ');
+    assert.deepEqual([t.desk.querySelectorAll('.pc-icon').map((b) => b.getAttribute('data-app')), t.dock.querySelectorAll('.pc-icon').length], [APPS, APPS.length]); assert.equal(t.$('.fp-monitor-screen').children.length, 0, 'aucune fenêtre au départ');
     t.image(); assert.match(t.$('.pc-bar').textContent, /Les Forges.*Bureau.*Jour 1, avant l’ouverture.*600,00.*Se lever/s); assert.equal(t.$('.pc-step').hidden, true, 'la carte de mission suffit');
     const stand = t.$('.fp-monitor-stand'); assert.match(stand.textContent, /Se lever.*Échap/); stand.click();
     assert.deepEqual([t.sheets.kind, t.game.paused, t.pc.covers, t.pc.el.hidden, t.log.ferme], [null, false, false, false, 0], 'le bureau s’efface d’abord');
@@ -39,15 +39,15 @@ test('PC : étape hors du PC : ni bouton, ni pastille, focus sur Aujourd’hui ;
 
 test('PC : plusieurs fenêtres, premier plan, réduire, agrandir, rouvrir ; la session les garde', async () => {
   await bureau(await etatApresQ03(), (t) => {
-    for (const id of APPS) t.dockIcone(id).click(); assert.equal(t.$('.fp-monitor-screen').children.length, 8);
+    for (const id of APPS) t.dockIcone(id).click(); assert.equal(t.$('.fp-monitor-screen').children.length, APPS.length);
     const actives = () => t.$$('.pc-win').filter((w) => w.dataset.active === 'true').map((w) => w.getAttribute('data-app')); assert.deepEqual(actives(), ['settings']);
     for (const w of t.$$('.pc-win')) { assert.equal(w.getAttribute('role'), 'region'); assert.ok(w.getAttribute('aria-label').length > 3); assert.ok(w.querySelector('.pc-win-body').textContent.length > 10, 'jamais vide'); }
     t.win('catalog').fire('pointerdown', { button: 0 }); assert.deepEqual(actives(), ['catalog']); t.image(); assert.equal(t.$('.pc-active').textContent, 'Catalogue');
-    t.dockIcone('catalog').click(); assert.equal(t.$$('.pc-win').length, 8, 'pas de deuxième fenêtre');
+    t.dockIcone('catalog').click(); assert.equal(t.$$('.pc-win').length, APPS.length, 'pas de deuxième fenêtre');
     t.win('catalog').querySelector('.pc-win-min').click(); assert.deepEqual(actives(), ['settings']); t.timers.run(300); assert.equal(t.win('catalog').hidden, true); meme(t.focus(), t.dockIcone('catalog')); assert.match(t.dockIcone('catalog').getAttribute('aria-label'), /ouverte/);
     t.icone('catalog').click(); assert.equal(t.win('catalog').hidden, false); assert.deepEqual(actives(), ['catalog']);
     const zoom = t.win('catalog').querySelector('.pc-win-zoom'); zoom.click(); assert.equal(t.win('catalog').dataset.max, 'true'); assert.match(zoom.textContent, /Rétablir/); assert.equal(t.win('catalog').style.width, '79rem'); zoom.click(); assert.equal(t.win('catalog').style.width, '64rem');
-    t.sheets.close(); t.timers.run(400); t.sheets.open('pc'); assert.equal(t.$$('.pc-win').length, 8, 'on se rassoit : les fenêtres sont là'); meme(t.focus(), t.dockIcone('today'), 'des fenêtres couvrent le bureau : focus au Dock');
+    t.sheets.close(); t.timers.run(400); t.sheets.open('pc'); assert.equal(t.$$('.pc-win').length, APPS.length, 'on se rassoit : les fenêtres sont là'); meme(t.focus(), t.dockIcone('today'), 'des fenêtres couvrent le bureau : focus au Dock');
   });
 });
 
@@ -93,7 +93,7 @@ test('Catalogue : acheter le kit, la carte le dit, la caisse suit, l’étape su
 test('Catalogue : trop cher, déjà acheté, vélo achetable ; images gardées ; rayons ; refus de la simulation dit tel quel', async () => {
   const g = await etatApresQ03(); g.state.flags.catalogOpen = true;
   await bureau(g, (t) => {
-    t.icone('catalog').click(); assert.equal(t.$$('.pc-card').length, 20); meme(t.carte('treadmill_new'), null, 'le tapis neuf n’est plus en boutique'); assert.match(t.carte('pec_fly_buy').textContent, /Il manque 45,00/); meme(t.carte('pec_fly_buy').querySelector('button'), null); assert.match(t.carte('lot_cardio').textContent, /Vélo droit/); assert.ok(t.carte('lot_cardio').querySelector('button'), 'le vélo s’achète');
+    t.icone('catalog').click(); assert.equal(t.$$('.pc-card').length, 24); meme(t.carte('treadmill_new'), null, 'le tapis neuf n’est plus en boutique'); assert.match(t.carte('pec_fly_buy').textContent, /Il manque 45,00/); meme(t.carte('pec_fly_buy').querySelector('button'), null); assert.match(t.carte('lot_cardio').textContent, /Vélo droit/); assert.ok(t.carte('lot_cardio').querySelector('button'), 'le vélo s’achète');
     const images = t.log.images; const ordre = t.$$('.pc-card').map((c) => c.getAttribute('data-offer')); t.carte('treadmill_refurb').querySelector('button').click(); t.timers.run(1000);
     assert.deepEqual(t.$$('.pc-card').map((c) => c.getAttribute('data-offer')), ordre, 'rien ne bouge'); assert.equal(t.log.images, images, 'aucune image redemandée'); assert.match(t.carte('treadmill_refurb').textContent, /1 en stock.*Il manque 85,00/s); assert.equal(g.state.inventory.length, 1);
     t.bouton('catalog', 'Services').click(); assert.deepEqual(t.$$('.pc-card').map((c) => c.getAttribute('data-offer')).sort(), ['lockers_mod', 'wc_kit']); t.bouton('catalog', 'Tout').click();

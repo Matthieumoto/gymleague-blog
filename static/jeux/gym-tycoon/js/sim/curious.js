@@ -2,6 +2,7 @@
 // concerne se tire à part (sim/rng.js sideDice) : les autres arrivées de la soirée restent les mêmes, au caractère près. Leur identifiant les
 // distingue (« e12_1 », premier curieux du jour 12) : aucun champ de plus dans la sauvegarde.
 import { ARCHETYPES, ARCH_ORDER, FIRST_NAMES } from '../data/people.js';
+import { stepsFor } from './wishes.js';
 import { EXERCISES } from '../data/training.js';
 import { DEFS } from '../data/catalog.js';
 import { CURIOUS } from '../data/reputation.js';
@@ -44,7 +45,7 @@ export function curiousArrivals(state, expected, { make, arrivalAt, nameFrom }) 
     const t = freeHour(state, arrivalAt(nextFloat(dice)), times); if (t === null) break; times.push(t);
     const name = nameFrom(hashOf(state.seed, 'prénom', id) % FIRST_NAMES.length, tonight); tonight.push(id);
     state.people[id] = make({ id, name, limitMin: a.limitMin, patienceMin: a.patienceMin, refMin: 12, acceptAlt: key !== 'runner_strict' && key !== 'upper', rotate: key === 'upper' || key === 'hybrid', budgetCents: 4500,
-      fidelity: nextFloat(dice) < 0.4 ? 'fidele' : 'moyen', writes: nextFloat(dice) < 0.35, steps: a.steps, archetype: key, freq: nextInt(dice, 6, 12) });
+      fidelity: nextFloat(dice) < 0.4 ? 'fidele' : 'moyen', writes: nextFloat(dice) < 0.35, steps: stepsFor(state, id, key, (need) => posed(state).some((i) => DEFS[i.def].provides[need])), archetype: key, freq: nextInt(dice, 6, 12) });
     out.push({ t, personId: id });
   }
   return out;

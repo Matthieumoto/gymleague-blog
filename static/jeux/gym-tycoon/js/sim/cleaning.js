@@ -45,7 +45,7 @@ const AT_LOCKERS = Object.freeze(['dressing', 'to_locker_back']);
 const lockersBusy = (state, it, going) => Object.values(state.visitors).some((v) => v.lockerId === it.id && (AT_LOCKERS.includes(v.state) || (!going && v.state === 'to_locker')));
 
 // Pourquoi on ne peut pas essuyer maintenant (code de RENOV_TEXT), ou null. going : geste commencé, seul un client qui s'installe l'arrête.
-function wipeBlock(state, it, going) {
+export function wipeBlock(state, it, going) {
   if (it.def === 'wc') {
     if (it.closed || it.leak) return 'closed';
     const F = state.quests.flags; return F.cleanWc && F.cleanSink ? null : 'first_water';      // l'étape « Nettoie les WC » passe d'abord

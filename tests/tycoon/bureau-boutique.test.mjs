@@ -22,7 +22,7 @@ test('boutique : l’état affiché d’une offre dit la même chose que la règ
     if (v.state === 'short') { assert.equal(v.missing, essai.short, `${nom}, ${o.id}`); assert.ok(v.share >= 0 && v.share < 1); }
     if (['done', 'off'].includes(v.state)) assert.ok(v.reason.length > 3, `${o.id} : une raison est écrite`);
   }
-  assert.ok(vus > 80); assert.ok(Object.keys(OFFERS).length === 21);
+  assert.ok(vus > 80); assert.ok(Object.keys(OFFERS).length === 27);
 });
 
 test('boutique : nom court, apport tiré du catalogue, emprise au sol, étiquettes', async () => {
@@ -48,14 +48,14 @@ test('boutique : l’étape demande une offre, jamais en Q07 (la réponse est da
 test('boutique : ordre à l’ouverture (demandées, achetables, trop chères, déjà achetées), figé ensuite ; rayons', async () => {
   const { shelf, SHELVES } = await T(); const g = await etatApresQ03(); const s = g.state; s.flags.catalogOpen = true;
   const debut = shelf(s, { objective: g.objective() }); const etats = debut.map((v) => v.state); const rang = { buy: 1, short: 2, done: 3, off: 3 };
-  assert.deepEqual(etats.map((e) => rang[e]), [...etats.map((e) => rang[e])].sort()); assert.equal(debut.length, 20);
+  assert.deepEqual(etats.map((e) => rang[e]), [...etats.map((e) => rang[e])].sort()); assert.equal(debut.length, 24);
   g.buy('treadmill_refurb', 'r1'); const apres = shelf(s, { objective: g.objective(), order: debut.map((v) => v.id) });
   assert.deepEqual(apres.map((v) => v.id), debut.map((v) => v.id), 'aucune carte ne bouge après un achat'); assert.notDeepEqual(apres.map((v) => v.state), etats);
   assert.deepEqual(SHELVES.map((r) => r.label), ['Tout', 'Cardio', 'Charges libres', 'Machines', 'Services']);
   const dans = (id) => debut.filter((v) => SHELVES.find((r) => r.id === id).has(v)).map((v) => v.id);
   assert.ok(dans('cardio').includes('treadmill_refurb') && dans('cardio').includes('lot_cardio')); assert.ok(dans('free').includes('carry_kit') && dans('free').includes('bench_kit'));
-  assert.deepEqual(dans('services').sort(), ['lockers_mod', 'wc_kit']); assert.deepEqual(dans('machines').sort(), ['lat_pulldown_buy', 'leg_curl_buy', 'pec_fly_buy']);
-  const rayons = SHELVES.slice(1).flatMap((r) => dans(r.id)); assert.equal(new Set(rayons).size, rayons.length, 'une offre, un rayon'); assert.equal(rayons.length, 14);
+  assert.deepEqual(dans('services').sort(), ['lockers_mod', 'wc_kit']); assert.deepEqual(dans('machines').sort(), ['cable_station_buy', 'lat_pulldown_buy', 'leg_curl_buy', 'pec_fly_buy']);
+  const rayons = SHELVES.slice(1).flatMap((r) => dans(r.id)); assert.equal(new Set(rayons).size, rayons.length, 'une offre, un rayon'); assert.equal(rayons.length, 18);
 });
 
 test('boutique : première étape du kit, l’offre demandée passe devant', async () => {

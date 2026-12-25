@@ -40,7 +40,7 @@ export const WC_SCREENS = Object.freeze([
 // Hauteur visée des machines posées (m) : la cible est leur emprise au sol sur cette hauteur.
 export const ITEM_HEIGHT = Object.freeze({
   bench: 1.2, dumbbell_rack: 1.0, bike_upright: 1.3, kettlebell_rack: 0.9, carry_lane: 0.02, treadmill: 1.45,
-  lockers: 1.9, pec_fly: 2.0, lat_pulldown: 2.2, leg_curl: 1.3, wc: 2.3,
+  lockers: 1.9, pec_fly: 2.0, lat_pulldown: 2.2, leg_curl: 1.3, wc: 2.3, cable_station: 2.15, rower: 1.1, pullup_bar: 2.27, incline_bench: 1.41,
   water_fountain: 1.4, wait_bench: 0.5, bin: 0.75, wall_mirror: 1.95, plant: 1.3, vending: 1.85,
 });
 export const DEFAULT_ITEM_HEIGHT = 1.2;

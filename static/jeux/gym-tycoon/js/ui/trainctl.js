@@ -22,7 +22,7 @@ const LOOK = Object.freeze({ yaw: 0.95, up: 0.55, down: 0.6, rad: 0.0016 });    
 const NOTE = Object.freeze({ from: 3, soft: 2, tight: 7 });      // rang de la première note juste, de celle d'un « presque », et de ce qu'ajoute une zone étroite réussie
 const PACE = Object.freeze({ idle: 0.4, breathe: 0.12, ease: 2.4, least: 0.72, most: 1.35 });      // allure au cardio : avant la série, en plus sur l'inspiration, 1/s, bornes
 const FEET = Object.freeze(['treadmill', 'carry_lane']);
-const STACKED = Object.freeze(['pec_fly', 'lat_pulldown', 'leg_curl', 'bench']);      // la fonte se pose en haut de la répétition
+const STACKED = Object.freeze(['pec_fly', 'lat_pulldown', 'leg_curl', 'bench', 'cable_station', 'incline_bench']);      // la fonte se pose en haut de la répétition
 const HOME = Object.freeze({ x: 0, y: 0, size: 1 });      // le rond au milieu : première répétition, série sans rythme, animations réduites
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
@@ -46,8 +46,8 @@ export function createTrainControl({ game, renderer, shell, fp, still = () => fa
   function begin(itemId) {
     if (job || renderer.view !== 'fp') return { ok: false, message: '' }; const info = game.trainView(itemId); if (!info.ok) return { ok: false, code: info.code, message: info.message };
     const item = game.state.items.find((i) => i.id === itemId); const { body } = fp; const from = { x: body.x, y: fp.eye.y, z: body.z, yaw: body.yaw, pitch: body.pitch }; renderer.tool?.set(null); hud.setTool(null); hud.clearFlash();
-    renderer.lift?.start({ def: info.def, itemId, item, from }); lingering = 0;
-    job = { itemId, def: info.def, info, load: picks.get(info.def) ?? info.load, phase: 'pick', k: 0, from, look: { yaw: 0, pitch: 0 }, beat: { ...REST, armed: false }, turn: 0, rate: 0, checked: 0, cool: 0, warm: 0, music: null, gauge: STILL, before: null, end: null, leaving: false, cardio: info.kind === 'cardio', aim: null, mark: 0, zone: null };
+    const sit = () => renderer.lift?.start({ def: info.def, itemId, item, from }) !== false; lingering = 0;
+    job = { itemId, def: info.def, info, load: picks.get(info.def) ?? info.load, phase: 'pick', k: 0, from, look: { yaw: 0, pitch: 0 }, beat: { ...REST, armed: false }, turn: 0, rate: 0, checked: 0, cool: 0, warm: 0, music: null, gauge: STILL, before: null, end: null, leaving: false, sit, seated: sit(), cardio: info.kind === 'cardio', aim: null, mark: 0, zone: null };
     setZone(); view.clearDots(); view.result(null); paintPick(); view.dial(true); view.show(true); doc.body.classList.add('training'); if (STACKED.includes(job.def)) audio.play(SOUNDS.CLOTH, { gain: 0.6 }); return { ok: true, message: '' };
   }
   // Se lever : la série en cours s'arrête, ce qui est fait compte. told : phrase à dire.
@@ -85,7 +85,8 @@ export function createTrainControl({ game, renderer, shell, fp, still = () => fa
   // La machine est-elle encore à nous ? Avant la série, on relit ; pendant, la façade arrête la série elle-même.
   function watch(dt) {
     if (job.phase === 'set') { if (!game.currentSet()) finish(game.lastSet); return; }
-    job.checked += dt; if (job.checked < CHECK_SEC) return; job.checked = 0; const info = game.trainView(job.itemId); if (!info.ok) { leave(info.message); return; }
+    job.checked += dt; if (job.checked < CHECK_SEC) return; job.checked = 0; if (!job.seated && job.sit()) { job.seated = true; job.k = 0; }      // son geste vient d'arriver : il s'installe
+    const info = game.trainView(job.itemId); if (!info.ok) { leave(info.message); return; }
     const changed = job.stale || info.fatigue.text !== job.info.fatigue.text || info.loads.some((l, i) => l.text !== job.info.loads[i].text); job.info = info; job.stale = false; if (changed) { setZone(); paintPick(); }
   }
   function rhythm(dt, playing) {

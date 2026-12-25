@@ -44,7 +44,7 @@ export function createCleanControl({ game, hud, audio, view, tool, getSettings, 
   function showClean(name, percent, done = false) { hud.setClean({ label: capital(name), percent, done }); shownFor = done ? DONE_SHOW_SEC : 0; }
   // Le geste s'arrête : son coupé, outil au repos. self : de lui-même, la touche est encore tenue.
   function stop(self = false) {
-    job?.loop?.stop(); job?.leave?.(); job = null; idle = 0; tool.point(null); hud.setHold(null);
+    job?.loop?.stop(); job?.leave?.(); job = null; game.hold?.(null); idle = 0; tool.point(null); hud.setHold(null);
     if (!shownFor) hud.setClean(null);
     if (self) onStop();
   }
@@ -116,7 +116,7 @@ export function createCleanControl({ game, hud, audio, view, tool, getSettings, 
     // Une machine est en train d'être essuyée.
     get wiping() { return Boolean(job?.wiping); },
     // Début du geste. what : 'renov' (zone) ou 'wipe' (machine) après Game.interactAt, 'action' (cabine WC) avant lui. Renvoie true si le geste est pris.
-    begin(what, id) { if (job) return true; job = BEGIN[what]?.(id) ?? null; return job !== null; },
+    begin(what, id) { if (job) return true; job = BEGIN[what]?.(id) ?? null; if (job && what === 'wipe') game.hold?.(id); return job !== null; },
     // Fin du geste : touche relâchée, pause, souris perdue, page quittée. Un sol ou une vitre garde son pourcentage.
     end() { job?.end(); },
     // Une image : dt en secondes réelles ; target : cible visée (Game.aim) ; eye, dir : œil et regard, repère du plan.

@@ -53,7 +53,7 @@ test('anneau : la zone où l’on relâche est autour du bon moment, plus étroi
 
 test('pose : un mouvement par machine où l’on s’entraîne ; la charge en haut au départ, en bas à mi-course, et rien ne saute d’une répétition à l’autre', () => {
   assert.deepEqual(Object.keys(LIFTS).sort(), Object.keys(EXERCISES).sort()); assert.equal(heroPose('lockers', 0), null);
-  const moves = JSON.parse(readFileSync(new URL('../../static/jeux/gym-tycoon/assets/people/mouvements.json', import.meta.url))).mouvements;
+  const lis = (f) => JSON.parse(readFileSync(new URL(`../../static/jeux/gym-tycoon/assets/people/${f}.json`, import.meta.url))).mouvements; const moves = { ...lis('mouvements'), ...lis('mouvements-lot1') };
   for (const [def, lift] of Object.entries(LIFTS)) {
     const { duree } = moves[lift.move].h; const gap = (a, b) => { const d = Math.abs(a - b) % duree; return Math.min(d, duree - d); };
     for (let t = 0; t < 6; t += 0.01) { const [a, b] = [heroPose(def, t), heroPose(def, t + 0.01)]; assert.ok(a.time >= 0 && a.time <= duree + 1e-3, `${def} ${t} : ${a.time}`); assert.ok(gap(a.time, b.time) < 0.05, `${def} : saut à ${t.toFixed(2)}`); assert.ok(Math.abs(a.gaze.pitch - b.gaze.pitch) < 0.02); }
@@ -184,4 +184,12 @@ test('règles du projet : modules neufs sans innerHTML, eval ni console.log, 400
   for (const f of ['ui/app.js', 'ui/liftbody.js', 'ui/trainctl.js', 'ui/reputectl.js', 'ui/progress.js', 'ui/gifts.js', 'ui/pc/apps/repute.js', 'fp/herolift.js', 'fp/rhythm.js', 'fp/trainview.js', 'fp/reputeview.js', 'fp/gift-spots.js', 'fp/sounds-train.js']) {
     const src = readFileSync(new URL(`../../static/jeux/gym-tycoon/js/${f}`, import.meta.url), 'utf8'); assert.ok(src.split('\n').length <= 400, f); assert.ok(!/\.innerHTML|\beval\(|console\.log/.test(src), f); if (f !== 'ui/app.js') assert.ok(!/https?:\/\//.test(src), f);
   }
+});
+
+test('le corps n’est pas prêt : on réessaie sans bouger la série, et il s’installe dès que son geste arrive', async () => {
+  const t = await salle(); try {
+    let essais = 0; let pret = false; const vrai = t.lift.start; t.lift.start = function start(o) { essais += 1; return pret ? vrai.call(this, o) : false; };
+    assert.equal(t.ctl.begin(libre(t).itemId).ok, true); assert.equal(essais, 1); t.image(1); assert.ok(essais >= 3 && essais <= 6, `${essais}`); assert.equal(t.lift.on, null);
+    pret = true; t.image(0.3); assert.ok(t.lift.on); const fait = essais; t.image(1); assert.equal(essais, fait, 'installé : plus d’essai'); assert.equal(t.ctl.phase, 'pick');
+  } finally { t.fin(); }
 });

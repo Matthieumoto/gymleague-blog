@@ -16,6 +16,8 @@ import { shownDirt } from './dirt-items.js';
 import { createRig } from './rigs.js';
 import { createItemSigns } from './item-signs.js';
 import { P } from './materials.js';
+import { MOVE_OF } from './people-machines.js';
+import { LATE_MOVES } from './people-data.js';
 
 const QUARTER = Math.PI / 2;
 const BUILD_SEC = 1.9;               // durée de la fabrication
@@ -46,7 +48,7 @@ export function createItems(world, { stage, floor, storedAt = () => null, onChan
   // Demande les fichiers d'une machine, une fois : dès l'achat, donc bien avant la pose. L'ombre de contact se fait à leur arrivée. Un fichier
   // manquant est redemandé plus tard : une coupure de réseau ne laisse pas la machine en formes simples toute la partie.
   function want(def) {
-    if (wanted.has(def) || (failed.get(def)?.at ?? 0) > clock) return; wanted.add(def); const ready = () => { const o = NO_SHADE.includes(def) ? null : assets.create(def); if (o) floor.imprint(def, o); signature = ''; };
+    if (wanted.has(def) || (failed.get(def)?.at ?? 0) > clock) return; wanted.add(def); if (LATE_MOVES.includes(MOVE_OF[def])) stage.people3d?.people.loadLate?.(); const ready = () => { const o = NO_SHADE.includes(def) ? null : assets.create(def); if (o) floor.imprint(def, o); signature = ''; };
     if (modelsFor(def).every((m) => assets.has(m))) { ready(); return; }
     Promise.all(modelsFor(def).map((m) => assets.load(m))).then(() => {
       if (modelsFor(def).every((m) => assets.has(m))) { failed.delete(def); ready(); return; }

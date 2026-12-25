@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { DEFS } from '../data/catalog.js';
 import { createPeople } from './people-model.js';
-import { FAR, HERO, PEOPLE } from './people-data.js';
+import { FAR, HERO, LATE_MOVES, PEOPLE } from './people-data.js';
 import { MOVE_OF, syncMachine } from './people-machines.js';
 import { lookOf } from './people-look.js';
 import { CARRY, bodyAt, carryAt, nearest, spread, stepBody, turnTo } from './people-path.js';
@@ -20,7 +20,7 @@ import { createGlasses } from './people-glasses.js';
 import { createPeopleShade } from './people-shade.js';
 import { createPerson as simplePerson, updatePerson as updateSimple } from './people.js';
 
-const ON_MACHINE = Object.freeze(['developpe', 'course', 'velo', 'pecs', 'tirage', 'legcurl']);   // la machine fixe la place du corps
+const ON_MACHINE = Object.freeze(['developpe', 'course', 'velo', 'pecs', 'tirage', 'legcurl', 'poulie', 'rameur', 'traction', 'incline']);   // la machine fixe la place du corps
 const POSES = Object.freeze(['badge', 'comptoir', 'salut', 'attente', 'attente2']);
 const FADE = 0.35;                   // s : fondu entre deux mouvements
 const SIT_FADE = 0.6;                // s : et pendant l'installation sur une machine
@@ -73,14 +73,14 @@ export function createPeople3d({ assets = null, batch = null, renderer = null, q
   // Ce que fait la personne : mouvement, place imposée ou libre, orientation voulue.
   function jobOf(s, v, station, dt) {
     const { person } = s; const move = v.state === 'use' && station ? MOVE_OF[station.defId] ?? null : null;
-    if (move && ON_MACHINE.includes(move)) {
+    if (move && ON_MACHINE.includes(move) && (!LATE_MOVES.includes(move) || person.moves.info(move, person.sex))) {
       const [x, y, z, yaw] = person.moves.place(move, person.sex); station.group.updateWorldMatrix(true, false); spot.set(x, y, z).applyMatrix4(station.group.matrixWorld);
       return { move, fixed: true, x: spot.x, y: spot.y, z: spot.z, yaw: station.group.rotation.y + yaw, floor: move === 'course' ? spot.y : 0 };
     }
     if (move === 'portage') return carryJob(s, v, station, dt);
     const free = { fixed: false, x: v.x, y: 0, z: -v.z, open: !move && !['badge', 'comptoir'].includes(v.pose), yaw: Number.isFinite(v.heading) ? -v.heading : null, floor: 0 };
     // Haltères et kettlebells : face au râtelier. Le cap de la simulation est celui du dernier pas de marche, il n'en dit rien.
-    if (move) { station.group.getWorldPosition(spot); return { ...free, move, yaw: Math.atan2(-(spot.x - v.x), -(spot.z + v.z)) }; }
+    if (move) { const here = !LATE_MOVES.includes(move); if (!here) people.loadLate?.(); station.group.getWorldPosition(spot); return { ...free, move: here ? move : s.look.idle, yaw: Math.atan2(-(spot.x - v.x), -(spot.z + v.z)) }; }
     return { ...free, holding: Boolean(v.holding), move: POSES.includes(v.pose) ? v.pose : s.look.idle };
   }
 

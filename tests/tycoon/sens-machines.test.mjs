@@ -14,10 +14,10 @@ const { accessPoint, useZone } = await S('sim/geometry.js'); const { toModel, to
 // Ce qu'on touche en premier en arrivant, et ce qui est au fond (null : le milieu de l'emprise). Noms des pièces : data/pieces.js.
 const ARRIVEE = Object.freeze({
   bench: ['seat', 'bar'], treadmill: ['belt', 'console'], bike_upright: ['saddle', 'console'], pec_fly: ['seat', 'stack'], lat_pulldown: ['seat', 'plates'], leg_curl: ['pads', 'back'],
-  dumbbell_rack: ['low', 'top'], kettlebell_rack: ['low', 'top'], carry_lane: ['start', 'end'], lockers: ['door_1', null], wc: ['door', null],
+  cable_station: ['feet', 'stack'], rower: ['seat', 'fan'], pullup_bar: ['feet', 'steps'], incline_bench: ['seat', 'bar'], dumbbell_rack: ['low', 'top'], kettlebell_rack: ['low', 'top'], carry_lane: ['start', 'end'], lockers: ['door_1', null], wc: ['door', null],
 });
 // Pièce mobile du fichier .glb qui dit le même sens, sans passer par pieces.js : [nœud, au fond ?].
-const NOEUD = Object.freeze({ bench: ['barre', true], treadmill: ['bouton_arret', true], bike_upright: ['selle', false], lat_pulldown: ['assise', false] });
+const NOEUD = Object.freeze({ bench: ['barre', true], treadmill: ['bouton_arret', true], bike_upright: ['selle', false], lat_pulldown: ['assise', false], cable_station: ['barre', true], rower: ['poignee', true], incline_bench: ['barre', true] });
 const milieu = (def, id) => { if (!id) return { x: 0, y: 0, z: 0 }; const { boxes } = PIECES[def].pieces.find((p) => p.id === id); const b = boxes[0]; return { x: 0, y: (b.y0 + b.y1) / 2, z: (b.z0 + b.z1) / 2 }; };
 const noeud = (def, nom) => { const f = readFileSync(join(JEU, `assets/models/${def}.glb`)); const { nodes } = JSON.parse(f.subarray(20, 20 + f.readUInt32LE(12))); const [x, y, z] = nodes.find((n) => n.name === nom).translation; return { x, y, z }; };
 
@@ -36,8 +36,8 @@ for (const [def, [devant, fond]] of Object.entries(ARRIVEE)) test(`sens : ${DEFS
   }
 });
 
-test('sens : un demi-tour pour le banc, le tapis et le vélo seulement ; ni la partie ni la simulation ne le savent', () => {
-  assert.deepEqual(Object.keys(DEFS).filter((d) => halfTurn(d)), ['bench', 'bike_upright', 'treadmill']); assert.deepEqual([0, 1, 2, 3, -1].map((rot) => modelRot({ def: 'bench', rot })), [2, 3, 0, 1, 1]); assert.equal(modelRot({ def: 'lockers', rot: 3 }), 3); assert.equal(halfTurn('constructor'), 0);
+test('sens : un demi-tour pour le banc, le tapis, le vélo et les machines du lot 1 seulement ; ni la partie ni la simulation ne le savent', () => {
+  assert.deepEqual(Object.keys(DEFS).filter((d) => halfTurn(d)), ['bench', 'bike_upright', 'treadmill', 'cable_station', 'rower', 'pullup_bar', 'incline_bench']); assert.deepEqual([0, 1, 2, 3, -1].map((rot) => modelRot({ def: 'bench', rot })), [2, 3, 0, 1, 1]); assert.equal(modelRot({ def: 'lockers', rot: 3 }), 3); assert.equal(halfTurn('constructor'), 0);
   for (const f of ['sim/geometry.js', 'sim/reach.js', 'sim/stations.js', 'sim/visits.js', 'game.js']) assert.doesNotMatch(readFileSync(join(JEU, 'js', f), 'utf8'), /facing\.js/, f);
   for (const f of ['ui/items.js', 'ui/render.js', 'ui/dirt-items.js', 'fp/rub.js', 'fp/boarding.js']) assert.match(readFileSync(join(JEU, 'js', f), 'utf8'), /modelRot/, f);
 });

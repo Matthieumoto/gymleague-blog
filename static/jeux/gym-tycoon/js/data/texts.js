@@ -2,10 +2,10 @@
 // accordées d'un équipement) et des valeurs du moment. Le nombre de variantes compte : il entre dans le tirage.
 export const NEED_LABEL = Object.freeze({
   bench: 'le banc', run: 'un tapis de course', bike: 'un vélo', dumbbells: 'des haltères', carry: 'le couloir de portage',
-  kettlebells: 'des kettlebells', rower: 'un rameur', wc: 'les WC', locker: 'un casier', lat: 'une poulie', chest: 'une machine pectoraux', legs: 'une machine jambes',
+  kettlebells: 'des kettlebells', rower: 'un rameur', wc: 'les WC', locker: 'un casier', lat: 'une poulie', chest: 'une machine pectoraux', legs: 'une machine jambes', pull: 'une barre de traction',
 });
 // Nom d'un équipement en tête de ligne.
-export const NEED_NAME = Object.freeze({ bench: 'Banc', run: 'Tapis de course', bike: 'Vélo', dumbbells: 'Haltères', carry: 'Couloir de portage', kettlebells: 'Kettlebells', rower: 'Rameur', wc: 'WC', locker: 'Casiers', lat: 'Poulie', chest: 'Machine pectoraux', legs: 'Machine jambes' });
+export const NEED_NAME = Object.freeze({ bench: 'Banc', run: 'Tapis de course', bike: 'Vélo', dumbbells: 'Haltères', carry: 'Couloir de portage', kettlebells: 'Kettlebells', rower: 'Rameur', wc: 'WC', locker: 'Casiers', lat: 'Poulie', chest: 'Machine pectoraux', legs: 'Machine jambes', pull: 'Barre de traction' });
 // Résumé des avis (sim/demand.js).
 export const DEMAND_TEXT = Object.freeze({
   topics: Object.freeze({ none: '{nom}', wait: 'Trop d’attente : {nom}', locker: 'Casiers', dirty: 'Propreté', wc: 'WC fermés', wcbusy: 'La queue aux WC', broken: 'En panne : {nom}', blocked: 'Passage bouché : {nom}' }),
@@ -14,7 +14,7 @@ export const DEMAND_TEXT = Object.freeze({
   good: Object.freeze({ one: '1 séance finie', many: '{n} séances finies', clean: 'Propreté', cleanDetail: 'personne ne s’est plaint', wc: 'ouverts', locker: 'assez pour tout le monde' }),
   fixed: 'Réglé, à confirmer ce soir',
 });
-export const NEED_SHORT = Object.freeze({ bench: 'banc', run: 'tapis', bike: 'vélo', dumbbells: 'haltères', carry: 'portage', kettlebells: 'kettlebells', rower: 'rameur', wc: 'WC', locker: 'casier', lat: 'poulie', chest: 'pectoraux', legs: 'jambes' });
+export const NEED_SHORT = Object.freeze({ bench: 'banc', run: 'tapis', bike: 'vélo', dumbbells: 'haltères', carry: 'portage', kettlebells: 'kettlebells', rower: 'rameur', wc: 'WC', locker: 'casier', lat: 'poulie', chest: 'pectoraux', legs: 'jambes', pull: 'traction' });
 
 // Formes accordées d'un équipement, pour des phrases justes : article défini, « pas de… », verbe et participe au bon genre et au bon
 // nombre. sport : ce que la personne venait faire (« 20 minutes de course »).
@@ -26,6 +26,7 @@ const WORDS = Object.freeze({
   dumbbells: form('les haltères', 'des haltères', 'd’haltères', MANY.m), carry: form('le couloir de portage', 'un couloir de portage', 'de couloir de portage', ONE.m, 'de portage'),
   kettlebells: form('les kettlebells', 'des kettlebells', 'de kettlebells', MANY.f), rower: form('le rameur', 'un rameur', 'de rameur', ONE.m), wc: form('les WC', 'des WC', 'de WC', MANY.m), locker: form('le casier', 'un casier', 'de casier', ONE.m),
   lat: form('la poulie', 'une poulie', 'de poulie', ONE.f), chest: form('la machine pectoraux', 'une machine pectoraux', 'de machine pectoraux', ONE.f, 'de pectoraux'), legs: form('la machine jambes', 'une machine jambes', 'de machine jambes', ONE.f, 'de jambes'),
+  pull: form('la barre de traction', 'une barre de traction', 'de barre de traction', ONE.f, 'de traction'),
 });
 const UNKNOWN = form('cet équipement', 'cet équipement', 'cet équipement', ONE.m, 'de sport');
 export const needWords = (need) => (Object.hasOwn(WORDS, need ?? '') ? WORDS[need] : UNKNOWN);

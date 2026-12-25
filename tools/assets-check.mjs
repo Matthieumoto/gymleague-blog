@@ -39,6 +39,10 @@ export const ATTENDUS = Object.freeze({
     pieces: ['chassis', 'flanc_g', 'flanc_d', 'assise', 'appuie_cuisses', 'bras_g', 'bras_d', 'disques_g', 'disques_d', 'place_client', 'main_g', 'main_d', 'pied_g', 'pied_d'],
     cotes: (D) => [{ nom: 'tirage, bras au repos', w: D.lat_pulldown.w, d: D.lat_pulldown.d }],
   },
+  cable_station: { pieces: ['chassis', 'cote_d', 'cote_g', 'pile_fixe', 'pile_mobile', 'cable', 'cable_avant', 'barre', 'place_client'], cotes: (D) => [{ nom: 'poulie, barre au repos', w: D.cable_station.w, d: D.cable_station.d }] },
+  rower: { pieces: ['chassis', 'cage', 'cale_pieds', 'volant', 'siege', 'chaine', 'poignee', 'place_client'], cotes: (D) => [{ nom: 'rameur', w: D.rower.w, d: D.rower.d }] },
+  pullup_bar: { pieces: ['chassis', 'cote_d', 'cote_g', 'barre_fixe', 'place_client'], cotes: (D) => [{ nom: 'barre de traction', w: D.pullup_bar.w, d: D.pullup_bar.d }] },
+  incline_bench: { pieces: ['chassis', 'montant_d', 'montant_g', 'coussins', 'barre', 'place_client'], cotes: (D) => [{ nom: 'banc incliné', w: D.incline_bench.w, d: D.incline_bench.d }] },
   leg_curl: {
     pieces: ['chassis', 'assise', 'dossier', 'maintien', 'bras', 'rouleau', 'disques', 'place_client', 'genoux', 'cheville_g', 'cheville_d', 'main_g', 'main_d'],
     cotes: (D) => [{ nom: 'leg curl, bras au repos', w: D.leg_curl.w, d: D.leg_curl.d }],

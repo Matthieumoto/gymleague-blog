@@ -6,6 +6,7 @@ import { CALLS } from '../data/calls.js';
 import { NEED_LABEL, SIGNAL_TEXT, DECISION_CHOICES, DECISION_BLOCKED, fmt } from '../data/texts.js';
 import { PHONE_POINT, isDecision, arrivedAtCounter } from './places.js';
 import { curtainView } from './evening.js';
+import { covered } from './duty.js';
 import { waitOutlook } from './stations.js';
 
 const CHOICE_ORDER = Object.freeze(['rotate', 'wait', 'defer']);
@@ -35,7 +36,7 @@ function decisionSignals(state) {
   }).sort((a, b) => a.secondsLeft - b.secondsLeft || byId(a, b));
 }
 function counterSignals(state) {
-  return state.queue.map((id) => state.visitors[id]).filter(arrivedAtCounter).map((v) => {
+  return state.queue.map((id) => state.visitors[id]).filter((v) => arrivedAtCounter(v) && !covered(state, v)).map((v) => {
     const returning = v.state === 'counter_return';
     return { kind: 'counter', id: v.id, personId: v.personId, name: nameOf(state, v.personId), returning, label: returning ? SIGNAL_TEXT.counterBack : SIGNAL_TEXT.counter, minutes: minutes(v.counterWait), x: v.x, z: v.z };
   });

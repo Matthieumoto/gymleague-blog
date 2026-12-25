@@ -12,6 +12,10 @@ export const DEFS = Object.freeze({
   lockers:      { id: 'lockers', name: 'Module de quatre casiers', family: 'Services', w: 2.0, d: 0.5, use: { d: 1.2 }, provides: { locker: 4 }, capacity: 4, color: 0x8a9099, resale: 3000 },
   pec_fly:      { id: 'pec_fly', name: 'Pec deck / oiseau à charge guidée', family: 'Machines guidées', w: 1.12, d: 1.35, use: { d: 2.3 }, provides: { chest: 1 }, capacity: 1, color: 0x6b7280, resale: 14000 },
   lat_pulldown: { id: 'lat_pulldown', name: 'Tirage vertical iso-latéral à disques', family: 'Machines à disques', w: 1.5, d: 1.9, use: { d: 2.6 }, provides: { lat: 1 }, capacity: 1, color: 0x1f2a44, resale: 18000 },
+  cable_station:{ id: 'cable_station', name: 'Poulie réglable', family: 'Machines guidées', w: 1.1, d: 1.3, use: { d: 2.3 }, provides: { lat: 1 }, capacity: 1, color: 0x5b6470, resale: 13000 },
+  rower:        { id: 'rower', name: 'Rameur', family: 'Cardio', w: 0.6, d: 2.2, use: { d: 2.9 }, provides: { rower: 1, cardio: 1 }, capacity: 1, color: 0x5b6470, resale: 9000 },
+  pullup_bar: { id: 'pullup_bar', name: 'Barre de traction', family: 'Charges libres', w: 1.2, d: 1.2, use: { d: 2.0 }, provides: { pull: 1 }, capacity: 1, color: 0x5b6470, resale: 5400 },
+  incline_bench: { id: 'incline_bench', name: 'Banc incliné', family: 'Charges libres', w: 1.3, d: 1.4, use: { d: 2.4 }, provides: { bench: 1 }, capacity: 1, color: 0x5b6470, resale: 7600 },
   leg_curl:     { id: 'leg_curl', name: 'Leg curl assis à disques', family: 'Machines à disques', w: 0.985, d: 1.9, use: { d: 2.6 }, provides: { legs: 1 }, capacity: 1, color: 0x3b3f46, resale: 12000 },
   wc:           { id: 'wc', name: 'Cabine WC et lavabo', family: 'Services', w: 1.6, d: 1.6, use: { d: 2.4 }, provides: { wc: 1 }, capacity: 1, color: 0xdfe3e8, resale: 2500 },
   // Objets de confort (sim/comfort.js) : aucun exercice, un effet sur toute la salle dès qu'ils sont posés.
@@ -42,12 +46,19 @@ export const OFFERS = Object.freeze({
   leg_curl_buy: { id: 'leg_curl_buy', name: 'Leg curl assis à disques', priceCents: 24000, delivers: ['leg_curl'], delay: 0 },
   carry_kit:   { id: 'carry_kit', name: 'Kit de portage', priceCents: 9000, delivers: ['carry_lane'], delay: 0 },
   // Lot 1 (data/lot1.js) : proposés seulement une fois l'interrupteur allumé.
+  cable_station_buy:  { id: 'cable_station_buy', name: 'Poulie réglable', priceCents: 26000, delivers: ['cable_station'], delay: 0, lot1: true, note: 'La poulie que les clients demandent, en moins large et moins cher que le tirage.' },
+  rower_buy: { id: 'rower_buy', name: 'Rameur', priceCents: 20000, delivers: ['rower'], delay: 0, lot1: true, note: 'Tout le corps travaille, assis. Il est long : garde-lui deux mètres vingt.' },
+  pullup_bar_buy: { id: 'pullup_bar_buy', name: 'Barre de traction', priceCents: 12000, delivers: ['pullup_bar'], delay: 0, lot1: true, note: 'Du solide, et rien à régler. Une marche aide à attraper la barre.' },
+  incline_bench_buy: { id: 'incline_bench_buy', name: 'Banc incliné', priceCents: 17000, delivers: ['incline_bench'], delay: 0, lot1: true, note: 'Un deuxième poste pour ceux qui attendent le banc, en moins large.' },
   bin_buy:            { id: 'bin_buy', name: 'Poubelle', priceCents: 2500, delivers: ['bin'], delay: 0, lot1: true, note: 'La salle se salit moins vite.' },
   plant_buy:          { id: 'plant_buy', name: 'Plante verte', priceCents: 2000, delivers: ['plant'], delay: 0, lot1: true, note: 'Elle ne sert à rien. Elle est très belle.' },
   wait_bench_buy:     { id: 'wait_bench_buy', name: 'Banc d’attente', priceCents: 4500, delivers: ['wait_bench'], delay: 0, lot1: true, note: 'On patiente plus longtemps au comptoir.' },
   wall_mirror_buy:    { id: 'wall_mirror_buy', name: 'Grand miroir sur pied', priceCents: 5500, delivers: ['wall_mirror'], delay: 0, lot1: true, note: 'Les clients se sentent mieux accueillis.' },
   water_fountain_buy: { id: 'water_fountain_buy', name: 'Fontaine à eau', priceCents: 6000, delivers: ['water_fountain'], delay: 0, lot1: true, note: 'Les clients attendent plus volontiers et restent un peu plus.' },
   vending_buy:        { id: 'vending_buy', name: 'Distributeur de boissons et barres', priceCents: 9000, delivers: ['vending'], delay: 0, lot1: true, note: 'Chaque client laisse 0,40\u00a0€, jusqu’à 30 par soir.' },
+  // Employés (data/staff.js) : l'embauche se fait dans l'application Équipe, jamais en boutique.
+  hire_cleaner: { id: 'hire_cleaner', name: 'Embauche : agent d’entretien', priceCents: 12000, delivers: [], delay: 0, hidden: true, staff: true },
+  hire_cashier: { id: 'hire_cashier', name: 'Embauche : caissier', priceCents: 15000, delivers: [], delay: 0, hidden: true, staff: true },
 });
 // OFFERS[].delivers est copié tel quel par le serveur (GL_TYCOON_OFFER_DELIVERS, contrat etat-v2 §4 règle 12, test de parité).
 // Démonstration fournisseur (miroir serveur GL_TYCOON_DEMO_OFFER) : son tapis n'est jamais un exemplaire possédé, il est repris à

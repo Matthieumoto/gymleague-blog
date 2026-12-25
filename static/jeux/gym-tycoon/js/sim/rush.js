@@ -2,15 +2,17 @@
 // simulée comme d'habitude (Game.advance) : même partie, mêmes tirages. Rien ici n'est sauvegardé ni ne change la partie.
 import { CFG } from '../data/config.js';
 import { curtainFrom, firstArrival } from './evening.js';
+import { covered } from './duty.js';
+import { loadState } from './state.js';
 
 const { rush: R, speeds } = CFG;
 const AT_DESK = Object.freeze(['counter_wait', 'counter_return']);
-// Quelqu'un est au comptoir, ou en route vers lui. Un abonné, lui, va à la borne.
-export const someoneComing = (state) => Object.values(state.visitors).some((v) => AT_DESK.includes(v.state) || (v.state === 'approach' && !v.member));
+// Quelqu'un est au comptoir, ou en route vers lui. Un abonné, lui, va à la borne ; un caissier s'occupe des autres.
+export const someoneComing = (state) => Object.values(state.visitors).some((v) => (AT_DESK.includes(v.state) || (v.state === 'approach' && !v.member)) && !covered(state, v));
 
 // Éclaireur : une copie de la partie, jouée un peu en avance. La simulation est sans hasard caché : ce qu'il voit arrivera, à la seconde près, tant que
 // le joueur ne commande rien (forget). step(état) : une seconde de jeu ; needs(état) : quelque chose attend le joueur.
-export function createScout({ step, needs, copy = (state) => JSON.parse(JSON.stringify({ ...state, pendingEvents: [] })) }) {
+export function createScout({ step, needs, copy = (state) => loadState(JSON.stringify({ ...state, pendingEvents: [] })) }) {
   let ahead = null; let found = false;
   return {
     // Secondes de jeu sûres devant la partie : rien n'attendra le joueur avant. Un petit bout de chemin par appel.

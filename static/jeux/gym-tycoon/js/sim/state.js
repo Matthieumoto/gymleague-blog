@@ -1,5 +1,6 @@
 // État du club, caisse en centimes et registre, achats, pose. Tout est JSON : la sauvegarde sérialise cet objet tel quel.
 import { LOT1 } from '../data/lot1.js';
+import { STAFF } from '../data/staff.js';
 import { CFG, at } from '../data/config.js';
 import { DEFS, OFFERS, DEMO_OFFER, isDemo } from '../data/catalog.js';
 import { ZONE_IDS } from '../data/renov.js';
@@ -102,7 +103,7 @@ export function tutorialBlock(state, offer) {
 
 export function buyOffer(state, offerId, { requestId = null } = {}) {
   const offer = OFFERS[offerId];
-  if (!offer || (offer.lot1 && !LOT1.on)) return { ok: false, message: 'Offre inconnue.' };
+  if (!offer || (offer.lot1 && !LOT1.on) || (offer.staff && !STAFF.on)) return { ok: false, message: 'Offre inconnue.' };
   const rid = requestId ?? `p${(state.purchaseSeq = (state.purchaseSeq ?? 0) + 1)}`;
   if (state.ledger.some((e) => e.id === `purchase:${rid}`)) return { ok: true, duplicate: true };   // même demande : jamais payée deux fois
   const allowed = offer.tutorial ? (state.quests.flags.tutorialShop === offerId || state.quests.flags.tutorialShop === 'all') : state.flags.catalogOpen;
@@ -243,7 +244,8 @@ export function normalizeDemo(state) {
 // Anciennes parties : un besoin retiré des profils (le rameur, absent du catalogue) devient son remplaçant (data/people.js). Sans
 // cela, ces clients chercheraient à chaque visite un poste que personne ne peut acheter.
 export function replaceOldNeeds(state) {
-  for (const p of Object.values(state.people ?? {})) if (p.steps?.some((s) => NEED_STAND_IN[s.need])) p.steps = p.steps.map((s) => (NEED_STAND_IN[s.need] ? { ...NEED_STAND_IN[s.need] } : s));
+  const old = (s) => NEED_STAND_IN[s.need] && !(LOT1.on && s.alts);      // lot 1 : l'envie d'un rameur (sim/wishes.js) se reconnaît à ses solutions de rechange, elle reste
+  for (const p of Object.values(state.people ?? {})) if (p.steps?.some(old)) p.steps = p.steps.map((s) => (old(s) ? { ...NEED_STAND_IN[s.need] } : s));
 }
 
 // Pannes : une partie les active par state.flags.breakdowns, sinon la valeur par défaut CFG.breakdowns (désactivées tant

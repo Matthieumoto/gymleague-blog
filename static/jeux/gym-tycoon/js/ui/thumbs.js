@@ -25,7 +25,7 @@ const FRAMING_PASSES = 40;
 const MACHINE_FOV = 20;
 const MAX_POINTS = 160;                                     // points lus par morceau : assez pour cadrer un modèle détaillé
 // Angle de vue de chaque machine (x à droite, y en haut, z vers l'arrière) : la face qui la fait reconnaître, du côté par où l'on arrive (data/facing.js).
-const VIEW = Object.freeze({ bench: [-1, 0.42, 0.8], bike_upright: [-1, 0.36, 0.55], lockers: [-0.55, 0.32, -1], wc: [0.75, 0.55, -1], carry_lane: [-0.9, 0.75, -0.8], treadmill: [-1, 0.42, 0.72], lat_pulldown: [-0.9, 0.35, -1], leg_curl: [-1, 0.4, -0.85], pec_fly: [-0.8, 0.3, -1] });
+const VIEW = Object.freeze({ bench: [-1, 0.42, 0.8], bike_upright: [-1, 0.36, 0.55], lockers: [-0.55, 0.32, -1], wc: [0.75, 0.55, -1], carry_lane: [-0.9, 0.75, -0.8], treadmill: [-1, 0.42, 0.72], lat_pulldown: [-0.9, 0.35, -1], leg_curl: [-1, 0.4, -0.85], pec_fly: [-0.8, 0.3, -1], cable_station: [-0.75, 0.3, 1], rower: [-1, 0.45, 0.6], pullup_bar: [-0.75, 0.25, 1], incline_bench: [-1, 0.42, 0.8] });
 const DEFAULT_VIEW = [-0.85, 0.42, -1];
 
 function studio(renderer) {

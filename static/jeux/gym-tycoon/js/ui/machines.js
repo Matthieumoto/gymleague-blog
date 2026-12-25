@@ -65,6 +65,35 @@ const BUILDERS = {
     g.add(box(0.5, 0.04, 0.4, BLACK(), 0, 0.02, -0.82).rotateX(0.5));       // plaque repose-pieds
     return g;
   },
+  // Rameur : cage du volant devant, rail, siège et poignée.
+  rower(def) {
+    const g = new THREE.Group(); const fr = M(def.color);
+    g.add(box(0.052, 0.06, 1.53, STEEL(), 0, 0.263, 0.265), box(0.56, 0.06, 0.056, fr, 0, 0.015, -1.05), box(0.56, 0.06, 0.056, fr, 0, 0.015, 1.05), box(0.05, 0.22, 0.05, fr, 0, 0.06, 1.0));
+    g.add(cyl(0.268, 0.18, BLACK(), 0, 0.365, -0.8, 'x'), box(0.19, 0.13, 0.03, BLACK(), 0, 0.945, -0.88), box(0.03, 0.35, 0.03, fr, 0, 0.6, -0.92));
+    g.add(box(0.3, 0.06, 0.25, PAD(), 0, 0.34, 0.16), cyl(0.014, 0.5, STEEL(), 0, 0.735, -0.652, 'x')); for (const s of [-1, 1]) g.add(box(0.11, 0.014, 0.28, BLACK(), s * 0.1, 0.18, -0.33).rotateX(0.73));
+    return g;
+  },
+  // Barre de traction : deux montants, deux longerons, la barre en avant.
+  pullup_bar(def) {
+    const g = new THREE.Group(); const fr = M(def.color); g.add(box(1.0, 0.08, 0.06, fr, 0, 2.16, -0.43), box(1.0, 0.06, 0.06, fr, 0, 0.017, -0.43), cyl(0.016, 1.02, STEEL(), 0, 2.2, 0, 'x'));
+    for (const s of [-1, 1]) g.add(box(0.07, 0.06, 1.2, fr, s * 0.535, 0.017, 0), box(0.07, 2.18, 0.07, fr, s * 0.535, 0.07, -0.43), box(0.05, 0.06, 0.46, fr, s * 0.535, 2.17, -0.18), box(0.15, 0.03, 0.046, BLACK(), s * 0.43, 0.405, -0.43));
+    return g;
+  },
+  // Banc incliné : dossier relevé, assise, deux montants et leur barre.
+  incline_bench(def) {
+    const g = new THREE.Group(); const fr = M(def.color); g.add(box(0.29, 0.06, 0.33, PAD(), 0, 0.42, 0.3)); const back = box(0.29, 0.06, 0.86, PAD(), 0, 0, 0); back.rotation.x = 0.663; back.position.set(0, 0.71, -0.23); g.add(back);
+    g.add(box(0.06, 0.06, 0.85, fr, 0, 0.3, -0.09), box(0.92, 0.06, 0.06, fr, 0, 0.3, -0.52), box(0.3, 0.05, 0.05, fr, 0, 0.015, 0.66), tube([0, 0.32, 0.27], [0, 0.05, 0.64], 0.03, fr), cyl(0.014, 1.28, STEEL(), 0, 1.22, -0.458, 'x'));
+    for (const s of [-1, 1]) g.add(box(0.06, 0.06, 0.52, fr, s * 0.485, 0.015, -0.41), box(0.06, 1.26, 0.06, fr, s * 0.485, 0.07, -0.52), cyl(0.17, 0.03, BLACK(), s * 0.558, 1.22, -0.458, 'x'));
+    return g;
+  },
+  // Poulie réglable : colonne et pile devant, deux longerons au sol, barre au bout du câble.
+  cable_station(def) {
+    const g = new THREE.Group(); const fr = M(def.color);
+    for (const s of [-1, 1]) g.add(box(0.066, 0.08, 1.3, fr, s * 0.505, 0, 0), box(0.05, 2.0, 0.09, fr, s * 0.225, 0.06, -0.56));
+    g.add(box(0.95, 0.08, 0.1, fr, 0, 0, -0.56), box(0.5, 0.1, 0.24, BLACK(), 0, 2.05, -0.52), box(0.32, 0.42, 0.13, BLACK(), 0, 0.12, -0.56), box(0.05, 1.95, 0.05, STEEL(), 0, 0.09, -0.452));
+    g.add(cyl(0.004, 0.3, BLACK(), 0, 1.83, -0.34), cyl(0.015, 0.58, STEEL(), 0, 1.685, -0.34, 'x'));
+    return g;
+  },
   bench(def) {
     const g = new THREE.Group(); const fr = M(def.color);
     g.add(box(0.28, 0.1, 1.2, M(0x24467f), 0, 0.42, 0), box(0.1, 0.42, 1.1, fr, 0, 0, 0), box(0.62, 0.06, 0.1, fr, 0, 0, 0.5), box(0.62, 0.06, 0.1, fr, 0, 0, -0.5));
