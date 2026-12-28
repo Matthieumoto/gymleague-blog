@@ -332,6 +332,17 @@ Dépendances : N01 après N02 ; N06, N08 et N10 après la vérification des tene
 - **Pas de chevauchement** : l'article sur rester assis teste des pauses de marche de 2 minutes contre la glycémie ; l'article sur les 10 000 pas parle du nombre de pas ; ici la question est l'effort court et intense de la montée, avec des sources différentes. Lien interne vers les deux.
 - **Outil** : aucun
 - **Sources à vérifier** : PubMed : « stair climbing cardiorespiratory fitness randomized trial » ; PubMed : « stair climbing cardiovascular disease cohort UK Biobank » ; OMS 2020 (intensité).
+- **Statut** : fait (monter-les-escaliers, 2026-12-28)
+
+### F16 Corde à sauter : un cardio efficace ?
+- **Intention** : La corde à sauter est-elle un cardio efficace, et comment débuter ?
+- **Angle** : Examine les essais sur la corde à sauter et la capacité aérobie, donne une progression en minutes et dit ce qui n'est pas documenté sur les chocs.
+- **Format** : méthode pas à pas
+- **Audience** : petit budget, peu de place chez soi
+- **Mots-clés** : corde à sauter cardio ; corde à sauter débutant ; combien de temps de corde à sauter ; sauter à la corde bienfaits
+- **Pas de chevauchement** : aucun article du registre ne traite de la corde ; F06 porte sur la course.
+- **Outil** : aucun
+- **Sources à vérifier** : PubMed : « jump rope training randomized controlled trial » ; OMS 2020 (intensité).
 - **Statut** : à faire
 
 ---

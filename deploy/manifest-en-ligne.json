@@ -273,8 +273,8 @@
         },
         {
             "path": "fitness/index.html",
-            "sha1": "945c07fda66b848908eba6220adee566f18b8e63",
-            "size": 5667
+            "sha1": "6b7e7d46aec8768608ec22718060c2215da51b5b",
+            "size": 6430
         },
         {
             "path": "guides/comprendre-le-1rm-estime.php",
@@ -303,8 +303,8 @@
         },
         {
             "path": "index.html",
-            "sha1": "211481779bfece03e109b92c26c9caef729c992d",
-            "size": 17183
+            "sha1": "23a482958ed01256010dce41491cd9e9a22e7153",
+            "size": 17145
         },
         {
             "path": "jeu/affiche.png",
@@ -943,8 +943,8 @@
         },
         {
             "path": "sitemap.xml",
-            "sha1": "9b326436d401965803e07a0256c71204437d9db2",
-            "size": 2645
+            "sha1": "b4ec1fbff6b6be728165877711d73161e9637656",
+            "size": 2762
         },
         {
             "path": "musculation/double-progression-musculation/progression-60kg.svg",
@@ -1108,8 +1108,8 @@
         },
         {
             "path": "blog/index.html",
-            "sha1": "29994b024f5a93161d83971ce9ba7c62603f9116",
-            "size": 11890
+            "sha1": "32533de7ab1f285ea7ec24b9dccfc16cec0641aa",
+            "size": 12461
         },
         {
             "path": "fitness/sentrainer-chez-soi-sans-materiel/charge-pompes.svg",
@@ -1260,6 +1260,31 @@
             "path": "musculation/profondeur-du-squat/trois-profondeurs.svg",
             "sha1": "bcd49a171cf4c762d684bae6bbe02b8ff4d879f5",
             "size": 2239
+        },
+        {
+            "path": "fitness/monter-les-escaliers/couverture.svg",
+            "sha1": "16dfb98ab047aae6dab953658cb0ba0a4bf85de8",
+            "size": 1247
+        },
+        {
+            "path": "fitness/monter-les-escaliers/risque-selon-volees.svg",
+            "sha1": "39bfef8136c9134c09e2095e9d2b6e4e576d45e7",
+            "size": 2316
+        },
+        {
+            "path": "fitness/monter-les-escaliers/trois-montees-par-jour.svg",
+            "sha1": "ffe43e4f23c66bf9403ce0857808820a7426e701",
+            "size": 2222
+        },
+        {
+            "path": "fitness/monter-les-escaliers/escalier-vu-d-en-bas.webp",
+            "sha1": "5707332f712edfb57ed12706f28c38b3f9233fac",
+            "size": 99436
+        },
+        {
+            "path": "fitness/monter-les-escaliers/index.html",
+            "sha1": "2dff824e50d08a53ebed3678b7881901003042f2",
+            "size": 19862
         }
     ]
 }

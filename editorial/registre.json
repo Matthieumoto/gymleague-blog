@@ -394,5 +394,35 @@
       "doi.org"
     ],
     "date": "2026-12-25"
+  },
+  {
+    "slug": "monter-les-escaliers",
+    "rubrique": "fitness",
+    "titre": "Monter les escaliers : combien d’étages par jour ?",
+    "intention": "Monter les escaliers chaque jour compte-t-il comme un exercice, et combien d'étages faut-il viser ?",
+    "angle": "Convertit les volées des cohortes en marches et en étages, calcule les calories, montre que les cohortes divergent sur la mortalité cardiovasculaire et propose une progression.",
+    "audience": "actifs et étudiants sans salle, immeubles sans ascenseur (essais : jeunes inactifs)",
+    "mots_cles": [
+      "monter les escaliers",
+      "combien d'étages par jour",
+      "escaliers et santé du cœur",
+      "monter les escaliers tous les jours",
+      "calories en montant les escaliers",
+      "marches par étage"
+    ],
+    "ce_que_le_lecteur_apprend": [
+      "Dans UK Biobank (Song 2023, 458 860 adultes), 6 à 10 volées d'environ 10 marches par jour vont avec un risque de maladie artérielle 16 % plus bas que zéro.",
+      "Une volée de cohorte fait environ 10 marches : 60 à 100 marches font 3 à 5 étages de 20 marches.",
+      "Sanchez-Lastra 2021 (280 423 personnes) ne trouve pas de lien entre escaliers à la maison et mortalité cardiovasculaire.",
+      "Dans l'essai de Yin 2024, 3 montées à fond par jour, 3 jours par semaine, augmentent le VO2 pic de 7 % en 6 semaines.",
+      "100 marches montées puis descendues coûtent environ 20 kcal pour 70 kg (calcul d'après Bassett 1997)."
+    ],
+    "format": "FAQ sourcée",
+    "outil": null,
+    "sources": [
+      "doi.org",
+      "pmc.ncbi.nlm.nih.gov"
+    ],
+    "date": "2026-12-28"
   }
 ]

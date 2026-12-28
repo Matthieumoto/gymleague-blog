@@ -46,8 +46,14 @@ Seules les questions ont été lues : les réponses affichées par Google ne son
 | Faut-il se lever toutes les 30 minutes quand on travaille assis ? *(recherche)* | F08 | |
 | Travailler debout est-il meilleur que travailler assis ? *(recherche)* | F08 | |
 | Un bureau assis-debout est-il utile ? *(recherche)* | F08 | |
-| Combien d'étages faut-il monter par jour pour la santé ? *(recherche)* | F15 | |
-| Monter les escaliers est-il un bon exercice pour le cœur ? *(recherche)* | F15 | |
+| Combien d'étages faut-il monter par jour pour la santé ? *(recherche)* | F15 | monter-les-escaliers |
+| Monter les escaliers est-il un bon exercice pour le cœur ? *(recherche)* | F15 | monter-les-escaliers |
+| Monter les escaliers fait-il mal aux genoux ? *(recherche)* | F15 | |
+| Descendre les escaliers fait-il travailler les muscles ? *(recherche)* | F15 | |
+| Quels muscles travaillent quand on monte les escaliers ? *(recherche)* | F15 | |
+| La corde à sauter fait-elle maigrir ? *(recherche)* | F16 | |
+| Combien de minutes de corde à sauter par jour quand on débute ? *(recherche)* | F16 | |
+| La corde à sauter abîme-t-elle les genoux ? *(recherche)* | F16 | |
 
 ## Musculation
 

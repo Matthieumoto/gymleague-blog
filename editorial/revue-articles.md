@@ -340,3 +340,24 @@ Article neuf : pas de champ `updated`. Expressions de `work/profondeur-du-squat/
 | Ton | OK : tutoiement, sans promesse |
 
 À revoir : études lues via leur résumé ; aucune comparaison parallèle contre plus bas trouvée ; le repère « cuisses parallèles » est une lecture Gym League.
+
+---
+
+## Revue SEO de « Monter les escaliers : combien d’étages par jour ? » (`monter-les-escaliers`), 2026-12-28
+
+Article neuf : pas de champ `updated`. Expressions de `work/monter-les-escaliers/seo.md`.
+
+| Expression | Décision |
+|---|---|
+| monter les escaliers (principale) | gardée : titre, description, introduction, H2 |
+| étages par jour, marches par jour, calories, cœur, VO2 pic, maigrir | gardées |
+| genoux, muscles travaillés | écartées : aucune source lue |
+
+| Axe | Résultat |
+|---|---|
+| Lisibilité | OK : 0 problème (`php tools/lisibilite.php`, 9,9 mots par phrase) |
+| SEO | OK : requête dans titre, description, intro, H2 ; 3 liens internes ; 2 schémas SVG, 1 photo ; couverture SVG sans raster (avertissement connu) |
+| Originalité | OK : conversion volées/étages, calcul des calories, tableau, 2 schémas |
+| Ton | OK : tutoiement, sans promesse |
+
+À revoir : études lues via leur résumé ; commentaire publié sur Paddock (2026-12-23) non lu.
