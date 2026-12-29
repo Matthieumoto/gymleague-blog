@@ -24,7 +24,7 @@ Le test `tests/editorial_tests.php` applique les points 2 (sur le registre) et l
 
 ## Ordre conseillé pour les prochaines publications
 
-Les trois articles existants sont des guides chiffrés ou comparatifs pour un adulte en bonne santé, un par rubrique. Pour diversifier : alterner les rubriques, éviter deux fois de suite le même format ou la même cible, et commencer par des idées sans dépendance. Premiers candidats, dans cet ordre (rubriques, formats et audiences alternés) : F01, N03, M01, F03, N04, M06.
+Les trois articles existants sont des guides chiffrés ou comparatifs pour un adulte en bonne santé, un par rubrique. Pour diversifier : éviter deux fois de suite le même format ou la même cible, et commencer par des idées sans dépendance. Ordre de choix : file prioritaire de la charte, section 2, point 4.
 
 Dépendances : N01 après N02 ; N06, N08 et N10 après la vérification des teneurs Ciqual (voir `revue-articles.md`) ; M05 et M03 renvoient vers l'article séances par un lien interne ; F03 et M04 ne se publient pas à la suite (même format, même cible) ; M06 et F09 non plus.
 
