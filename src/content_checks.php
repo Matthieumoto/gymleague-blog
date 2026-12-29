@@ -54,10 +54,11 @@ function duplicate_description_errors(array $articles): array
  * Routes et fichiers statiques que les liens du corps peuvent viser.
  *
  * @param list<string> $assetPaths Chemins ("/assets/x.css") des fichiers réellement collectés
+ * @param list<string> $extraPaths Pages produites hors de content/ (section /muscles/)
  */
-function known_paths(array $articles, array $pages, array $config, array $assetPaths): array
+function known_paths(array $articles, array $pages, array $config, array $assetPaths, array $extraPaths = []): array
 {
-    $paths = ['/', '/sitemap.xml', '/robots.txt', ...$assetPaths];
+    $paths = ['/', '/sitemap.xml', '/robots.txt', ...$assetPaths, ...$extraPaths];
     foreach (array_keys($config['rubriques']) as $rubrique) {
         $paths[] = "/{$rubrique}/";
     }
@@ -75,9 +76,9 @@ function known_paths(array $articles, array $pages, array $config, array $assetP
     return $paths;
 }
 
-function validate_internal_links(array $articles, array $pages, array $config, array $assetPaths): array
+function validate_internal_links(array $articles, array $pages, array $config, array $assetPaths, array $extraPaths = []): array
 {
-    $known = array_flip(known_paths($articles, $pages, $config, $assetPaths));
+    $known = array_flip(known_paths($articles, $pages, $config, $assetPaths, $extraPaths));
     $errors = [];
     foreach ([...$articles, ...$pages] as $item) {
         foreach ($item['internal_links'] as $link) {

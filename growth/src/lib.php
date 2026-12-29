@@ -276,9 +276,9 @@ function growth_make_draft(array $p, array $resource, array $optout, string $sen
     $page = (string) ($p['url_page'] ?? $p['url_accueil'] ?? '');
     $name = (string) $p['nom'];
     $body = "Bonjour,\n\n"
-        . "Je m'appelle $sender et je tiens Gym League (gymleague.fr), un site français gratuit sur la musculation, sans publicité ni compte à créer.\n\n"
-        . "Je vous écris à propos de $page : $obs\n\n"
-        . "Cela m'a fait penser à une ressource gratuite que nous venons de publier : {$resource['titre']} ({$resource['url']}). {$resource['description']}\n\n"
+        . "Je m'appelle $sender et je tiens Gym League (gymleague.fr), un site français sur la musculation. Les articles et les outils sont gratuits, sans compte à créer.\n\n"
+        . "Je vous écris à propos de $page : " . rtrim($obs, '.') . ".\n\n"
+        . "Cela m'a fait penser à une ressource gratuite publiée sur le site : {$resource['titre']} ({$resource['url']}). {$resource['description']}\n\n"
         . "Si elle vous semble utile à vos adhérents ou lecteurs, vous pouvez la mentionner ou la lier ; sinon, aucun souci. Je ne demande aucune contrepartie.\n\n"
         . "Cordialement,\n$sender\nGym League : https://gymleague.fr\n\n"
         . "—\nVous recevez ce message unique (et une relance au plus) parce que votre structure publie un contact professionnel sur son site. "

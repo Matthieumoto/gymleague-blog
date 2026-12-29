@@ -115,6 +115,8 @@ function execute_build(array $options, string $projectDir, string $today): int
         'content' => $options['content'] !== null ? absolute_from_cwd($options['content']) : $projectDir . '/content',
         'redirects' => $projectDir . '/redirects.php',
     ];
+    $musclesDir = $projectDir . '/donnees/muscles';
+    $paths['muscles'] = $options['content'] === null ? $musclesDir : muscles_dir_for_content($musclesDir, $paths['content']);
     $target = null;
     if (!$options['check']) {
         $outDir = $options['out'] !== null ? absolute_from_cwd($options['out']) : $projectDir . '/dist';

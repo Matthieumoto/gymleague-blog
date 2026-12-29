@@ -25,7 +25,7 @@ Règles : démonstrations réelles des outils en ligne (visuels dans `growth/ass
 | 7 | Reel / TikTok 20 s | « Quel niveau au développé couché ? » | `demo-standards-force.png` | Repères par poids de corps, avec les deux sources et leurs limites | /musculation/developpe-couche-poids-selon-niveau/ |
 | 8 | Post LinkedIn | Les limites des standards de force | `ratios-developpe-couche.svg` | Pourquoi une moyenne de 96 kg ne dit rien de ton niveau | idem |
 | 9 | Story + Reel | Combien de séances par semaine ? | `semaine-type-debutant.svg` | Les repères OMS et ACSM, trois cas | /fitness/combien-de-seances-par-semaine/ |
-| 10 | Carrousel récapitulatif | Les 4 outils gratuits de Gym League | Les 4 visuels | Un outil par slide, sans inscription, sans publicité | /musculation/ |
+| 10 | Carrousel récapitulatif | Les 4 outils gratuits de Gym League | Les 4 visuels | Un outil par slide, sans inscription | /musculation/ |
 
 ## Calendrier sur 30 jours
 

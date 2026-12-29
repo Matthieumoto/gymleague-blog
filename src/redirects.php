@@ -12,6 +12,7 @@ declare(strict_types=1);
  */
 
 const REDIRECT_DESTINATION_HOST = 'https://app.gymleague.fr';
+const REDIRECT_BLOG_HOST = 'https://gymleague.fr';
 const REDIRECT_ROUTE_PATTERN = '~^[a-z0-9_]+(?:-[a-z0-9_]+)*(?:/[a-z0-9_]+(?:-[a-z0-9_]+)*)*(?:\.php|/)$~D';
 
 /**
@@ -47,6 +48,9 @@ function redirect_errors(array $redirects, array $existingFiles, string $source)
             $errors[] = make_error($source, 'redirections', "{$from} : destination « to » invalide (chemin absolu simple attendu)");
             continue;
         }
+        if (!in_array($route['site'] ?? 'app', ['app', 'blog'], true)) {
+            $errors[] = make_error($source, 'redirections', "{$from} : « site » vaut « app » ou « blog »");
+        }
         foreach ((is_array($route['params'] ?? []) ? ($route['params'] ?? []) : []) as $name => $pattern) {
             if (preg_match('~^[a-z_]+$~D', (string) $name) !== 1 || !is_string($pattern) || @preg_match($pattern, '') === false) {
                 $errors[] = make_error($source, 'redirections', "{$from} : paramètre « {$name} » ou motif invalide");
@@ -60,6 +64,12 @@ function redirect_errors(array $redirects, array $existingFiles, string $source)
     return $errors;
 }
 
+/** Hôte de destination : l'application, ou le blog pour une route marquée « 'site' => 'blog' ». */
+function redirect_host(array $route): string
+{
+    return ($route['site'] ?? 'app') === 'blog' ? REDIRECT_BLOG_HOST : REDIRECT_DESTINATION_HOST;
+}
+
 /** Chemin du script produit : « muscles/ » → muscles/index.php, « leaderboard.php » → leaderboard.php. */
 function redirect_output_path(string $from): string
 {
@@ -67,14 +77,14 @@ function redirect_output_path(string $from): string
 }
 
 /**
- * @param array{routes: array<string,array{to:string,params?:array<string,string>}>} $redirects
+ * @param array{routes: array<string,array{to:string,site?:string,params?:array<string,string>}>} $redirects
  * @return array<string,string> chemin de sortie => contenu
  */
 function redirect_files(array $redirects): array
 {
     $files = [];
     foreach ($redirects['routes'] as $from => $route) {
-        $files[redirect_output_path((string) $from)] = redirect_stub(REDIRECT_DESTINATION_HOST . $route['to'], $route['params'] ?? []);
+        $files[redirect_output_path((string) $from)] = redirect_stub(redirect_host($route) . $route['to'], $route['params'] ?? []);
     }
     ksort($files, SORT_STRING);
 

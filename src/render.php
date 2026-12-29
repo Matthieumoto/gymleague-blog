@@ -41,6 +41,7 @@ function render_layout(array $env, array $config, array $page, string $content):
         'asset_versions' => $env['asset_versions'] ?? [],
         'hasGame' => $env['has_game'] ?? false,
         'hasGames' => $env['has_games'] ?? false,
+        'hasMuscles' => ($env['muscle_paths'] ?? []) !== [],
     ]);
 }
 
@@ -133,20 +134,43 @@ function articles_of_rubrique(array $articles, string $rubrique): array
     ));
 }
 
+/**
+ * Articles conseillés d'une rubrique, dans l'ordre de config.php ; un article non publié est ignoré.
+ *
+ * @return list<array{url: string, title: string, why: string}>
+ */
+function rubrique_selection(array $rubrique, array $articles): array
+{
+    $bySlug = array_column($articles, null, 'slug');
+    $selection = [];
+    foreach ($rubrique['selection'] ?? [] as $slug => $why) {
+        if (isset($bySlug[$slug])) {
+            $selection[] = ['url' => article_path($bySlug[$slug]), 'title' => $bySlug[$slug]['title'], 'why' => $why];
+        }
+    }
+
+    return $selection;
+}
+
 /** @return array{path: string, html: string} */
 function render_rubrique(string $key, array $site, array $config, array $env): array
 {
     $rubrique = $config['rubriques'][$key];
     $path = "/{$key}/";
+    $articles = articles_of_rubrique($site['articles'], $key);
+    // Titres de cartes en h3 sous « Tous les articles », en h2 quand la rubrique n'a pas d'introduction.
+    $cardLevel = empty($rubrique['intro']) ? 2 : 3;
     $content = render_template($env['templates'], 'rubrique', [
         'config' => $config,
-        'rubrique' => $rubrique + ['key' => $key],
-        'cards' => render_cards(articles_of_rubrique($site['articles'], $key), $env, $config, 2),
+        // Lien vers une section absente de cette construction : retiré.
+        'rubrique' => ['lien' => in_array($rubrique['lien']['chemin'] ?? '', $env['muscle_paths'] ?? [], true) ? $rubrique['lien'] : null, 'key' => $key] + $rubrique,
+        'selection' => rubrique_selection($rubrique, $articles),
+        'cards' => render_cards($articles, $env, $config, $cardLevel),
     ]);
     $page = make_page_record(
         $config,
         $path,
-        full_title($config, $rubrique['label']),
+        full_title($config, $rubrique['titre_seo'] ?? $rubrique['label']),
         $rubrique['description'],
         'website',
         null,

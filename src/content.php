@@ -26,7 +26,7 @@ function load_site(array $ctx): array
         ...$articles['errors'],
         ...validate_required_pages($pages['items'], $ctx['content'] . '/pages', $ctx['config']),
         ...validate_uniqueness($articleList, $pages['items'], $ctx['config']),
-        ...validate_internal_links($articleList, $pages['items'], $ctx['config'], $ctx['asset_paths']),
+        ...validate_internal_links($articleList, $pages['items'], $ctx['config'], $ctx['asset_paths'], $ctx['extra_paths'] ?? []),
     ];
 
     return [

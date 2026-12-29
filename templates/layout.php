@@ -58,7 +58,9 @@ $siteName = $config['site_name'];
 <header class="site-header">
   <div class="wrap header-inner">
     <a class="logo" href="/" aria-label="<?= e($siteName) ?>, accueil"><?= e($siteName) ?></a>
-    <nav aria-label="Rubriques">
+<?php /* Case à cocher habillée en menu burger sur téléphone : ouvre le menu sans JavaScript. Masquée sur grand écran. */ ?>
+    <input class="nav-toggle" type="checkbox" id="gl-menu" aria-label="Afficher le menu" aria-controls="gl-nav" autocomplete="off">
+    <nav id="gl-nav" aria-label="Rubriques">
       <ul class="nav-list">
         <li><a href="/blog/"<?= $page['path'] === '/blog/' ? ' aria-current="page"' : ($page['section'] === 'blog' ? ' aria-current="true"' : '') ?>>Blog</a></li>
 <?php foreach ($config['rubriques'] as $key => $rubrique):
@@ -66,6 +68,9 @@ $siteName = $config['site_name'];
 ?>
         <li><a href="/<?= e((string) $key) ?>/"<?= $current ?>><?= e($rubrique['label']) ?></a></li>
 <?php endforeach; ?>
+<?php if (!empty($hasMuscles)): ?>
+        <li><a href="/muscles/"<?= $page['path'] === '/muscles/' ? ' aria-current="page"' : ($page['section'] === 'muscles' ? ' aria-current="true"' : '') ?>>Muscles</a></li>
+<?php endif; ?>
 <?php /* « Jouer » : Mes jeux, sur l'espace membre. On s'y connecte, puis on choisit son jeu. */ ?>
 <?php if (!empty($hasGames) || !empty($hasGame)): ?>
         <li class="nav-game"><a href="https://app.gymleague.fr/mes-jeux.php">Jouer</a></li>
@@ -87,6 +92,9 @@ $siteName = $config['site_name'];
 <?php foreach ($config['rubriques'] as $key => $rubrique): ?>
         <li><a href="/<?= e((string) $key) ?>/"><?= e($rubrique['label']) ?></a></li>
 <?php endforeach; ?>
+<?php if (!empty($hasMuscles)): ?>
+        <li><a href="/muscles/">Muscles</a></li>
+<?php endif; ?>
 <?php if (!empty($hasGames) || !empty($hasGame)): ?>
         <li><a href="https://app.gymleague.fr/mes-jeux.php">Jouer</a></li>
 <?php endif; ?>

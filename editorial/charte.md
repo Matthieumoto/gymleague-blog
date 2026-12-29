@@ -35,8 +35,9 @@ Champs d'une entrée du registre (tous obligatoires, `outil` vaut `null` sans ou
    - 3 mots-clés normalisés (minuscules, sans accents ni ponctuation) en commun, ou le mot-clé principal de l'un est un mot-clé de l'autre ;
    - plus d'un apprentissage reformule un apprentissage existant.
    Un chiffre déjà expliqué dans un article se cite par un lien interne `/rubrique/slug/`, il ne s'explique pas deux fois.
-4. **Équilibrer les rubriques** : compter les articles du registre par rubrique (musculation, fitness, nutrition). Écrire dans la rubrique qui en a le moins ; à égalité, prendre celle qui n'a pas été utilisée le plus récemment. Les trois rubriques doivent rester à peu près égales (écart maximal : 1 article). Choisir l'idée du backlog (préfixe M, F ou N) de cette rubrique, jamais d'une autre.
-   **Exception temporaire (phase de croissance SEO, ouverte le 2026-12-09)** : pour construire le groupe thématique « développé couché » (guide double progression, tableau de suivi, article sur les niveaux), la rubrique musculation passe volontairement de 1 à 3 articles. Tant que cette exception n'est pas levée par le propriétaire, les prochains articles reviennent à fitness et nutrition jusqu'à rééquilibrer (écart maximal : 1) ; le groupe se complète par des liens internes, pas par un quatrième article musculation.
+4. **Construire la musculation d'abord** (règle en vigueur depuis le 2026-12-29, elle remplace l'équilibre strict entre rubriques) : sur trois articles consécutifs du registre, deux sont en musculation et un en fitness ou en nutrition (alterner ces deux-là). Si les deux derniers articles sont en musculation, écrire dans la moins fournie des deux autres.
+   **File prioritaire en musculation**, dans cet ordre, en sautant les idées déjà faites : M11, M02, M10, M03, M12, M04, M09. Ensuite, les idées sur la force et la progression.
+   **Pas de concurrence avec les pages `/muscles/`** : aucun article ne vise « muscler ses <muscle> », « exercices <muscle> » ou « séance <muscle> ». Ces recherches appartiennent aux pages `/muscles/<muscle>/`.
 4 bis. **Faire tourner** : ne pas reprendre le format ou l'audience de l'article publié juste avant ; viser un format et une audience absents des trois derniers articles du registre.
 5. Si le sujet dépend d'un outil à créer ou d'un domaine hors liste (voir `sujets.md`), publier sans l'outil ou choisir une autre idée.
 
@@ -62,6 +63,7 @@ Un article qui échoue à un seul point ne se publie pas. Cocher chaque point da
 
 - Avant de rédiger, lire tout `editorial/registre.json` (titres, intentions, rubriques, mots-clés, apprentissages).
 - Choisir les **3 articles existants les plus proches** du sujet : même groupe thématique, prérequis, suite logique ou outil complémentaire.
+- En plus de ces 3 liens, placer 1 lien vers la page `/muscles/<muscle>/` la plus utile au lecteur (ou `/muscles/`). En nutrition, seulement si elle aide vraiment.
 - Placer les 3 liens dans des phrases du corps (jamais un bloc de liens en bas de page), au format `/rubrique/slug/`, avec des ancres descriptives différentes.
 - Noter dans `work/<slug>/plan.md`, avant la rédaction, les 3 URL et la raison de chacune.
 
