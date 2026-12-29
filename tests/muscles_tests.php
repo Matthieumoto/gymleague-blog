@@ -15,7 +15,7 @@ function muscles_plan(): array
 {
     static $plan = null;
     $plan ??= plan_site(
-        ['project' => PROJECT_DIR, 'content' => PROJECT_DIR . '/content', 'redirects' => PROJECT_DIR . '/redirects.php', 'muscles' => MUSCLES_DIR],
+        ['project' => PROJECT_DIR, 'content' => PROJECT_DIR . '/content', 'redirects' => PROJECT_DIR . '/redirects.php', 'muscles' => MUSCLES_DIR, 'exercices' => PROJECT_DIR . '/donnees/exercices'],
         require PROJECT_DIR . '/config.php',
         ['today' => today_in_site_timezone()]
     );
@@ -62,7 +62,8 @@ test('muscles : pages, plan du site, llms.txt et anciennes adresses', function (
     }
     assert_contains("readfile(__DIR__ . '/index.html')", $files['muscles/index.php']);
     assert_contains('https://gymleague.fr/muscles/avant-bras/', $files['muscles/avant_bras.php']);
-    assert_contains('https://app.gymleague.fr/exercices/squat.php', $files['exercices/squat.php']);
+    assert_contains('https://gymleague.fr/exercices/squat/', $files['exercices/squat.php']);
+    assert_contains('href="/exercices/tirage-vertical/"', $files['muscles/dos/index.html']);
     assert_contains('"FAQPage"', $files['muscles/dos/index.html']);
     assert_contains('https://app.gymleague.fr/muscles/avant_bras.php', $files['muscles/avant-bras/index.html']);
 });
@@ -101,7 +102,7 @@ test('muscles : sans données, ni page ni lien dans le menu', function (): void 
 test('menu : la case du menu burger précède la navigation et porte un nom accessible', function (): void {
     $html = muscles_plan()['files']['muscles/index.html'];
     assert_same(1, preg_match('~<input class="nav-toggle" type="checkbox"[^>]*aria-label="[^"]+"[^>]*aria-controls="gl-nav"[^>]*>\s*<nav id="gl-nav"~', $html));
-    assert_same(1, preg_match('~<li><a href="/muscles/" aria-current="page">Muscles</a></li>\s*<li class="nav-game">~', $html));
+    assert_same(1, preg_match('~<li><a href="/muscles/" aria-current="page">Muscles</a></li>\s*<li><a href="/exercices/">Exercices</a></li>\s*<li class="nav-game">~', $html));
 });
 
 test('redirections : « site » inconnu refusé', function (): void {

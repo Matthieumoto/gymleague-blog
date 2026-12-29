@@ -1,0 +1,117 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'tirage-vertical' => [
+        'app' => 'tirage-vertical',
+        'nom' => 'Tirage vertical',
+        'titre' => 'Tirage vertical : exécution en 3D et erreurs',
+        'description' => 'Tirage vertical à la poulie : le mouvement en 3D, le réglage du boudin, la position des coudes et les erreurs qui donnent tout aux bras.',
+        'reponse' => 'Cale tes cuisses et tire la barre vers le haut de la poitrine, coudes vers le bas. Remonte ensuite lentement, jusqu’aux bras tendus.',
+        'materiel' => 'Poulie haute avec appui-cuisses',
+        'principaux' => ['dos'],
+        'secondaires' => ['biceps', 'trapeze'],
+        'etapes' => [
+            'Règle l’appui pour bloquer les cuisses.',
+            'Prends la barre un peu plus large que les épaules.',
+            'Bras tendus, abaisse d’abord les épaules.',
+            'Tire les coudes vers le bas et vers les côtes.',
+            'Amène la barre en haut de la poitrine, buste presque droit.',
+            'Remonte lentement jusqu’à tendre les bras.',
+        ],
+        'erreurs' => [
+            ['Se pencher loin en arrière', 'Le tirage devient un rowing. Reste presque droit.'],
+            ['Tirer derrière la nuque', 'L’épaule se place mal. Tire devant, vers la poitrine.'],
+            ['Raccourcir la remontée', 'Tends les bras à chaque répétition.'],
+        ],
+        'faq' => [
+            ['Tirage vertical ou tractions ?', 'Le geste est proche. Le tirage permet de choisir la charge, ce qui aide au début. Passe aux tractions quand tu tires presque ton poids.'],
+            ['Pourquoi je sens surtout mes biceps ?', 'Tu tires sans doute avec les mains. Pense à descendre les coudes et baisse la charge le temps de trouver le geste.'],
+        ],
+        'proches' => ['tractions-lestees', 'rowing-barre'],
+    ],
+    'tractions-lestees' => [
+        'app' => 'tractions-lestees',
+        'nom' => 'Tractions lestées',
+        'titre' => 'Tractions lestées : exécution en 3D et erreurs',
+        'description' => 'Tractions lestées : le mouvement en 3D, le bon moment pour ajouter du poids, la course complète et les erreurs qui faussent tes répétitions.',
+        'reponse' => 'Accroche un poids à une ceinture, pars bras tendus et monte le menton au-dessus de la barre. Ajoute du lest quand tu tiens dix tractions propres.',
+        'materiel' => 'Barre de traction, ceinture et disque',
+        'principaux' => ['dos'],
+        'secondaires' => ['biceps', 'avant-bras'],
+        'etapes' => [
+            'Attache le disque et laisse-le pendre entre les jambes.',
+            'Prends la barre, paumes vers l’avant, un peu plus large que les épaules.',
+            'Suspends-toi bras tendus, puis abaisse les épaules.',
+            'Tire les coudes vers les côtes.',
+            'Monte le menton au-dessus de la barre.',
+            'Redescends en contrôlant jusqu’aux bras tendus.',
+        ],
+        'erreurs' => [
+            ['Se balancer', 'Attends que le disque ne bouge plus avant de repartir.'],
+            ['Faire des demi-tractions', 'Mieux vaut moins de poids et la course entière.'],
+            ['Ajouter trop vite', 'Avance par 1 ou 2 kg à la fois.'],
+        ],
+        'faq' => [
+            ['Quand commencer à se lester ?', 'Quand tu réussis environ dix tractions complètes à la suite. Avant, tu progresses déjà en ajoutant des répétitions sans matériel.'],
+            ['Et si je ne fais aucune traction ?', 'Commence par le tirage vertical ou par des tractions avec un élastique. Travaille aussi la descente lente, une répétition après l’autre.'],
+        ],
+        'proches' => ['tirage-vertical', 'rowing-barre'],
+    ],
+    'rowing-barre' => [
+        'app' => 'rowing-barre',
+        'nom' => 'Rowing barre',
+        'titre' => 'Rowing barre : exécution en 3D et erreurs',
+        'description' => 'Rowing barre : le mouvement en 3D, l’angle du buste, le trajet de la barre vers le ventre et les erreurs qui fatiguent le bas du dos.',
+        'reponse' => 'Penche le buste, dos plat, et tire la barre vers le ventre en amenant les coudes vers l’arrière. Le buste ne bouge pas pendant la série.',
+        'materiel' => 'Barre et disques',
+        'principaux' => ['dos'],
+        'secondaires' => ['biceps', 'trapeze', 'lombaires'],
+        'etapes' => [
+            'Prends la barre un peu plus large que les épaules.',
+            'Plie légèrement les genoux et recule les hanches.',
+            'Penche le buste, dos plat, barre sous les épaules.',
+            'Tire la barre vers le ventre, coudes vers l’arrière.',
+            'Rapproche les omoplates en haut, un court instant.',
+            'Redescends lentement, bras tendus.',
+        ],
+        'erreurs' => [
+            ['Se redresser à chaque répétition', 'Le dos travaille moins. Baisse la charge et garde l’angle.'],
+            ['Arrondir le bas du dos', 'Recule les hanches et gonfle la poitrine.'],
+            ['Tirer vers la poitrine', 'Les coudes s’ouvrent. Vise le ventre.'],
+        ],
+        'faq' => [
+            ['Quel angle de buste choisir ?', 'Un buste nettement penché, que tu peux garder toute la série. Si tu te relèves à chaque répétition, la charge est trop lourde.'],
+            ['Que faire si mon bas du dos fatigue avant ?', 'Choisis un rowing avec appui sur la poitrine ou à un bras. Le dos travaille, et le bas du dos n’a plus à tenir le buste.'],
+        ],
+        'proches' => ['tirage-vertical', 'souleve-de-terre'],
+    ],
+    'haussements-epaules' => [
+        'app' => 'haussements-epaules',
+        'nom' => 'Haussements d’épaules',
+        'titre' => 'Haussements d’épaules (shrugs) : exécution en 3D',
+        'description' => 'Haussements d’épaules à la barre, ou shrugs : le mouvement en 3D pour le trapèze, la bonne course et les erreurs qui n’apportent rien.',
+        'reponse' => 'Tiens la barre bras tendus et monte les épaules vers les oreilles, tout droit. Marque une pause en haut, puis redescends lentement.',
+        'materiel' => 'Barre ou deux haltères',
+        'principaux' => ['trapeze'],
+        'secondaires' => ['avant-bras'],
+        'etapes' => [
+            'Tiens-toi droit, barre devant les cuisses, bras tendus.',
+            'Regarde devant toi, sans avancer la tête.',
+            'Monte les épaules tout droit vers les oreilles.',
+            'Garde la position haute une seconde.',
+            'Redescends lentement, jusqu’à sentir l’étirement.',
+        ],
+        'erreurs' => [
+            ['Faire rouler les épaules', 'La charge tire vers le bas. Monte et descends, c’est tout.'],
+            ['Plier les coudes', 'Les bras ne sont que des crochets. Garde-les tendus.'],
+            ['Réduire la course avec trop de poids', 'Prends une charge que tu montes vraiment.'],
+        ],
+        'faq' => [
+            ['Barre ou haltères ?', 'Les deux conviennent. Avec les haltères, les bras restent sur les côtés et la barre ne frotte pas les cuisses. La barre se charge plus facilement.'],
+            ['Faut-il des sangles ?', 'Elles aident si ta prise lâche avant ton trapèze. Garde quelques séries sans sangles pour continuer à travailler tes avant-bras.'],
+        ],
+        'proches' => ['souleve-de-terre', 'elevations-laterales'],
+    ],
+];

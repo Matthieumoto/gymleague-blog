@@ -71,6 +71,9 @@ $siteName = $config['site_name'];
 <?php if (!empty($hasMuscles)): ?>
         <li><a href="/muscles/"<?= $page['path'] === '/muscles/' ? ' aria-current="page"' : ($page['section'] === 'muscles' ? ' aria-current="true"' : '') ?>>Muscles</a></li>
 <?php endif; ?>
+<?php if (!empty($hasExercises)): ?>
+        <li><a href="/exercices/"<?= $page['path'] === '/exercices/' ? ' aria-current="page"' : ($page['section'] === 'exercices' ? ' aria-current="true"' : '') ?>>Exercices</a></li>
+<?php endif; ?>
 <?php /* « Jouer » : Mes jeux, sur l'espace membre. On s'y connecte, puis on choisit son jeu. */ ?>
 <?php if (!empty($hasGames) || !empty($hasGame)): ?>
         <li class="nav-game"><a href="https://app.gymleague.fr/mes-jeux.php">Jouer</a></li>
@@ -94,6 +97,9 @@ $siteName = $config['site_name'];
 <?php endforeach; ?>
 <?php if (!empty($hasMuscles)): ?>
         <li><a href="/muscles/">Muscles</a></li>
+<?php endif; ?>
+<?php if (!empty($hasExercises)): ?>
+        <li><a href="/exercices/">Exercices</a></li>
 <?php endif; ?>
 <?php if (!empty($hasGames) || !empty($hasGame)): ?>
         <li><a href="https://app.gymleague.fr/mes-jeux.php">Jouer</a></li>
