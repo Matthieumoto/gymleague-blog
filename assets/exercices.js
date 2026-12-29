@@ -15,6 +15,7 @@
       lecteur.lecture(joue);
       lecture.textContent = joue ? 'Pause' : 'Lire';
     };
+    if (calme) lecteur.pose(1);
     jouer(joue);
     lecture.addEventListener('click', () => jouer(!joue));
     ralenti.addEventListener('click', () => {

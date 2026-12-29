@@ -31,5 +31,6 @@
     <p>Répartis les séries de chaque muscle sur deux jours plutôt qu'un seul. La page <a href="/fitness/combien-de-seances-par-semaine/">combien de séances par semaine</a> t'aide à fixer ton rythme.</p>
     <p>Ensuite, fais monter tes charges par paliers avec la <a href="/musculation/double-progression-musculation/">double progression</a>.</p>
     <p>Tu veux situer ton niveau muscle par muscle ? L'<a href="https://app.gymleague.fr/muscles/">application gratuite Gym League</a> calcule un score à partir de tes performances.</p>
+    <p><small>Modèle anatomique adapté de <a href="https://www.z-anatomy.com/" rel="noopener noreferrer">Z-Anatomy</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" rel="license noopener noreferrer">CC BY-SA 4.0</a>.</small></p>
   </div>
 </div>

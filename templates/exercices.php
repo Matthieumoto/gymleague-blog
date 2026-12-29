@@ -31,5 +31,6 @@
     <h2>Par où commencer</h2>
     <p>Choisis un exercice par grand geste : pousser, tirer, plier les jambes. Apprends-le avec une charge légère, puis monte par paliers avec la <a href="/musculation/double-progression-musculation/">double progression</a>.</p>
     <p>Tu veux partir du muscle plutôt que du mouvement ? Passe par les <a href="/muscles/">exercices muscle par muscle</a>.</p>
+    <p><small>Modèle anatomique adapté de <a href="https://www.z-anatomy.com/" rel="noopener noreferrer">Z-Anatomy</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" rel="license noopener noreferrer">CC BY-SA 4.0</a>.</small></p>
   </div>
 </div>

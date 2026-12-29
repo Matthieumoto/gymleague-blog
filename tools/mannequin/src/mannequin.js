@@ -17,8 +17,14 @@ const DPR_MAX = 2;
 export async function creer(canvas, slug, { corps, fixe = false }) {
   const ex = EXERCICES[slug];
   if (!ex) throw new Error(`Exercice inconnu : ${slug}`);
-  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(corps);
   const rendu = new WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: fixe });
+  let gltf;
+  try {
+    gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(corps);
+  } catch (erreur) {
+    rendu.dispose();
+    throw erreur;
+  }
   rendu.outputColorSpace = SRGBColorSpace;
   rendu.shadowMap.enabled = true;
   rendu.shadowMap.type = PCFShadowMap;
@@ -69,6 +75,8 @@ export async function creer(canvas, slug, { corps, fixe = false }) {
   let joue = !fixe;
   let visible = true;
   let boucle = 0;
+  let aRedessiner = true;
+  commandes.addEventListener('change', () => { aRedessiner = true; });
   let avant = 0;
 
   function vue(az = ex.camera.az, el = ex.camera.el) {
@@ -104,8 +112,14 @@ export async function creer(canvas, slug, { corps, fixe = false }) {
     if (joue) {
       t = (t + dt * vitesse) % DUREE;
       pose(avancement(t));
+      dessine();
+      return;
     }
-    dessine();
+    // En pause : on ne redessine que si l'angle de vue change.
+    commandes.update();
+    if (!aRedessiner) return;
+    aRedessiner = false;
+    rendu.render(scene, camera);
   }
 
   taille();
