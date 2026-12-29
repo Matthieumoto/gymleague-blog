@@ -5,7 +5,6 @@ declare(strict_types=1);
 // Études citées par les pages /muscles/. Résumés lus sur PubMed le 2026-12-29 (voir la mention en bas de page).
 return [
     'volume' => ['https://doi.org/10.1080/02640414.2016.1210197', 'Schoenfeld B. J. et coll., Dose-response relationship between weekly resistance training volume and increases in muscle mass, Journal of Sports Sciences, 2017'],
-    'charge' => ['https://doi.org/10.1519/JSC.0000000000002200', 'Schoenfeld B. J. et coll., Strength and hypertrophy adaptations between low- vs. high-load resistance training, Journal of Strength and Conditioning Research, 2017'],
     'inclinaison' => ['https://doi.org/10.3390/ijerph17197339', 'Rodríguez-Ridao D. et coll., Effect of five bench inclinations on the electromyographic activity during the bench press, International Journal of Environmental Research and Public Health, 2020'],
     'incline-8-semaines' => ['https://doi.org/10.70252/FDNB1158', 'Chaves S. F. N. et coll., Effects of horizontal and incline bench press on neuromuscular adaptations in untrained young men, International Journal of Exercise Science, 2020'],
     'prise-tirage' => ['https://doi.org/10.1097/JSC.0000000000000232', 'Andersen V. et coll., Effects of grip width on muscle strength and activation in the lat pull-down, Journal of Strength and Conditioning Research, 2014'],

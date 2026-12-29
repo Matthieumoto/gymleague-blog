@@ -59,6 +59,9 @@
           </tbody>
         </table>
         <p>C'est un exemple de Gym League, pas un programme testé en étude. Quand tu atteins le haut de la fourchette sur toutes les séries, monte la charge : c'est la <a href="/musculation/double-progression-musculation/">double progression</a>.</p>
+<?php if (in_array('volume', $muscle['sources'], true)): ?>
+        <p>Ajoute des séries au fil des semaines si tu récupères bien. Une analyse regroupant plusieurs essais relie un plus grand nombre de séries par semaine à un gain de muscle plus grand.</p>
+<?php endif; ?>
 
         <h2>À quoi sert ce muscle</h2>
 <?php foreach ($muscle['role'] as $paragraph): ?>

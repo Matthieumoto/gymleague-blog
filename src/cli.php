@@ -114,9 +114,9 @@ function execute_build(array $options, string $projectDir, string $today): int
         'project' => $projectDir,
         'content' => $options['content'] !== null ? absolute_from_cwd($options['content']) : $projectDir . '/content',
         'redirects' => $projectDir . '/redirects.php',
-        // Les pages muscles citent les articles du site : elles n'accompagnent pas un autre dossier de contenu.
-        'muscles' => $options['content'] === null ? $projectDir . '/donnees/muscles' : '',
     ];
+    $musclesDir = $projectDir . '/donnees/muscles';
+    $paths['muscles'] = $options['content'] === null ? $musclesDir : muscles_dir_for_content($musclesDir, $paths['content']);
     $target = null;
     if (!$options['check']) {
         $outDir = $options['out'] !== null ? absolute_from_cwd($options['out']) : $projectDir . '/dist';

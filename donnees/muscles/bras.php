@@ -54,7 +54,7 @@ return [
         'description' => 'Muscler ses triceps : pourquoi garder un exercice bras au-dessus de la tête, les mouvements utiles, une séance type et les erreurs.',
         'reponse' => 'Associe une poussée lourde et une extension avec les bras au-dessus de la tête. Cette position a donné plus de muscle dans l’essai qui l’a testée.',
         'role' => [
-            'Le triceps tend le coude. Il forme la plus grande partie du volume du bras, devant le biceps.',
+            'Le triceps tend le coude. Il forme la plus grande partie du volume du bras, davantage que le biceps.',
             'Il a trois chefs. Le chef long s’attache à l’omoplate : il s’étire donc quand tu lèves le bras au-dessus de la tête.',
         ],
         'exercices' => [

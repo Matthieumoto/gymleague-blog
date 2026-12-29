@@ -213,7 +213,7 @@ return [
             ['La course à pied muscle-t-elle les mollets ?', 'Elle les fait beaucoup travailler, mais avec le même effort répété. Pour gagner en volume, ajoute des extensions que tu peux charger de plus en plus.'],
             ['Combien de fois par semaine travailler ses mollets ?', 'Deux fois par semaine, comme dans l’essai cité. Chaque jambe y faisait 5 séries de 10 répétitions par séance.'],
         ],
-        'sources' => ['mollets', 'volume', 'charge'],
+        'sources' => ['mollets', 'volume'],
         'lies' => ['monter-les-escaliers', '10000-pas-par-jour'],
     ],
 ];

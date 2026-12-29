@@ -45,8 +45,10 @@ test('muscles : 14 pages valides, titres et descriptions uniques, images et fich
 });
 
 test('muscles : une donnée incohérente est signalée', function (): void {
-    $muscle = ['titre' => str_repeat('a', 61), 'description' => 'courte', 'sources' => ['absente'], 'lies' => ['fantome']];
+    $muscle = ['titre' => str_repeat('a', 61), 'description' => 'courte', 'sources' => ['absente'], 'lies' => ['fantome']] + array_fill_keys(MUSCLES_REQUIRED, 'x');
     assert_same(4, count(muscle_problems($muscle, [], [])));
+    unset($muscle['faq']);
+    assert_same(['champs manquants : faq'], muscle_problems($muscle, [], []));
 });
 
 test('muscles : pages, plan du site, llms.txt et anciennes adresses', function (): void {
@@ -63,6 +65,31 @@ test('muscles : pages, plan du site, llms.txt et anciennes adresses', function (
     assert_contains('https://app.gymleague.fr/exercices/squat.php', $files['exercices/squat.php']);
     assert_contains('"FAQPage"', $files['muscles/dos/index.html']);
     assert_contains('https://app.gymleague.fr/muscles/avant_bras.php', $files['muscles/avant-bras/index.html']);
+});
+
+test('muscles : un autre dossier de contenu garde la section seulement s\'il contient les articles cités', function (): void {
+    assert_same(MUSCLES_DIR, muscles_dir_for_content(MUSCLES_DIR, PROJECT_DIR . '/content'));
+    assert_same('', muscles_dir_for_content(MUSCLES_DIR, FIXTURE_SITE));
+});
+
+test('muscles : JSON-LD décodable et liens internes présents sur chaque page', function (): void {
+    $files = muscles_plan()['files'];
+    foreach (array_filter(array_keys($files), static fn(string $f): bool => preg_match('~^muscles/.*index\.html$~', $f) === 1) as $file) {
+        preg_match_all('~<script type="application/ld\+json">(.*?)</script>~s', $files[$file], $blocks);
+        assert_true($blocks[1] !== [], "{$file} : JSON-LD");
+        foreach ($blocks[1] as $block) {
+            assert_true(is_array(json_decode($block, true)), "{$file} : JSON-LD illisible");
+        }
+        preg_match_all('~href="(/[^"#?]*/)"~', $files[$file], $links);
+        foreach (array_unique($links[1]) as $link) {
+            assert_true(isset($files[ltrim($link . 'index.html', '/')]) || is_dir(PROJECT_DIR . '/static' . $link), "{$file} : {$link}");
+        }
+    }
+});
+
+test('muscles : une date de mise à jour propre remplace la date commune', function (): void {
+    assert_same(MUSCLES_PUBLISHED, muscle_updated([]));
+    assert_same('2027-02-01', muscle_updated(['maj' => '2027-02-01']));
 });
 
 test('muscles : sans données, ni page ni lien dans le menu', function (): void {

@@ -24,7 +24,7 @@ return [
             'question' => 'Quelle inclinaison de banc pour le haut des pectoraux ?',
             'textes' => [
                 'Environ 30 degrés. Chez 30 adultes entraînés, l’activité électrique du haut des pectoraux est la plus forte à cet angle. Au-delà de 45 degrés, l’épaule prend le relais.',
-                'Un essai de 8 semaines sur 47 hommes débutants va dans le même sens, mais avec prudence. L’incliné fait davantage grossir une seule des trois zones mesurées, en haut du pectoral. La force progresse autant dans les trois groupes.',
+                'Un essai de 8 semaines sur 47 hommes débutants a comparé trois programmes : couché, incliné, ou les deux. Il va dans le même sens, avec prudence. L’incliné fait davantage grossir une seule des trois zones mesurées, en haut du pectoral. La force progresse autant dans les trois groupes.',
             ],
         ],
         'seance' => [
@@ -82,7 +82,7 @@ return [
         ],
         'repere' => 'Dans le barème de Gym League, un rowing barre égal à ton poids de corps correspond au rang Gold.',
         'faq' => [
-            ['Comment muscler son dos sans barre de traction ?', 'Fais du rowing avec un haltère, un sac chargé ou un élastique. Sous une table solide, tu peux aussi tirer ta poitrine vers le plateau, corps gainé.'],
+            ['Comment muscler son dos sans barre de traction ?', 'Fais du rowing avec un haltère, un sac chargé ou un élastique. Évite de te suspendre à une table : elle peut basculer.'],
             ['Tirage vertical ou tractions ?', 'Les deux entraînent le même geste. Le tirage permet de régler la charge. Passe aux tractions quand tu peux en faire plusieurs sans élan.'],
             ['Le soulevé de terre suffit-il pour le dos ?', 'Non. Le dos y maintient la position, il ne tire pas la charge vers toi. Garde au moins un tirage vertical et un rowing.'],
         ],
@@ -110,7 +110,7 @@ return [
             'question' => 'Élévations latérales : haltères ou poulie ?',
             'textes' => [
                 'Les deux se valent. Un essai de 2025 a comparé un bras aux haltères et l’autre à la poulie chez 24 pratiquants entraînés, pendant 8 semaines. Le côté de l’épaule a épaissi de 3,3 à 4,6 %, sans écart net entre les deux.',
-                'Chaque séance comptait 5 séries menées près de l’échec, deux fois par semaine. Choisis donc le matériel libre dans ta salle, et tiens le même geste.',
+                'Chaque séance comptait 5 séries menées près de l’échec, deux fois par semaine. Choisis donc le matériel disponible dans ta salle, et tiens le même geste.',
             ],
         ],
         'seance' => [

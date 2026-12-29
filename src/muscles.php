@@ -9,6 +9,8 @@ const MUSCLES_PATH = '/muscles/';
 const MUSCLES_APP_URL = 'https://app.gymleague.fr';
 const MUSCLES_STYLES = ['assets/muscles.css'];
 const MUSCLES_PUBLISHED = '2026-12-29';
+/** Champs exigés pour chaque muscle ; « maj » (AAAA-MM-JJ) est facultatif et remplace MUSCLES_PUBLISHED comme date de mise à jour. */
+const MUSCLES_REQUIRED = ['nom', 'accroche', 'titre', 'h1', 'description', 'reponse', 'role', 'exercices', 'etude', 'seance', 'erreurs', 'repere', 'faq', 'sources', 'lies'];
 const MUSCLES_TITLE = 'Exercices de musculation par muscle';
 const MUSCLES_DESCRIPTION = 'Choisis un muscle et trouve les exercices utiles, leur exécution, une séance type et ce que disent les études. 14 pages, de la nuque aux mollets.';
 const MUSCLES_DESCRIPTION_MIN = 110;
@@ -51,6 +53,10 @@ function load_muscles(string $dir, array $articleSlugs): array
 /** @return list<string> */
 function muscle_problems(array $muscle, array $sources, array $articleSlugs): array
 {
+    $missing = array_values(array_filter(MUSCLES_REQUIRED, static fn(string $field): bool => empty($muscle[$field])));
+    if ($missing !== []) {
+        return ['champs manquants : ' . implode(', ', $missing)];
+    }
     $problems = [];
     if (mb_strlen($muscle['titre']) > TITLE_SEO_MAX_LENGTH) {
         $problems[] = 'titre de plus de ' . TITLE_SEO_MAX_LENGTH . ' caractères';
@@ -71,6 +77,22 @@ function muscle_problems(array $muscle, array $sources, array $articleSlugs): ar
     }
 
     return $problems;
+}
+
+function muscle_updated(array $muscle): string
+{
+    return $muscle['maj'] ?? MUSCLES_PUBLISHED;
+}
+
+/**
+ * Dossier des muscles à utiliser avec un autre dossier de contenu (--content) : seulement s'il contient les articles cités.
+ * Une copie du site garde ainsi sa section, un contenu sans rapport s'en passe.
+ */
+function muscles_dir_for_content(string $dir, string $contentDir): string
+{
+    $slugs = array_map(static fn(string $file): string => basename($file, '.html'), glob($contentDir . '/articles/*/*.html') ?: []);
+
+    return load_muscles($dir, $slugs)['errors'] === [] ? $dir : '';
 }
 
 /** Nom du fichier de l'application : « avant-bras » y vaut « avant_bras ». */
@@ -117,7 +139,7 @@ function render_muscle(string $slug, array $muscle, array $group, array $sources
         'neighbours' => array_diff_key($group, [$slug => true]),
         'sources' => array_map(static fn(string $key): array => $sources[$key], $muscle['sources']),
         'links' => array_map(static fn(string $key): array => $articles[$key], $muscle['lies']),
-        'date' => MUSCLES_PUBLISHED,
+        'date' => muscle_updated($muscle),
     ]);
     $faq = array_map(static fn(array $item): array => ['question' => $item[0], 'answer' => $item[1]], $muscle['faq']);
     $jsonLd = [
@@ -148,7 +170,7 @@ function jsonld_muscle(array $config, string $path, string $slug, array $muscle)
         'headline' => $muscle['h1'],
         'description' => $muscle['description'],
         'datePublished' => iso_datetime(MUSCLES_PUBLISHED),
-        'dateModified' => iso_datetime(MUSCLES_PUBLISHED),
+        'dateModified' => iso_datetime(muscle_updated($muscle)),
         'image' => absolute_url($config, "/assets/muscles/{$slug}.webp"),
         'inLanguage' => $config['lang'],
         'mainEntityOfPage' => ['@type' => 'WebPage', '@id' => absolute_url($config, $path)],
@@ -180,10 +202,16 @@ function muscles_index_stub(): string
 /** @return list<array{loc: string, lastmod: ?string}> */
 function muscle_sitemap_entries(array $muscles, array $config): array
 {
-    return array_map(
-        static fn(string $path): array => ['loc' => absolute_url($config, $path), 'lastmod' => MUSCLES_PUBLISHED],
-        muscle_paths($muscles)
-    );
+    if ($muscles['groups'] === []) {
+        return [];
+    }
+    $pages = array_merge(...array_values($muscles['groups']));
+    $entries = [['loc' => absolute_url($config, MUSCLES_PATH), 'lastmod' => max(array_map('muscle_updated', $pages))]];
+    foreach ($pages as $slug => $muscle) {
+        $entries[] = ['loc' => absolute_url($config, MUSCLES_PATH . $slug . '/'), 'lastmod' => muscle_updated($muscle)];
+    }
+
+    return $entries;
 }
 
 function muscle_llms_section(array $muscles, array $config): string

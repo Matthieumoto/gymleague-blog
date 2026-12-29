@@ -52,14 +52,14 @@ return [
         'titre' => 'Muscler ses lombaires : exercices et séance',
         'h1' => 'Comment muscler ses lombaires ?',
         'description' => 'Muscler ses lombaires : commencer au banc, apprendre le soulevé de terre, charge lourde ou légère selon une étude, et les précautions.',
-        'reponse' => 'Commence par l’extension au banc à lombaires, sans charge. Ajoute ensuite un soulevé de terre léger, que tu tiens dos plat à chaque répétition.',
+        'reponse' => 'Commence par l’extension au banc à lombaires, sans charge. Ajoute ensuite un soulevé de terre léger, et ne monte la charge que si ton dos reste plat à chaque répétition.',
         'role' => [
             'Les érecteurs du rachis longent la colonne. Ils redressent le buste et empêchent le dos de s’arrondir.',
-            'Ils travaillent déjà pour te stabiliser au squat, au rowing penché et au soulevé de terre. Compte cette fatigue avant d’ajouter des séries.',
+            'Ils travaillent déjà pour te stabiliser au squat, au rowing penché et au soulevé de terre. Une étude sur 7 hommes a comparé trois rowings : le rowing penché charge le plus le bas du dos. Compte cette fatigue avant d’ajouter des séries.',
         ],
         'exercices' => [
             [null, 'Extension au banc à lombaires', 'Le point de départ, au poids du corps.', 'Remonte jusqu’à l’alignement du corps, sans te cambrer en arrière.'],
-            ['sdt-classique', 'Soulevé de terre', 'Le mouvement lourd.', 'Barre contre les tibias, dos plat avant de tirer.'],
+            ['sdt-classique', 'Soulevé de terre', 'À apprendre léger, puis à charger peu à peu.', 'Barre contre les tibias, dos plat avant de tirer.'],
             ['sdt-roumain', 'Soulevé de terre roumain', 'Le dos tient, la hanche bouge.', 'Recule les fesses, genoux à peine pliés.'],
             [null, 'Bird dog', 'Contrôle du tronc sans charge.', 'À quatre pattes, tends le bras et la jambe opposés.'],
         ],
@@ -71,8 +71,8 @@ return [
             ],
         ],
         'seance' => [
-            ['Soulevé de terre', '3 × 5 à 8', '2 min 30'],
             ['Extension au banc à lombaires', '2 × 10 à 15', '1 min 30'],
+            ['Soulevé de terre, léger', '3 × 8 à 10', '2 min'],
             ['Bird dog', '2 × 8 par côté', '1 min'],
         ],
         'erreurs' => [
