@@ -9,9 +9,11 @@ const refuse = (code) => ({ ok: false, code, message: DECOR_TEXT[code] }); const
 const colorOf = (c) => (c === null ? null : typeof c === 'string' && HEX.test(c.toLowerCase()) ? c.toLowerCase() : undefined);
 const decorOf = (state) => state.decor ?? EMPTY;
 
-// Range le bloc : les objets partis de la partie en sortent ; tout d'origine, il disparaît.
+// Range le bloc : les objets partis de la partie en sortent (un carton de la réserve garde ses couleurs, sous son uid) ; tout d'origine, il disparaît.
+// Au-delà de MOST lignes, la réserve cède les siennes la première : le serveur refuserait la sauvegarde.
 function keep(state, next) {
-  const live = new Set(state.items.map((i) => i.id)); const objets = next.objets.filter(([id, a, b]) => live.has(id) && (a || b)); const out = { ...next, v: DECOR_V, objets };
+  const posed = new Set(state.items.map((i) => i.id)); const boxed = new Set(state.inventory.map((i) => i.uid)); const rows = next.objets.filter(([id, a, b]) => (posed.has(id) || boxed.has(id)) && (a || b));
+  const objets = rows.length > MOST ? [...rows.filter((r) => !posed.has(r[0])), ...rows.filter((r) => posed.has(r[0]))].slice(-MOST) : rows; const out = { ...next, v: DECOR_V, objets };
   if (objets.length || out.salle.length || out.caches.length) state.decor = out; else delete state.decor;
   return DONE;
 }
@@ -35,6 +37,11 @@ export function paintZone(state, zone, color) {
 export function hideDecor(state, id, hidden) {
   if (!HIDE_IDS.includes(id)) return refuse('unknown'); const rest = decorOf(state).caches.filter((x) => x !== id);
   return keep(state, { ...decorOf(state), caches: hidden ? [...rest, id] : rest });
+}
+// Un objet change d'identifiant (rangé en réserve, puis reposé : sim/state.js) : ses couleurs le suivent. to null : il est parti. Pas peint : rien ne change.
+export function followTints(state, from, to = null) {
+  const rows = decorOf(state).objets; if (!rows.some((r) => r[0] === from)) return;
+  keep(state, { ...decorOf(state), objets: rows.filter((r) => r[0] !== from || to).map((r) => (r[0] === from ? [to, r[1], r[2]] : r)) });
 }
 // Tout revient d'origine.
 export function resetDecor(state) { delete state.decor; return DONE; }

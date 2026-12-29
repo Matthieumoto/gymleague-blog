@@ -130,7 +130,7 @@ export function createItems(world, { stage, floor, storedAt = () => null, onChan
         if (!Object.hasOwn(DEFS, it.def)) continue; live.add(it.id); want(it.def); let e = all.get(it.id);
         if (e && !e.real && assets.has(it.def)) { e = upgrade(e, it); all.set(it.id, e); }
         if (!e) { e = build(it); all.set(it.id, e); } e.it = it;
-        if (put(e, it)) moved = true; if (dye(e, tintsOf(state, it.id))) moved = true; if (e.real) batch.soil(e.root, it.stored ? 0 : dirtOf(it)); doors(e, it, state.visitors, dt); cabinDoor(e, it, dt); sig += `${it.id}${e.sig}${stateOf(it)}${it.leak ? 'f' : ''}${isDemo(it) ? 'p' : ''}${it.dirt > 0.5 ? 's' : ''}|`;
+        const tints = tintsOf(state, it.id); if (!e.real && dye(e, tints)) moved = true; if (put(e, it)) moved = true; if (dye(e, tints)) moved = true; if (e.real) batch.soil(e.root, it.stored ? 0 : dirtOf(it)); doors(e, it, state.visitors, dt); cabinDoor(e, it, dt); sig += `${it.id}${e.sig}${stateOf(it)}${it.leak ? 'f' : ''}${isDemo(it) ? 'p' : ''}${it.dirt > 0.5 ? 's' : ''}|`;
       }
       for (const [id, e] of all) if (!live.has(id)) { drop(e); all.delete(id); moved = true; }
       for (const p of prints) { p.update(dt, 0); if (p.done) prints.delete(p); }

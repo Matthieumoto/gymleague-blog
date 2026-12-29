@@ -9,6 +9,7 @@ import { NEED_STAND_IN } from '../data/people.js';
 import { GIFTS } from '../data/reputation.js';
 import { validatePlacement } from './geometry.js';
 import { ID_PREFIX } from './ids.js';
+import { followTints } from './decor.js';
 
 // Version du contrat de sauvegarde (docs/jeux/etat-v2.md). Une sauvegarde plus ancienne passe par sim/migrate.js.
 export const SAVE_VERSION = 2;
@@ -168,7 +169,7 @@ export function placeItem(state, { uid: invUid = null, itemId = null, x, z, rot 
   if (inv) {
     state.inventory = state.inventory.filter((i) => i.uid !== invUid);
     item = { id: uid(state, 'i'), def: defId, stored: false, serviceable: true, x, z, rot, level: 1, wear: 0, dirt: DEFS[defId].comfort ? 0 : defId === 'wc' && !(state.quests.flags.cleanWc && state.quests.flags.cleanSink) ? 0.85 : 0.05, status: 'ok', offer: inv.offer, water: defId !== 'wc' || Boolean(state.quests.flags.water), demo: isDemo(inv) };
-    state.items.push(item);
+    state.items.push(item); followTints(state, invUid, item.id);
   } else {
     Object.assign(item, { x, z, rot, stored: false });
   }
@@ -199,7 +200,7 @@ export function pickUpItem(state, itemId) {
   if (inUse(state, itemId)) return { ok: false, message: 'Quelqu’un s’en sert.' };
   if (it.def === 'bench' && it.id === 'i1') { it.stored = true; } else {
     state.items = state.items.filter((i) => i.id !== itemId);
-    state.inventory.push({ uid: uid(state, 'inv'), def: it.def, offer: it.offer, demo: isDemo(it) });   // la démonstration reste une démonstration
+    const box = { uid: uid(state, 'inv'), def: it.def, offer: it.offer, demo: isDemo(it) }; state.inventory.push(box); followTints(state, itemId, box.uid);   // la démonstration reste une démonstration
   }
   state.layoutVersion = (state.layoutVersion ?? 0) + 1;
   return { ok: true };
@@ -219,7 +220,7 @@ export function sellItem(state, itemId) {
   const cents = DEFS[it.def].resale ?? 0;
   const entry = addEntry(state, { type: 'resale', cents, ref: it.id, note: DEFS[it.def].name, def: it.def });
   if (!entry) return { ok: false, message: 'Cet objet a déjà été revendu.' };
-  state.items = state.items.filter((i) => i.id !== itemId);
+  state.items = state.items.filter((i) => i.id !== itemId); followTints(state, itemId);
   state.layoutVersion = (state.layoutVersion ?? 0) + 1;
   emit(state, 'ItemSold', { item: it.id, def: it.def, cents });
   return { ok: true, cents };
