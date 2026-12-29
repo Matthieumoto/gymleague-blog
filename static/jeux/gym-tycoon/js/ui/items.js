@@ -45,7 +45,7 @@ function createPrint(batch, root, height) {
 // onChange() : une machine est arrivée, partie ou a bougé ; dirtOf(objet) : saleté à montrer, de 0 à 1 (dirtview.js) ; plan : murs et meubles à contourner pour s'installer sur une machine.
 export function createItems(world, { stage, floor, storedAt = () => null, onChange = () => {}, plan = null, dirtOf = shownDirt }) {
   const { assets, batch, screens, pbr } = stage; const group = new THREE.Group(); group.name = 'machines'; world.add(group); const signs = createItemSigns(world);
-  const all = new Map(); const wanted = new Set(); const failed = new Map(); let clock = 0; const prints = new Set(); let primed = false; let signature = ''; let held = null; const cabin = { open: false, for: 0, id: null }; const extra = [];
+  const all = new Map(); const wanted = new Set(); const failed = new Map(); let clock = 0; const prints = new Set(); let primed = false; let signature = ''; let held = null; const cabin = { open: false, for: 0, id: null }; const extra = []; const lying = () => extra.filter((x) => x.shown?.() ?? true);      // meubles fixes, sans ceux que le joueur a enlevés
 
   // Demande les fichiers d'une machine, une fois : dès l'achat, donc bien avant la pose. L'ombre de contact se fait à leur arrivée. Un fichier
   // manquant est redemandé plus tard : une coupure de réseau ne laisse pas la machine en formes simples toute la partie.
@@ -107,7 +107,7 @@ export function createItems(world, { stage, floor, storedAt = () => null, onChan
     e.doors[0] = door + (to - door) * Math.min(1, dt * DOOR_EASE); for (const part of CABIN_PARTS) e.rig.set(part, e.doors[0]);
   }
   // Couleurs du joueur : reposées quand elles changent, ou quand le vrai modèle vient de remplacer la forme simple.
-  function dye(e, tints) { const key = tints.join(); if (key === (e.tint ?? ',')) return false; e.tint = key; if (e.real) batch.recolor(e.root, colorsOf(tints)); else paintSimple(e.root, tints); return true; }
+  function dye(e, tints) { const key = tints.join(); if (key === (e.tint ?? ',')) return false; e.tint = key; if (e.real) batch.recolor(e.root, colorsOf(tints, e.it.def)); else paintSimple(e.root, tints); return true; }
   const stateOf = (it) => (it.status === 'broken' ? 'broken' : it.closed ? 'closed' : NO_LED.includes(it.def) ? null : it.occ ? 'busy' : 'free');
 
   // Ombres de contact, signaux et côtés libres : refaits seulement quand une machine bouge ou change d'état.
@@ -118,14 +118,14 @@ export function createItems(world, { stage, floor, storedAt = () => null, onChan
       const e = all.get(it.id); if (!e || it.stored || it.id === held) continue; const matrix = e.root.matrixWorld; shades.push({ name: it.def, matrix }); if (plan) e.sides = sidesOf(it, items, { room: area, solids });
       list.push({ def: it.def, matrix, height: e.height, size: Math.max(e.def.w, e.def.d), state: stateOf(it), dirty: it.def === 'wc' && it.dirt > 0.5, leak: Boolean(it.leak), lent: isDemo(it) });
     }
-    floor.set([...extra, ...shades]); signs.set(list);
+    floor.set([...lying(), ...shades]); signs.set(list);
   }
 
   return {
     group,
     // Une image : state de la partie, dt secondes.
     sync(state, dt = 0) {
-      clock += dt; cabin.for = Math.max(0, cabin.for - dt); if (!(cabin.for > 0) || cabin.open) cabin.id = mainCabin(state)?.id ?? null; for (const i of state.inventory ?? []) want(i.def); const live = new Set(); let moved = false; let sig = '';
+      clock += dt; cabin.for = Math.max(0, cabin.for - dt); if (!(cabin.for > 0) || cabin.open) cabin.id = mainCabin(state)?.id ?? null; for (const i of state.inventory ?? []) want(i.def); const live = new Set(); let moved = false; let sig = `${lying().length}|`;
       for (const it of state.items) {
         if (!Object.hasOwn(DEFS, it.def)) continue; live.add(it.id); want(it.def); let e = all.get(it.id);
         if (e && !e.real && assets.has(it.def)) { e = upgrade(e, it); all.set(it.id, e); }
@@ -145,10 +145,10 @@ export function createItems(world, { stage, floor, storedAt = () => null, onChan
     // Salle agrandie : ses murs, posés ou d'origine, à la place des quatre d'avant.
     setSite(site) { area = null; solids = [...fixed, ...site.exterior, ...site.walls.filter((w) => !(w.y0 > 1))]; signature = ''; },
     hold(id) { if (held === id) return; held = id; signature = ''; },
-    // Meubles fixes qui ont, eux aussi, une ombre de contact : [{ name, matrix }].
+    // Meubles fixes qui ont, eux aussi, une ombre de contact : [{ name, matrix, shown }] ; shown() : le meuble se voit-il ?
     setFixed(list) { extra.splice(0, extra.length, ...list); signature = ''; },
     // Salle vide, le temps d'une photo : machines et ombres de contact cachées. Renvoie de quoi les remettre.
-    hideAll() { const back = [...all.values()].filter((e) => e.root.visible).map((e) => e.root); for (const o of back) o.visible = false; floor.set(extra); return () => { for (const o of back) o.visible = true; signature = ''; }; },
+    hideAll() { const back = [...all.values()].filter((e) => e.root.visible).map((e) => e.root); for (const o of back) o.visible = false; floor.set(lying()); return () => { for (const o of back) o.visible = true; signature = ''; }; },
     setView: (v) => signs.setView(v), want,
     // Machine sous un rayon { o, d } en repère du jeu, en vue plan : son identifiant, ou null.
     pick(o, d) { return nearestHit([...all.values()].filter((e) => !e.it.stored).map(({ it, def }) => ({ id: it.id, hit: rayBox(o, d, { ...footprint(def, it.x, it.z, it.rot), y0: 0, y1: ITEM_HEIGHT[it.def] ?? DEFAULT_ITEM_HEIGHT }) }))); },

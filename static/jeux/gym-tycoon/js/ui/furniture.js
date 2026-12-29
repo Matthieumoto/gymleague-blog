@@ -89,7 +89,7 @@ export function createFurniture(world, plan, { stage, floor, still = () => false
   return {
     // Un appui sur la clochette : le bouton s'enfonce un instant.
     press() { now.ring = RING_SEC; },
-    groups, holder, floorList: () => shades.map(({ name, object }) => ({ name, matrix: object.matrixWorld })), object: (id) => objects.get(id) ?? null, gate: own[0], curtain: own[1],
+    groups, holder, floorList: () => shades.map(({ name, object }) => ({ name, matrix: object.matrixWorld, shown: () => object.visible })), object: (id) => objects.get(id) ?? null, gate: own[0], curtain: own[1],
     setView(v) { for (const id of HIGH) { const o = objects.get(id); if (o) o.visible = v !== 'plan'; } },
     // Une image : state de la partie ; hour : heure de l'horloge du mur (room.clock) ; phone : celle du téléphone ; shutter : hauteur du rideau (m) ;
     // hello : une carte est sur le lecteur ; dry : salle abandonnée, plantes sèches ; dt secondes.

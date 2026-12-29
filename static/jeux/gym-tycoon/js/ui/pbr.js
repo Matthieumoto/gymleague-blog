@@ -115,11 +115,12 @@ export function createPbr(renderer, { quality = 'moyen', base = ASSETS_BASE, onE
 
   // name : « cuir-noir », « metal-peint.bleu », « verre ». options : { color, repeat: [u, v], offset, turn, side, relief, shade }.
   // shade : la géométrie porte une ombre par sommet (attribut color, voir panel.js).
+  // apart : matière à part, même à réglages égaux (le bandeau blanc n'est pas le mur : le joueur peint l'un sans l'autre).
   // Sans repeat ni offset, tous les objets partagent la même matière. Une surface libérée par release() est rechargée.
   function get(name, options = {}) {
     if (name === GLASS) { if (!materials.has(GLASS)) materials.set(GLASS, make(name, GLASS)); return materials.get(GLASS); }
     surfaceOf(name); const { surface } = parseName(name); const { rough = 1, relief, wear = true, metal, gain = 1 } = variantUse(name);
-    const use = { color: new THREE.Color(options.color ?? tintOf(name)).getHex(), repeat: options.repeat, offset: options.offset, turn: options.turn, side: options.side, relief: options.relief ?? relief, shade: options.shade, rough, wear, metal, gain };
+    const use = { color: new THREE.Color(options.color ?? tintOf(name)).getHex(), repeat: options.repeat, offset: options.offset, turn: options.turn, side: options.side, relief: options.relief ?? relief, shade: options.shade, apart: options.apart, rough, wear, metal, gain };
     const key = JSON.stringify([surface, use]);
     if (!materials.has(key)) materials.set(key, make(name, surface, use));
     ensure(surface);

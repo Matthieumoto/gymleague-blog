@@ -4,7 +4,9 @@ import * as THREE from 'three';
 
 const metal = (...names) => names.map((n) => `metal-peint.${n}`);
 const FRAME = Object.freeze([...metal('noir', 'gris', 'anthracite', 'marine', 'brique', 'bleu', 'clair', 'stratifie', 'stratifie-bleu', 'inox'), 'beton.pot', 'tapis-entree.gazon']);
-const TRIM = Object.freeze([...metal('orange', 'vert', 'plastique'), 'cuir-noir', 'cuir-noir.bleu']);
+const TRIM = Object.freeze([...metal('orange', 'rouge', 'vert', 'plastique'), 'cuir-noir', 'cuir-noir.bleu']);
+// Détails propres à un modèle, pris sur sa structure s'ils en étaient : feuillage, plateaux, lignes peintes, porte de la cabine.
+const OWN = Object.freeze({ plant: metal('feuille', 'feuille-jeune'), kettlebell_rack: metal('noir'), carry_lane: metal('fil'), wc: metal('stratifie-bleu') });
 // Images presque noires : la teinte passe au-delà de 1, sinon la couleur choisie ne se verrait pas.
 const LIFT = Object.freeze({ 'cuir-noir': 12, 'tapis-entree': 9, caoutchouc: 9, parquet: 2.2, 'mur-peint': 1.25, 'bois-comptoir': 2 });
 const liftOf = (name) => LIFT[name.split('.')[0]] ?? 1;
@@ -13,10 +15,10 @@ const tint = (name, hex) => new THREE.Color(hex).multiplyScalar(liftOf(name));
 export const FIXTURES = Object.freeze({ comptoir: Object.freeze({ id: 'comptoir', names: Object.freeze([...metal('stratifie', 'anthracite'), 'bois-comptoir']) }), bureau: Object.freeze({ id: 'bureau', names: Object.freeze([...metal('clair', 'anthracite'), 'bois-comptoir']) }) });
 export const PANS = Object.freeze({ murs: 'mur-peint', sol: 'caoutchouc', accueil: 'parquet' });
 
-// Table pour batch.recolor : matière → couleur ; null : tout d'origine.
-export function colorsOf([frame, trim]) {
-  if (!frame && !trim) return null;
-  return { ...(frame ? Object.fromEntries(FRAME.map((n) => [n, tint(n, frame)])) : {}), ...(trim ? Object.fromEntries(TRIM.map((n) => [n, tint(n, trim)])) : {}) };
+// Table pour batch.recolor : matière → couleur ; null : tout d'origine. def : genre de l'objet.
+export function colorsOf([frame, trim], def = null) {
+  if (!frame && !trim) return null; const own = OWN[def] ?? []; const table = (names, hex) => (hex ? names.map((n) => [n, tint(n, hex)]) : []);
+  return Object.fromEntries([...table(FRAME.filter((n) => !own.includes(n)), frame), ...table([...TRIM, ...own], trim)]);
 }
 export const fixtureColors = (zone, hex) => (hex ? Object.fromEntries(FIXTURES[zone].names.map((n) => [n, tint(n, hex)])) : null);
 

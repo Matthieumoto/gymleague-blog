@@ -25,7 +25,7 @@ const scuffs = (p) => 1 - SCUFF.dark * Math.exp(-p.y / SCUFF.reach) * (0.65 + 0.
 // dust : poussière de la salle abandonnée (dirt-floor.js), ajoutée à la matière des sols, et sa crasse (dust.walls, dirt-walls.js) à celle des
 // murs et du plafond ; null : salle toujours propre.
 function dressed(pbr, name, use, power, dust) {
-  const m = pbr.get(name, { ...use, shade: true }); if (m.userData.salle) return m; const dusty = Boolean(dust?.floors.includes(name));
+  const m = pbr.get(name, { ...use, shade: true, apart: use?.color === undefined ? undefined : true }); if (m.userData.salle) return m; const dusty = Boolean(dust?.floors.includes(name));
   m.userData.salle = true; m.customProgramCacheKey = () => (dusty ? 'gl-salle-sol' : 'gl-salle');
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uCourant = power;

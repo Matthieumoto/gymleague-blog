@@ -47,7 +47,7 @@ function quad(center, right, up, [x, y, w, h] = [0, 0, 1, 1], [W, H] = [1, 1]) {
 }
 const NOTHING = Object.freeze([]);
 // Pièces du même genre en un seul maillage, rangées dans l'ordre où le quartier les apporte : on ne dessine que celles qui se montrent (upTo les range devant et rend leur nombre d'indices).
-function inOrder(list) { const ends = []; let n = 0; for (const { geometry } of list) { n += geometry.index.count; ends.push(n); } const geometry = mergeGeometries(list.map((x) => x.geometry)); for (const x of list) x.geometry.dispose(); 
+export function inOrder(list) { const ends = []; let n = 0; for (const { geometry } of list) { n += geometry.index.count; ends.push(n); } const geometry = mergeGeometries(list.map((x) => x.geometry)); for (const x of list) x.geometry.dispose(); 
   const all = geometry.index.array.slice(); let was = null;
   return { geometry, upTo: (has) => {
     const key = list.map(({ id }) => (has(id) ? 1 : 0)).join(''); if (key === was?.key) return was.n; let k = 0;
@@ -102,7 +102,8 @@ export function createGifts(world, plan, { stage, room, still = () => false }) {
     { ...inOrder(halos), material: new THREE.MeshBasicMaterial({ name: 'halo', map: keep(haloMap()), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }) },
     { ...sheet(), material: new THREE.MeshStandardMaterial({ name: 'planche-quartier', map: boardMap, transparent: true, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, depthWrite: false }) },
   ].map((l) => { const o = mesh(l.geometry, keep(l.material), l.material.name); o.receiveShadow = l.material.isMeshStandardMaterial === true; o.visible = false; group.add(o); return { o, upTo: l.upTo }; });
-  room.addDeco?.('wall_right', [made['lampe-fond']]);
+  // La vue plan montre et cache ce qui tient au mur (room.js planWalls) : elle agit sur ce porteur, le choix du joueur reste sur l'applique.
+  const hung = new THREE.Group(); hung.name = 'mur-droit'; group.add(hung); hung.add(made['lampe-fond']); room.addDeco?.('wall_right', [hung]);
   const shown = new Set(); const pops = new Map(); let first = true; let clock = 0; let view = 'fp'; const HIGH = ['fanions', 'lampe-vitrine']; const GROWS = ['plante-entree', 'plante-fond', 'fanions'];      // vue plan : murs coupés, ce qui pend est caché
 
   // Au sol, chacun prend un coin libre ; une machine posée là le pousse au suivant.
