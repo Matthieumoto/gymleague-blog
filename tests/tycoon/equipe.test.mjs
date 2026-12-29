@@ -16,12 +16,12 @@ const lendemain = (s) => { soiree(s); assert.ok(day.nextDay(s).ok); };
 const net = (s) => { const { pendingEvents: _, ...reste } = s; return JSON.parse(JSON.stringify(reste)); };
 const mouvement = (s, type) => s.ledger.filter((e) => e.type === type && e.day === s.day);
 
-test('embauche : après Q08 seulement, payée une fois, un poste par métier, trois candidats stables', allume(async () => {
+test('embauche : après Q08 seulement, payée une fois, trois candidats stables', allume(async () => {
   const g = await club(); const s = g.state; assert.equal(s.equipe, undefined); const trois = staff.candidates(s, 'cleaner'); assert.deepEqual(trois, staff.candidates(s, 'cleaner'));
   assert.equal(new Set(trois.map((c) => c.name)).size, 3); trois.forEach((c, i) => { assert.equal(c.pay, CANDIDATES[i].pay); assert.ok(c.speed * 100 >= CANDIDATES[i].from && c.speed * 100 <= CANDIDATES[i].to); });
   const q = s.quests.done.Q08; delete s.quests.done.Q08; assert.equal(g.hire('cleaner', 0, 'x').ok, false); s.quests.done.Q08 = q;
   const avant = s.cashCents; const r = g.hire('cleaner', 2, 'x'); assert.ok(r.ok); assert.match(r.message, new RegExp(trois[2].name)); assert.equal(avant - s.cashCents, OFFERS.hire_cleaner.priceCents);
-  assert.equal(g.hire('cleaner', 2, 'x').duplicate, true); assert.equal(g.hire('cleaner', 0, 'y').ok, false); assert.equal(avant - s.cashCents, 12000); assert.equal(gens(g).length, 1); assert.equal(s.seq.staff, undefined);
+  assert.equal(g.hire('cleaner', 2, 'x').duplicate, true); assert.equal(g.hire('cleaner', 2, 'y').ok, false, 'la même personne, une seule fois'); assert.equal(avant - s.cashCents, 12000); assert.equal(gens(g).length, 1); assert.equal(s.seq.staff, undefined);
   assert.deepEqual(gens(g)[0], { id: 's1', metier: 'cleaner', cand: 2, depuis: s.day, soirs: 0, niveau: 1, bonus: [], conge: false, tache: null });
   assert.equal(g.buy('hire_cashier', 'z').ok, false, 'jamais en boutique'); for (const [m, c] of [['chef', 0], ['cashier', 3], ['cashier', undefined], [null, 0]]) assert.equal(g.hire(m, c, 'w').ok, false);
   s.cashCents = 100; assert.equal(g.hire('cashier', 0, 'v').ok, false); assert.equal(gens(g).length, 1);
@@ -86,7 +86,7 @@ test('niveaux à 5, 12, 25 et 45 soirs ; le bonus se choisit, « soigneux » une
   assert.ok(g.chooseBonus(a.id, 'soigneux').ok); assert.equal(g.chooseBonus(a.id, 'soigneux').ok, false); assert.equal(g.chooseBonus(a.id, 'chef').ok, false); for (let i = 0; i < 3; i += 1) assert.ok(g.chooseBonus(a.id, 'vite').ok); assert.equal(g.chooseBonus(a.id, 'vite').ok, false); assert.ok(Math.abs(staff.speedOf(s, a) - base * 1.3) < 1e-9);
 }));
 test('au revoir : il part avec un message, le poste se reprend, l’autre garde sa place', allume(async () => {
-  const g = await club({ metiers: ['cleaner', 'cashier'] }); const { name } = g.team().jobs[0].person; const r = g.letGo('s1'); assert.ok(r.ok); assert.match(r.message, new RegExp(name)); assert.equal(g.letGo('s1').ok, false); assert.ok(g.hire('cleaner', 0, 'encore').ok); assert.deepEqual(gens(g).map((p) => p.id), ['s2', 's3']);
+  const g = await club({ metiers: ['cleaner', 'cashier'] }); const { name } = g.team().jobs[0].people[0]; const r = g.letGo('s1'); assert.ok(r.ok); assert.match(r.message, new RegExp(name)); assert.equal(g.letGo('s1').ok, false); assert.ok(g.hire('cleaner', 0, 'encore').ok); assert.deepEqual(gens(g).map((p) => p.id), ['s2', 's3']);
 }));
 test('sauvegarde : l’équipe revient telle quelle ; une version inconnue est refusée', allume(async () => {
   const g = await club({ metiers: ['cleaner', 'cashier'] }); const json = g.serialize(); assert.deepEqual(Game.restore(json, { dev: true }).state.equipe, g.state.equipe); const neuf = JSON.parse(json); neuf.equipe.v = 2; assert.throws(() => Game.restore(JSON.stringify(neuf)), /plus récente/);

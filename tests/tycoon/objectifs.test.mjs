@@ -43,10 +43,10 @@ test('un objectif d’achat se finit en un achat, même après une revente du m�
 test('tout rangé : les objectifs tiennent, sans tirage en boucle', async () => {
   const g = await finie(5); const s = g.state; s.items = s.items.map((i) => ({ ...i, stored: true })); updateGoals(s); const { tirage } = s.quests.sansFin; for (let k = 0; k < 20; k += 1) updateGoals(s); assert.equal(s.quests.sansFin.tirage, tirage); assert.equal(g.board().goals.length, 3);
 });
-test('le prochain achat tient toujours dans la salle, et une salle pleine le dit', async () => {
-  const g = await finie(4); g.state.cashCents = 9e6; let pas = 0;
-  for (; pas < 120; pas += 1) { const n = nextBuy(g.state); if (n.kind === 'full') break; if (n.kind === 'buy') assert.ok(g.buy(n.offer, `t${pas}`).ok, n.offer); else { const inv = g.state.inventory.find((x) => x.def === n.def); assert.ok(g.place({ uid: inv.uid, ...firstSpot(g.state, n.def) }).ok, n.def); } }
-  assert.equal(nextBuy(g.state).kind, 'full'); verifier(g, 'salle pleine');
+test('le prochain achat tient toujours dans la salle ; salle pleine : une parcelle à acheter, ou rien si l’agrandissement est éteint', async (t) => {
+  const { TERRAIN } = await S('data/terrain.js'); t.after(() => { TERRAIN.on = true; }); const g = await finie(4); g.state.cashCents = 9e6; let pas = 0;
+  for (; pas < 120; pas += 1) { const n = nextBuy(g.state); if (['full', 'lot'].includes(n.kind)) break; if (n.kind === 'buy') assert.ok(g.buy(n.offer, `t${pas}`).ok, n.offer); else { const inv = g.state.inventory.find((x) => x.def === n.def); assert.ok(g.place({ uid: inv.uid, ...firstSpot(g.state, n.def) }).ok, n.def); } }
+  assert.deepEqual([nextBuy(g.state).kind, nextBuy(g.state).offer], ['lot', 'parcel_1']); assert.match(g.board().next.name, /parcelle/); TERRAIN.on = false; g.state.ledger.push({ ...g.state.ledger.at(-1), id: 'subscription:essai', cents: 0 }); assert.equal(nextBuy(g.state).kind, 'full'); verifier(g, 'salle pleine');
 });
 test('le serveur en ligne accepte une partie avec objectifs', async () => { const g = await finie(4); const etats = [g.serialize()]; for (const j of [8, 12, 16]) { g.devSkipTo(j); etats.push(g.serialize()); } assert.deepEqual(refus(etats.map((etat, k) => ({ sorte: k ? 'envoi' : 'base', etat }))), []); });
 test('textes : trois cases, un titre tous les cinq objectifs, sans fin', () => { assert.equal(GOALS.length, SLOTS.length); assert.equal(titleOf(STEP - 1), null); assert.ok(titleOf(STEP)); assert.match(titleOf(5000), / \d+$/); for (const g of GOALS.flat()) { assert.ok(MEASURES[g.id], g.id); for (const t of g.texts) assert.ok(!/—|gros|maigre|poids|kilos/i.test(t), t); } });

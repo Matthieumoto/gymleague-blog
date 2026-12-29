@@ -9,7 +9,7 @@ const crediter = (s, cents) => { s.cashCents += cents; s.ledger.push({ id: `subs
 const murs = (...m) => (t) => ({ ...t, murs: m });
 
 test('éteint ou avant Q08 : rien à acheter ; jamais par la boutique', async () => {
-  const g = await club(); assert.equal(TERRAIN.on ? 'allumé' : g.buyParcel('d1', 'x').ok, false); await allume(async () => { const q = g.state.quests.done.Q08; delete g.state.quests.done.Q08; assert.equal(g.buyParcel('d1', 'x').code, 'closed'); g.state.quests.done.Q08 = q; assert.equal(g.buy('parcel_1', 'x').ok, false); assert.equal(g.state.terrain, undefined); })();
+  const g = await club(); assert.equal(TERRAIN.on, true); TERRAIN.on = false; assert.equal(g.buyParcel('d1', 'x').ok, false); TERRAIN.on = true; await allume(async () => { const q = g.state.quests.done.Q08; delete g.state.quests.done.Q08; assert.equal(g.buyParcel('d1', 'x').code, 'closed'); g.state.quests.done.Q08 = q; assert.equal(g.buy('parcel_1', 'x').ok, false); assert.equal(g.state.terrain, undefined); })();
 });
 test('achat : voisine d’abord, prix du rang, payé une fois, rien sans argent', allume(async () => {
   const g = await club({ riche: 500000 }); const s = g.state; for (const [id, code] of [['d2', 'far'], ['a1', 'far'], ['a2', 'far'], ['zz', 'unknown'], [null, 'unknown']]) assert.equal(g.buyParcel(id, `n${id}`).code, code);

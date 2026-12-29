@@ -59,6 +59,8 @@ export const OFFERS = Object.freeze({
   // Employés (data/staff.js) : l'embauche se fait dans l'application Équipe, jamais en boutique.
   hire_cleaner: { id: 'hire_cleaner', name: 'Embauche : agent d’entretien', priceCents: 12000, delivers: [], delay: 0, hidden: true, staff: true },
   hire_cashier: { id: 'hire_cashier', name: 'Embauche : caissier', priceCents: 15000, delivers: [], delay: 0, hidden: true, staff: true },
+  hire_coach: { id: 'hire_coach', name: 'Embauche : coach', priceCents: 18000, delivers: [], delay: 0, hidden: true, staff: true },
+  hire_technician: { id: 'hire_technician', name: 'Embauche : technicien', priceCents: 16000, delivers: [], delay: 0, hidden: true, staff: true },
   // Parcelles (data/terrain.js) : le prix suit le rang de l'achat, pas l'endroit. On choisit sa parcelle dans l'application Agrandir.
   parcel_1: { id: 'parcel_1', name: 'Première parcelle', priceCents: 35000, delivers: [], delay: 0, hidden: true, terrain: true },
   parcel_2: { id: 'parcel_2', name: 'Deuxième parcelle', priceCents: 70000, delivers: [], delay: 0, hidden: true, terrain: true },

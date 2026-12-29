@@ -1,7 +1,7 @@
 // Agrandir la salle : parcelles à acheter, murs et portes à poser. Règles dans sim/terrain.js. Contrat docs/jeux/etat-v2.md.
 // Allumé une fois que le serveur connaît ces achats : un achat inconnu bloquerait toutes les sauvegardes suivantes. Éteint, une salle déjà agrandie le reste.
 const F = Object.freeze;
-export const TERRAIN = { on: false, walls: false };      // walls : poser des murs, allumé à part
+export const TERRAIN = { on: true, walls: true };      // walls : poser des murs, allumé à part
 export const TERRAIN_V = 1;
 export const PARCELS = F(['parcel_1', 'parcel_2', 'parcel_3', 'parcel_4']);      // une offre par rang d'achat (data/catalog.js)
 // La salle d'origine (base) garde ses coordonnées ; les parcelles s'ajoutent à sa droite, puis derrière elles. near : une voisine à posséder d'abord.

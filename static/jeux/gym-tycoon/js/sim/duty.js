@@ -1,7 +1,12 @@
 // Qui est de service. Lecture seule, sans rien importer de la simulation : le comptoir, les signaux et le temps qui file s'en servent tous.
-import { BONUSES, CANDIDATES, GREETED, JOB_IDS, LEVEL_AT, STAFF_V, WORK } from '../data/staff.js';
+import { BONUSES, CANDIDATES, GREETED, JOB_IDS, LEVEL_AT, STAFF_V, TUNE, WORK } from '../data/staff.js';
 
 export const onDuty = (state, job) => state.equipe?.gens.find((p) => p.metier === job && !p.conge) ?? null;
+// Durée d'une séance sur cette machine : plus courte quand un technicien est là et qu'elle est bien réglée. 1 sans technicien.
+export function tuned(state, it) {
+  const here = state.equipe?.gens.filter((p) => p.metier === 'technician' && !p.conge) ?? []; if (!here.length) return 1;
+  return it.wear < TUNE.good * (here.some((p) => p.bonus.includes('precis')) ? 2 : 1) ? TUNE.faster : 1;
+}
 // Service ressenti à l'arrivée : mieux quand quelqu'un tient l'accueil ce soir.
 export const greeting = (state, base) => (onDuty(state, 'cashier') ? Math.max(base, GREETED) : base);
 // Ce client au comptoir (ou en route) est l'affaire du caissier. S'il attend trop, il appelle aussi le joueur.

@@ -4,12 +4,14 @@
 import { CFG } from '../data/config.js';
 import { FIRST_NAMES } from '../data/people.js';
 import { PIECES } from '../data/pieces.js';
-import { BONUSES, CANDIDATES, FASTER, JOBS, LEVEL_AT, STAFF, STAFF_TEXT, STAFF_V, TRAITS, WORK } from '../data/staff.js';
+import { EXERCISES } from '../data/training.js';
+import { BONUSES, CANDIDATES, COACH, FAR, FASTER, JOBS, LEVEL_AT, PLACES, STAFF, STAFF_TEXT, STAFF_V, TRAITS, TUNE, WORK } from '../data/staff.js';
 import { hashOf } from './rng.js';
-import { addEntry, announce, buyOffer } from './state.js';
+import { addEntry, announce, buyOffer, repairItem } from './state.js';
+import { ROOM } from './plan.js';
 import { wipeBlock } from './cleaning.js';
 import { offerAt, serve } from './counter.js';
-import { arrivedAtCounter, firstArrived } from './places.js';
+import { arrivedAtCounter } from './places.js';
 
 const NAME_STEP = 67;                // écart entre les prénoms des trois candidats
 const euros = (cents) => `${(cents / 100).toFixed(cents % 100 ? 2 : 0).replace('.', ',')}\u00a0€`;
@@ -26,8 +28,15 @@ export function profileOf(state, { metier, depuis, cand }) {
 }
 export const speedOf = (state, p) => profileOf(state, p).speed * (1 + FASTER * p.bonus.filter((b) => b === 'vite').length);
 export const hiringOpen = (state) => STAFF.on && Boolean(state.quests.done.Q08);
-// Les trois candidats du jour pour un métier : [{ cand, name, trait, pay, speed }].
-export const candidates = (state, metier) => CANDIDATES.map((_, cand) => Object.freeze({ cand, ...profileOf(state, { metier, depuis: state.day, cand }) }));
+const already = (state, metier, cand) => crew(state).some((p) => p.metier === metier && p.depuis === state.day && p.cand === cand);
+// Les candidats du jour pour un métier, sans ceux qu'on vient d'embaucher : [{ cand, name, trait, pay, speed }].
+export const candidates = (state, metier) => CANDIDATES.map((_, cand) => Object.freeze({ cand, ...profileOf(state, { metier, depuis: state.day, cand }) })).filter((c) => !already(state, metier, c.cand));
+export const placesOf = (state) => Math.min(PLACES.most, PLACES.base + PLACES.lot * (state.terrain?.lots.length ?? 0));
+// Ce qui empêche d'embaucher dans ce métier : un code, ou null.
+export function hireBlock(state, metier) {
+  const n = crew(state).length; if (n >= PLACES.most) return 'max'; if (n >= placesOf(state)) return 'full';
+  return crew(state).filter((p) => p.metier === metier).length >= JOBS[metier].most ? 'jobFull' : null;
+}
 export const bonusChoices = (p) => JOBS[p.metier].bonus.filter((b) => !BONUSES[b].once || !p.bonus.includes(b));
 export const bonusWaiting = (p) => p.bonus.length < p.niveau - 1;
 
@@ -36,7 +45,7 @@ export function hire(state, metier, cand, { requestId = null } = {}) {
   const job = Object.hasOwn(JOBS, metier ?? '') ? JOBS[metier] : null; if (!job || !CANDIDATES[cand]) return refuse('unknown');
   if (!hiringOpen(state)) return refuse('closed');
   const paid = requestId !== null && state.ledger.some((e) => e.id === `purchase:${requestId}`); if (paid) return { ok: true, duplicate: true, message: '' };
-  if (crew(state).some((p) => p.metier === metier)) return refuse('taken');
+  const block = hireBlock(state, metier) ?? (already(state, metier, cand) ? 'taken' : null); if (block) return refuse(block);
   const r = buyOffer(state, job.offer, { requestId }); if (!r.ok || r.duplicate) return r;
   const id = `s${1 + Math.max(0, ...crew(state).map((p) => Number(p.id.slice(1))))}`;
   const person = { id, metier, cand, depuis: state.day, soirs: 0, niveau: 1, bonus: [], conge: false, tache: null };
@@ -58,9 +67,11 @@ const dirtFrom = (p) => (p.bonus.includes('soigneux') ? WORK.dirtCareful : WORK.
 const wipeSeconds = (it) => PIECES[it.def].pieces.reduce((a, x) => a + x.sec, 0);
 // going : la tâche est commencée, seul un client qui s'installe l'arrête.
 const cleanable = (state, it, p, held, going) => !it.stored && Object.hasOwn(PIECES, it.def) && it.dirt > dirtFrom(p) && !held.includes(it.id) && wipeBlock(state, it, going) === null;
+// Aller jusque-là : plus long dans les parcelles que dans la salle d'origine.
+const walkTo = (o, base = WORK.walk) => base + FAR * (Math.max(0, o.x - ROOM.w) + Math.max(0, o.z - ROOM.d));
 const dirtiest = (a, b) => b.dirt - a.dirt || (a.id < b.id ? -1 : 1);
 const CLEANER = Object.freeze({
-  next(state, p, held) { const it = state.items.filter((i) => cleanable(state, i, p, held, false)).sort(dirtiest)[0]; return it ? { item: it.id, sec: WORK.walk + (WORK.slow * wipeSeconds(it)) / speedOf(state, p) } : null; },
+  next(state, p, held) { const it = state.items.filter((i) => cleanable(state, i, p, held, false)).sort(dirtiest)[0]; return it ? { item: it.id, sec: walkTo(it) + (WORK.slow * wipeSeconds(it)) / speedOf(state, p) } : null; },
   still(state, p, held) { const it = state.items.find((i) => i.id === p.tache.item); return Boolean(it) && cleanable(state, it, p, held, true); },
   finish(state, p) { state.items.find((i) => i.id === p.tache.item).dirt = 0; },
 });
@@ -71,20 +82,46 @@ function welcome(state, p, v) {
   serve(state, v.id, { type: 'dismiss' }); say(state, 'refused', { nom: profileOf(state, p).name, client: state.people[v.personId].name });
 }
 const CASHIER = Object.freeze({
-  next(state, p) { const v = firstArrived(state); return v ? { item: v.id, sec: WORK.desk / speedOf(state, p) } : null; },
+  next(state, p, held) { const v = state.queue.map((id) => state.visitors[id]).find((x) => arrivedAtCounter(x) && !held.includes(x.id)); return v ? { item: v.id, sec: WORK.desk / speedOf(state, p) } : null; },
   still: (state, p) => arrivedAtCounter(state.visitors[p.tache.item]),
   finish(state, p) { welcome(state, p, state.visitors[p.tache.item]); },
 });
-const WORKERS = Object.freeze({ cleaner: CLEANER, cashier: CASHIER });
+// Coach : d'abord qui attend une machine depuis le plus longtemps, puis qui s'entraîne et peut encore y gagner. À celui qui a manqué un exercice faute de
+// place, il en montre un autre sur la machine où il est : il compte comme un remplacement. Une machine absente ou en panne, elle, manque toujours.
+const waits = (v) => v.state === 'queued' && v.waitSec >= COACH.from;
+const CAUGHT_UP = Object.freeze(['FULL', 'RESERVATION', 'TIME']);
+const skipped = (v) => v.steps.find((x) => x.status === 'missed' && CAUGHT_UP.includes(x.cause));
+const learns = (v) => v.state === 'use' && (Boolean(skipped(v)) || Boolean(v.steps[v.stepIdx].alt) || (v.service >= FEELS_FINE && v.service < COACH.service));
+const FEELS_FINE = 0.8;              // en dessous, il lui est arrivé quelque chose (WC, casier) : le coach ne l'efface pas
+const longest = (a, b) => (b.state === 'queued') - (a.state === 'queued') || Boolean(skipped(b)) - Boolean(skipped(a)) || b.waitSec - a.waitSec || (a.id < b.id ? -1 : 1);
+const COACHING = Object.freeze({
+  next(state, p, held) { const v = Object.values(state.visitors).filter((x) => !held.includes(x.id) && (waits(x) || learns(x))).sort(longest)[0]; return v ? { item: v.id, sec: walkTo(v, COACH.walk) + COACH.sec / speedOf(state, p) } : null; },
+  still(state, p) { const v = state.visitors[p.tache.item]; return Boolean(v) && (waits(v) || learns(v)); },
+  finish(state, p) {
+    const v = state.visitors[p.tache.item]; if (v.state === 'queued') { v.waitSec = Math.max(0, v.waitSec - COACH.calm * (p.bonus.includes('patient') ? 2 : 1)); return; }
+    const now = v.steps[v.stepIdx]; const late = skipped(v);
+    if (late) Object.assign(late, { status: 'alt', alt: now.chosen ?? now.need, cause: null }); else now.alt = null;
+    if (v.service >= FEELS_FINE) v.service = COACH.service;
+  },
+});
+// Technicien : la machine la plus usée d'abord, quand personne ne s'en sert.
+const tunable = (state, it, held, going) => !it.stored && Object.hasOwn(EXERCISES, it.def) && (it.status === 'broken' || it.wear > TUNE.at) && !held.includes(it.id) && wipeBlock(state, it, going) === null;
+const mostWorn = (a, b) => (b.status === 'broken') - (a.status === 'broken') || b.wear - a.wear || (a.id < b.id ? -1 : 1);
+const TECHNICIAN = Object.freeze({
+  next(state, p, held) { const it = state.items.filter((i) => tunable(state, i, held, false)).sort(mostWorn)[0]; return it ? { item: it.id, sec: walkTo(it) + TUNE.sec / speedOf(state, p) } : null; },
+  still(state, p, held) { const it = state.items.find((i) => i.id === p.tache.item); return Boolean(it) && tunable(state, it, held, true); },
+  finish(state, p) { const it = state.items.find((i) => i.id === p.tache.item); if (it.status === 'broken') repairItem(state, it.id); else it.wear = 0; },
+});
+const WORKERS = Object.freeze({ cleaner: CLEANER, cashier: CASHIER, coach: COACHING, technician: TECHNICIAN });
 
-// Une seconde de travail. held : objets que le joueur a en main, essuie ou utilise.
+// Une seconde de travail. held : objets que le joueur a en main, essuie ou utilise. Deux employés ne prennent jamais la même machine ni le même client.
 export function staffTick(state, { held = [] } = {}) {
   if (!state.equipe || !['open', 'closing'].includes(state.phase)) return;
   for (const p of crew(state)) {
     if (p.conge) continue; const worker = WORKERS[p.metier];
     if (p.tache && !worker.still(state, p, held)) p.tache = null;
     if (p.tache) { if (state.t < p.tache.fin) continue; worker.finish(state, p); p.tache = null; }
-    const task = worker.next(state, p, held); if (task) p.tache = { item: task.item, fin: Math.ceil(state.t + task.sec) };
+    const others = crew(state).flatMap((x) => (x !== p && x.tache ? [x.tache.item] : [])); const task = worker.next(state, p, others.length ? [...held, ...others] : held); if (task) p.tache = { item: task.item, fin: Math.ceil(state.t + task.sec) };
   }
 }
 export function restStaff(state) { for (const p of crew(state)) p.tache = null; }
@@ -111,8 +148,10 @@ export function staffMorning(state) {
   for (const p of crew(state)) { const { pay, name } = profileOf(state, p); p.conge = pay > left; if (p.conge) say(state, 'off', { nom: name }); else left -= pay; }
 }
 
-// Lecture pour le PC et la 3D : { open, jobs: [{ id, name, does, cost, person, candidates }] }.
+// Lecture pour le PC : { open, count, places, jobs: [{ id, name, does, cost, people, block, candidates }] }. block : pourquoi on n'embauche plus dans ce métier.
 export function teamView(state, { priceOf }) {
   const person = (p) => ({ id: p.id, ...profileOf(state, p), speed: speedOf(state, p), nights: p.soirs, level: p.niveau, nextAt: LEVEL_AT[p.niveau - 1] ?? null, bonus: [...p.bonus], choices: bonusWaiting(p) ? bonusChoices(p) : [], off: p.conge, task: p.tache });
-  return { open: hiringOpen(state), jobs: Object.values(JOBS).map((job) => { const p = crew(state).find((x) => x.metier === job.id); return { ...job, cost: priceOf(job.offer), person: p ? person(p) : null, candidates: p ? [] : candidates(state, job.id) }; }) };
+  return { open: hiringOpen(state), count: crew(state).length, places: placesOf(state), jobs: Object.values(JOBS).map((job) => {
+    const block = hireBlock(state, job.id); return { ...job, cost: priceOf(job.offer), people: crew(state).filter((p) => p.metier === job.id).map(person), block, candidates: block ? [] : candidates(state, job.id) };
+  }) };
 }

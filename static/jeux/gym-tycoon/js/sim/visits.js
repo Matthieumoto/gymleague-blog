@@ -16,7 +16,7 @@ import { THOUGHTS } from '../data/texts.js';
 import { say, thought } from './thoughts.js';
 import { visitFinished } from './reputation.js';
 import { diceFor } from './curious.js';
-import { greeting } from './duty.js';
+import { greeting, tuned } from './duty.js';
 import { counterPatience, dirtFactor, extraStay, welcome } from './comfort.js';
 export { thought, resetPathCache, walkSpeed };
 
@@ -182,7 +182,7 @@ function startUse(state, v) {
   v.decision = null;
   const it = state.items.find((i) => i.id === v.stationId); const s = v.steps[v.stepIdx];
   const left = v.leaveBy - state.t - 150;
-  const dur = Math.min(s.min * 60, Math.max(0, left));
+  const dur = Math.min(Math.round(s.min * 60 * tuned(state, it)), Math.max(0, left));
   if (dur < s.min * 60 * 0.4) { thought(state, v, 'FULL', { need: s.chosen ?? s.need, min: Math.round(v.waitSec / 60) }); finishStep(state, v, 'missed', 'TIME'); log(state, v, 'no_time'); return planNext(state, v); }
   it.queue = (it.queue ?? []).filter((x) => x !== v.id); it.occ = v.id; it.until = state.t + dur;
   v.timer = dur; v.state = 'use'; log(state, v, 'start', { need: s.need, station: it.id, alt: s.alt ?? null });

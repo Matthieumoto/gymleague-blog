@@ -8,10 +8,11 @@ test('application Équipe : fermée avant Q08, puis embauche, bonus et départ c
   const g = await club(); const q = g.state.quests.done.Q08; delete g.state.quests.done.Q08;
   await bureau(g, (t) => {
     t.dockIcone('team').click(); assert.match(t.win('team').textContent, /premier essai offert/); assert.equal(t.bouton('team', 'Embaucher'), undefined);
-    g.state.quests.done.Q08 = q; t.pc.draw(); const libres = () => t.win('team').querySelectorAll('button').filter((b) => b.textContent.includes('Embaucher')).length; assert.equal(libres(), 6);
-    t.bouton('team', 'Embaucher').click(); assert.equal(g.state.equipe.gens.length, 1); assert.equal(libres(), 3); assert.equal(t.log.dit.at(-1)[1], true); const { name } = g.team().jobs[0].person; assert.ok(t.win('team').textContent.includes(name));
+    g.state.quests.done.Q08 = q; t.pc.draw(); const libres = () => t.win('team').querySelectorAll('button').filter((b) => b.textContent.includes('Embaucher')).length; assert.equal(libres(), 12);
+    t.bouton('team', 'Embaucher').click(); assert.equal(g.state.equipe.gens.length, 1); assert.equal(libres(), 9); assert.equal(t.log.dit.at(-1)[1], true); const { name } = g.team().jobs[0].people[0]; assert.match(t.win('team').textContent, /Équipe : 1 sur 4/);
+    t.bouton('team', 'Prendre quelqu’un de plus').click(); assert.equal(libres(), 11, 'les deux autres candidats du jour'); assert.ok(t.win('team').textContent.includes(name));
     g.state.equipe.gens[0].niveau = 2; t.pc.draw(); t.bouton('team', 'Choisir').click(); assert.equal(g.state.equipe.gens[0].bonus.length, 1); assert.equal(t.bouton('team', 'Choisir'), undefined);
-    t.bouton('team', 'Se séparer').click(); assert.equal(g.state.equipe.gens.length, 1, 'une confirmation d’abord'); t.bouton('team', 'Garder').click(); t.bouton('team', 'Se séparer').click(); t.bouton('team', 'Confirmer').click(); assert.equal(g.state.equipe.gens.length, 0); assert.equal(libres(), 6);
+    t.bouton('team', 'Se séparer').click(); assert.equal(g.state.equipe.gens.length, 1, 'une confirmation d’abord'); t.bouton('team', 'Garder').click(); t.bouton('team', 'Se séparer').click(); t.bouton('team', 'Confirmer').click(); assert.equal(g.state.equipe.gens.length, 0); assert.equal(libres(), 12);
     g.state.cashCents = 100; t.pc.draw(); assert.equal(libres(), 0); assert.match(t.win('team').textContent, /Il te manque/);
   });
 });
