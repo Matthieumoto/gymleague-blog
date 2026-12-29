@@ -117,6 +117,6 @@ Le port 8765 est pris par une autre appli : garder 8791 pour les tests serveur.
 
 ## Salle de rêve, 29/12/2026 (branche `feat/tycoon-salle-de-reve`)
 - Fait : équilibrage de l'équipe et des parcelles, application Déco, couleurs qui suivent un objet rangé puis reposé, fiche de stats (touche C), plusieurs employés par métier, coach, technicien, agrandissement allumé.
-- Tests : 2002 côté jeu, 629 côté serveur.
+- Tests : 2005 côté jeu, 639 côté serveur.
 - Prochaine étape : mise en ligne, serveur d'abord, avec l'accord de Matt.
 - Pas fait : gain des parcelles 2 à 4 ; limite d'achats en réserve.

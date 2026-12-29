@@ -1,6 +1,6 @@
 // Employés : place d'attente libre, collision avec le joueur, bloc abîmé refusé au chargement.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { S, clubEquipe } from './helpers.mjs';
-const [{ createStaff }, G, P, { DEFS }, { Game }, { readSaveVersion, migrate }, { soundCrew }] = await Promise.all(['ui/staff.js', 'sim/geometry.js', 'sim/player.js', 'data/catalog.js', 'game.js', 'sim/migrate.js', 'sim/duty.js'].map(S));
+const [{ createStaff }, G, P, { DEFS }, { Game }, { readSaveVersion, migrate }, { soundCrew }, { insideSite, siteOf }] = await Promise.all(['ui/staff.js', 'sim/geometry.js', 'sim/player.js', 'data/catalog.js', 'game.js', 'sim/migrate.js', 'sim/duty.js', 'sim/terrain.js'].map(S));
 const people3d = { createPerson: (id) => ({ id }), updatePerson() {}, disposePerson() {} };
 const agent = (extra = {}) => ({ id: 's1', metier: 'cleaner', cand: 1, depuis: 1, soirs: 0, niveau: 1, bonus: [], conge: false, tache: null, ...extra });
 const caissier = agent({ id: 's2', metier: 'cashier' });
@@ -49,4 +49,22 @@ test('première personne : on contourne un employé ; arrivé sur le joueur, il 
   const seul = marche(undefined); assert.deepEqual(marche(null), seul); assert.deepEqual(marche({ solid: [] }), seul); assert.ok(seul.at(-1)[1] > 7, 'il avance');
   const gene = { x: 7.05, z: 4.5 }; const autour = marche({ solid: [gene] }); assert.ok(autour.every(([x, z]) => Math.hypot(x - gene.x, z - gene.z) > 0.43), 'jamais dans lui'); assert.ok(autour.at(-1)[1] > 6, 'et il passe');
   for (const [x, z] of [[7, 3], [7, 3.2], [7.2, 3.1]]) assert.ok(marche({ solid: [{ x, z }] })[60][1] > 4, `arrivé sur lui en ${x}, ${z}`);
+});
+
+test('coach : jamais dans un mur ni hors de la salle, même au bord ; les places des parcelles attendent la parcelle', () => {
+  const coach = agent({ metier: 'coach', tache: { item: 'v1', fin: 9e4 } }); const dedans = (s, p) => insideSite(siteOf(s), { x0: p.x - 0.2, x1: p.x + 0.2, z0: p.z - 0.2, z1: p.z + 0.2 }) && P.playerSolids(s.items, siteOf(s)).every((b) => !G.circleHitsBox(p, 0.2, b));
+  const va = (terrain, x, z) => { const s = { ...salle([], [coach]), day: 9, ...(terrain ? { terrain } : {}), visitors: { v1: { id: 'v1', x, z } } }; const e = createStaff({ add() {} }, { people3d }); joue(e, s, 400); const at = e.at.s1; assert.ok(dedans(s, at), JSON.stringify([x, z, at])); return Math.hypot(at.x - x, at.z - z); };
+  for (const [x, z] of [[11.7, 9.7], [11.7, 5], [0.3, 9.7], [6, 9.7], [0.3, 5]]) assert.ok(va(null, x, z) < 1, 'à côté de lui');
+  const murs = [[1, 14, 2, 0], [1, 14, 3, 0]]; assert.ok(va({ v: 1, lots: ['d1'], murs }, 14.75, 3) < 1); assert.ok(va({ v: 1, lots: ['d1'], murs: [] }, 12.4, 9.5) < 1);
+  const huit = ['cleaner', 'cleaner', 'cleaner', 'coach', 'coach', 'coach', 'technician', 'technician'].map((metier, i) => agent({ id: `s${i + 1}`, metier, cand: i % 3, depuis: i + 1 })); const s = salle([...PLEINE, ['bin', 8.5, 1.5, 0], ['bin', 5.5, 3, 0], ['bin', 8.5, 3.5, 0], ['bin', 9.5, 2.5, 0], ['bin', 7.5, 5, 0]], huit); const e = createStaff({ add() {} }, { people3d }); joue(e, s, 40); for (const p of Object.values(e.at)) assert.ok(dedans(s, p), JSON.stringify(p));
+});
+
+test('repos : salle pleine, chacun sa place, second caissier compris ; la porte reste libre ; plus une seule place : pas montré', () => {
+  const equipe = (metiers) => metiers.map((metier, i) => agent({ id: `s${i + 1}`, metier, cand: i % 3, depuis: i + 1 })); const porte = (p) => p.x > 4.6 && p.x < 7.4 && p.z < 1.6;
+  const plein = [...PLEINE, ['bin', 8.5, 1.5, 0], ['bin', 5.5, 3, 0], ['bin', 8.5, 3.5, 0], ['bin', 9.5, 2.5, 0], ['bin', 7.5, 5, 0]]; const separes = (ici) => ici.every((a, i) => ici.slice(i + 1).every((b) => Math.hypot(a.x - b.x, a.z - b.z) > 0.5));
+  for (const metiers of [['cashier', 'cashier', 'cleaner', 'cleaner', 'cleaner', 'coach', 'coach', 'technician'], ['cleaner', 'cashier', 'coach', 'cashier']]) {
+    const s = salle(plein, equipe(metiers)); const e = createStaff({ add() {} }, { people3d }); joue(e, s, 40); const ici = Object.values(e.at); assert.equal(ici.length, metiers.length); assert.ok(separes(ici), JSON.stringify(ici)); assert.equal(ici.filter(porte).length, 1, 'le second caissier seul');
+    s.equipe.gens = s.equipe.gens.map((p) => ({ ...p, conge: p.metier === 'cashier' })); joue(e, s, 400); assert.ok(separes(Object.values(e.at))); s.equipe.gens = s.equipe.gens.map((p) => ({ ...p, conge: false })); joue(e, s, 400); assert.ok(separes(Object.values(e.at)), 'le second caissier revient, la place de secours se libère');
+  }
+  const cases = []; for (let x = 0.25; x < 12; x += 0.5) for (let z = 0.25; z < 10; z += 0.5) if (!porte({ x, z })) cases.push(['bin', x, z, 0]); const s = salle(cases, equipe(['cashier', 'cashier', 'cleaner', 'coach'])); const e = createStaff({ add() {} }, { people3d }); joue(e, s, 5); assert.deepEqual(Object.keys(e.at), ['s1', 's2']); s.items = []; joue(e, s, 5); assert.equal(Object.keys(e.at).length, 4, 'une place se libère : ils reviennent');
 });

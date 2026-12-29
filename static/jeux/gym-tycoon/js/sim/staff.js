@@ -88,19 +88,22 @@ const CASHIER = Object.freeze({
 });
 // Coach : d'abord qui attend une machine depuis le plus longtemps, puis qui s'entraîne et peut encore y gagner. À celui qui a manqué un exercice faute de
 // place, il en montre un autre sur la machine où il est : il compte comme un remplacement. Une machine absente ou en panne, elle, manque toujours.
+// Un exercice promis pour ce soir se juge sans lui : tant que la promesse est ouverte, il n'y touche pas.
 const waits = (v) => v.state === 'queued' && v.waitSec >= COACH.from;
 const CAUGHT_UP = Object.freeze(['FULL', 'RESERVATION', 'TIME']);
-const skipped = (v) => v.steps.find((x) => x.status === 'missed' && CAUGHT_UP.includes(x.cause));
-const learns = (v) => v.state === 'use' && (Boolean(skipped(v)) || Boolean(v.steps[v.stepIdx].alt) || (v.service >= FEELS_FINE && v.service < COACH.service));
+const promised = (state, v, need) => Object.values(state.promises).some((x) => x.status === 'open' && x.day === state.day && x.personId === v.personId && x.need === need);
+const skipped = (state, v) => v.steps.find((x) => x.status === 'missed' && CAUGHT_UP.includes(x.cause) && !promised(state, v, x.need));
+const swapped = (state, v) => { const now = v.steps[v.stepIdx]; return Boolean(now.alt) && !promised(state, v, now.need); };
+const learns = (state, v) => v.state === 'use' && (Boolean(skipped(state, v)) || swapped(state, v) || (v.service >= FEELS_FINE && v.service < COACH.service));
 const FEELS_FINE = 0.8;              // en dessous, il lui est arrivé quelque chose (WC, casier) : le coach ne l'efface pas
-const longest = (a, b) => (b.state === 'queued') - (a.state === 'queued') || Boolean(skipped(b)) - Boolean(skipped(a)) || b.waitSec - a.waitSec || (a.id < b.id ? -1 : 1);
+const longest = (state) => (a, b) => (b.state === 'queued') - (a.state === 'queued') || Boolean(skipped(state, b)) - Boolean(skipped(state, a)) || b.waitSec - a.waitSec || (a.id < b.id ? -1 : 1);
 const COACHING = Object.freeze({
-  next(state, p, held) { const v = Object.values(state.visitors).filter((x) => !held.includes(x.id) && (waits(x) || learns(x))).sort(longest)[0]; return v ? { item: v.id, sec: walkTo(v, COACH.walk) + COACH.sec / speedOf(state, p) } : null; },
-  still(state, p) { const v = state.visitors[p.tache.item]; return Boolean(v) && (waits(v) || learns(v)); },
+  next(state, p, held) { const v = Object.values(state.visitors).filter((x) => !held.includes(x.id) && (waits(x) || learns(state, x))).sort(longest(state))[0]; return v ? { item: v.id, sec: walkTo(v, COACH.walk) + COACH.sec / speedOf(state, p) } : null; },
+  still(state, p) { const v = state.visitors[p.tache.item]; return Boolean(v) && (waits(v) || learns(state, v)); },
   finish(state, p) {
     const v = state.visitors[p.tache.item]; if (v.state === 'queued') { v.waitSec = Math.max(0, v.waitSec - COACH.calm * (p.bonus.includes('patient') ? 2 : 1)); return; }
-    const now = v.steps[v.stepIdx]; const late = skipped(v);
-    if (late) Object.assign(late, { status: 'alt', alt: now.chosen ?? now.need, cause: null }); else now.alt = null;
+    const now = v.steps[v.stepIdx]; const late = skipped(state, v);
+    if (late) Object.assign(late, { status: 'alt', alt: now.chosen ?? now.need, cause: null }); else if (swapped(state, v)) now.alt = null;
     if (v.service >= FEELS_FINE) v.service = COACH.service;
   },
 });

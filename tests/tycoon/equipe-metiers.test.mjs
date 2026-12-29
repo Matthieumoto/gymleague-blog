@@ -1,7 +1,7 @@
 // Plusieurs employés par métier, coach, technicien : places, partage du travail, effets bornés, éclaireur, vrai serveur, corps dans la salle.
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { S, clubEquipe } from './helpers.mjs'; import { refus, suite, allege } from './helpers/allegee.mjs'; import { constantes } from './helpers/serveur.mjs';
-const [{ JOBS, JOB_IDS, BONUSES, PLACES, COACH, TUNE, CANDIDATES }, staff, { tuned }, day, { loadState }, { createScout }, { createStaff }, { TERRAIN }] = await Promise.all(['data/staff.js', 'sim/staff.js', 'sim/duty.js', 'sim/day.js', 'sim/state.js', 'sim/rush.js', 'ui/staff.js', 'data/terrain.js'].map(S));
+const [{ JOBS, JOB_IDS, BONUSES, PLACES, COACH, TUNE, CANDIDATES }, staff, { tuned }, day, { loadState }, { createScout }, { createStaff }, { TERRAIN }, { closeVisit }] = await Promise.all(['data/staff.js', 'sim/staff.js', 'sim/duty.js', 'sim/day.js', 'sim/state.js', 'sim/rush.js', 'ui/staff.js', 'data/terrain.js', 'sim/visits.js'].map(S));
 const crediter = (s, cents) => { s.cashCents += cents; s.ledger.push({ id: `subscription:test${s.ledger.length}`, type: 'subscription', ref: 'test', period: null, day: s.day, t: 0, cents, note: '' }); };
 async function club({ seed = 5, jour = 9, metiers = [], riche = 900000 } = {}) {
   const g = await clubEquipe({ seed }); g.devSkipTo(jour); g.state.quests.done.Q08 ??= jour; g.state.flags.catalogOpen = true; crediter(g.state, riche);
@@ -57,4 +57,16 @@ test('corps : huit personnes, huit places distinctes ; le coach se met à côté
   const people3d = { createPerson: (id) => ({ id }), updatePerson() {}, disposePerson() {} }; const e = createStaff({ add() {} }, { people3d }); const joue = (n) => { for (let i = 0; i < n; i += 1) e.update(s, 0.1); }; joue(3);
   const ici = Object.values(e.at); assert.equal(ici.length, 8); for (const [i, a] of ici.entries()) for (const b of ici.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 0.5, JSON.stringify([a, b]));
   avance(s, () => Object.values(s.visitors).some((v) => v.state === 'use')); const v = Object.values(s.visitors).find((x) => x.state === 'use'); const coach = gens(g).find((p) => p.metier === 'coach'); for (const p of gens(g)) p.tache = null; coach.tache = { item: v.id, fin: s.t + 99 }; joue(600); const d = Math.hypot(e.at[coach.id].x - v.x, e.at[coach.id].z - v.z); assert.ok(d > 0.5 && d < 1, `${d} m`);
+});
+test('coach et promesse : un exercice promis pour ce soir se juge sans lui ; rompue reste rompue, même à heure limite ; toute autre promesse le laisse faire', async () => {
+  const promesse = (v, s, extra = {}) => ({ id: 'pr1', personId: v.personId, need: 'bench', text: '', thresholdSec: 300, day: s.day, status: 'open', kind: 'reserve', ...extra });
+  const scene = async () => { const g = await club({ metiers: ['coach'] }); const s = g.state; const p = gens(g)[0]; avance(s, () => Object.values(s.visitors).some((x) => x.state === 'use')); const v = Object.values(s.visitors).find((x) => x.state === 'use'); s.schedule = []; s.visitors = { [v.id]: v }; s.promises = {}; p.tache = null; v.service = COACH.service; return { s, p, v }; };
+  const seance = (s, p) => { staff.staffTick(s); const pris = p.tache !== null; if (pris) { s.t = p.tache.fin; staff.staffTick(s); } return pris; };
+  const manque = async (extra) => { const { s, p, v } = await scene(); const pas = { need: 'bench', required: true, min: 10, status: 'missed', cause: 'FULL', waitSec: 100 }; v.steps = [{ ...v.steps[v.stepIdx], need: 'run', alt: null, required: false }, pas]; v.stepIdx = 0; if (extra) s.promises.pr1 = promesse(v, s, extra(s)); const pris = seance(s, p); closeVisit(s, v); return { pris, pas: pas.status, cause: pas.cause, promesse: s.promises.pr1?.status }; };
+  assert.deepEqual(await manque(() => ({})), { pris: false, pas: 'missed', cause: 'FULL', promesse: 'broken' });
+  assert.deepEqual(await manque(() => ({ thresholdSec: 99999, deadlineT: 90000, kind: 'alt' })), { pris: false, pas: 'missed', cause: 'FULL', promesse: 'broken' });
+  for (const extra of [null, (s) => ({ day: s.day + 1 }), () => ({ personId: 'autre' }), () => ({ need: 'run' }), () => ({ status: 'broken' })]) { const r = await manque(extra); assert.deepEqual([r.pris, r.pas, r.cause], [true, 'alt', null], String(extra)); }
+  // Heure limite : le banc remplacé reste un remplacement, même quand le coach vient pour autre chose.
+  for (const service of [COACH.service, 0.95]) { const { s, p, v } = await scene(); const pas = Object.assign(v.steps[v.stepIdx], { need: 'bench', alt: 'dumbbells' }); v.service = service; s.promises.pr1 = promesse(v, s, { thresholdSec: 99999, deadlineT: 90000, kind: 'alt' }); assert.equal(seance(s, p), service < COACH.service); assert.equal(pas.alt, 'dumbbells'); assert.equal(v.service, COACH.service); assert.equal(p.tache, null, 'il ne tourne pas en rond');
+    pas.status = 'alt'; s.promises.pr1.deadlineT = s.t; day.tick(s, 1); assert.equal(s.promises.pr1.status, 'broken'); }
 });
