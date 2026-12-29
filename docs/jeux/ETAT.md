@@ -8,14 +8,18 @@ Dernière mise à jour : 29/12/2026. Branche de travail `feat/tycoon-premiere-pe
 ## Salle de rêve (branche `feat/tycoon-salle-de-reve`, 29/12/2026, pas en ligne)
 - Équilibre : équipe moins chère (8, 11, 14 € par soir) et accueil meilleur avec un caissier ; chaque parcelle attire deux curieux, chaque pièce reconnue un de plus ; parcelles à 350, 700, 1 100 et 1 600 €.
 - Déco (application du PC) : chaque machine ou objet en deux couleurs, murs, sol, parquet, comptoir, bureau, onze décorations à enlever ou remettre (`sim/decor.js`, `ui/tints.js`, `ui/pc/apps/deco.js`).
+- Équipe : plusieurs personnes par métier (3 agents, 2 caissiers, 3 coachs, 2 techniciens au plus), quatre places plus une par parcelle, huit au plus. Coach (180 €) : fait patienter, fait rattraper un exercice manqué faute de place. Technicien (160 €) : règle les machines, séance 25 % plus courte dessus (`sim/staff.js`, `sim/duty.js`, `data/staff.js`, `equipe-metiers.test.mjs`).
+- Agrandissement et murs allumés sur cette branche (`TERRAIN.on`, `TERRAIN.walls`).
+- Mesuré le 29/12, bon joueur, 4 parties de 75 jours, membres en fin de partie : caissier et agent 242, avec coach 259 ; salle agrandie 368, avec coach 375, avec technicien 392. Le technicien rapporte nettement, le coach un peu plus que son salaire. Le joueur simulé n'achète qu'une parcelle.
+- Fluidité : 60 images par seconde avec huit employés, treize clients et quatre parcelles (Mac de Matt, qualité moyenne, 1280 × 720).
 - Fiche de stats : touche C, réglable (`ui/statscard.js`).
 - Mise en ligne : les fichiers du serveur d'abord (`games_tycoon.php`, `games_tycoon_equipe.php`, `games_tycoon_decor.php`), le jeu ensuite.
 - Tests serveur : `GL_TYCOON_JS` doit viser ce dossier, sinon la parité lit une autre copie du jeu.
 
-## Agrandir la salle (branche `feat/tycoon-terrain`, éteint)
+## Agrandir la salle (branche `feat/tycoon-terrain`, éteint là-bas, allumé sur `feat/tycoon-salle-de-reve`)
 - Codé et essayé dans le navigateur : quatre parcelles (350, 700, 1 100, 1 600 €) dans l'application Agrandir, mur de droite ouvert, décor 3D (`ui/annex.js`), murs et portes posés en vue du dessus (`ui/buildctl.js`, `ui/walls.js`), pièces nommées (`sim/rooms.js`).
 - Interrupteurs `TERRAIN.on` et `TERRAIN.walls` (`data/terrain.js`), à allumer seulement une fois le serveur prêt.
-- Reste : machines des vagues 2 et 3. Pas mesuré : la vitesse avec beaucoup de clients dans une salle à quatre parcelles.
+- Reste : machines des vagues 2 et 3.
 
 ## Jalon J0 (fondations) : terminé le 21/12/2026
 - État sauvegardé v2 : migration au chargement, étapes de quête par identifiant, compteurs d'identifiants, purge au jour suivant. Taille mesurée : 466 Ko à J91, 809 Ko à J365 (9,5 Mo à J91 avant).
