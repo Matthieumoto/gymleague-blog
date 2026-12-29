@@ -34,7 +34,7 @@ const worked = (v) => v.steps.some((s) => s.status === 'done' || s.status === 'a
 // Avant de choisir la suite : boire une fois par visite, après un premier exercice. L'aller compte double, il faudra revenir.
 export function goDrink(state, v) {
   if (v.decision || v.askPlayer || !worked(v) || had(v, 'water')) return false; const all = state.items.filter((i) => i.def === 'water_fountain' && !i.stored); if (!all.length) return false;
-  const next = v.steps.find((s) => s.status === 'todo'); const spare = v.leaveBy - state.t - BREAKS.keepSec - BREAKS.drinkSec - (next ? next.min * 60 : 0); const to = nearest(state, v, all, spare / 2); return to ? go(v, 'water', to) : false;
+  const left = v.steps.reduce((sum, s) => sum + (s.status === 'todo' ? s.min * 60 : 0), 0); const spare = v.leaveBy - state.t - BREAKS.keepSec - BREAKS.drinkSec - left; const to = nearest(state, v, all, spare / 2); return to ? go(v, 'water', to) : false;
 }
 // Séance finie : une douche du vestiaire, une fois, pour qui a laissé ses affaires dans un casier.
 export function goShower(state, v) {

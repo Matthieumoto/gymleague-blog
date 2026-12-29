@@ -7,8 +7,8 @@
 // Autres options : --profils=bon,moyen ; --lot=lot_cardio ; --service=20 (s réelles par client) ; --gel=8 (dont panneau ouvert,
 // horloge arrêtée) ; --essuie=1 (le joueur essuie les machines sales et libres dès que personne ne l'appelle, par les vraies commandes) ;
 // --equipe=cleaner,cashier (embauchés dès que la caisse le permet, --cand=0, 1 ou 2) ;
-// --parcelles=1 (une parcelle dès qu'une machine ne tient plus, puis encore des machines) ; --absent=1 (dès l'équipe au complet, le joueur ne fait plus
-// rien) ; --propre=1 (machines propres chaque matin, sans geste : la borne haute de ce que le chiffon peut rapporter).
+// --parcelles=n (n parcelles au plus, la première dès qu'une machine ne tient plus, puis encore des machines) ; --absent=1 (dès l'équipe au complet, le joueur ne fait plus
+// rien) ; --juge=1 (le vrai serveur juge les sauvegardes de la partie, avec GL_APP_DIR ; --fiches=0 ou 1 : fiches courtes) ; --propre=1 (machines propres chaque matin, sans geste : la borne haute de ce que le chiffon peut rapporter).
 //
 // Le joueur simulé est seul. Chaque geste lui prend un temps réel (marche et clic) pendant lequel l'horloge tourne et la file
 // avance : c'est le cas défavorable. Dans le jeu, le panneau du comptoir arrête l'horloge (ui/sheets.js) : --gel=8 le reproduit,
@@ -45,9 +45,10 @@ const PROFILS = Object.freeze({
 // ---------- Partie simulée ----------
 const M = isMainThread ? null : await charger();
 async function charger() {
-  const [{ Game }, { OFFERS }, { ARCHETYPES }, vis, { TERRAIN }] = await Promise.all(['game.js', 'data/catalog.js', 'data/people.js', 'sim/visits.js', 'data/terrain.js'].map(S));
+  const [{ Game }, { OFFERS }, { ARCHETYPES }, vis, { TERRAIN }, { CARDS }] = await Promise.all(['game.js', 'data/catalog.js', 'data/people.js', 'sim/visits.js', 'data/terrain.js', 'sim/cards.js'].map(S));
   TERRAIN.on = true;      // mesuré avant d'être allumé en ligne
-  return { Game, OFFERS, ARCHETYPES, makePerson: vis.makePerson, resetPathCache: vis.resetPathCache };
+  const { juger } = await import('./helpers/serveur.mjs');
+  return { CARDS, juger, Game, OFFERS, ARCHETYPES, makePerson: vis.makePerson, resetPathCache: vis.resetPathCache };
 }
 const doit = (r, quoi) => { if (!r?.ok) throw new Error(`${quoi} : ${r?.message ?? 'refusé'}`); return r; };
 const LOTS = Object.freeze({ lot_force: 'dumbbell_rack', lot_cardio: 'bike_upright', lot_hybrid: 'kettlebell_rack' });
@@ -104,8 +105,8 @@ function embaucher(g, p, suite, { equipe, cand }) {
   for (const [i, job] of equipe.entries()) { const cle = `e${i}`; if (suite.equipe.has(cle) || g.state.cashCents < M.OFFERS[`hire_${job}`].priceCents + p.reserve + 5000) continue;
     if (g.hire(job, cand, cle).ok) { suite.equipe.add(cle); suite.dates.push(`${job}@J${g.state.day}`); } }
 }
-function agrandir(g, p, suite) {
-  const { lots, offer: offre } = g.grounds(); const lot = lots.find((l) => l.ready); if (!suite.manque || !lot || !offre || g.state.cashCents < offre.priceCents + p.reserve) return;
+function agrandir(g, p, suite, plus) {      // plus : combien de parcelles au plus ; à partir de deux, il achète dès qu'il peut
+  const { lots, offer: offre } = g.grounds(); const lot = lots.find((l) => l.ready); if (lots.filter((l) => l.owned).length >= plus || !(suite.manque || plus > 1) || !lot || !offre || g.state.cashCents < offre.priceCents + p.reserve) return;
   if (!g.buyParcel(lot.id, `p${lot.id}`).ok) return; suite.dates.push(`${lot.id}@J${g.state.day}`); suite.manque = false; suite.liste = [...suite.liste, ...EXTRA];
 }
 
@@ -148,6 +149,7 @@ function jouerSoir(g, joueur) {
     for (const e of g.events()) { if (e.type === 'QueueAbandoned' && e.cause === 'COUNTER') perdusEntree += 1; if (e.type === 'SaleLost') perdusRetour += 1; }
     pic = Math.max(pic, file); const n = Object.keys(s.visitors).length; presents = Math.max(presents, n);
     if (vide === null && n === 0 && !s.schedule.length) vide = t;
+    joueur.envoyer?.(s.t);
     if (joueur.peser && s.t % 300 === 0) octets = Math.max(octets, Buffer.byteLength(g.serialize()));
   }
   const bornes = [0, ...appels, t]; const vs = Object.values(s.visits).filter((v) => v.day === s.day); const notees = vs.filter((v) => v.score !== null);
@@ -164,18 +166,23 @@ function unEssai(g, v) {
   const p = g.state.people[v.personId]; const r = g.visitReason(v.id);
   return { type: p.archetype ?? p.id, jour: v.day, note: Math.round(v.score), veut: Boolean(v.willingToSign), signe: Boolean(v.contractSigned), cause: r?.kind === 'leave' ? r.cause : null, need: r?.need ?? null, aussi: r?.also ?? null, offert: Boolean(v.retryOf) };
 }
-function jouerPartie({ graine, profil, jours, service = GESTES.comptoir, gel = 0, propre = false, essuie = false, lot, equipe = [], cand = 1, parcelles = false, absent = false }) {
+function jouerPartie({ graine, profil, jours, service = GESTES.comptoir, gel = 0, propre = false, essuie = false, lot, equipe = [], cand = 1, parcelles = 0, absent = false, juge = false, fiches = null }) {
+  if (fiches !== null) M.CARDS.on = fiches;
   const g = ouvrir({ graine, lot }); const p = PROFILS[profil]; const s = g.state; const joueur = { service, gel, essuie, rate: p.rate, servis: 0, peser: false }; const suite = { liste: p.liste, i: 0, dates: [], pleins: [], equipe: new Set() }; const soirs = [];
+  // juge : la sauvegarde part toutes les deux heures de jeu et à la clôture, et le vrai serveur répond (GL_APP_DIR).
+  const refus = []; let envois = []; let heure = -1; const envoyer = (cle) => { envois.push({ sorte: envois.length ? 'envoi' : 'base', etat: g.serialize(), quand: `J${s.day} ${cle}` }); };
+  const poids = []; const juger = () => { const gros = envois.reduce((a, b) => (Buffer.byteLength(b.etat) > Buffer.byteLength(a.etat) ? b : a)); poids.push({ quand: gros.quand, octets: Buffer.byteLength(gros.etat), parts: Object.fromEntries(Object.entries(JSON.parse(gros.etat)).map(([k, v]) => [k, Buffer.byteLength(JSON.stringify(v))]).sort((a, b) => b[1] - a[1]).slice(0, 6)) }); const r = M.juger(envois); r.forEach((x, i) => { if (x) refus.push(`${envois[i].quand} : ${x}`); }); envois = envois.slice(-1).map((e) => ({ ...e, sorte: 'base' })); };
+  if (juge) joueur.envoyer = (t) => { const h = Math.floor(t / 7200); if (h !== heure) { heure = h; envoyer(`${h * 2} h`); } };
   while (s.day <= jours) {
     missions(g); if (propre) for (const it of s.items) it.dirt = 0.05;
-    if (s.day >= 2) { embaucher(g, p, suite, { equipe, cand }); if (parcelles) agrandir(g, p, suite); acheter(g, p, suite); joueur.absent = absent && equipe.length > 0 && suite.equipe.size === equipe.length; if (p.repond) for (const c of g.pendingRenewals()) g.answerRenewal(c.contractId, 'renew'); }
+    if (s.day >= 2) { embaucher(g, p, suite, { equipe, cand }); if (parcelles) agrandir(g, p, suite, parcelles); acheter(g, p, suite); joueur.absent = absent && equipe.length > 0 && suite.equipe.size === equipe.length; if (p.repond) for (const c of g.pendingRenewals()) g.answerRenewal(c.contractId, 'renew'); }
     joueur.peser = JOURS_TAILLE.includes(s.day);
     const soir = jouerSoir(g, joueur); doit(g.closeCash(), 'clôture'); missions(g);
     if (joueur.peser) { const o = JSON.parse(g.serialize()); soir.parts = Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Buffer.byteLength(JSON.stringify(v) ?? '')]).sort((a, b) => b[1] - a[1]).slice(0, 5)); }
-    soirs.push({ ...soir, caisse: s.cashCents / 100, membres: s.activeMembers }); doit(g.nextDay(), 'jour suivant');
+    soirs.push({ ...soir, caisse: s.cashCents / 100, membres: s.activeMembers }); doit(g.nextDay(), 'jour suivant'); if (juge) { envoyer('matin'); if (s.day % 5 === 0 || s.day > jours) juger(); }
   }
   const contrats = Object.values(s.contracts);
-  return { graine, profil, essuie, contrats: contrats.length, resilies: contrats.filter((c) => c.status === 'ended').length, soirs, achats: suite.dates, pleins: suite.pleins, q08: s.quests.done.Q08 ?? null };
+  return { graine, profil, essuie, refus, poids, contrats: contrats.length, resilies: contrats.filter((c) => c.status === 'ended').length, soirs, achats: suite.dates, pleins: suite.pleins, q08: s.quests.done.Q08 ?? null };
 }
 
 // ---------- Plus courte journée : tout le monde refusé, vitesses au maximum, rideau dès que possible ----------
@@ -347,7 +354,7 @@ async function principal() {
   const n = Number(opt.graines ?? 8); const jours = Number(opt.jours ?? 90); const profils = (opt.profils ?? Object.keys(PROFILS).join(',')).split(','); const graines = [5, 11, 23, 42, 77, 1812, 2024, 31337, 8, 101, 202, 303, 404, 505, 606, 707].slice(0, n); const sortie = {};
   const suivies = parties.filter((p) => ['durees', 'appels', 'economie', 'essais', 'taille'].includes(p));
   if (suivies.length) {
-    sortie.parties = await enParallele(profils.flatMap((profil) => graines.map((graine) => ['partie', { graine, profil, lot: opt.lot, service: Number(opt.service ?? GESTES.comptoir), gel: Number(opt.gel ?? 0), propre: Boolean(opt.propre), essuie: Boolean(opt.essuie), equipe: opt.equipe ? opt.equipe.split(',') : [], cand: Number(opt.cand ?? 1), parcelles: Boolean(opt.parcelles), absent: Boolean(opt.absent), jours: suivies.includes('taille') ? Math.max(jours, JOURS_TAILLE.at(-1)) : jours }])));
+    sortie.parties = await enParallele(profils.flatMap((profil) => graines.map((graine) => ['partie', { graine, profil, lot: opt.lot, service: Number(opt.service ?? GESTES.comptoir), gel: Number(opt.gel ?? 0), propre: Boolean(opt.propre), essuie: Boolean(opt.essuie), equipe: opt.equipe ? opt.equipe.split(',') : [], cand: Number(opt.cand ?? 1), parcelles: Number(opt.parcelles ?? 0), absent: Boolean(opt.absent), juge: Boolean(opt.juge), fiches: opt.fiches === undefined ? null : opt.fiches === '1', jours: suivies.includes('taille') ? Math.max(jours, JOURS_TAILLE.at(-1)) : jours }])));
     for (const p of suivies) VUES[p](sortie.parties);
   }
   if (parties.includes('essais')) { const types = ['runner', 'runner_strict', 'bike', 'upper', 'hybrid', 'carry']; sortie.seul = await enParallele(Object.keys(SALLES).flatMap((salle) => types.flatMap((type) => [false, true].map((sale) => ['seul', { type, salle, sale }])))); VUES.seul(sortie.seul); }
