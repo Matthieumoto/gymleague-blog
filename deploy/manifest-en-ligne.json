@@ -3,8 +3,8 @@
     "files": [
         {
             "path": "a-propos/index.html",
-            "sha1": "302061bdcf1abeeee1478c2aeae6bb8775cf0924",
-            "size": 5665
+            "sha1": "24192367e80f0bf64f423d8e9b4f10dcf0e378b1",
+            "size": 5771
         },
         {
             "path": "actus.php",
@@ -42,6 +42,236 @@
             "size": 7251
         },
         {
+            "path": "assets/exercices.css",
+            "sha1": "d6a610956041e95cf010f30d9a5bf01ebc1cf11f",
+            "size": 550
+        },
+        {
+            "path": "assets/exercices.js",
+            "sha1": "c4107048fe0cf6a935471644f17d21a5231c25b6",
+            "size": 2490
+        },
+        {
+            "path": "assets/exercices/barre-au-front-1.webp",
+            "sha1": "6b5f576d0e1bceff6699aaf8563ecf430a58c437",
+            "size": 23146
+        },
+        {
+            "path": "assets/exercices/barre-au-front-2.webp",
+            "sha1": "08f2d77b98732158d9e86d4b65b22a0260235ba2",
+            "size": 23034
+        },
+        {
+            "path": "assets/exercices/crunch-leste-1.webp",
+            "sha1": "b75d5a40beb957938afe9816ec87c288a0c4cac6",
+            "size": 21236
+        },
+        {
+            "path": "assets/exercices/crunch-leste-2.webp",
+            "sha1": "b7e93c24a38b835be0d9d14b2ff8740ad693d11c",
+            "size": 22426
+        },
+        {
+            "path": "assets/exercices/curl-barre-1.webp",
+            "sha1": "b5fd08be97212a244f5bc11ca305efb3f007705a",
+            "size": 16332
+        },
+        {
+            "path": "assets/exercices/curl-barre-2.webp",
+            "sha1": "b3b70870ed42d534d59a740b8691d60affee42cf",
+            "size": 15082
+        },
+        {
+            "path": "assets/exercices/curl-halteres-1.webp",
+            "sha1": "9ce77d526f76bbc8224ddd218122719ca4a359a7",
+            "size": 14812
+        },
+        {
+            "path": "assets/exercices/curl-halteres-2.webp",
+            "sha1": "394bc0275fd61cabd1fdbc28eb0bb76a169e1c1d",
+            "size": 13916
+        },
+        {
+            "path": "assets/exercices/developpe-couche-1.webp",
+            "sha1": "326a915d32cc217b4e1d4e5e523c8b12bd7bc97c",
+            "size": 28976
+        },
+        {
+            "path": "assets/exercices/developpe-couche-2.webp",
+            "sha1": "16960b3abc79c135e53cfaddfa26ce0be37d4b80",
+            "size": 25938
+        },
+        {
+            "path": "assets/exercices/developpe-couche-halteres-1.webp",
+            "sha1": "429ecb0666b94d64a61dd7f4da7cdf8935a5e417",
+            "size": 22596
+        },
+        {
+            "path": "assets/exercices/developpe-couche-halteres-2.webp",
+            "sha1": "75209816aeb097df91a9644fc0b0da39c883437d",
+            "size": 20680
+        },
+        {
+            "path": "assets/exercices/developpe-couche-prise-serree-1.webp",
+            "sha1": "441a54d442a821b20f05d08935195505915430c2",
+            "size": 29572
+        },
+        {
+            "path": "assets/exercices/developpe-couche-prise-serree-2.webp",
+            "sha1": "e21ecc0a24ad851e41b3db9a3e40d1da010ef69e",
+            "size": 25666
+        },
+        {
+            "path": "assets/exercices/developpe-incline-1.webp",
+            "sha1": "fe250d1d33707b8fc1a67607fa042c7af1ae5320",
+            "size": 28908
+        },
+        {
+            "path": "assets/exercices/developpe-incline-2.webp",
+            "sha1": "e793b932421c984fc3f8be557d91a1cdace97281",
+            "size": 26634
+        },
+        {
+            "path": "assets/exercices/developpe-militaire-1.webp",
+            "sha1": "394220db62ae3a1326ce27f8aa59d2ee263a8afd",
+            "size": 14280
+        },
+        {
+            "path": "assets/exercices/developpe-militaire-2.webp",
+            "sha1": "d18f8d1e878349dbfa8da3e6e826c426af2670ef",
+            "size": 16092
+        },
+        {
+            "path": "assets/exercices/elevations-laterales-1.webp",
+            "sha1": "79647cee7ef9dd30ff84261c75e63285f186c69c",
+            "size": 15658
+        },
+        {
+            "path": "assets/exercices/elevations-laterales-2.webp",
+            "sha1": "c7cd35cf2928c329bf6b64391069102db504eb58",
+            "size": 16662
+        },
+        {
+            "path": "assets/exercices/front-squat-1.webp",
+            "sha1": "67ad4d587a08fc812f3b671f891e6e5c4240e608",
+            "size": 17772
+        },
+        {
+            "path": "assets/exercices/front-squat-2.webp",
+            "sha1": "1340e665c098777f1065203f86f2103458b8b9e2",
+            "size": 16498
+        },
+        {
+            "path": "assets/exercices/haussements-epaules-1.webp",
+            "sha1": "5c40114a241f0c8ac05d63117ec537f7844acbda",
+            "size": 17134
+        },
+        {
+            "path": "assets/exercices/haussements-epaules-2.webp",
+            "sha1": "12c09618522a6fce0f842106ffa23080f49010a2",
+            "size": 17184
+        },
+        {
+            "path": "assets/exercices/hip-thrust-1.webp",
+            "sha1": "b76bb40eb53775bf0a1014d5dff4dbb8f0e4d4e2",
+            "size": 18146
+        },
+        {
+            "path": "assets/exercices/hip-thrust-2.webp",
+            "sha1": "c3fc8fbe41c7cef2f2ae394470ed0fb26a1afba7",
+            "size": 18278
+        },
+        {
+            "path": "assets/exercices/machine-adducteurs-1.webp",
+            "sha1": "87ecab1c32daa36851a05e9be434dd07247ded8f",
+            "size": 22108
+        },
+        {
+            "path": "assets/exercices/machine-adducteurs-2.webp",
+            "sha1": "eeaf73a1571b33612d2c3d6f736186c62eccc897",
+            "size": 21634
+        },
+        {
+            "path": "assets/exercices/mollets-debout-1.webp",
+            "sha1": "d1bec5fc93e1006cf142d226799cee0e664a78de",
+            "size": 12980
+        },
+        {
+            "path": "assets/exercices/mollets-debout-2.webp",
+            "sha1": "bde24f28e4c7615f3b1fd92eccd0f0cd9125987b",
+            "size": 13308
+        },
+        {
+            "path": "assets/exercices/rowing-barre-1.webp",
+            "sha1": "093fc158a90ff87902b50650d0b7449d850b517f",
+            "size": 16296
+        },
+        {
+            "path": "assets/exercices/rowing-barre-2.webp",
+            "sha1": "751da56da41fb9553a85729c6c8029808a6e00cb",
+            "size": 15642
+        },
+        {
+            "path": "assets/exercices/souleve-de-terre-1.webp",
+            "sha1": "f9efff4f7f5f0f93256700e2a2f14309b6199493",
+            "size": 14212
+        },
+        {
+            "path": "assets/exercices/souleve-de-terre-2.webp",
+            "sha1": "f681a63bf68ae57c714ae65f9427eb8aba35ca74",
+            "size": 16214
+        },
+        {
+            "path": "assets/exercices/souleve-de-terre-roumain-1.webp",
+            "sha1": "5fc4e1797accfc0c37d9388056dee72e74d41466",
+            "size": 13294
+        },
+        {
+            "path": "assets/exercices/souleve-de-terre-roumain-2.webp",
+            "sha1": "41fd9969037603c7b6f1922c7f99f7ad6b1375c5",
+            "size": 13458
+        },
+        {
+            "path": "assets/exercices/squat-1.webp",
+            "sha1": "c8fbe1c6628f5d14f9651064174aaca6b92cb836",
+            "size": 17262
+        },
+        {
+            "path": "assets/exercices/squat-2.webp",
+            "sha1": "aa6083a67f5a17f1ef3e62847d3ad22bd3ee2f55",
+            "size": 15358
+        },
+        {
+            "path": "assets/exercices/tirage-vertical-1.webp",
+            "sha1": "0224b89bc4fbc1916e5afea05969586d2e38de9a",
+            "size": 17656
+        },
+        {
+            "path": "assets/exercices/tirage-vertical-2.webp",
+            "sha1": "ec4e8dc3b3586feb686a2be36931d79857a36f31",
+            "size": 17476
+        },
+        {
+            "path": "assets/exercices/tractions-lestees-1.webp",
+            "sha1": "6780cebd388c391bee5dd854129cea2d09bddfb3",
+            "size": 14586
+        },
+        {
+            "path": "assets/exercices/tractions-lestees-2.webp",
+            "sha1": "373f8a18bfed2af1c91737e1d5d2c6fe0d9e1fdb",
+            "size": 13564
+        },
+        {
+            "path": "assets/exercices/wrist-curl-1.webp",
+            "sha1": "3ae264c959a05a60aba1918741d7580ab56d470c",
+            "size": 27348
+        },
+        {
+            "path": "assets/exercices/wrist-curl-2.webp",
+            "sha1": "a641681ce9a9716b72417548c4e8a267d62d9b5f",
+            "size": 25672
+        },
+        {
             "path": "assets/favicon.svg",
             "sha1": "4d6a38714b7bd3cdc4b180017794d1a5e0b3675d",
             "size": 501
@@ -52,9 +282,19 @@
             "size": 12348
         },
         {
+            "path": "assets/mannequin/corps.glb",
+            "sha1": "da1a4184e4f505357802694c6e596c317e86997d",
+            "size": 1157556
+        },
+        {
+            "path": "assets/mannequin/mannequin.js",
+            "sha1": "09f2c8b55fb347ad2ac4cfd251dd0c22ee4e58f3",
+            "size": 693941
+        },
+        {
             "path": "assets/muscles.css",
-            "sha1": "41738d6262065fc49bc5718ba3b370a4995e8bb2",
-            "size": 1363
+            "sha1": "882ddf254feba94830826fb982b844e38f3153cc",
+            "size": 2678
         },
         {
             "path": "assets/muscles/abdos-sm.webp",
@@ -368,8 +608,8 @@
         },
         {
             "path": "blog/index.html",
-            "sha1": "40748593fe2d5b69738fa8b403d4210dce8b49e5",
-            "size": 12703
+            "sha1": "4aa235f7f3e059fedc971fc10f433fee869d2304",
+            "size": 12809
         },
         {
             "path": "cde3016bd9920c097cbda59353eed0ae.txt",
@@ -378,123 +618,238 @@
         },
         {
             "path": "contact/index.html",
-            "sha1": "f401ee6afa84c181c4c08ec1a05c8b027276ed1a",
-            "size": 4656
+            "sha1": "5e76e5d0b61c15ee5073808bed252d56db50c6b3",
+            "size": 4762
         },
         {
             "path": "exercices/barre-au-front.php",
-            "sha1": "c52899e454a580a73b25aef9710d693182404fc2",
-            "size": 694
+            "sha1": "556dfaf05caf4853d1148ee38b8da71ff05b5d55",
+            "size": 687
+        },
+        {
+            "path": "exercices/barre-au-front/index.html",
+            "sha1": "1be693e618a5151994f463fab7e59366a04373a0",
+            "size": 11095
         },
         {
             "path": "exercices/calf-raise-debout.php",
-            "sha1": "7fafb43842274073034165bb6bf6e84c45612b21",
-            "size": 697
+            "sha1": "3bc7c66bd3177e7a5c00023074f35cd52333d03b",
+            "size": 687
         },
         {
             "path": "exercices/close-grip-bench.php",
-            "sha1": "a3146399b487ee78f73e7b5e33659d9dc04583aa",
-            "size": 696
+            "sha1": "76334166417cc2dd0a9e39183f6073e4f7d1a038",
+            "size": 702
         },
         {
             "path": "exercices/crunch-leste.php",
-            "sha1": "68b5c89cca8f11fbcc04bfa6e56a2770c2f01411",
-            "size": 692
-        },
-        {
-            "path": "exercices/curl-barre.php",
-            "sha1": "7d25bc6114f82b73294de76d7e373e13551f6b0c",
-            "size": 690
-        },
-        {
-            "path": "exercices/curl-halteres.php",
-            "sha1": "4a20fd644d19425588a8451ced8e3ab0ea954b0a",
-            "size": 693
-        },
-        {
-            "path": "exercices/developpe-couche-halteres.php",
-            "sha1": "513d3eabf8c474966601040a75a09d570d9bd305",
-            "size": 705
-        },
-        {
-            "path": "exercices/developpe-couche.php",
-            "sha1": "20147d36be09e2ce06c6a7e34461febea434a3d9",
-            "size": 696
-        },
-        {
-            "path": "exercices/developpe-incline-barre.php",
-            "sha1": "179b2ce956f973e39fb69abedc5b121240b0cce5",
-            "size": 703
-        },
-        {
-            "path": "exercices/developpe-militaire.php",
-            "sha1": "6fce4ccc567df35b5559975d33967443348a302a",
-            "size": 699
-        },
-        {
-            "path": "exercices/elevations-laterales.php",
-            "sha1": "4649d11be57845c660619ab8a89650b6efc0076e",
-            "size": 700
-        },
-        {
-            "path": "exercices/front-squat.php",
-            "sha1": "690d65c8778c0f08ac71681c49b3253e4bb014c0",
-            "size": 691
-        },
-        {
-            "path": "exercices/haussements-epaules.php",
-            "sha1": "1e2a7913e5a2c5df221461d99ed3044436ff9900",
-            "size": 699
-        },
-        {
-            "path": "exercices/hip-thrust.php",
-            "sha1": "dd9c4462c8d10565df10eb3f8f03a3df9061719f",
-            "size": 690
-        },
-        {
-            "path": "exercices/index.php",
-            "sha1": "e804c6095225b911e19b995abe3748198506369a",
-            "size": 676
-        },
-        {
-            "path": "exercices/machine_adducteurs.php",
-            "sha1": "9a556f6cbee0bbd6f853ae0b7f88c5623d164c5f",
-            "size": 698
-        },
-        {
-            "path": "exercices/rowing-barre.php",
-            "sha1": "9efc1f852afd1d052bdd35f339490cd3a519bfee",
-            "size": 692
-        },
-        {
-            "path": "exercices/sdt-classique.php",
-            "sha1": "bbe17c89204b357d21c5c9471788ac1184e87bed",
-            "size": 693
-        },
-        {
-            "path": "exercices/sdt-roumain.php",
-            "sha1": "b38179caec190fcddae50e6fa38432c8bcd8f633",
-            "size": 691
-        },
-        {
-            "path": "exercices/squat.php",
-            "sha1": "8dd14701023f5211f75cdbceb2ab24dbbe762057",
+            "sha1": "66b0cb684f9ab4c62ee5bc7f11b52ee1755107f3",
             "size": 685
         },
         {
-            "path": "exercices/tirage-vertical.php",
-            "sha1": "99c625647fd1771876e3978e498e14488baaa449",
-            "size": 695
+            "path": "exercices/crunch-leste/index.html",
+            "sha1": "99eabfee0370a6b55c56bf6c560b6af6b67599a0",
+            "size": 11084
         },
         {
-            "path": "exercices/tractions-lestees.php",
-            "sha1": "a481912ac394e871a7f7c7ea4f97fbc3e89e3c3c",
+            "path": "exercices/curl-barre.php",
+            "sha1": "fbcb5b218ca3fb2a6ba2b0809f4cd5f561e96da3",
+            "size": 683
+        },
+        {
+            "path": "exercices/curl-barre/index.html",
+            "sha1": "993ba2c021bfaa3f8c8d9c6ceb3d7326e382865a",
+            "size": 10987
+        },
+        {
+            "path": "exercices/curl-halteres.php",
+            "sha1": "6d8fe8836bf41a0bfc45e9a90068993b2e4c8f91",
+            "size": 686
+        },
+        {
+            "path": "exercices/curl-halteres/index.html",
+            "sha1": "1f95bc38cf97ab42161d98c12374dbf7e82170bf",
+            "size": 11079
+        },
+        {
+            "path": "exercices/developpe-couche-halteres.php",
+            "sha1": "d9b0e09f6859d4828f775532996a272f4c4f02b2",
+            "size": 698
+        },
+        {
+            "path": "exercices/developpe-couche-halteres/index.html",
+            "sha1": "5fa19d4cc008946dd8761a54b4fc2740f31cdccc",
+            "size": 11638
+        },
+        {
+            "path": "exercices/developpe-couche-prise-serree/index.html",
+            "sha1": "91a396f77b39e492daaba21b571c2d75aaa055e6",
+            "size": 11501
+        },
+        {
+            "path": "exercices/developpe-couche.php",
+            "sha1": "808050c09730cc5c7cc0a32eb5f40c970316c20a",
+            "size": 689
+        },
+        {
+            "path": "exercices/developpe-couche/index.html",
+            "sha1": "2ad30402c263367545edf29d0262b2479b2fd12b",
+            "size": 11705
+        },
+        {
+            "path": "exercices/developpe-incline-barre.php",
+            "sha1": "e6c3149045f942e5631c4d2d8dcfbaf4632a13e0",
+            "size": 690
+        },
+        {
+            "path": "exercices/developpe-incline/index.html",
+            "sha1": "32c72d362616b74c69d8dfab5c3cd415b97b448b",
+            "size": 11676
+        },
+        {
+            "path": "exercices/developpe-militaire.php",
+            "sha1": "435b1ead9892658e831a25b22beee41a90c7110e",
+            "size": 692
+        },
+        {
+            "path": "exercices/developpe-militaire/index.html",
+            "sha1": "c0901e9cefeab22d36d6f8553fd9748b1819a7dd",
+            "size": 11382
+        },
+        {
+            "path": "exercices/elevations-laterales.php",
+            "sha1": "e7e21d9296fe3900316f59555470f656c546a526",
+            "size": 693
+        },
+        {
+            "path": "exercices/elevations-laterales/index.html",
+            "sha1": "a93301e977c99d718633b1e4ef51e7b87c8cba87",
+            "size": 11297
+        },
+        {
+            "path": "exercices/front-squat.php",
+            "sha1": "cbdabbb1f3a051230927fa13c9374f9676bc1f80",
+            "size": 684
+        },
+        {
+            "path": "exercices/front-squat/index.html",
+            "sha1": "89d32c861c85c90cfaa909802aece6a7a0417308",
+            "size": 11086
+        },
+        {
+            "path": "exercices/haussements-epaules.php",
+            "sha1": "752ec5c9d79d5933873113feea0a3f14d94a5235",
+            "size": 692
+        },
+        {
+            "path": "exercices/haussements-epaules/index.html",
+            "sha1": "b4e1d9a2f7b75037454dd6ee69831fa68ee27bb1",
+            "size": 11153
+        },
+        {
+            "path": "exercices/hip-thrust.php",
+            "sha1": "5a59d58e340b1214006d27b2608130c0158f665e",
+            "size": 683
+        },
+        {
+            "path": "exercices/hip-thrust/index.html",
+            "sha1": "279f3669331f1fc1ffd9910adb8f0536cc8a9a11",
+            "size": 11366
+        },
+        {
+            "path": "exercices/index.html",
+            "sha1": "0962352b58df583b08a43430149a88bf4c5eb8e3",
+            "size": 11721
+        },
+        {
+            "path": "exercices/index.php",
+            "sha1": "9295feb04bc93865e013e26c28e5dc419a08b6c1",
+            "size": 195
+        },
+        {
+            "path": "exercices/machine-adducteurs/index.html",
+            "sha1": "097cc06828a96c3855872efd4532252ae21fb9ca",
+            "size": 11059
+        },
+        {
+            "path": "exercices/machine_adducteurs.php",
+            "sha1": "a7f7651c14c2e752eeef2c21a4fb4acfe39aaa7d",
+            "size": 691
+        },
+        {
+            "path": "exercices/mollets-debout/index.html",
+            "sha1": "691953f43d92408c37bb61ec028eef2b5088d30f",
+            "size": 11268
+        },
+        {
+            "path": "exercices/rowing-barre.php",
+            "sha1": "11f55307d25901d24b3954f575a4efe36712ea81",
+            "size": 685
+        },
+        {
+            "path": "exercices/rowing-barre/index.html",
+            "sha1": "14e633a67b1eebd8a8e7c0cd20c6ccabe7d0d056",
+            "size": 11095
+        },
+        {
+            "path": "exercices/sdt-classique.php",
+            "sha1": "328204e152eb8e01a2eec0f68dc2bd3463cf0131",
+            "size": 689
+        },
+        {
+            "path": "exercices/sdt-roumain.php",
+            "sha1": "bd8c8d5b986bc9ef5f02dbb175f94d5257f77a5f",
             "size": 697
         },
         {
-            "path": "exercices/wrist_curl.php",
-            "sha1": "bb49a390c733bf40e4ba15b779b2dcd8bb6b1d64",
+            "path": "exercices/souleve-de-terre-roumain/index.html",
+            "sha1": "86349056739c2bd074491916c6e6cfe214ac2ecc",
+            "size": 11381
+        },
+        {
+            "path": "exercices/souleve-de-terre/index.html",
+            "sha1": "720faa1d61d50ec86965ad7bb50f242b890c99bc",
+            "size": 11496
+        },
+        {
+            "path": "exercices/squat.php",
+            "sha1": "f7afe4723cbe00acae71bf8540f2f7ba9f3c2e28",
+            "size": 678
+        },
+        {
+            "path": "exercices/squat/index.html",
+            "sha1": "9e0c512f51ca07db2dc9dc050b4f8a7940b33530",
+            "size": 11288
+        },
+        {
+            "path": "exercices/tirage-vertical.php",
+            "sha1": "4d7530b09ef74786a4ff0154a404924d97e7d049",
+            "size": 688
+        },
+        {
+            "path": "exercices/tirage-vertical/index.html",
+            "sha1": "3633567d265dce93e8f25c730ed33dfbf3a1c7a0",
+            "size": 11111
+        },
+        {
+            "path": "exercices/tractions-lestees.php",
+            "sha1": "67bf4a9768f4249210464522d088ae4cf872a601",
             "size": 690
+        },
+        {
+            "path": "exercices/tractions-lestees/index.html",
+            "sha1": "bd2e35042eeb63bd1020ff532facfae90a18cefb",
+            "size": 11242
+        },
+        {
+            "path": "exercices/wrist-curl/index.html",
+            "sha1": "8259e21fd8c92dc0226d3da019ccf738c11019af",
+            "size": 10836
+        },
+        {
+            "path": "exercices/wrist_curl.php",
+            "sha1": "da7f20a2b884e0ecb7f18eb03d01ba9216909ade",
+            "size": 683
         },
         {
             "path": "fitness/10000-pas-par-jour/couverture.png",
@@ -508,8 +863,8 @@
         },
         {
             "path": "fitness/10000-pas-par-jour/index.html",
-            "sha1": "b08e66a4b625894a4cec6668fac705b55e1073d7",
-            "size": 21309
+            "sha1": "c1560dcbaf466c259c3d97967b56e2da511f934b",
+            "size": 21415
         },
         {
             "path": "fitness/10000-pas-par-jour/pas-selon-age.svg",
@@ -533,8 +888,8 @@
         },
         {
             "path": "fitness/combien-de-seances-par-semaine/index.html",
-            "sha1": "283b552355fc470b3b769c334ff9bde1d9ecfb2e",
-            "size": 29417
+            "sha1": "d92e6fc3d88e2b3d289fa6d2818054f01da27fb6",
+            "size": 29499
         },
         {
             "path": "fitness/combien-de-seances-par-semaine/meme-volume.svg",
@@ -548,8 +903,8 @@
         },
         {
             "path": "fitness/index.html",
-            "sha1": "de0d99166efab69d0325969a499c30fa81a98fb0",
-            "size": 7950
+            "sha1": "7464175e64cce8cba62d60675832af6d22c14965",
+            "size": 8043
         },
         {
             "path": "fitness/monter-les-escaliers/couverture.png",
@@ -568,8 +923,8 @@
         },
         {
             "path": "fitness/monter-les-escaliers/index.html",
-            "sha1": "c3ac5ac4a0b9a28d7b479d8573758340dbddccca",
-            "size": 20514
+            "sha1": "29ac54618c2869f9dd6563411fc9b5a7b9b95e0c",
+            "size": 20620
         },
         {
             "path": "fitness/monter-les-escaliers/risque-selon-volees.svg",
@@ -603,8 +958,8 @@
         },
         {
             "path": "fitness/rester-assis-toute-la-journee/index.html",
-            "sha1": "169c0964a1a70d539e7263680faf8b793e56ec20",
-            "size": 24231
+            "sha1": "d3611ebc8c9e8dbd6b5cc2ff2dbd6e35a1bffc6b",
+            "size": 24313
         },
         {
             "path": "fitness/rester-assis-toute-la-journee/une-heure-type.svg",
@@ -628,8 +983,8 @@
         },
         {
             "path": "fitness/sentrainer-chez-soi-sans-materiel/index.html",
-            "sha1": "7d810fecd519465025349d42b06eb013325bb627",
-            "size": 23360
+            "sha1": "28d23a934f4215f990ff33bb0dd3377886afd0bd",
+            "size": 23412
         },
         {
             "path": "fitness/sentrainer-chez-soi-sans-materiel/plan-4-semaines.svg",
@@ -668,8 +1023,8 @@
         },
         {
             "path": "index.html",
-            "sha1": "538138893c4ab4bc636ba71c6f0c3a43d391c838",
-            "size": 17387
+            "sha1": "d04da6c0428ad2187d3b451300a1d49d2ac10d76",
+            "size": 17493
         },
         {
             "path": "jeu/affiche.png",
@@ -1133,8 +1488,8 @@
         },
         {
             "path": "jeux/index.html",
-            "sha1": "3b0a0e41efb5f718b9a3bca6471c7f341c870837",
-            "size": 5321
+            "sha1": "483fda2568e03a72babfb885632949639fee1676",
+            "size": 5365
         },
         {
             "path": "leaderboard.php",
@@ -1143,8 +1498,8 @@
         },
         {
             "path": "llms.txt",
-            "sha1": "ae37508c96cd102d3a96bd1b2f0e899227ebd74b",
-            "size": 8772
+            "sha1": "aa60134934ab655f9ad2cbbdd349f69b81af4073",
+            "size": 13800
         },
         {
             "path": "mentions-legales.php",
@@ -1153,8 +1508,8 @@
         },
         {
             "path": "mentions-legales/index.html",
-            "sha1": "0b08e521fe2ce1b31d035f2d474e5101e66a5bfb",
-            "size": 11204
+            "sha1": "c5bf6f5e6bc202d9bd848b060a59d62a128e8f29",
+            "size": 11310
         },
         {
             "path": "muscles/abdos.php",
@@ -1163,8 +1518,8 @@
         },
         {
             "path": "muscles/abdos/index.html",
-            "sha1": "59f27d175186e344d7bab07d0118bdc1d42cdbf9",
-            "size": 12484
+            "sha1": "a6cf46b152f6677b4c84d9fa1b9f53142e642d66",
+            "size": 14028
         },
         {
             "path": "muscles/adducteurs.php",
@@ -1173,13 +1528,13 @@
         },
         {
             "path": "muscles/adducteurs/index.html",
-            "sha1": "e760731de59caafc8a98e2966a88b4ad401d649f",
-            "size": 12663
+            "sha1": "0f537f2b6698ab1f02d500f1c4762679002934a8",
+            "size": 14208
         },
         {
             "path": "muscles/avant-bras/index.html",
-            "sha1": "ef80bc323a986400f2ddbe8a8deb7f8edc29b424",
-            "size": 12188
+            "sha1": "a2f389dd94cd121e1b7e67e97a6bf2a5d550d702",
+            "size": 13736
         },
         {
             "path": "muscles/avant_bras.php",
@@ -1193,8 +1548,8 @@
         },
         {
             "path": "muscles/biceps/index.html",
-            "sha1": "9e02108a583f2b1e9e9f6d4b3fb1ab31f9ff13d2",
-            "size": 12763
+            "sha1": "44324233a6008b75c61b452fd41c6ab7a8a9bd4c",
+            "size": 14282
         },
         {
             "path": "muscles/dos.php",
@@ -1203,8 +1558,8 @@
         },
         {
             "path": "muscles/dos/index.html",
-            "sha1": "528a750dcb5927ad59e0535a6bae79b933759e7f",
-            "size": 12516
+            "sha1": "a9f2c9be20c4d7a64607dbf9cff3615e746d1f21",
+            "size": 14016
         },
         {
             "path": "muscles/epaules.php",
@@ -1213,8 +1568,8 @@
         },
         {
             "path": "muscles/epaules/index.html",
-            "sha1": "150d120f4a8341ffd0c0f436757933c09c06eb01",
-            "size": 12825
+            "sha1": "a4736a790d4d6dc85a84fbfe5c56efd1b807b407",
+            "size": 14372
         },
         {
             "path": "muscles/fessiers.php",
@@ -1223,13 +1578,13 @@
         },
         {
             "path": "muscles/fessiers/index.html",
-            "sha1": "079db64e60918a93d336ddef50d38c742e7f1a2f",
-            "size": 12854
+            "sha1": "778863cdfd81945a892771b7a240e786bd13fe69",
+            "size": 14347
         },
         {
             "path": "muscles/index.html",
-            "sha1": "565a76e2ee67a56318bbc87ab85a39eefd71daab",
-            "size": 9163
+            "sha1": "adb2ab91303a4c237e61fa99ec1c38bc25c8c0cd",
+            "size": 9520
         },
         {
             "path": "muscles/index.php",
@@ -1243,8 +1598,8 @@
         },
         {
             "path": "muscles/ischios/index.html",
-            "sha1": "9333241e00234b4436d9371ed319a7280184a016",
-            "size": 12592
+            "sha1": "afd0251888c2fa15f12aea43a7a02c493a2393fd",
+            "size": 14160
         },
         {
             "path": "muscles/lombaires.php",
@@ -1253,8 +1608,8 @@
         },
         {
             "path": "muscles/lombaires/index.html",
-            "sha1": "e7980c24e1fffe25708438d382aaec9459037000",
-            "size": 12422
+            "sha1": "a61d2af34955ba86913cb3f1f3a38d5b2304aa35",
+            "size": 13968
         },
         {
             "path": "muscles/mollets.php",
@@ -1263,8 +1618,8 @@
         },
         {
             "path": "muscles/mollets/index.html",
-            "sha1": "1cb95e33df4155c11bd9ba1832c3f630301e93bb",
-            "size": 12298
+            "sha1": "4508bf1e847d39396d60fb9a5806fdff529a14ef",
+            "size": 13848
         },
         {
             "path": "muscles/pectoraux.php",
@@ -1273,8 +1628,8 @@
         },
         {
             "path": "muscles/pectoraux/index.html",
-            "sha1": "7456caddfe9381f89ae555dd35d990d99de56dea",
-            "size": 13162
+            "sha1": "f0c9c4eed3f3e3fbdcb73be8b3f443fc0c9bb6cf",
+            "size": 14666
         },
         {
             "path": "muscles/quadriceps.php",
@@ -1283,8 +1638,8 @@
         },
         {
             "path": "muscles/quadriceps/index.html",
-            "sha1": "c0c86d6495fa6ff7c2546b39f758fb575123138a",
-            "size": 12663
+            "sha1": "05c20b4fea10ec66e92171ce6d9d4afe785b53ca",
+            "size": 14150
         },
         {
             "path": "muscles/trapeze.php",
@@ -1293,8 +1648,8 @@
         },
         {
             "path": "muscles/trapeze/index.html",
-            "sha1": "db08315cfa537b0d73311b16568fda1c2d3d2536",
-            "size": 12566
+            "sha1": "b64128f1548618a8e6f68898f90277e4642ed392",
+            "size": 14119
         },
         {
             "path": "muscles/triceps.php",
@@ -1303,8 +1658,8 @@
         },
         {
             "path": "muscles/triceps/index.html",
-            "sha1": "4e95ae78f30bbd05ed1622cf4fd250d1cedeabeb",
-            "size": 12428
+            "sha1": "e992edfba2c280e3ca4379c0f1c6a9c074afbac2",
+            "size": 14019
         },
         {
             "path": "musculation/developpe-couche-poids-selon-niveau/couverture.png",
@@ -1318,8 +1673,8 @@
         },
         {
             "path": "musculation/developpe-couche-poids-selon-niveau/index.html",
-            "sha1": "187f88f9f0457e6e9b36bb10689ed90a78149e50",
-            "size": 36895
+            "sha1": "6e965612d9d012dbd66f9efb76ca1805f84772ae",
+            "size": 36974
         },
         {
             "path": "musculation/developpe-couche-poids-selon-niveau/intermediaire-poids-de-corps.svg",
@@ -1348,8 +1703,8 @@
         },
         {
             "path": "musculation/double-progression-musculation/index.html",
-            "sha1": "e0d202447a74e7908b405f833bbc1010c9d3231a",
-            "size": 33782
+            "sha1": "6e99adb94dc7d700b745e1e0a05f152298eacae5",
+            "size": 33837
         },
         {
             "path": "musculation/double-progression-musculation/progression-60kg.svg",
@@ -1358,8 +1713,8 @@
         },
         {
             "path": "musculation/index.html",
-            "sha1": "fae067044cb7abaa7b9a60d83fcb0152f37c5929",
-            "size": 8427
+            "sha1": "d688acd42ccc0d8185bf607803064198eca44502",
+            "size": 8533
         },
         {
             "path": "musculation/perte-de-muscle-avec-lage/couverture.png",
@@ -1383,8 +1738,8 @@
         },
         {
             "path": "musculation/perte-de-muscle-avec-lage/index.html",
-            "sha1": "1d1d98a7ae5c0a26eec34504abfe43e1069426d6",
-            "size": 22904
+            "sha1": "9c7d1b9eae7d3820dfbe1d5e31e334d5742f1019",
+            "size": 22967
         },
         {
             "path": "musculation/perte-de-muscle-avec-lage/trajectoire-10-ans.svg",
@@ -1408,8 +1763,8 @@
         },
         {
             "path": "musculation/profondeur-du-squat/index.html",
-            "sha1": "466ee0201cf7f2f184ae798d09b0da27b8a635c4",
-            "size": 21265
+            "sha1": "5a3d1760d923cb6bd4dd4be51b765b27f3ac1874",
+            "size": 21344
         },
         {
             "path": "musculation/profondeur-du-squat/muscles-kubo.svg",
@@ -1443,8 +1798,8 @@
         },
         {
             "path": "musculation/tableau-progression-developpe-couche/index.html",
-            "sha1": "496a397066553e2ee90f8673c6d89b7e44ac7b2b",
-            "size": 29080
+            "sha1": "d5b277719363f0db79d69c7ff4b93d830e7529eb",
+            "size": 29159
         },
         {
             "path": "nutrition/creatine-ce-que-dit-la-recherche/couverture.png",
@@ -1473,13 +1828,13 @@
         },
         {
             "path": "nutrition/creatine-ce-que-dit-la-recherche/index.html",
-            "sha1": "f3d3464c43fc98b8f0aec130a1493f3248156f04",
-            "size": 23901
+            "sha1": "01affc5a923166751c418ecf34c797f3f4d3fc37",
+            "size": 24007
         },
         {
             "path": "nutrition/index.html",
-            "sha1": "fd334903e30056e0239c47e28a5d12f61364f6a4",
-            "size": 7277
+            "sha1": "4e2476b8578f133a3efdaa5bd304da7bccba548a",
+            "size": 7383
         },
         {
             "path": "nutrition/proteines-par-jour-prise-de-muscle/couverture.png",
@@ -1493,8 +1848,8 @@
         },
         {
             "path": "nutrition/proteines-par-jour-prise-de-muscle/index.html",
-            "sha1": "de185cb36f1a9126bf68ccc941fbbd0951721ef1",
-            "size": 26750
+            "sha1": "306de5a9aeb0e682959bd27065830b8c8f66bec5",
+            "size": 26856
         },
         {
             "path": "nutrition/proteines-par-jour-prise-de-muscle/repartition-70kg.svg",
@@ -1518,8 +1873,8 @@
         },
         {
             "path": "nutrition/que-manger-chaque-jour/index.html",
-            "sha1": "c5fa9340c2a1223384f19205e21609337b441b45",
-            "size": 20704
+            "sha1": "57e81cc8083758f55751267f3cae5f0bfea62fa6",
+            "size": 20810
         },
         {
             "path": "nutrition/que-manger-chaque-jour/journee.svg",
@@ -1558,13 +1913,13 @@
         },
         {
             "path": "nutrition/sentrainer-a-jeun-perdre-du-gras/index.html",
-            "sha1": "a47f1740eb0ad9238071465ce90d1d9f3edd8033",
-            "size": 21668
+            "sha1": "17f096427619ddea659753fa92559831aff77ff0",
+            "size": 21750
         },
         {
             "path": "politique-de-confidentialite/index.html",
-            "sha1": "b91bbe25f528fe9e266374f18d60217f1da387ef",
-            "size": 5460
+            "sha1": "49380fdf1e0c1e54775c91df416b02e0a679bdf8",
+            "size": 5566
         },
         {
             "path": "robots.txt",
@@ -1578,8 +1933,8 @@
         },
         {
             "path": "sitemap.xml",
-            "sha1": "a43121674d66d307b3d9fd2444855d8322f40008",
-            "size": 4321
+            "sha1": "1e92882cf738ec6f5eabe68e76401ec2c5c97831",
+            "size": 6943
         }
     ]
 }
