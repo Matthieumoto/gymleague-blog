@@ -114,3 +114,9 @@ Le port 8765 est pris par une autre appli : garder 8791 pour les tests serveur.
 - Clochette du comptoir : pouvoir la faire sonner, et entendre un vrai son quand elle sonne.
 - Caisse enregistreuse : modèle à refaire entièrement, trop laid par rapport au reste.
 - Collisions : le couloir de portage se glisse sous les WC ; plus aucun objet ne doit en recouvrir un autre.
+
+## Salle de rêve, 29/12/2026 (branche `feat/tycoon-salle-de-reve`)
+- Fait : équilibrage de l'équipe et des parcelles, application Déco, couleurs qui suivent un objet rangé puis reposé, fiche de stats (touche C).
+- Tests : 1994 côté jeu, 629 côté serveur.
+- Prochaine étape : mise en ligne, serveur d'abord, avec l'accord de Matt.
+- Pas fait : plusieurs employés par métier, coach, technicien ; fluidité avec beaucoup de monde ; gain des parcelles 2 à 4.
