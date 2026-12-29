@@ -41,6 +41,6 @@ test('indexnow : le build publie le fichier clé quand la clé est configurée',
     $config = require __DIR__ . '/../config.php';
     assert_true(indexnow_key_valid((string)($config['indexnow_key'] ?? '')), 'config.php doit porter indexnow_key');
     $root = dirname(__DIR__);
-    $result = plan_site(['project' => $root, 'content' => $root . '/content', 'muscles' => $root . '/donnees/muscles'], $config, ['today' => date('Y-m-d')])['files'];
+    $result = plan_site(['project' => $root, 'content' => $root . '/content', 'muscles' => $root . '/donnees/muscles', 'exercices' => $root . '/donnees/exercices'], $config, ['today' => date('Y-m-d')])['files'];
     assert_same($config['indexnow_key'] . "\n", $result[$config['indexnow_key'] . '.txt'] ?? null);
 });

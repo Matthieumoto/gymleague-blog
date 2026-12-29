@@ -120,6 +120,11 @@ test('intégration : fichiers attendus présents (pages, images, assets, sitemap
         (require __DIR__ . '/../config.php')['indexnow_key'] . '.txt',
         ...tool_asset_files(),
         ...photo_asset_files(),
+        'assets/exercices.css',
+        'assets/exercices.js',
+        'assets/mannequin/corps.glb',
+        'assets/mannequin/mannequin.js',
+        ...array_map(static fn(string $file): string => 'assets/exercices/' . basename($file), glob(PROJECT_DIR . '/assets/exercices/*.webp')),
         'assets/muscles.css',
         ...array_map(static fn(string $file): string => 'assets/muscles/' . basename($file), glob(PROJECT_DIR . '/assets/muscles/*.webp')),
     ];

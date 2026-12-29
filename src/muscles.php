@@ -140,6 +140,8 @@ function render_muscle(string $slug, array $muscle, array $group, array $sources
         'sources' => array_map(static fn(string $key): array => $sources[$key], $muscle['sources']),
         'links' => array_map(static fn(string $key): array => $articles[$key], $muscle['lies']),
         'date' => muscle_updated($muscle),
+        'sheets' => exercises_by_app($env['exercises'] ?? []),
+        'player' => muscle_player($muscle, $env),
     ]);
     $faq = array_map(static fn(array $item): array => ['question' => $item[0], 'answer' => $item[1]], $muscle['faq']);
     $jsonLd = [
@@ -147,7 +149,7 @@ function render_muscle(string $slug, array $muscle, array $group, array $sources
         json_ld(jsonld_breadcrumbs(muscle_breadcrumbs($config, [['name' => $muscle['nom'], 'url' => absolute_url($config, $path)]]))),
         json_ld(jsonld_faq(['faq' => $faq])),
     ];
-    $record = make_page_record($config, $path, full_title($config, $muscle['titre']), $muscle['description'], 'article', null, $jsonLd, 'muscles', ['styles' => MUSCLES_STYLES, 'scripts' => []]);
+    $record = make_page_record($config, $path, full_title($config, $muscle['titre']), $muscle['description'], 'article', null, $jsonLd, 'muscles', ['styles' => MUSCLES_STYLES, 'scripts' => EXERCISES_SCRIPTS]);
 
     return ['path' => $path, 'html' => render_layout($env, $config, $record, $content)];
 }

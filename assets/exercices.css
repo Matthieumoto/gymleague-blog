@@ -1,0 +1,27 @@
+/* Lecteur 3D et fiches /exercices/ : chargé seulement sur ces pages, en plus de muscles.css. */
+
+.positions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-block: 1.5rem;
+}
+
+.positions figure {
+  margin: 0;
+}
+
+.positions img {
+  width: 100%;
+  border-radius: var(--radius-image);
+  background: var(--surface);
+}
+
+/* Tableau à deux colonnes sans en-tête : assez étroit pour un téléphone. */
+.prose .fiche-exercice {
+  min-width: 0;
+}
+
+.prose .fiche-exercice tr:last-child th {
+  border-bottom: 0;
+}

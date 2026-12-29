@@ -9,6 +9,8 @@
  * @var list<array{0: string, 1: string}> $sources url, référence
  * @var list<array> $links articles liés
  * @var string $date       AAAA-MM-JJ
+ * @var array<string, array{slug: string, exercise: array}> $sheets fiches du blog, par nom de fichier dans l'application
+ * @var string $player     lecteur 3D du premier exercice (HTML), vide sans fiche
  */
 ?>
 <div class="wrap">
@@ -34,12 +36,13 @@
         <p><mark><?= e($muscle['reponse']) ?></mark></p>
         <figure class="muscle-figure"><img src="/assets/muscles/<?= e($slug) ?>.webp" alt="Corps humain avec la zone « <?= e($muscle['nom']) ?> » mise en évidence" width="840" height="1050"></figure>
 
+<?= $player ?>
         <h2>Les exercices utiles</h2>
         <table>
           <thead><tr><th>Exercice</th><th>Pourquoi</th><th>Exécution</th></tr></thead>
           <tbody>
 <?php foreach ($muscle['exercices'] as [$sheet, $name, $why, $how]): ?>
-            <tr><td><?php if ($sheet !== null): ?><a href="<?= e(MUSCLES_APP_URL . "/exercices/{$sheet}.php") ?>"><?= e($name) ?></a><?php else: ?><?= e($name) ?><?php endif; ?></td><td><?= e($why) ?></td><td><?= e($how) ?></td></tr>
+            <tr><td><?php if ($sheet !== null): ?><a href="<?= e(isset($sheets[$sheet]) ? EXERCISES_PATH . $sheets[$sheet]['slug'] . '/' : MUSCLES_APP_URL . "/exercices/{$sheet}.php") ?>"><?= e($name) ?></a><?php else: ?><?= e($name) ?><?php endif; ?></td><td><?= e($why) ?></td><td><?= e($how) ?></td></tr>
 <?php endforeach; ?>
           </tbody>
         </table>

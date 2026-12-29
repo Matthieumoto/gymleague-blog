@@ -62,7 +62,7 @@ return [
                 'sentrainer-chez-soi-sans-materiel' => 'Suivre un plan de 4 semaines avec 5 exercices.',
                 '10000-pas-par-jour' => 'Savoir combien de pas viser selon ton âge.',
             ],
-            'app' => ['chemin' => '/exercices/', 'texte' => 'Fiches d\'exercices : exécution et muscles sollicités'],
+            'lien' => ['chemin' => '/exercices/', 'texte' => 'Exercices de musculation en 3D : exécution et muscles sollicités'],
             'description' => 'Cardio, mobilité et entraînement à la maison : des conseils pour bouger régulièrement, avec méthode et sans matériel compliqué.',
         ],
         'nutrition' => [
