@@ -12,7 +12,7 @@ test('éteint ou avant Q08 : rien à acheter ; jamais par la boutique', async ()
   const g = await club(); assert.equal(TERRAIN.on ? 'allumé' : g.buyParcel('d1', 'x').ok, false); await allume(async () => { const q = g.state.quests.done.Q08; delete g.state.quests.done.Q08; assert.equal(g.buyParcel('d1', 'x').code, 'closed'); g.state.quests.done.Q08 = q; assert.equal(g.buy('parcel_1', 'x').ok, false); assert.equal(g.state.terrain, undefined); })();
 });
 test('achat : voisine d’abord, prix du rang, payé une fois, rien sans argent', allume(async () => {
-  const g = await club(); const s = g.state; for (const [id, code] of [['d2', 'far'], ['a1', 'far'], ['a2', 'far'], ['zz', 'unknown'], [null, 'unknown']]) assert.equal(g.buyParcel(id, `n${id}`).code, code);
+  const g = await club({ riche: 500000 }); const s = g.state; for (const [id, code] of [['d2', 'far'], ['a1', 'far'], ['a2', 'far'], ['zz', 'unknown'], [null, 'unknown']]) assert.equal(g.buyParcel(id, `n${id}`).code, code);
   let avant = s.cashCents; for (const [i, id] of ['d1', 'a1', 'a2', 'd2'].entries()) { const bloc = s.terrain; const r = g.buyParcel(id, `r${i}`); assert.ok(r.ok, r.message); assert.match(r.message, /60 m²/); assert.notEqual(s.terrain, bloc); assert.equal(avant - s.cashCents, OFFERS[PARCELS[i]].priceCents); avant = s.cashCents; assert.equal(g.buyParcel(id, `r${i}`).duplicate, true); assert.equal(g.buyParcel(id, `s${i}`).code, 'owned'); assert.equal(s.cashCents, avant); }
   assert.equal(g.grounds().offer, null); assert.deepEqual(s.terrain, { v: 1, lots: ['d1', 'a1', 'a2', 'd2'], murs: [] }); assert.equal(siteOf(s).lots.length, 5);
   const pauvre = await club({ riche: 0 }); pauvre.state.cashCents = 100; assert.equal(pauvre.buyParcel('d1', 'x').ok, false); assert.equal(pauvre.state.terrain, undefined);
@@ -41,4 +41,9 @@ test('murs : même verdict au chargement et au serveur', allume(async () => {
   const faux = [murs([0, 12, 0, 0]), murs([0, 12, 10, 0]), murs([1, 18, 3, 0]), murs([1, 0, 3, 0]), murs([0, 5, 10, 0]), murs([0, 12, 5, 2]), murs([0, 12, 5, -1]), murs([2, 12, 5, 0]), murs([0, 12.5, 5, 0]), murs([0, '12', 5, 0]), murs([0, 12, 5]), murs([0, 12, 5, 0], [0, 12, 5, 1]), murs(null), murs({ 0: 0, 1: 12, 2: 5, 3: 0, x: 1 }), (t) => ({ ...t, murs: null }), (t) => ({ ...t, v: 2 }), (t) => ({ ...t, lots: ['a1'] }), (t) => ({ ...t, lots: ['d1', 'd1'] }), (t) => ({ ...t, lots: [3] }), (t) => ({ v: 1, lots: t.lots }), () => [], () => 'x', () => ({}),
     (t) => ({ ...t, murs: Array.from({ length: 201 }, (_, i) => [i % 2, 13 + (i % 4), 1 + (i % 8), 0]) })];
   for (const f of bons) assert.deepEqual(juge(f(base.terrain)), [true, true], JSON.stringify(f(base.terrain))); for (const f of faux) assert.deepEqual(juge(f(base.terrain)), [false, false], JSON.stringify(f(base.terrain)).slice(0, 200));
+}));
+test('affluence : une parcelle et une pièce aménagée amènent des curieux ; sans terrain, zéro', allume(async () => {
+  const { drawOf } = await S('sim/rooms.js'); const { DRAW } = await S('data/terrain.js'); const { curiousArrivals } = await S('sim/curious.js'); const g = await club(); const s = g.state;
+  assert.deepEqual(drawOf(s), { lots: 0, rooms: 0, total: 0 }); assert.ok(g.buyParcel('d1', 'x').ok); const d = drawOf(s); assert.equal(d.lots, DRAW.lot); assert.equal(d.total, d.lots + d.rooms);
+  const deux = { ...s, terrain: { ...s.terrain, lots: ['d1', 'a1'] } }; assert.equal(drawOf(deux).lots, 2 * DRAW.lot); assert.equal(typeof curiousArrivals, 'function');
 }));

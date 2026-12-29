@@ -1,7 +1,7 @@
 // Pièces reconnues : ce que les murs et les portes du joueur ferment, nommé d'après ce qu'il y a dedans. Rien n'est sauvegardé, rien ne change dans la partie :
 // un nom, une surface, un endroit où l'écrire. La grande salle, celle de l'entrée, n'est pas une pièce. Fonctions pures.
 import { DEFS } from '../data/catalog.js';
-import { OPENING, ROOM_NAMES as N } from '../data/terrain.js';
+import { DRAW, OPENING, ROOM_NAMES as N } from '../data/terrain.js';
 import { DOOR } from './plan.js';
 import { lotAt, siteOf } from './terrain.js';
 
@@ -32,4 +32,10 @@ export function roomsOf(state) {
     rooms.push({ kind, name: N[kind], area: cells.length, x: best[0] + 0.5, z: best[1] + 0.5 });
   }
   return rooms;
+}
+// Curieux de plus par soir grâce à l'agrandissement : { lots, rooms, total }. Sans parcelle ni mur, zéro.
+export function drawOf(state) {
+  if (!state.terrain) return { lots: 0, rooms: 0, total: 0 };
+  const kinds = new Set(roomsOf(state).map((r) => r.kind).filter((k) => DRAW.kinds.includes(k)));
+  const lots = DRAW.lot * state.terrain.lots.length; const rooms = DRAW.room * kinds.size; return { lots, rooms, total: lots + rooms };
 }

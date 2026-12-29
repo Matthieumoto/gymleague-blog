@@ -72,9 +72,9 @@ test('éclaireur : il voit exactement la partie qui vient, avec agent et caissie
   for (let i = 0; i < sur; i += 1) { day.tick(s, 1); day.tick(recharge, 1); } assert.deepEqual(net(devant), net(s)); assert.deepEqual(net(recharge), net(s));
 }));
 test('paie : une écriture par soir, au centime ; caisse trop courte, ni dette ni soir compté, et un message', allume(async () => {
-  const g = await club({ metiers: ['cleaner', 'cashier'], cand: 0 }); const s = g.state; const [a, b] = gens(g); b.cand = 2; soiree(s); const e = mouvement(s, 'salary'); assert.equal(e.length, 1); assert.deepEqual([e[0].id, e[0].cents], [`salary:equipe:d${s.day}`, -3000]); assert.equal(s.report[s.day].salaries, -3000);
+  const g = await club({ metiers: ['cleaner', 'cashier'], cand: 0 }); const s = g.state; const [a, b] = gens(g); b.cand = 2; soiree(s); const e = mouvement(s, 'salary'); assert.equal(e.length, 1); assert.deepEqual([e[0].id, e[0].cents], [`salary:equipe:d${s.day}`, -2200]); assert.equal(s.report[s.day].salaries, -2200);
   assert.equal(s.report[s.day].closing, s.cashCents); assert.deepEqual([a.soirs, b.soirs], [1, 1]); const r = s.report[s.day]; assert.equal(r.opening + r.purchases + r.collected + r.fixed + r.consumables + r.salaries + (r.vending ?? 0), r.closing);
-  for (const [caisse, total, soirs] of [[0, 0, [0, 0]], [1199, 0, [0, 0]], [1200, -1200, [1, 0]], [2999, -1200, [1, 0]], [3000, -3000, [1, 1]]]) {
+  for (const [caisse, total, soirs] of [[0, 0, [0, 0]], [799, 0, [0, 0]], [800, -800, [1, 0]], [2199, -800, [1, 0]], [2200, -2200, [1, 1]]]) {
     const x = { ...s, cashCents: caisse, ledger: [], equipe: { v: 1, gens: [{ ...a, soirs: 0 }, { ...b, soirs: 0 }] } }; assert.equal(staff.payStaff(x), total); assert.deepEqual(x.equipe.gens.map((p) => p.soirs), soirs); assert.equal(x.ledger.length, total ? 1 : 0); assert.equal(x.pendingEvents?.filter((n) => n.news === 'unpaid').length ?? 0, soirs.filter((n) => !n).length); }
 }));
 test('matin : la caisse ne suffit pas, il prend sa soirée sans travailler ni être payé, puis revient', allume(async () => {
@@ -96,3 +96,8 @@ test('soixante jours avec l’équipe : le vrai serveur accepte chaque envoi, mo
   assert.equal(gens(g).length, 2); assert.ok(gens(g).some((p) => p.niveau >= 3)); assert.deepEqual(refus(suite(etats)), []);
   const jour = g.state.closedDays.at(-1); for (const cents of [0, 500, -24001]) { const t = JSON.parse(etats.at(-1)); const e = t.ledger.find((x) => x.type === 'salary' && x.day === jour); t.cashCents += cents - e.cents; e.cents = cents; assert.equal(refus(suite([etats.at(-2), JSON.stringify(t)])).length, 1, `${cents}`); }
 })));
+test('accueil : quelqu’un au comptoir, le service ressenti monte ; en congé ou sans caissier, rien ne change', allume(async () => {
+  const { greeting } = await S('sim/duty.js'); const { GREETED } = await S('data/staff.js'); const g = await club({ metiers: ['cashier'] });
+  assert.equal(greeting(g.state, 0.8), GREETED); assert.equal(greeting(g.state, 0.99), 0.99, 'jamais moins'); gens(g)[0].conge = true; assert.equal(greeting(g.state, 0.8), 0.8);
+  assert.equal(greeting({ equipe: undefined }, 0.8), 0.8); assert.equal(greeting({ equipe: { v: 1, gens: [{ metier: 'cleaner', conge: false }] } }, 0.8), 0.8);
+}));

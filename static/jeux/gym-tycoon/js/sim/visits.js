@@ -16,6 +16,7 @@ import { THOUGHTS } from '../data/texts.js';
 import { say, thought } from './thoughts.js';
 import { visitFinished } from './reputation.js';
 import { diceFor } from './curious.js';
+import { greeting } from './duty.js';
 import { counterPatience, dirtFactor, extraStay, welcome } from './comfort.js';
 export { thought, resetPathCache, walkSpeed };
 
@@ -38,7 +39,7 @@ export function spawnVisit(state, person, { callback = false } = {}) {
   const v = {
     id: nextId(state, 'visit'), personId: person.id, day: state.day, t0: Math.round(state.t), state: 'approach', x: OUTSIDE_SPAWN.x + (nextFloat(diceFor(state, person.id, state.day)) - 0.5), z: OUTSIDE_SPAWN.z,
     path: null, pathI: 0, timeline: [], steps: person.steps.map((s) => ({ ...s, status: 'todo', waitSec: 0, deferred: false, cause: null })), stepIdx: -1,
-    waitSec: 0, cleanSamples: [], service: welcome(state, 0.8), noLocker: false, member, trial: false, badge: member, callback, stationId: null, lockerId: null, leaveBy: Math.round(state.t) + person.limitMin * 60 + extraStay(state),
+    waitSec: 0, cleanSamples: [], service: greeting(state, welcome(state, 0.8)), noLocker: false, member, trial: false, badge: member, callback, stationId: null, lockerId: null, leaveBy: Math.round(state.t) + person.limitMin * 60 + extraStay(state),
     timer: 0, counterWait: 0, decision: null, closed: false, willing: false, promiseId: null, reserved: false, score: null,
   };
   state.visits[v.id] = v; state.visitors[v.id] = v; person.visits.push(v.id); person.lastVisitDay = state.day;

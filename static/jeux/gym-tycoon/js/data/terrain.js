@@ -15,6 +15,9 @@ export const LOTS = F({
 export const OPENING = F({ x: 12, z0: 1, z1: 8, y0: 3 });
 export const WALL = F({ thick: 0.1, door: 2.1, max: 200, kinds: F(['wall', 'door']) });      // un segment fait 1 m ; type : son rang dans kinds
 
+// Ce que l'agrandissement rapporte : des curieux en plus chaque soir (sim/curious.js), par parcelle, puis par genre de pièce aménagée.
+// Une même pièce en double ne compte qu'une fois.
+export const DRAW = F({ lot: 2, room: 1, kinds: F(['changing', 'cardio', 'weights']) });
 // Pièces fermées par le joueur (sim/rooms.js), nommées d'après leur contenu.
 export const ROOM_NAMES = F({ changing: 'Vestiaire', cardio: 'Salle cardio', weights: 'Salle de musculation', toilets: 'Toilettes', room: 'Pièce', empty: 'Pièce vide' });
 export const WALL_TEXT = F({

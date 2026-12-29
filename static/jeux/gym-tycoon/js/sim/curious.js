@@ -1,4 +1,4 @@
-// Les curieux que la réputation amène : un de plus par soir à certains niveaux, dans la limite de ce que la salle peut accueillir. Tout ce qui les
+// Les curieux que la réputation et l'agrandissement amènent : pour la réputation, un de plus par soir à certains niveaux, dans la limite de ce que la salle peut accueillir. Tout ce qui les
 // concerne se tire à part (sim/rng.js sideDice) : les autres arrivées de la soirée restent les mêmes, au caractère près. Leur identifiant les
 // distingue (« e12_1 », premier curieux du jour 12) : aucun champ de plus dans la sauvegarde.
 import { ARCHETYPES, ARCH_ORDER, FIRST_NAMES } from '../data/people.js';
@@ -6,6 +6,7 @@ import { stepsFor } from './wishes.js';
 import { EXERCISES } from '../data/training.js';
 import { DEFS } from '../data/catalog.js';
 import { CURIOUS } from '../data/reputation.js';
+import { drawOf } from './rooms.js';
 import { nextFloat, nextInt, pick, hashOf, sideDice } from './rng.js';
 
 const CURIOUS_ID = /^e\d+_\d+$/;
@@ -39,7 +40,7 @@ function profiles(state) {
 // expected : [{ t, personId }], le monde déjà attendu ; make : makePerson (sim/visits.js) ; arrivalAt : heure pour un nombre de [0, 1] ;
 // nameFrom(rang, personnes de ce soir) : premier prénom libre à partir de ce rang (sim/day.js).
 export function curiousArrivals(state, expected, { make, arrivalAt, nameFrom }) {
-  const n = Math.min(curiousPromised(state), roomFor(state, expected.length)); const out = []; if (n <= 0) return out; const times = expected.map((a) => a.t); const keys = profiles(state); const tonight = expected.map((a) => a.personId);
+  const n = Math.min(curiousPromised(state) + drawOf(state).total, roomFor(state, expected.length)); const out = []; if (n <= 0) return out; const times = expected.map((a) => a.t); const keys = profiles(state); const tonight = expected.map((a) => a.personId);
   for (let i = 1; i <= n; i += 1) {
     const id = `e${state.day}_${i}`; const dice = sideDice(state.seed, 'curieux', id); const key = pick(dice, keys); const a = ARCHETYPES[key];
     const t = freeHour(state, arrivalAt(nextFloat(dice)), times); if (t === null) break; times.push(t);

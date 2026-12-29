@@ -6,7 +6,9 @@
 // Seuls sim/, data/ et game.js sont lus.
 // Autres options : --profils=bon,moyen ; --lot=lot_cardio ; --service=20 (s réelles par client) ; --gel=8 (dont panneau ouvert,
 // horloge arrêtée) ; --essuie=1 (le joueur essuie les machines sales et libres dès que personne ne l'appelle, par les vraies commandes) ;
-// --propre=1 (machines propres chaque matin, sans geste : la borne haute de ce que le chiffon peut rapporter).
+// --equipe=cleaner,cashier (embauchés dès que la caisse le permet, --cand=0, 1 ou 2) ;
+// --parcelles=1 (une parcelle dès qu'une machine ne tient plus, puis encore des machines) ; --absent=1 (dès l'équipe au complet, le joueur ne fait plus
+// rien) ; --propre=1 (machines propres chaque matin, sans geste : la borne haute de ce que le chiffon peut rapporter).
 //
 // Le joueur simulé est seul. Chaque geste lui prend un temps réel (marche et clic) pendant lequel l'horloge tourne et la file
 // avance : c'est le cas défavorable. Dans le jeu, le panneau du comptoir arrête l'horloge (ui/sheets.js) : --gel=8 le reproduit,
@@ -43,7 +45,8 @@ const PROFILS = Object.freeze({
 // ---------- Partie simulée ----------
 const M = isMainThread ? null : await charger();
 async function charger() {
-  const [{ Game }, { OFFERS }, { ARCHETYPES }, vis] = await Promise.all(['game.js', 'data/catalog.js', 'data/people.js', 'sim/visits.js'].map(S));
+  const [{ Game }, { OFFERS }, { ARCHETYPES }, vis, { TERRAIN }] = await Promise.all(['game.js', 'data/catalog.js', 'data/people.js', 'sim/visits.js', 'data/terrain.js'].map(S));
+  TERRAIN.on = true;      // mesuré avant d'être allumé en ligne
   return { Game, OFFERS, ARCHETYPES, makePerson: vis.makePerson, resetPathCache: vis.resetPathCache };
 }
 const doit = (r, quoi) => { if (!r?.ok) throw new Error(`${quoi} : ${r?.message ?? 'refusé'}`); return r; };
@@ -52,7 +55,8 @@ const POSE = Object.freeze({ dumbbell_rack: [8, 6, 0], bike_upright: [8, 6, 0], 
 
 // Première place libre de la salle, sur un pas de 50 cm.
 function placeLibre(g, def) {
-  for (let rot = 0; rot < 4; rot += 1) for (let x = 0.5; x <= 11.5; x += 0.5) for (let z = 1; z <= 9.5; z += 0.5) if (g.canPlace(def, x, z, rot).ok) return { x, z, rot };
+  const { w, d } = g.site();
+  for (let rot = 0; rot < 4; rot += 1) for (let x = 0.5; x <= w - 0.5; x += 0.5) for (let z = 1; z <= d - 0.5; z += 0.5) if (g.canPlace(def, x, z, rot).ok) return { x, z, rot };
   return null;
 }
 // Partie neuve jouée jusqu'à l'ouverture (Q01 à Q03 faites, 18 h, 235 €), par la façade seulement.
@@ -86,12 +90,23 @@ function missions(g) {
   if (actif('Q08') && !(s.callbacks ?? []).some((c) => c.retryOf) && !(s.schedule ?? []).some((a) => a.callback?.retryOf)) g.proposeTrial(vise.id);
 }
 function acheter(g, p, suite) {
-  while (suite.i < p.liste.length && g.state.cashCents >= M.OFFERS[p.liste[suite.i]].priceCents + p.reserve) {
-    const id = p.liste[suite.i]; suite.i += 1; const def = M.OFFERS[id].delivers[0]; const ou = placeLibre(g, def);
-    if (!ou) { suite.pleins.push(id); continue; }
+  while (suite.i < suite.liste.length && g.state.cashCents >= M.OFFERS[suite.liste[suite.i]].priceCents + p.reserve) {
+    const id = suite.liste[suite.i]; suite.i += 1; const def = M.OFFERS[id].delivers[0]; const ou = placeLibre(g, def);
+    if (!ou) { suite.pleins.push(id); suite.manque = true; continue; }
     if (!g.buy(id, `m${suite.i}`).ok) continue;
     doit(g.place({ uid: g.state.inventory.find((i) => i.def === def).uid, ...ou }), id); suite.dates.push(`${id}@J${g.state.day}`);
   }
+}
+
+// Une équipe, puis de la place : seulement avec --equipe et --parcelles. EXTRA : de quoi remplir les parcelles.
+const EXTRA = Object.freeze(['treadmill_refurb', 'bench_2', 'rower_buy', 'dumbbell_set', 'cable_station_buy', 'treadmill_refurb', 'carry_kit', 'incline_bench_buy']);
+function embaucher(g, p, suite, { equipe, cand }) {
+  for (const [i, job] of equipe.entries()) { const cle = `e${i}`; if (suite.equipe.has(cle) || g.state.cashCents < M.OFFERS[`hire_${job}`].priceCents + p.reserve + 5000) continue;
+    if (g.hire(job, cand, cle).ok) { suite.equipe.add(cle); suite.dates.push(`${job}@J${g.state.day}`); } }
+}
+function agrandir(g, p, suite) {
+  const { lots, offer: offre } = g.grounds(); const lot = lots.find((l) => l.ready); if (!suite.manque || !lot || !offre || g.state.cashCents < offre.priceCents + p.reserve) return;
+  if (!g.buyParcel(lot.id, `p${lot.id}`).ok) return; suite.dates.push(`${lot.id}@J${g.state.day}`); suite.manque = false; suite.liste = [...suite.liste, ...EXTRA];
 }
 
 // --- La soirée d'un joueur seul : un geste à la fois, le plus pressé d'abord ---
@@ -109,6 +124,7 @@ function essuyer(g, joueur) {
   return { duree, faire: () => { if (g.wipePiece(id, vue.next).ok) { joueur.pieces += 1; joueur.chiffon += duree; } } };
 }
 function prochainGeste(g, sig, joueur) {
+  if (joueur.absent) return null;
   const un = (kind) => sig.find((x) => x.kind === kind); const dec = un('decision'); const client = un('counter');
   if (dec) return { duree: GESTES.decision, faire: () => g.intervene(dec.id, g.decisionView(dec.id)?.choices.some((c) => c.id === 'rotate') ? 'rotate' : 'wait') };
   if (client) return { duree: joueur.service - joueur.gel, gel: joueur.gel, faire: () => servir(g, client.id, joueur) };
@@ -148,11 +164,11 @@ function unEssai(g, v) {
   const p = g.state.people[v.personId]; const r = g.visitReason(v.id);
   return { type: p.archetype ?? p.id, jour: v.day, note: Math.round(v.score), veut: Boolean(v.willingToSign), signe: Boolean(v.contractSigned), cause: r?.kind === 'leave' ? r.cause : null, need: r?.need ?? null, aussi: r?.also ?? null, offert: Boolean(v.retryOf) };
 }
-function jouerPartie({ graine, profil, jours, service = GESTES.comptoir, gel = 0, propre = false, essuie = false, lot }) {
-  const g = ouvrir({ graine, lot }); const p = PROFILS[profil]; const s = g.state; const joueur = { service, gel, essuie, rate: p.rate, servis: 0, peser: false }; const suite = { i: 0, dates: [], pleins: [] }; const soirs = [];
+function jouerPartie({ graine, profil, jours, service = GESTES.comptoir, gel = 0, propre = false, essuie = false, lot, equipe = [], cand = 1, parcelles = false, absent = false }) {
+  const g = ouvrir({ graine, lot }); const p = PROFILS[profil]; const s = g.state; const joueur = { service, gel, essuie, rate: p.rate, servis: 0, peser: false }; const suite = { liste: p.liste, i: 0, dates: [], pleins: [], equipe: new Set() }; const soirs = [];
   while (s.day <= jours) {
     missions(g); if (propre) for (const it of s.items) it.dirt = 0.05;
-    if (s.day >= 2) { acheter(g, p, suite); if (p.repond) for (const c of g.pendingRenewals()) g.answerRenewal(c.contractId, 'renew'); }
+    if (s.day >= 2) { embaucher(g, p, suite, { equipe, cand }); if (parcelles) agrandir(g, p, suite); acheter(g, p, suite); joueur.absent = absent && equipe.length > 0 && suite.equipe.size === equipe.length; if (p.repond) for (const c of g.pendingRenewals()) g.answerRenewal(c.contractId, 'renew'); }
     joueur.peser = JOURS_TAILLE.includes(s.day);
     const soir = jouerSoir(g, joueur); doit(g.closeCash(), 'clôture'); missions(g);
     if (joueur.peser) { const o = JSON.parse(g.serialize()); soir.parts = Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Buffer.byteLength(JSON.stringify(v) ?? '')]).sort((a, b) => b[1] - a[1]).slice(0, 5)); }
@@ -238,7 +254,7 @@ function blocage({ graine, politique }) {
   const p = POLITIQUES[politique]; const g = ouvrir({ graine }); const s = g.state;
   if (p.vider) for (const id of ['treadmill_refurb', 'carry_kit', 'dumbbell_set']) { const ou = placeLibre(g, M.OFFERS[id].delivers[0]); if (ou && g.buy(id).ok) g.place({ uid: s.inventory[0].uid, ...ou }); }
   while (s.day <= JOURS_BLOCAGE && !s.quests.done.Q08) {
-    missions(g); if (s.day >= 2 && p.achats !== false && !s.ledger.some((e) => e.type === 'purchase' && e.day >= 2)) acheter(g, { liste: ['treadmill_refurb'], reserve: 0 }, { i: 0, dates: [], pleins: [] });
+    missions(g); if (s.day >= 2 && p.achats !== false && !s.ledger.some((e) => e.type === 'purchase' && e.day >= 2)) acheter(g, { reserve: 0 }, { liste: ['treadmill_refurb'], i: 0, dates: [], pleins: [] });
     soirPolitique(g, p); doit(g.closeCash(), 'clôture'); missions(g); doit(g.nextDay(), 'jour suivant');
   }
   const o = g.objective();
@@ -331,7 +347,7 @@ async function principal() {
   const n = Number(opt.graines ?? 8); const jours = Number(opt.jours ?? 90); const profils = (opt.profils ?? Object.keys(PROFILS).join(',')).split(','); const graines = [5, 11, 23, 42, 77, 1812, 2024, 31337, 8, 101, 202, 303, 404, 505, 606, 707].slice(0, n); const sortie = {};
   const suivies = parties.filter((p) => ['durees', 'appels', 'economie', 'essais', 'taille'].includes(p));
   if (suivies.length) {
-    sortie.parties = await enParallele(profils.flatMap((profil) => graines.map((graine) => ['partie', { graine, profil, lot: opt.lot, service: Number(opt.service ?? GESTES.comptoir), gel: Number(opt.gel ?? 0), propre: Boolean(opt.propre), essuie: Boolean(opt.essuie), jours: suivies.includes('taille') ? Math.max(jours, JOURS_TAILLE.at(-1)) : jours }])));
+    sortie.parties = await enParallele(profils.flatMap((profil) => graines.map((graine) => ['partie', { graine, profil, lot: opt.lot, service: Number(opt.service ?? GESTES.comptoir), gel: Number(opt.gel ?? 0), propre: Boolean(opt.propre), essuie: Boolean(opt.essuie), equipe: opt.equipe ? opt.equipe.split(',') : [], cand: Number(opt.cand ?? 1), parcelles: Boolean(opt.parcelles), absent: Boolean(opt.absent), jours: suivies.includes('taille') ? Math.max(jours, JOURS_TAILLE.at(-1)) : jours }])));
     for (const p of suivies) VUES[p](sortie.parties);
   }
   if (parties.includes('essais')) { const types = ['runner', 'runner_strict', 'bike', 'upper', 'hybrid', 'carry']; sortie.seul = await enParallele(Object.keys(SALLES).flatMap((salle) => types.flatMap((type) => [false, true].map((sale) => ['seul', { type, salle, sale }])))); VUES.seul(sortie.seul); }
