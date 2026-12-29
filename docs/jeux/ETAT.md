@@ -1,12 +1,19 @@
 # État des jeux Gym League
 
-Dernière mise à jour : 24/12/2026. Branche de travail `feat/tycoon-premiere-personne` dans `gymleague-blog` et `gymleague` (partie de `claude/project-thread-hjd822`, PR n°4 et n°3 inchangées).
+Dernière mise à jour : 29/12/2026. Branche de travail `feat/tycoon-premiere-personne` dans `gymleague-blog` et `gymleague` (partie de `claude/project-thread-hjd822`, PR n°4 et n°3 inchangées).
 
 **Cap (choix de Matt, 21/12/2026)** : Gym Tycoon passe entièrement en première personne, réaliste, machines modélisées par script dans Blender, ordinateur d'abord. Plan suivi : `docs/jeux/PLAN-PREMIERE-PERSONNE.md`. Contrat de l'état sauvegardé : `docs/jeux/etat-v2.md`.
 
 
+## Salle de rêve (branche `feat/tycoon-salle-de-reve`, 29/12/2026, pas en ligne)
+- Équilibre : équipe moins chère (8, 11, 14 € par soir) et accueil meilleur avec un caissier ; chaque parcelle attire deux curieux, chaque pièce reconnue un de plus ; parcelles à 350, 700, 1 100 et 1 600 €.
+- Déco (application du PC) : chaque machine ou objet en deux couleurs, murs, sol, parquet, comptoir, bureau, onze décorations à enlever ou remettre (`sim/decor.js`, `ui/tints.js`, `ui/pc/apps/deco.js`).
+- Fiche de stats : touche C, réglable (`ui/statscard.js`).
+- Mise en ligne : les fichiers du serveur d'abord (`games_tycoon.php`, `games_tycoon_equipe.php`, `games_tycoon_decor.php`), le jeu ensuite.
+- Tests serveur : `GL_TYCOON_JS` doit viser ce dossier, sinon la parité lit une autre copie du jeu.
+
 ## Agrandir la salle (branche `feat/tycoon-terrain`, éteint)
-- Codé et essayé dans le navigateur : quatre parcelles (350, 450, 550, 650 €) dans l'application Agrandir, mur de droite ouvert, décor 3D (`ui/annex.js`), murs et portes posés en vue du dessus (`ui/buildctl.js`, `ui/walls.js`), pièces nommées (`sim/rooms.js`, sans effet sur la partie).
+- Codé et essayé dans le navigateur : quatre parcelles (350, 700, 1 100, 1 600 €) dans l'application Agrandir, mur de droite ouvert, décor 3D (`ui/annex.js`), murs et portes posés en vue du dessus (`ui/buildctl.js`, `ui/walls.js`), pièces nommées (`sim/rooms.js`).
 - Interrupteurs `TERRAIN.on` et `TERRAIN.walls` (`data/terrain.js`), à allumer seulement une fois le serveur prêt.
 - Reste : machines des vagues 2 et 3. Pas mesuré : la vitesse avec beaucoup de clients dans une salle à quatre parcelles.
 
