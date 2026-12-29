@@ -92,32 +92,32 @@ const DISQUES_LOURDS = [[0.225, 0.04, true], [0.225, 0.035, false]];
 export const EXERCICES = {
   'developpe-couche': {
     muscles: { pectoraux: 2, triceps: 1, epaules: 1 },
-    camera: { az: 52, el: 22, cible: [0, 0.62, -0.25], d: 3.1 },
+    camera: { az: 52, el: 22, cible: [0, 0.56, -0.2], d: 3.35 },
 
     materiel: salleBanc,
     pose: (s, o, u) => presse(s, o, { ...COUCHE, bas: [0, 1.235, 0.115], prise: 0.37, coude: [0.75, -1, 0.65] }, 1 - u),
   },
   'close-grip-bench': {
     muscles: { triceps: 2, pectoraux: 1, epaules: 1 },
-    camera: { az: 52, el: 22, cible: [0, 0.62, -0.25], d: 3.1 },
+    camera: { az: 52, el: 22, cible: [0, 0.56, -0.2], d: 3.35 },
     materiel: salleBanc,
     pose: (s, o, u) => presse(s, o, { ...COUCHE, bas: [0, 1.2, 0.118], prise: 0.18, coude: [0.3, -1, 0.8] }, 1 - u),
   },
   'developpe-couche-halteres': {
     muscles: { pectoraux: 2, triceps: 1, epaules: 1 },
-    camera: { az: 48, el: 22, cible: [0, 0.6, -0.25], d: 2.8 },
+    camera: { az: 48, el: 22, cible: [0, 0.54, -0.2], d: 3.15 },
     materiel: () => ({ ...halteres(), banc: M.banc({ zA: -0.92, zB: 0.12 }) }),
     pose: (s, o, u) => presse(s, o, { ...COUCHE, bas: [0, 1.25, 0.1], prise: [0.38, 0.2], coude: [0.8, -1, 0.6], haltere: true }, 1 - u),
   },
   'developpe-incline-barre': {
     muscles: { pectoraux: 2, epaules: 1, triceps: 1 },
-    camera: { az: 58, el: 16, cible: [0, 0.75, -0.1], d: 3.3 },
+    camera: { az: 58, el: 16, cible: [0, 0.7, -0.05], d: 3.5 },
     materiel: () => ({ barre: M.barre(), banc: M.banc({ zA: 0.0, zB: 0.32, dossier: 0.55 }), montants: M.montants({ z: -0.62, haut: 1.3 }) }),
     pose: (s, o, u) => presse(s, o, { incline: -1.02, bassin: [0, 0.525, 0.02], pied: [0.26, 0, 0.42], bas: [0, 1.315, 0.115], prise: 0.36, coude: [0.7, -1, 0.3], recul: 0.02 }, 1 - u),
   },
   'barre-au-front': {
     muscles: { triceps: 2, epaules: 1 },
-    camera: { az: 78, el: 16, cible: [0, 0.65, -0.3], d: 2.9 },
+    camera: { az: 78, el: 16, cible: [0, 0.65, -0.3], d: 3.1 },
     materiel: () => ({ barre: M.barre({ longueur: 1.25, disques: [[0.13, 0.03, true]] }), banc: M.banc({ zA: -0.92, zB: 0.12 }) }),
     pose: (s, o, u) => {
       s.tronc({ bassin: COUCHE.bassin, incline: -PI / 2, tete: 0.05 });
@@ -199,7 +199,7 @@ export const EXERCICES = {
   },
   wrist_curl: {
     muscles: { 'avant-bras': 2 },
-    camera: { az: 48, el: 18, cible: [0, 0.6, 0.25], d: 2.3 },
+    camera: { az: 48, el: 18, cible: [0, 0.56, 0.25], d: 2.5 },
     materiel: () => ({ barre: M.barre({ longueur: 1.2, disques: [[0.11, 0.028, true]] }), banc: M.banc({ zA: -0.75, zB: 0.16 }) }),
     pose: (s, o, u) => {
       s.tronc({ bassin: [0, 0.51, -0.02], incline: 0.5, lombes: 0.1, thorax: 0.12, cou: 0.05, tete: 0.1 });

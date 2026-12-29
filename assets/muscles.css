@@ -111,7 +111,6 @@
 .lecteur-commandes {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
   gap: 0.5rem;
   margin-top: 0.75rem;
 }
@@ -123,7 +122,12 @@
 .lecteur-vues {
   display: flex;
   gap: 0.5rem;
-  margin-inline-start: auto;
+}
+
+@media (min-width: 768px) {
+  .lecteur-vues {
+    margin-inline-start: auto;
+  }
 }
 
 .lecteur-commandes button {

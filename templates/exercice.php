@@ -36,7 +36,7 @@ $muscleLinks = static fn(array $slugs): string => implode(', ', array_map(static
         <p><mark><?= e($exercise['reponse']) ?></mark></p>
 <?= $player ?>
 
-        <table>
+        <table class="fiche-exercice">
           <tbody>
             <tr><th scope="row">Muscles principaux</th><td><?= $muscleLinks($exercise['principaux']) ?></td></tr>
 <?php if ($exercise['secondaires'] !== []): ?>

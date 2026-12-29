@@ -1,6 +1,6 @@
 // Lecteur 3D des fiches d'exercices. Chargé à la demande par assets/exercices.js.
 import {
-  AmbientLight, CircleGeometry, Color, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial, PCFSoftShadowMap,
+  AmbientLight, CircleGeometry, Color, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial, PCFShadowMap,
   PerspectiveCamera, Scene, ShadowMaterial, SRGBColorSpace, Vector3, WebGLRenderer,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -21,7 +21,7 @@ export async function creer(canvas, slug, { corps, fixe = false }) {
   const rendu = new WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: fixe });
   rendu.outputColorSpace = SRGBColorSpace;
   rendu.shadowMap.enabled = true;
-  rendu.shadowMap.type = PCFSoftShadowMap;
+  rendu.shadowMap.type = PCFShadowMap;
   const scene = new Scene();
 
   const os = {};

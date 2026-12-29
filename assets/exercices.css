@@ -16,3 +16,12 @@
   border-radius: var(--radius-image);
   background: var(--surface);
 }
+
+/* Tableau à deux colonnes sans en-tête : assez étroit pour un téléphone. */
+.prose .fiche-exercice {
+  min-width: 0;
+}
+
+.prose .fiche-exercice tr:last-child th {
+  border-bottom: 0;
+}
