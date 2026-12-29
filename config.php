@@ -47,7 +47,7 @@ return [
                 'developpe-couche-poids-selon-niveau' => 'Situer ta charge selon ton poids de corps et ton niveau.',
                 'profondeur-du-squat' => 'Choisir ta profondeur quand tu t\'entraînes seul.',
             ],
-            'app' => ['chemin' => '/muscles/', 'texte' => 'Muscle par muscle : exercices et niveaux'],
+            'lien' => ['chemin' => '/muscles/', 'texte' => 'Exercices muscle par muscle : pectoraux, dos, épaules, bras, jambes'],
             'description' => 'Programmes, techniques d\'exécution et principes d\'entraînement pour progresser en force et en masse musculaire, expliqués simplement.',
         ],
         'fitness' => [

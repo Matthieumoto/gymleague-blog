@@ -46,5 +46,5 @@ test('redirections : le build les produit seulement quand le fichier est fourni,
     $with = plan_site($paths + ['redirects' => PROJECT_DIR . '/redirects.php'], test_config(), ['today' => TEST_TODAY]);
     assert_no_errors($with['errors']);
     assert_contains('Location', $with['files']['leaderboard.php']);
-    assert_contains('muscles/index.php', $with['files'][MANIFEST_FILE]);
+    assert_contains('muscles/dos.php', $with['files'][MANIFEST_FILE]);
 });

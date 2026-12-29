@@ -24,6 +24,7 @@ require __DIR__ . '/static_tests.php';
 require __DIR__ . '/indexnow_tests.php';
 require __DIR__ . '/redirects_tests.php';
 require __DIR__ . '/seo_tests.php';
+require __DIR__ . '/muscles_tests.php';
 require __DIR__ . '/sponsorise_tests.php';
 require __DIR__ . '/jeu_scores_tests.php';
 require __DIR__ . '/accueil_tests.php';

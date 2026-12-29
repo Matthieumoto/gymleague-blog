@@ -3,7 +3,7 @@
  * Page de rubrique.
  *
  * @var array  $config
- * @var array  $rubrique key, label, description ; facultatifs : intro (paragraphes), app (chemin, texte)
+ * @var array  $rubrique key, label, description ; facultatifs : intro (paragraphes), lien (page du site) et app (page de l'application) : chemin, texte
  * @var list<array{url: string, title: string, why: string}> $selection articles conseillés, déjà publiés
  * @var string $cards    HTML des cartes (vide si aucun article)
  */
@@ -26,6 +26,9 @@
       <li><a href="<?= e($item['url']) ?>"><?= e($item['title']) ?></a><br><?= e($item['why']) ?></li>
 <?php endforeach; ?>
     </ul>
+<?php endif; ?>
+<?php if (!empty($rubrique['lien'])): ?>
+    <p>Tu cherches un exercice précis ? <a href="<?= e($rubrique['lien']['chemin']) ?>"><?= e($rubrique['lien']['texte']) ?></a>.</p>
 <?php endif; ?>
 <?php if (!empty($rubrique['app'])): ?>
     <p>Dans l'application gratuite : <a href="https://app.gymleague.fr<?= e($rubrique['app']['chemin']) ?>"><?= e($rubrique['app']['texte']) ?></a>.</p>

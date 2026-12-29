@@ -114,6 +114,8 @@ function execute_build(array $options, string $projectDir, string $today): int
         'project' => $projectDir,
         'content' => $options['content'] !== null ? absolute_from_cwd($options['content']) : $projectDir . '/content',
         'redirects' => $projectDir . '/redirects.php',
+        // Les pages muscles citent les articles du site : elles n'accompagnent pas un autre dossier de contenu.
+        'muscles' => $options['content'] === null ? $projectDir . '/donnees/muscles' : '',
     ];
     $target = null;
     if (!$options['check']) {

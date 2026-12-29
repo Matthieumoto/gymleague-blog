@@ -6,6 +6,7 @@ declare(strict_types=1);
 // Liste = pages du sitemap de l'application (62 URL dont l'accueil, volontairement exclu : 47 chemins), toutes vérifiées HTTP 200, canonical auto-référente, sans noindex le 2026-12-09.
 // Ajouter ici toute ancienne route retrouvée (journaux, Search Console) : le build produit le script de redirection.
 // Un chemin sans équivalent réel ne doit PAS figurer ici (il reste 404).
+// « 'site' => 'blog' » : la page vit désormais sur gymleague.fr (section /muscles/, produite par src/muscles.php).
 return [
     'destination' => 'https://app.gymleague.fr',
     'routes' => [
@@ -40,21 +41,20 @@ return [
         'guides/passer-de-silver-a-gold.php' => ['to' => '/guides/passer-de-silver-a-gold.php'],
         'leaderboard.php' => ['to' => '/leaderboard.php', 'params' => ['muscle' => '/^[a-z_]{1,50}$/D']],
         'mentions-legales.php' => ['to' => '/mentions-legales.php'],
-        'muscles/' => ['to' => '/muscles/'],
-        'muscles/abdos.php' => ['to' => '/muscles/abdos.php'],
-        'muscles/adducteurs.php' => ['to' => '/muscles/adducteurs.php'],
-        'muscles/avant_bras.php' => ['to' => '/muscles/avant_bras.php'],
-        'muscles/biceps.php' => ['to' => '/muscles/biceps.php'],
-        'muscles/dos.php' => ['to' => '/muscles/dos.php'],
-        'muscles/epaules.php' => ['to' => '/muscles/epaules.php'],
-        'muscles/fessiers.php' => ['to' => '/muscles/fessiers.php'],
-        'muscles/ischios.php' => ['to' => '/muscles/ischios.php'],
-        'muscles/lombaires.php' => ['to' => '/muscles/lombaires.php'],
-        'muscles/mollets.php' => ['to' => '/muscles/mollets.php'],
-        'muscles/pectoraux.php' => ['to' => '/muscles/pectoraux.php'],
-        'muscles/quadriceps.php' => ['to' => '/muscles/quadriceps.php'],
-        'muscles/trapeze.php' => ['to' => '/muscles/trapeze.php'],
-        'muscles/triceps.php' => ['to' => '/muscles/triceps.php'],
+        'muscles/abdos.php' => ['to' => '/muscles/abdos/', 'site' => 'blog'],
+        'muscles/adducteurs.php' => ['to' => '/muscles/adducteurs/', 'site' => 'blog'],
+        'muscles/avant_bras.php' => ['to' => '/muscles/avant-bras/', 'site' => 'blog'],
+        'muscles/biceps.php' => ['to' => '/muscles/biceps/', 'site' => 'blog'],
+        'muscles/dos.php' => ['to' => '/muscles/dos/', 'site' => 'blog'],
+        'muscles/epaules.php' => ['to' => '/muscles/epaules/', 'site' => 'blog'],
+        'muscles/fessiers.php' => ['to' => '/muscles/fessiers/', 'site' => 'blog'],
+        'muscles/ischios.php' => ['to' => '/muscles/ischios/', 'site' => 'blog'],
+        'muscles/lombaires.php' => ['to' => '/muscles/lombaires/', 'site' => 'blog'],
+        'muscles/mollets.php' => ['to' => '/muscles/mollets/', 'site' => 'blog'],
+        'muscles/pectoraux.php' => ['to' => '/muscles/pectoraux/', 'site' => 'blog'],
+        'muscles/quadriceps.php' => ['to' => '/muscles/quadriceps/', 'site' => 'blog'],
+        'muscles/trapeze.php' => ['to' => '/muscles/trapeze/', 'site' => 'blog'],
+        'muscles/triceps.php' => ['to' => '/muscles/triceps/', 'site' => 'blog'],
         'simulateur.php' => ['to' => '/simulateur.php'],
     ],
 ];

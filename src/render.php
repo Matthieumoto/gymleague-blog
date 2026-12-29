@@ -41,6 +41,7 @@ function render_layout(array $env, array $config, array $page, string $content):
         'asset_versions' => $env['asset_versions'] ?? [],
         'hasGame' => $env['has_game'] ?? false,
         'hasGames' => $env['has_games'] ?? false,
+        'hasMuscles' => ($env['muscle_paths'] ?? []) !== [],
     ]);
 }
 
@@ -161,7 +162,8 @@ function render_rubrique(string $key, array $site, array $config, array $env): a
     $cardLevel = empty($rubrique['intro']) ? 2 : 3;
     $content = render_template($env['templates'], 'rubrique', [
         'config' => $config,
-        'rubrique' => $rubrique + ['key' => $key],
+        // Lien vers une section absente de cette construction : retiré.
+        'rubrique' => ['lien' => in_array($rubrique['lien']['chemin'] ?? '', $env['muscle_paths'] ?? [], true) ? $rubrique['lien'] : null, 'key' => $key] + $rubrique,
         'selection' => rubrique_selection($rubrique, $articles),
         'cards' => render_cards($articles, $env, $config, $cardLevel),
     ]);

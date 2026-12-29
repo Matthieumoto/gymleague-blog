@@ -120,6 +120,8 @@ test('intégration : fichiers attendus présents (pages, images, assets, sitemap
         (require __DIR__ . '/../config.php')['indexnow_key'] . '.txt',
         ...tool_asset_files(),
         ...photo_asset_files(),
+        'assets/muscles.css',
+        ...array_map(static fn(string $file): string => 'assets/muscles/' . basename($file), glob(PROJECT_DIR . '/assets/muscles/*.webp')),
     ];
     foreach ($expected as $file) {
         assert_true(in_array($file, $files, true), "fichier manquant : {$file}");
