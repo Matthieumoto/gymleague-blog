@@ -152,3 +152,36 @@ test('seo : chaque article est signé en fin d\'article et son auteur est une Pe
     }
     assert_true($articles > 0, 'aucun article construit');
 });
+
+test('seo : une rubrique a un titre dédié, une introduction et ses articles conseillés publiés', function (): void {
+    $articles = [['slug' => 'b', 'rubrique' => 'fitness', 'title' => 'Titre <b>'], ['slug' => 'a', 'rubrique' => 'fitness', 'title' => 'Titre A']];
+    $rubrique = ['selection' => ['a' => 'Raison A', 'absent' => 'Ignoré', 'b' => 'Raison B']];
+    $selection = rubrique_selection($rubrique, $articles);
+    assert_same(['/fitness/a/', '/fitness/b/'], array_column($selection, 'url'), 'ordre de la configuration, absent ignoré');
+    assert_same([], rubrique_selection([], $articles));
+
+    $html = render_template(dirname(__DIR__) . '/templates', 'rubrique', [
+        'config' => [], 'cards' => '<p>carte</p>', 'selection' => $selection,
+        'rubrique' => ['label' => 'Fitness', 'description' => 'D', 'intro' => ['Un & deux'], 'app' => ['chemin' => '/muscles/', 'texte' => 'Muscles']],
+    ]);
+    assert_contains('Un &amp; deux', $html);
+    assert_contains('<a href="/fitness/b/">Titre &lt;b&gt;</a>', $html);
+    assert_contains('https://app.gymleague.fr/muscles/', $html);
+});
+
+test('seo : les rubriques du site tiennent en 60 caractères et ne citent que des articles existants', function (): void {
+    $root = dirname(__DIR__);
+    $config = require $root . '/config.php';
+    foreach ($config['rubriques'] as $key => $rubrique) {
+        assert_true(mb_strlen($rubrique['titre_seo']) <= TITLE_SEO_MAX_LENGTH, "{$key} : titre trop long");
+        foreach (array_keys($rubrique['selection']) as $slug) {
+            assert_true(is_file("{$root}/content/articles/{$key}/{$slug}.html"), "{$key}/{$slug} : article absent");
+        }
+    }
+});
+
+test('seo : chaque couverture SVG publiée a sa version PNG pour og:image', function (): void {
+    foreach (glob(dirname(__DIR__) . '/content/images/*/couverture.svg') as $svg) {
+        assert_true(is_file(substr($svg, 0, -3) . 'png'), basename(dirname($svg)) . ' : lancer sh tools/couverture_png.sh');
+    }
+});

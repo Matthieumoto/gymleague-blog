@@ -470,6 +470,16 @@ time {
   margin-bottom: 1rem;
 }
 
+.rubrique-intro {
+  max-width: 44rem;
+  margin: 1.5rem auto 0;
+}
+
+.rubrique-all {
+  margin-block: 3rem 1.5rem;
+  text-align: center;
+}
+
 .article-meta {
   display: flex;
   flex-wrap: wrap;

@@ -28,6 +28,7 @@ $rubriqueUrl = '/' . $rubrique['key'] . '/';
         <p class="article-meta"><span><strong>Article sponsorisé</strong> : contenu payé par un annonceur, liens commerciaux.</span></p>
 <?php endif; ?>
         <p class="article-meta">
+          <span>Par <a href="/a-propos/"><?= e($config['author']) ?></a></span>
           <span>Publié le <time datetime="<?= e($article['date']) ?>"><?= e(french_date($article['date'])) ?></time></span>
           <span>Mis à jour le <time datetime="<?= e($article['updated']) ?>"><?= e(french_date($article['updated'])) ?></time></span>
           <span><?= (int) $article['reading_minutes'] ?> min de lecture</span>

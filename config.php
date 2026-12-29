@@ -36,14 +36,47 @@ return [
     'rubriques' => [
         'musculation' => [
             'label' => 'Musculation',
+            'titre_seo' => 'Musculation : progresser en force et en muscle',
+            'intro' => [
+                'Progresser en musculation tient à peu de choses : un geste correct, assez de séries par muscle, et une charge qui monte par paliers. Cette rubrique traite ces points un par un, avec les études citées et ce qu\'elles ne montrent pas.',
+                'Si tu débutes, commence par la méthode de progression, puis note tes séances. Compare ensuite tes charges aux repères par niveau.',
+            ],
+            'selection' => [
+                'double-progression-musculation' => 'Savoir quand ajouter des répétitions et quand ajouter du poids.',
+                'tableau-progression-developpe-couche' => 'Noter tes séances et lire ta courbe, avec export CSV et PDF.',
+                'developpe-couche-poids-selon-niveau' => 'Situer ta charge selon ton poids de corps et ton niveau.',
+                'profondeur-du-squat' => 'Choisir ta profondeur quand tu t\'entraînes seul.',
+            ],
+            'app' => ['chemin' => '/muscles/', 'texte' => 'Muscle par muscle : exercices et niveaux'],
             'description' => 'Programmes, techniques d\'exécution et principes d\'entraînement pour progresser en force et en masse musculaire, expliqués simplement.',
         ],
         'fitness' => [
             'label' => 'Fitness',
+            'titre_seo' => 'Fitness : séances, marche et sport à la maison',
+            'intro' => [
+                'Bouger régulièrement compte plus que le matériel. Cette rubrique t\'aide à fixer un nombre de séances, à t\'entraîner chez toi et à ajouter du mouvement dans une journée assise.',
+                'Commence par le nombre de séances par semaine. Si tu n\'as pas de salle, passe au plan de 4 semaines sans matériel.',
+            ],
+            'selection' => [
+                'combien-de-seances-par-semaine' => 'Fixer ton nombre de séances selon ton niveau.',
+                'sentrainer-chez-soi-sans-materiel' => 'Suivre un plan de 4 semaines avec 5 exercices.',
+                '10000-pas-par-jour' => 'Savoir combien de pas viser selon ton âge.',
+            ],
+            'app' => ['chemin' => '/exercices/', 'texte' => 'Fiches d\'exercices : exécution et muscles sollicités'],
             'description' => 'Cardio, mobilité et entraînement à la maison : des conseils pour bouger régulièrement, avec méthode et sans matériel compliqué.',
         ],
         'nutrition' => [
             'label' => 'Nutrition',
+            'titre_seo' => 'Nutrition sportive : protéines, repas, créatine',
+            'intro' => [
+                'L\'alimentation soutient l\'entraînement, elle ne le remplace pas. Cette rubrique donne des quantités concrètes, en grammes ou en portions, et dit d\'où elles viennent.',
+                'Commence par tes protéines, puis regarde le reste de l\'assiette. Les compléments viennent après.',
+            ],
+            'selection' => [
+                'proteines-par-jour-prise-de-muscle' => 'Calculer tes protéines selon ton poids.',
+                'que-manger-chaque-jour' => 'Composer une journée type avec des portions simples.',
+                'creatine-ce-que-dit-la-recherche' => 'Connaître la dose étudiée et les effets secondaires relevés.',
+            ],
             'description' => 'Protéines, calories, hydratation et repères alimentaires pour soutenir l\'entraînement, expliqués à partir de sources vérifiables.',
         ],
     ],
