@@ -18,3 +18,7 @@ export const REP_UI = F({
   learn: 'Entraîne-toi : vise {machine}, touche {key}', learnAt: F({ bench: 'le banc', dumbbell_rack: 'les haltères' }), learnAny: 'une machine libre',
   encore: 'Encore une série ?', encoreText: '{name}, {machine}. {fatigue}', body: 'Tes forces', series: F(['1 série faite', '{n} séries faites']), more: 'et {n} autres', catchUp: 'La salle s’est fait un nom', points: F(['1 point', '{n} points']),
 });
+// Fiche du héros (ui/statscard.js).
+export const STATS_UI = F({
+  title: 'Mes stats', start: 'Au tout début', next: 'Prochain palier : {title}', walk: 'Tu marches {n}\u00a0% plus vite.', wide: 'Tu nettoies {n}\u00a0% plus large.', records: 'Records', none: 'Aucun pour l’instant : réussis une série entière.', series: F(['{n} série faite', '{n} séries faites']),
+});

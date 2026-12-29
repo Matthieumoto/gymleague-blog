@@ -23,7 +23,7 @@ function today(day, small) {
   return root(circle(32, 32, 31.5, { fill: WHITE, stroke: '#d2d2d7' }), ...marks, label);
 }
 // Couleur du disque de chaque application (aussi sur l'écran du PC, dans la salle : ui/pc/miniature.js).
-export const APP_COLORS = Object.freeze({ today: '#ffffff', catalog: '#2457c5', stock: '#444b57', reviews: '#f0b32a', team: '#0f7c8c', repute: '#ff6a13', expand: '#b4532a', money: '#1f7a55', style: '#7657a3', settings: '#878d97' });
+export const APP_COLORS = Object.freeze({ today: '#ffffff', catalog: '#2457c5', stock: '#444b57', reviews: '#f0b32a', team: '#0f7c8c', repute: '#ff6a13', expand: '#b4532a', money: '#1f7a55', deco: '#c2407c', style: '#7657a3', settings: '#878d97' });
 const GLYPHS = Object.freeze({
   catalog: () => disc(APP_COLORS.catalog, [path('M25.5 25v-3.5a6.5 6.5 0 0 1 13 0V25', { fill: 'none', stroke: WHITE, 'stroke-width': 3.2, 'stroke-linecap': 'round' }),
     path('M20.3 23.5h23.4a1.8 1.8 0 0 1 1.8 1.6l1.9 19.3a3.2 3.2 0 0 1-3.2 3.5H19.8a3.2 3.2 0 0 1-3.2-3.5l1.9-19.3a1.8 1.8 0 0 1 1.8-1.6z', { fill: WHITE }),
@@ -37,6 +37,7 @@ const GLYPHS = Object.freeze({
   expand: () => disc(APP_COLORS.expand, [path('M18 20h17v24H18z', { fill: WHITE }), path('M39 20h7v24h-7', { fill: 'none', stroke: WHITE, 'stroke-width': 2.8, 'stroke-dasharray': '4.4 3.4' }), path('M22.5 32h15M33 27l5 5-5 5', { fill: 'none', stroke: INK, 'stroke-width': 2.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })]),
   money: () => disc(APP_COLORS.money, [circle(38.5, 27.5, 11, { fill: 'none', stroke: WHITE, 'stroke-width': 2.8, opacity: 0.62 }), circle(28.5, 35.5, 13.8, { fill: WHITE, stroke: '#1f7a55', 'stroke-width': 2.6 }),
     path('M33.3 30.7a6.3 6.3 0 1 0 0 9.6M22 34h7.2M22 37.2h6.2', { fill: 'none', stroke: '#1f7a55', 'stroke-width': 2.5, 'stroke-linecap': 'round' })]),
+  deco: () => disc(APP_COLORS.deco, [path('M19 27h26l-2.6 19.2a3 3 0 0 1-3 2.6H24.6a3 3 0 0 1-3-2.6z', { fill: WHITE }), path('M21.5 26a10.5 9.5 0 0 1 21 0', { fill: 'none', stroke: WHITE, 'stroke-width': 2.6 }), path('M19 27h26l-.8 6c-2 0-2 4.6-4.2 4.6s-2-3-4.2-3-2 6.8-4.4 6.8-2-6-4.2-6-2 2.4-4 2.4-1.6-3-3.4-3z', { fill: '#ffd23f' })]),
   style: () => disc(APP_COLORS.style, [rect(17.5, 18, 24, 10.5, { rx: 3.2, fill: WHITE }), path('M41.5 23.2h2.7a2.3 2.3 0 0 1 2.3 2.3v4.2a2.3 2.3 0 0 1-2.3 2.3H32.3a2.3 2.3 0 0 0-2.3 2.3v2', { fill: 'none', stroke: WHITE, 'stroke-width': 2.7, 'stroke-linecap': 'round' }),
     rect(27, 36, 6, 12.5, { rx: 2.6, fill: '#ff6a13' })]),
   settings: () => disc(APP_COLORS.settings, [group({ stroke: WHITE, 'stroke-width': 2.9, 'stroke-linecap': 'round' }, path('M18.5 23h27M18.5 32h27M18.5 41h27')),

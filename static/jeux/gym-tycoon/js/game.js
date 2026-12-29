@@ -17,7 +17,7 @@ import { visitorsAtCounter, resetPathCache, motionOf } from './sim/visits.js';
 import { initQuests, updateQuests, answerCall, ignoreCall, callView, objectiveOf } from './sim/quests.js';
 import { interact, canInteract, paintClub, scriptedEvents, availableInteractions } from './sim/interactions.js';
 import { refreshAggregates, resolveRenewal, normalizeContracts, answerByDay } from './sim/contracts.js';
-import { siteOf } from './sim/terrain.js'; import { buyParcel, nextParcel, lotList, terrainOpen } from './sim/parcels.js'; import { removeWall, setWall, validateWall, wallAt, wallsOpen } from './sim/walls.js'; import { roomsOf } from './sim/rooms.js'; import { TERRAIN } from './data/terrain.js'; import { ROOM, DOOR, WALLS, ROOMS, OPENINGS, FURNITURE, COUNTER, PC, PHONE, NOTEBOOK, CAP, FIXED, STAFF_ZONES, PLAYER_SPAWN, PLAYER_ACCESS, validatePlacement, roomAt, behindCounterAt, playerGrid, stackedPairs } from './sim/geometry.js';
+import { decorView, hideDecor, paintZone, resetDecor, tintItem, tintsOf } from './sim/decor.js'; import { siteOf } from './sim/terrain.js'; import { buyParcel, nextParcel, lotList, terrainOpen } from './sim/parcels.js'; import { removeWall, setWall, validateWall, wallAt, wallsOpen } from './sim/walls.js'; import { roomsOf } from './sim/rooms.js'; import { TERRAIN } from './data/terrain.js'; import { ROOM, DOOR, WALLS, ROOMS, OPENINGS, FURNITURE, COUNTER, PC, PHONE, NOTEBOOK, CAP, FIXED, STAFF_ZONES, PLAYER_SPAWN, PLAYER_ACCESS, validatePlacement, roomAt, behindCounterAt, playerGrid, stackedPairs } from './sim/geometry.js';
 import { openTarget, pcAccess, canPickUpPhone, pickUpPhone, badPosition, deskClient } from './sim/places.js';
 import { signalsOf, decisionView, thoughtsSince } from './sim/signals.js';
 import { cleanEverything, cleanZone, roomIsClean, wipePiece, wipeView, zonePercent, zonesLeft } from './sim/cleaning.js';
@@ -25,7 +25,7 @@ import { ZONES } from './data/renov.js';
 import { openPreview, setProgress } from './sim/preview.js';
 import { devFastForward } from './sim/devplay.js';
 import { bodyView, chooseStyle } from './sim/body.js';
-import { trainable, trainView, startSet, addRep, finishSet, wantedBy, oneMoreSet } from './sim/training.js';
+import { trainable, trainView, startSet, addRep, finishSet, wantedBy, oneMoreSet, recordsOf } from './sim/training.js';
 import { ensureProgress, reputationView, goalsOf, markSeen, hasSeen, photoStep, watchers } from './sim/reputation.js';
 import { REPS, TRAIN_TEXT } from './data/training.js';
 import { findPlayerPath } from './sim/playerpath.js';
@@ -179,6 +179,7 @@ export class Game {
   // --- Employés (règles dans sim/staff.js) : team() est une lecture ; les autres renvoient { ok, message } ---
   team() { return teamView(this.state, { priceOf: (id) => OFFERS[id].priceCents }); }
   walls = Object.freeze({ open: () => wallsOpen(this.state), at: (seg) => wallAt(this.state, seg), check: (seg, player) => validateWall(this.state, seg, { player }), set: (seg, player) => this.run(() => setWall(this.state, seg, { player })), remove: (seg) => this.run(() => removeWall(this.state, seg)), rooms: () => roomsOf(this.state) }); grounds() { return { shown: TERRAIN.on || Boolean(this.state.terrain?.lots.length), open: terrainOpen(this.state), offer: nextParcel(this.state), lots: lotList(this.state) }; } buyParcel(lot, requestId = null) { return this.run(() => buyParcel(this.state, lot, { requestId })); }      // offer : prochaine parcelle, ou null
+  decor = Object.freeze({ view: () => { const { objects, wall } = this.reputation(); return decorView(this.state, { given: objects, wall: wall.length > 0 }); }, tints: (id) => tintsOf(this.state, id), tint: (...a) => this.run(() => tintItem(this.state, ...a), 'soft'), zone: (...a) => this.run(() => paintZone(this.state, ...a), 'soft'), hide: (...a) => this.run(() => hideDecor(this.state, ...a), 'soft'), reset: () => this.run(() => resetDecor(this.state), 'soft') });      // couleurs et déco (sim/decor.js)
   hire(job, cand, requestId = null) { return this.run(() => hire(this.state, job, cand, { requestId })); }
   letGo(id) { return this.run(() => release(this.state, id)); }
   chooseBonus(id, bonus) { return this.run(() => chooseBonus(this.state, id, bonus)); }
@@ -221,11 +222,10 @@ export class Game {
   }
   oneMoreSet() { return oneMoreSet(this.state); }
   // Le corps : { stats, series, palier, title, next, look, start, effects, fatigue, charges, style }. chooseStyle({ tenue, coupe }) : { ok, code, message }.
-  body() { return bodyView(this.state); }
+  body() { return { ...bodyView(this.state), records: recordsOf(this.state) }; }
   chooseStyle(choice) { return this.run(() => chooseStyle(this.state, choice), 'soft'); }
   // --- La réputation (R6 à R9, sim/reputation.js) : { level, points, from, to, share, left, next, sources, tonight, waiting, objects, wall, clean } ---
-  reputation() { return reputationView(this.state); }
-  watchers() { return watchers(this.state); }
+  reputation() { return reputationView(this.state); } watchers() { return watchers(this.state); }
   // Objectifs sans fin, dès la fin de Q08 : { goals, next, faits, title, left, last } ou null ; swapGoal(case) : un autre à la place, gratuit.
   board() { return boardOf(this.state); }
   swapGoal(slot) { return this.run(() => swapGoal(this.state, slot), 'soft'); }

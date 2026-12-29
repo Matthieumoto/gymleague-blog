@@ -8,6 +8,8 @@ import { storedSpot } from '../fp/layout.js';
 import { P, block, box, rod } from './shapes.js';
 import { createRig } from './rigs.js';
 import { createTill } from './till.js';
+import { FIXTURES, fixtureColors } from './tints.js';
+import { isHidden, zoneColor } from '../sim/decor.js';
 
 const QUARTER = Math.PI / 2;
 const SCREENS = Object.freeze({ kiosk: [['borne']], till: [['caisse', 'ecran'], ['client', 'ecran_client']], terminal: [['terminal']], computer: [['ordinateur']], phone: [['telephone']] });
@@ -71,10 +73,12 @@ export function createFurniture(world, plan, { stage, floor, still = () => false
   const now = { dry: false, door: null, lever: 0, valve: 0, ring: 0, waiting: null };
   const till = createTill({ rig: rigs.get('caisse'), screen: (kind) => lit.get(kind), still, onOpen: () => onCue('drawer', 'caisse') });
   // dry : salle abandonnée. Sous son drap, la plante du comptoir se cache : ses feuilles le perçaient.
-  function plants({ renov }, dry) {
-    const covered = (renov?.zones?.sheet_counter ?? 100) < 100; const pot = objects.get(PLANTS[0]); if (pot) pot.visible = !covered; if (dry === now.dry) return; now.dry = dry;
+  function plants(state, dry) {
+    const covered = (state.renov?.zones?.sheet_counter ?? 100) < 100; for (const id of PLANTS) { const o = objects.get(id); if (o) o.visible = !(covered && id === PLANTS[0]) && !isHidden(state, id); } if (dry === now.dry) return; now.dry = dry;
     for (const id of PLANTS) { const o = objects.get(id); if (!o) continue; const s = o.scale.x / (o.userData.dry ? DRY.wide : 1); o.userData.dry = dry; o.scale.set(s * (dry ? DRY.wide : 1), s * (dry ? DRY.high : 1), s * (dry ? DRY.wide : 1)); o.rotation.z = dry ? DRY.lean : 0; batch.recolor(o, dry ? DEAD : null); }
   }
+  // Comptoir et bureau à la couleur du joueur.
+  const worn = {}; function dye(state) { for (const [zone, { id }] of Object.entries(FIXTURES)) { const hex = zoneColor(state, zone); const o = objects.get(id); if (!o || hex === (worn[zone] ?? null)) continue; worn[zone] = hex; batch.recolor(o, fixtureColors(zone, hex)); } }
   // Tableau, vanne et clochette : la partie dit leur état, la pièce y va en douceur. Au chargement, elle y est déjà.
   function controls(state, dt) {
     const F = state.quests.flags; const power = Boolean(F.power); if (now.door === null) { now.door = power ? 0 : AJAR; now.lever = power ? 0 : 1; now.valve = F.water ? VALVE_TURN : 0; }
@@ -90,7 +94,7 @@ export function createFurniture(world, plan, { stage, floor, still = () => false
     // Une image : state de la partie ; hour : heure de l'horloge du mur (room.clock) ; phone : celle du téléphone ; shutter : hauteur du rideau (m) ;
     // hello : une carte est sur le lecteur ; dry : salle abandonnée, plantes sèches ; dt secondes.
     update(state, dt, { hour = 17, phone = hour, shutter = 0, hello = false, dry = false } = {}) {
-      const minute = (h) => Math.floor(h * 60) / 60; controls(state, dt); till.update(state, dt); plants(state, dry); crank.rotation.z = (-shutter / WINCH.half) * WINCH.turns * Math.PI * 2; rigs.get('horloge')?.setClock(minute(hour)); lit.get('borne')?.set({ hello });
+      const minute = (h) => Math.floor(h * 60) / 60; controls(state, dt); till.update(state, dt); plants(state, dry); dye(state); crank.rotation.z = (-shutter / WINCH.half) * WINCH.turns * Math.PI * 2; rigs.get('horloge')?.setClock(minute(hour)); lit.get('borne')?.set({ hello });
       lit.get('ordinateur')?.set({ name: state.clubName, color: state.paint?.color ?? '#ff6a13' }); lit.get('telephone')?.set({ hour: minute(phone), ringing: state.calls.some((c) => c.status === 'ringing') });
     },
     dispose() { for (const o of holder.children) batch.remove(o); for (const s of lit.values()) s.release(); for (const r of rigs.values()) r.dispose(); holder.removeFromParent(); },

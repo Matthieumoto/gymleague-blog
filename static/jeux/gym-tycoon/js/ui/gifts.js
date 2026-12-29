@@ -45,8 +45,15 @@ function quad(center, right, up, [x, y, w, h] = [0, 0, 1, 1], [W, H] = [1, 1]) {
   const g = new THREE.BufferGeometry(); const at = (a, b) => center.clone().addScaledVector(right, a).addScaledVector(up, b); const pos = [at(-1, -1), at(1, -1), at(1, 1), at(-1, 1)].flatMap((v) => v.toArray()); const n = right.clone().cross(up).normalize().toArray(); const [u0, u1, v0, v1] = [x / W, (x + w) / W, 1 - (y + h) / H, 1 - y / H];
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([...n, ...n, ...n, ...n], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([u0, v0, u1, v0, u1, v1, u0, v1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]); return g;
 }
-// Pièces du même genre en un seul maillage, rangées dans l'ordre où le quartier les apporte : on en dessine les premières (upTo).
-function inOrder(list) { const ends = []; let n = 0; for (const { geometry } of list) { n += geometry.index.count; ends.push(n); } const geometry = mergeGeometries(list.map((x) => x.geometry)); for (const x of list) x.geometry.dispose(); return { geometry, upTo: (has) => { let k = 0; list.forEach(({ id }, i) => { if (has(id)) k = i + 1; }); return k ? ends[k - 1] : 0; } }; }
+const NOTHING = Object.freeze([]);
+// Pièces du même genre en un seul maillage, rangées dans l'ordre où le quartier les apporte : on ne dessine que celles qui se montrent (upTo les range devant et rend leur nombre d'indices).
+function inOrder(list) { const ends = []; let n = 0; for (const { geometry } of list) { n += geometry.index.count; ends.push(n); } const geometry = mergeGeometries(list.map((x) => x.geometry)); for (const x of list) x.geometry.dispose(); 
+  const all = geometry.index.array.slice(); let was = null;
+  return { geometry, upTo: (has) => {
+    const key = list.map(({ id }) => (has(id) ? 1 : 0)).join(''); if (key === was?.key) return was.n; let k = 0;
+    list.forEach(({ id }, i) => { if (!has(id)) return; const part = all.subarray(i ? ends[i - 1] : 0, ends[i]); geometry.index.array.set(part, k); k += part.length; }); geometry.index.needsUpdate = true; was = { key, n: k }; return k;
+  } };
+}
 
 // stage : objets partagés (stage.js) ; room : la salle ; still() : animations réduites.
 export function createGifts(world, plan, { stage, room, still = () => false }) {
@@ -103,7 +110,7 @@ export function createGifts(world, plan, { stage, room, still = () => false }) {
     const taken = items.filter((i) => !i.stored && Object.hasOwn(DEFS, i.def)).map((i) => footprint(DEFS[i.def], i.x, i.z, i.rot));
     for (const id of ['plante-entree', 'plante-fond']) { const s = spots[id]; const at = freeSpot(s.spots, s.r, taken); made[id].userData.free = Boolean(at); if (at) made[id].position.copy(P(at.x, at.z)); }
   }
-  const has = (id) => (id === 'prenoms' ? painted !== '' : shown.has(id)); const seen = (id) => has(id) && made[id]?.userData.free !== false && !(view === 'plan' && HIGH.includes(id));
+  let hidden = NOTHING; const has = (id) => !hidden.includes(id) && (id === 'prenoms' ? painted !== '' : shown.has(id)); const seen = (id) => has(id) && made[id]?.userData.free !== false && !(view === 'plan' && HIGH.includes(id));
   function apply() { for (const id of Object.keys(made)) made[id].visible = seen(id); for (const { o, upTo } of layers) { const n = upTo(has); o.visible = n > 0 && view !== 'plan'; o.geometry.setDrawRange(0, n); } }
   return {
     group, spots,
@@ -113,6 +120,7 @@ export function createGifts(world, plan, { stage, room, still = () => false }) {
     },
     // Une image : state de la partie, dt secondes.
     update(state, dt) {
+      const off = state.decor?.caches ?? NOTHING; if (off !== hidden) { hidden = off; clock = 0; }      // le bloc est remplacé à chaque choix
       clock -= dt; if (clock <= 0) { clock = CHECK_SEC; settle(state.items); dyeRug(state.paint?.color ?? '#ff6a13'); apply(); }
       for (const [id, t] of pops) { const k = Math.min(1, t + dt / POP_SEC); const s = k < 1 ? 1 + Math.sin(k * Math.PI * 1.5) * 0.35 * (1 - k) - (1 - k) ** 3 : 1; made[id].scale.setScalar(Math.max(0.01, s)); if (k < 1) pops.set(id, k); else pops.delete(id); }
     },

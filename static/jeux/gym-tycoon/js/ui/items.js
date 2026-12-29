@@ -14,6 +14,8 @@ import { buildMachine, startBuild } from './machines.js';
 import { CUT } from './batch-cut.js';
 import { shownDirt } from './dirt-items.js';
 import { createRig } from './rigs.js';
+import { colorsOf, paintSimple } from './tints.js';
+import { tintsOf } from '../sim/decor.js';
 import { createItemSigns } from './item-signs.js';
 import { P } from './materials.js';
 import { MOVE_OF } from './people-machines.js';
@@ -104,6 +106,8 @@ export function createItems(world, { stage, floor, storedAt = () => null, onChan
     if (!e.rig || it.def !== 'wc') return; const to = it.id === cabin.id && (cabin.open || cabin.for > 0) ? 1 : 0; const [door] = e.doors; if (Math.abs(to - door) < 1e-3) return;
     e.doors[0] = door + (to - door) * Math.min(1, dt * DOOR_EASE); for (const part of CABIN_PARTS) e.rig.set(part, e.doors[0]);
   }
+  // Couleurs du joueur : reposées quand elles changent, ou quand le vrai modèle vient de remplacer la forme simple.
+  function dye(e, tints) { const key = tints.join(); if (key === (e.tint ?? ',')) return false; e.tint = key; if (e.real) batch.recolor(e.root, colorsOf(tints)); else paintSimple(e.root, tints); return true; }
   const stateOf = (it) => (it.status === 'broken' ? 'broken' : it.closed ? 'closed' : NO_LED.includes(it.def) ? null : it.occ ? 'busy' : 'free');
 
   // Ombres de contact, signaux et côtés libres : refaits seulement quand une machine bouge ou change d'état.
@@ -126,7 +130,7 @@ export function createItems(world, { stage, floor, storedAt = () => null, onChan
         if (!Object.hasOwn(DEFS, it.def)) continue; live.add(it.id); want(it.def); let e = all.get(it.id);
         if (e && !e.real && assets.has(it.def)) { e = upgrade(e, it); all.set(it.id, e); }
         if (!e) { e = build(it); all.set(it.id, e); } e.it = it;
-        if (put(e, it)) moved = true; if (e.real) batch.soil(e.root, it.stored ? 0 : dirtOf(it)); doors(e, it, state.visitors, dt); cabinDoor(e, it, dt); sig += `${it.id}${e.sig}${stateOf(it)}${it.leak ? 'f' : ''}${isDemo(it) ? 'p' : ''}${it.dirt > 0.5 ? 's' : ''}|`;
+        if (put(e, it)) moved = true; if (dye(e, tintsOf(state, it.id))) moved = true; if (e.real) batch.soil(e.root, it.stored ? 0 : dirtOf(it)); doors(e, it, state.visitors, dt); cabinDoor(e, it, dt); sig += `${it.id}${e.sig}${stateOf(it)}${it.leak ? 'f' : ''}${isDemo(it) ? 'p' : ''}${it.dirt > 0.5 ? 's' : ''}|`;
       }
       for (const [id, e] of all) if (!live.has(id)) { drop(e); all.delete(id); moved = true; }
       for (const p of prints) { p.update(dt, 0); if (p.done) prints.delete(p); }

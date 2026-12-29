@@ -157,7 +157,7 @@ export function bindInput({ target, doc = globalThis.document, win = globalThis.
     if (e.code === k.pause || escapeCloses) { if (state.mode === MODES.PLAY) e.preventDefault(); dispatch({ type: 'pauseKey' }); return; }
     if (state.mode !== MODES.PLAY) return;
     if (e.code === k.plan) { e.preventDefault(); if (!e.repeat) onAction('plan', 'press'); return; }
-    for (const action of ['phone', 'move', 'train', 'jump']) if (e.code === k[action]) { e.preventDefault(); if (!e.repeat) onAction(action, 'press'); return; }
+    for (const action of ['phone', 'move', 'train', 'jump', 'stats']) if (e.code === k[action]) { e.preventDefault(); if (!e.repeat) onAction(action, 'press'); return; }
     if (e.code === k.interact) { if (!e.repeat) setHold('interact', 'down'); return; }
     if (e.code === k.wait) { if (!e.repeat) setHold('wait', 'down'); return; }
     if (e.metaKey && !META_CODES.includes(e.code)) return; // raccourci Cmd du système, pas un déplacement

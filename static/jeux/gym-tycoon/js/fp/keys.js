@@ -1,14 +1,14 @@
 // Touches de la première personne : lues par e.code (position physique, indépendante de la disposition du clavier).
 // Sur un clavier AZERTY, KeyW KeyA KeyS KeyD sont les touches Z Q S D. Aucune donnée personnelle.
 
-export const ACTIONS = Object.freeze(['forward', 'back', 'left', 'right', 'interact', 'train', 'move', 'phone', 'wait', 'run', 'jump', 'plan', 'pause']);
+export const ACTIONS = Object.freeze(['forward', 'back', 'left', 'right', 'interact', 'train', 'move', 'phone', 'wait', 'run', 'jump', 'stats', 'plan', 'pause']);
 
 export const DEFAULT_KEYS = Object.freeze({
-  forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', interact: 'KeyE', train: 'KeyR', move: 'KeyB', phone: 'KeyT', wait: 'KeyF', run: 'ShiftLeft', jump: 'Space', plan: 'Tab', pause: 'Escape',
+  forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', interact: 'KeyE', train: 'KeyR', move: 'KeyB', phone: 'KeyT', wait: 'KeyF', run: 'ShiftLeft', jump: 'Space', stats: 'KeyC', plan: 'Tab', pause: 'Escape',
 });
 
 export const ACTION_LABELS = Object.freeze({
-  forward: 'Avancer', back: 'Reculer', left: 'Aller à gauche', right: 'Aller à droite', interact: 'Interagir', train: 'S’entraîner', move: 'Déplacer une machine', phone: 'Décrocher le téléphone', wait: 'Laisser passer le temps', run: 'Courir', jump: 'Sauter', plan: 'Vue plan', pause: 'Pause',
+  forward: 'Avancer', back: 'Reculer', left: 'Aller à gauche', right: 'Aller à droite', interact: 'Interagir', train: 'S’entraîner', move: 'Déplacer une machine', phone: 'Décrocher le téléphone', wait: 'Laisser passer le temps', run: 'Courir', jump: 'Sauter', stats: 'Voir mes stats', plan: 'Vue plan', pause: 'Pause',
 });
 
 // Échap libère toujours la souris dans le navigateur : on ne le prête qu'à la pause.
@@ -20,7 +20,7 @@ export const isValidCode = (code) => typeof code === 'string' && CODE_PATTERN.te
 const allowedFor = (action, code) => isValidCode(code) && (code !== ESCAPE || action === 'pause');
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 // Action ajoutée après coup : chez un joueur qui a déjà donné sa touche à autre chose, elle prend la première libre au lieu de tout remettre par défaut.
-const FALLBACKS = Object.freeze({ train: Object.freeze(['KeyR', 'KeyG', 'KeyX', 'KeyY', 'KeyU', 'KeyP']), wait: Object.freeze(['KeyF', 'KeyH', 'KeyJ', 'KeyK']), move: Object.freeze(['KeyB', 'KeyN', 'KeyV', 'KeyG', 'KeyC']), jump: Object.freeze(['Space', 'KeyJ', 'KeyK', 'KeyL', 'KeyO']) });
+const FALLBACKS = Object.freeze({ train: Object.freeze(['KeyR', 'KeyG', 'KeyX', 'KeyY', 'KeyU', 'KeyP']), wait: Object.freeze(['KeyF', 'KeyH', 'KeyJ', 'KeyK']), move: Object.freeze(['KeyB', 'KeyN', 'KeyV', 'KeyG', 'KeyC']), jump: Object.freeze(['Space', 'KeyJ', 'KeyK', 'KeyL', 'KeyO']), stats: Object.freeze(['KeyC', 'KeyX', 'KeyU', 'KeyI', 'KeyP', 'KeyY']) });
 const hasDuplicates = (keys) => new Set(ACTIONS.map((a) => keys[a])).size !== ACTIONS.length;
 
 // Liste blanche des actions ; code invalide → défaut ; doublon → toutes les touches par défaut (jamais d'action muette).

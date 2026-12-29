@@ -22,6 +22,7 @@ import { createAnnex } from './annex.js';
 import { createPlacedWalls } from './walls.js';
 import { ANNEX, ANNEX_GAIN } from './annex-light.js';
 import { buildSimpleOutside } from './room-outside.js';
+import { createPans } from './tints.js';
 import { ROOM_NIGHT } from './room-night.js';
 
 const PLAN_MID = 2.6;                // vue plan : hauteur des murs extérieurs (m)
@@ -53,6 +54,7 @@ export function buildRoom(world, plan, { renderer, scene, pbr, batch, quality, r
   const lights = createRoomLights(renderer, scene, plan, { quality, power }); world.add(lights.group);
   const screenParts = shadowScreen(plan, facadePiers(plan)); const screen = new THREE.Mesh(mergeGeometries(screenParts), new THREE.MeshBasicMaterial({ name: 'ecran', colorWrite: false, depthWrite: false })); screen.name = 'ecran'; screen.castShadow = true; world.add(screen); screenParts.forEach((g) => g.dispose());
 
+  let pans = null;
   // Vrai miroir au mur du fond ; en vue plan, une simple plaque claire sans second rendu.
   const mirror = createMirror({ width: MIRROR.w, height: MIRROR.h, frame: pbr.get('acier-brosse'), quality, definition: SHARP }); mirror.group.position.copy(P(w * MIRROR.x, d, MIRROR.y)); mirror.group.visible = reflections; inside.add(mirror.group); const back = walls.find((x) => x.id === 'wall_back');
   const plate = slab(w * MIRROR.x - MIRROR.w / 2, w * MIRROR.x + MIRROR.w / 2, d - 0.02, d - 0.005, MIRROR.y - MIRROR.h / 2, MIRROR.y + MIRROR.h / 2, std(0xdfe8ea, { roughness: 0.12, metalness: 0.6 }), { cast: false }); back.group.add(plate); back.deco.push(plate, back.stripe);
@@ -140,6 +142,8 @@ export function buildRoom(world, plan, { renderer, scene, pbr, batch, quality, r
     // Intro : réglages de nuit imposés (room-night.js) et hauteur du rideau (m), ou null pour rendre la salle à la partie.
     setScene(next, height = null) { if (posed !== next) { sudden = true; handed = !next; } posed = next; slats = next ? height : null; }, get streetOk() { return streetOk; },
     paintSign(name, next) { if (!sign.paint(name, next)) return; if (next !== color) { color = next; for (const wl of walls) if (wl.stripe) wl.stripe.material = surfaces.panelMaterial('mur-peint', { color: next }); } fresh.wanted = true; },
+    // Murs et sols du joueur : { murs, sol, accueil }, couleur ou null.
+    paintPans(colors) { pans ??= createPans((name) => surfaces.panelMaterial(name)); if (pans(colors)) fresh.wanted = true; },
     // Partie ouverte : si la rue arrive ensuite, compile() prépare ses programmes avant qu'elle ne se montre.
     opened(compile) { rehearse = compile; },
     // La rue se voit-elle d'ici ? Rideau au moins à moitié levé, et regard tourné vers la vitrine.

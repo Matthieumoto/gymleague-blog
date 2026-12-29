@@ -37,6 +37,8 @@ export function advisedLoad(state, exercise) {
   const { of, at, per, step, min } = exercise.load; return tidy(Math.max(min + step, Math.round((at + per * statOf(state, of)) / step) * step));
 }
 const loadText = (exercise, value) => fmt(exercise.load.text, { n: String(value).replace('.', ',') });
+// Records du héros, dans l'ordre des machines : { def, name, text }.
+export const recordsOf = (state) => F(Object.keys(EXERCISES).filter((def) => state.body?.charges?.[def]).map((def) => F({ def, name: EXERCISES[def].name, text: loadText(EXERCISES[def], state.body.charges[def]) })));
 // Trois charges : une en dessous, la conseillée, une au-dessus. window : fenêtres en secondes autour du bon moment ; gain : son poids dans le gain.
 export const loadsOf = (state, exercise) => F(LOADS.map((l) => {
   const value = tidy(advisedLoad(state, exercise) + l.step * exercise.load.step);

@@ -23,6 +23,7 @@ import { createCourier } from './courier.js';
 import { createStaff } from './staff.js';
 import { createGhost } from './ghost.js';
 import { BASE, siteOf } from '../sim/terrain.js';
+import { zoneColor } from '../sim/decor.js';
 import { HERO } from './people-data.js';
 import { bodyOfClient } from './people-look.js';
 import { startFiles } from './assets-start.js';
@@ -208,7 +209,7 @@ export function createRenderer(canvas, plan, { quality, onError, intro = false }
     // opts.poses / opts.k : Game.visitorPoses() et Game.interpolation(), pour des clients qui glissent entre deux pas ;
     // opts.answering : client à qui le joueur répond (cercle ouvert), son « ! » s'efface.
     // opts.parcels : Game.parcels(), les cartons de la réserve ; opts.haste : allure du temps, les clients vivent aussi vite que lui (pas et gestes accordés).
-    sync(state, { poses = [], k = 0, answering = null, parcels: stock = null, haste = 1 } = {}) { follow(siteOf(state), state.terrain?.murs); asked = answering; rush = haste; if (stock) parcels?.sync(stock); room.paintSign(state.paint.name || state.clubName, state.paint.color); motion = new Map(poses.map((p) => [p.id, p])); blend = k; current = state; },
+    sync(state, { poses = [], k = 0, answering = null, parcels: stock = null, haste = 1 } = {}) { follow(siteOf(state), state.terrain?.murs); asked = answering; rush = haste; if (stock) parcels?.sync(stock); room.paintSign(state.paint.name || state.clubName, state.paint.color); room.paintPans({ murs: zoneColor(state, 'murs'), sol: zoneColor(state, 'sol'), accueil: zoneColor(state, 'accueil') }); motion = new Map(poses.map((p) => [p.id, p])); blend = k; current = state; },
     // Fantôme de pose : setGhost(null) l'enlève. opts.hatched : pose refusée (hachures sur l'emprise).
     carry, get parcels() { return parcels; },
     previewWall: (...o) => room.previewWall(...o), setGhost: (...o) => ghost?.set(...o), setGrid: (on, step) => ghost?.setGrid(on, step),

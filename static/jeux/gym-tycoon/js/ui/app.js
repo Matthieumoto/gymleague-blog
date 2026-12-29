@@ -22,7 +22,7 @@ import { createSignalsView } from './signalsview.js';
 import { createPlaceControl } from './placectl.js'; import { createBuildControl } from './buildctl.js';
 import { createMoveControl } from './movectl.js'; import { createDeliveryControl } from './deliveryctl.js';
 import { createPlanView } from './planview.js';
-import { createWhoCard } from './whocard.js';
+import { createWhoCard } from './whocard.js'; import { createStatsCard } from './statscard.js';
 import { createGuideControl } from './guidectl.js';
 import { createRenovation } from './renovation.js';
 import { createStory, opensWithIntro } from './story.js';
@@ -116,8 +116,8 @@ function run(entry, opening, intro) {
   // qu'une fois l'écran refermé.
   const pc = createDesktop({ game, rid, still, ...cheers, face: thumbs.face, machine: thumbs.machine, say: (r, action, o) => tell(r, action, o), sound: () => shell.audio.play(SOUNDS.CLICK), settingsForm: () => shell.settingsForm(), startTraining: (id) => startTraining(id),
     openPhoto: () => renov.openPhoto(), startPlacing: (p) => startPlacing(p), startBuilding: () => { sheets.close({ instant: true }); if (isFp()) setView('toggle'); build.start(); }, onLeave: () => sheets.close(), onClosed: () => { if (seat.seated) { seat.stand(); syncCursor(); } } });
-  const growth = progressViews();      // série du héros, réputation de la salle
-  const shell = createFpShell({ root: document.body, onResume: () => input.resume(), face: thumbs.face, machine: thumbs.machine, layers: [goal.banner, ...growth.layers, pc.el], still,
+  const stats = createStatsCard({ game, keyLabel: () => shell.keyLabel(shell.settings.keys.stats) }); const growth = progressViews();      // série du héros, réputation de la salle
+  const shell = createFpShell({ root: document.body, onResume: () => input.resume(), face: thumbs.face, machine: thumbs.machine, layers: [goal.banner, ...growth.layers, stats.el, pc.el], still,
     menuActions: [{ id: 'plan', label: 'Vue plan', key: 'plan', onClick: (e) => setView('toggle', { keyboard: e?.detail === 0 }) }, { id: 'intro', label: COPY.replay, onClick: () => story.replay() }, { id: 'quit', label: 'Sauvegarder et quitter', foot: true, onClick: quit }],
     onSaveError: (m) => tell({ ok: false, message: m }) });
   const { hud, audio } = shell;
@@ -269,7 +269,7 @@ function run(entry, opening, intro) {
     if (action === 'plan') { if (free) setView('toggle'); return; }
     if (action === 'wait') { story.wait(phase); return; }
     if (action === 'move') { if (free && !story.locked && !gesturing()) move.key(); return; }
-    if (action === 'phone') { if (free && !place.active && !story.locked) phoneKey(); return; }
+    if (action === 'stats') { if (free && !story.locked) { who.hide(); stats.toggle(); } return; } if (action === 'phone') { if (free && !place.active && !story.locked) phoneKey(); return; }
     if (phase === 'end') { curtain.end(); renov.end(); return; }
     if (phase !== 'start') return; if (story.locked) { input.drop(action); return; }      // la nuit finit : plus rien ne s'ouvre jusqu'au matin
     let done = true;
@@ -381,7 +381,7 @@ function run(entry, opening, intro) {
     goal.setHidden(Boolean(sheets.kind) || seat.busy || hushed || renov.photoOpen || (radial.open && narrowFor(viewport, room.rem)));
     hud.effects.frame((p) => renderer.screenOf(p.x, p.z, p.y));
     if (!fpShown) { planView.frame(); const k = shell.keyLabel(shell.settings.keys.plan); if ($('back-key').textContent !== k) $('back-key').textContent = k; }
-    who.refresh(now);
+    who.refresh(now); stats.frame(now, playing && !busy && !who.open && !place.active);
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop); opening.start((m) => story.whenFree(() => hud.flash(m, { ms: NOTICE_MS })));
