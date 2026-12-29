@@ -10,12 +10,12 @@ async function club({ seed = 5, jour = 9, metiers = [], riche = 900000 } = {}) {
 const gens = (g) => g.state.equipe.gens; const net = (s) => { const { pendingEvents: _, ...reste } = s; return JSON.parse(JSON.stringify(reste)); };
 const avance = (s, fin, chaque = () => {}) => { while (!fin(s)) { if (s.phase === 'closed') { assert.ok(day.closeDay(s).ok); assert.ok(day.nextDay(s).ok); } day.tick(s, 1); chaque(s); assert.ok(s.day < 40, 'jamais arrivé'); } };
 
-test('places : quatre, une de plus par parcelle, huit au plus ; chaque métier a sa limite', async () => {
-  const g = await club(); const s = g.state; assert.equal(g.team().places, PLACES.base); for (let i = 0; i < 3; i += 1) assert.ok(g.hire('cleaner', i, `c${i}`).ok);
+test('places : quatre, une de plus par parcelle, dix au plus ; chaque métier a sa limite', async () => {
+  const g = await club({ riche: 1500000 }); const s = g.state; assert.equal(g.team().places, PLACES.base); for (let i = 0; i < 3; i += 1) assert.ok(g.hire('cleaner', i, `c${i}`).ok);
   assert.equal(new Set(g.team().jobs[0].people.map((p) => p.name)).size, 3); assert.equal(g.team().jobs[0].block, 'jobFull'); assert.deepEqual(g.team().jobs[0].candidates, []);
   const avant = s.cashCents; assert.equal(g.hire('cleaner', 0, 'c9').code ?? 'jobFull', 'jobFull'); assert.ok(g.hire('coach', 0, 'k0').ok); assert.equal(avant - s.cashCents, 18000); assert.equal(g.hire('technician', 0, 't0').ok, false, 'équipe complète'); assert.ok(g.team().jobs.every((j) => j.block === 'full'));
-  for (const [i, lot] of ['d1', 'a1', 'a2', 'd2'].entries()) { assert.ok(g.buyParcel(lot, `p${i}`).ok); assert.equal(g.team().places, PLACES.base + i + 1); } for (const [m, c] of [['technician', 0], ['technician', 1], ['cashier', 0], ['cashier', 1]]) assert.ok(g.hire(m, c, `${m}${c}`).ok);
-  assert.equal(gens(g).length, PLACES.most); assert.ok(g.team().jobs.every((j) => j.block === 'max' && !j.candidates.length)); assert.equal(g.hire('coach', 1, 'k1').ok, false); assert.equal(new Set(gens(g).map((p) => p.id)).size, 8);
+  for (const [i, lot] of ['d1', 'a1', 'a2', 'd2', 'b1', 'b2'].entries()) { assert.ok(g.buyParcel(lot, `p${i}`).ok); assert.equal(g.team().places, PLACES.base + i + 1); } for (const [m, c] of [['technician', 0], ['technician', 1], ['cashier', 0], ['cashier', 1], ['coach', 1], ['coach', 2]]) assert.ok(g.hire(m, c, `${m}${c}`).ok);
+  assert.equal(gens(g).length, PLACES.most); assert.ok(g.team().jobs.every((j) => j.block === 'max' && !j.candidates.length)); assert.equal(g.hire('coach', 1, 'k9').ok, false); assert.equal(new Set(gens(g).map((p) => p.id)).size, 10); assert.equal(Object.values(JOBS).reduce((n, j) => n + j.most, 0), PLACES.most, 'chaque métier peut être au complet');
 });
 test('le même jour, on ne reprend pas la même personne ; le lendemain, d’autres candidats', async () => {
   const g = await club({ metiers: ['cleaner'] }); assert.deepEqual(staff.candidates(g.state, 'cleaner').map((c) => c.cand), [1, 2]); g.devSkipTo(g.state.day + 1); assert.equal(staff.candidates(g.state, 'cleaner').length, CANDIDATES.length);
@@ -45,17 +45,17 @@ test('éclaireur et rechargement : même partie, équipe de quatre métiers, tâ
   const scout = createScout({ step: (x) => { devant = x; day.tick(x, 1); }, needs: () => false }); let sur = 0; for (let i = 0; i < 40; i += 1) sur = scout.look(s); const recharge = loadState(JSON.stringify(net(s))); assert.ok(sur > 100);
   for (let i = 0; i < sur; i += 1) { day.tick(s, 1); day.tick(recharge, 1); } assert.deepEqual(net(devant), net(s)); assert.deepEqual(net(recharge), net(s));
 });
-test('serveur : mêmes métiers et bonus, huit places ; une équipe de huit et quatre parcelles sont acceptées, une neuvième personne non', () => allege(async () => {
+test('serveur : mêmes métiers et bonus, dix places ; une équipe de dix et six parcelles sont acceptées, une onzième personne non', () => allege(async () => {
   const c = constantes(['GL_TYCOON_STAFF_JOBS', 'GL_TYCOON_STAFF_BONUSES', 'GL_TYCOON_STAFF_MAX']); assert.deepEqual(c.GL_TYCOON_STAFF_JOBS, JOB_IDS); assert.deepEqual(c.GL_TYCOON_STAFF_BONUSES, Object.keys(BONUSES)); assert.equal(c.GL_TYCOON_STAFF_MAX, PLACES.most); assert.equal(TERRAIN.on, true);
-  const g = await club({ seed: 4 }); const s = g.state; s.ledger.at(-1).type = 'resale'; s.ledger.at(-1).id = 'subscription:essai:p0'; const etats = [g.serialize()]; const garde = () => { etats.push(g.serialize()); }; for (const [i, lot] of ['d1', 'a1', 'a2', 'd2'].entries()) { assert.ok(g.buyParcel(lot, `p${i}`).ok); garde(); }
-  for (const j of Object.values(JOBS)) for (let i = 0; i < 2; i += 1) { assert.ok(g.hire(j.id, i, `${j.id}${i}`).ok); garde(); } for (let j = 12; j <= 48; j += 3) { g.devSkipTo(j); for (const p of g.team().jobs.flatMap((x) => x.people)) for (const b of p.choices.slice(-1)) g.chooseBonus(p.id, b); garde(); }
-  assert.equal(gens(g).length, 8); assert.ok(gens(g).some((p) => p.bonus.includes('patient')) && gens(g).some((p) => p.bonus.includes('precis'))); assert.deepEqual(refus(suite(etats)), []);
+  const g = await club({ seed: 4, riche: 1500000 }); const s = g.state; s.ledger.at(-1).type = 'resale'; s.ledger.at(-1).id = 'subscription:essai:p0'; const etats = [g.serialize()]; const garde = () => { etats.push(g.serialize()); }; for (const [i, lot] of ['d1', 'a1', 'a2', 'd2', 'b1', 'b2'].entries()) { assert.ok(g.buyParcel(lot, `p${i}`).ok); garde(); }
+  for (const j of Object.values(JOBS)) for (let i = 0; i < j.most; i += 1) { assert.ok(g.hire(j.id, i, `${j.id}${i}`).ok); garde(); } for (let j = 12; j <= 48; j += 3) { g.devSkipTo(j); for (const p of g.team().jobs.flatMap((x) => x.people)) for (const b of p.choices.slice(-1)) g.chooseBonus(p.id, b); garde(); }
+  assert.equal(gens(g).length, 10); assert.ok(gens(g).some((p) => p.bonus.includes('patient')) && gens(g).some((p) => p.bonus.includes('precis'))); assert.deepEqual(refus(suite(etats)), []);
   const t = JSON.parse(etats.at(-1)); t.equipe.gens.push({ ...t.equipe.gens[0], id: 's99' }); assert.equal(refus(suite([etats.at(-1), JSON.stringify(t)])).length, 1);
 }));
-test('corps : huit personnes, huit places distinctes ; le coach se met à côté de son client, sans le toucher', async () => {
-  const g = await club(); const s = g.state; for (const [i, lot] of ['d1', 'a1', 'a2', 'd2'].entries()) g.buyParcel(lot, `p${i}`); for (const j of Object.values(JOBS)) for (let i = 0; i < 2; i += 1) assert.ok(g.hire(j.id, i, `${j.id}${i}`).ok);
+test('corps : dix personnes, dix places distinctes ; le coach se met à côté de son client, sans le toucher', async () => {
+  const g = await club({ riche: 1500000 }); const s = g.state; for (const [i, lot] of ['d1', 'a1', 'a2', 'd2', 'b1', 'b2'].entries()) g.buyParcel(lot, `p${i}`); for (const j of Object.values(JOBS)) for (let i = 0; i < j.most; i += 1) assert.ok(g.hire(j.id, i, `${j.id}${i}`).ok);
   const people3d = { createPerson: (id) => ({ id }), updatePerson() {}, disposePerson() {} }; const e = createStaff({ add() {} }, { people3d }); const joue = (n) => { for (let i = 0; i < n; i += 1) e.update(s, 0.1); }; joue(3);
-  const ici = Object.values(e.at); assert.equal(ici.length, 8); for (const [i, a] of ici.entries()) for (const b of ici.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 0.5, JSON.stringify([a, b]));
+  const ici = Object.values(e.at); assert.equal(ici.length, 10); for (const [i, a] of ici.entries()) for (const b of ici.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 0.5, JSON.stringify([a, b]));
   avance(s, () => Object.values(s.visitors).some((v) => v.state === 'use')); const v = Object.values(s.visitors).find((x) => x.state === 'use'); const coach = gens(g).find((p) => p.metier === 'coach'); for (const p of gens(g)) p.tache = null; coach.tache = { item: v.id, fin: s.t + 99 }; joue(600); const d = Math.hypot(e.at[coach.id].x - v.x, e.at[coach.id].z - v.z); assert.ok(d > 0.5 && d < 1, `${d} m`);
 });
 test('coach et promesse : un exercice promis pour ce soir se juge sans lui ; rompue reste rompue, même à heure limite ; toute autre promesse le laisse faire', async () => {

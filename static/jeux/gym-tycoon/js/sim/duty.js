@@ -13,7 +13,7 @@ export const greeting = (state, base) => (onDuty(state, 'cashier') ? Math.max(ba
 export const covered = (state, v) => Boolean(onDuty(state, 'cashier')) && (v.counterWait ?? 0) < WORK.called;
 
 // Bloc equipe lu dans une sauvegarde : les règles du serveur (gl_games_tycoon_equipe). Un bloc qu'elles refusent ne pourrait plus être enregistré.
-const MOST = 8; const DAY_END = 90000; const ID = /^s[1-9][0-9]{0,5}$/; const REF = /^[A-Za-z0-9_-]{1,64}$/;
+const MOST = 10; const DAY_END = 90000; const ID = /^s[1-9][0-9]{0,5}$/; const REF = /^[A-Za-z0-9_-]{1,64}$/;
 const FIELDS = ['id', 'metier', 'cand', 'depuis', 'soirs', 'niveau', 'bonus', 'conge', 'tache'];
 const exact = (o, keys) => Boolean(o) && typeof o === 'object' && !Array.isArray(o) && Object.keys(o).length === keys.length && keys.every((k) => Object.hasOwn(o, k));
 const within = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;

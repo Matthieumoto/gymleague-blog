@@ -153,6 +153,13 @@ const BUILDERS = {
     const g = new THREE.Group(); const fr = M(def.color); g.add(box(1.2, 1.8, 0.05, fr, 0, 0.1, 0), box(1.1, 1.7, 0.01, M(0xc9d8e2, { roughness: 0.08, metalness: 0.9 }), 0, 0.15, -0.03));
     for (const x of [-0.5, 0.5]) g.add(box(0.06, 0.1, 0.38, fr, x, 0, 0)); return g;
   },
+  // Bac, trois parois, une barre et un rideau tiré : on y entre par devant, seuls les pieds dépassent.
+  shower(def) {
+    const g = new THREE.Group(); const tile = M(0xe8edf0, { roughness: 0.35, metalness: 0 }); const cloth = M(def.color, { roughness: 0.85, metalness: 0 });
+    g.add(box(0.98, 0.1, 0.98, M(0xf6f7f8, { roughness: 0.4, metalness: 0 })), box(0.98, 2.0, 0.04, tile, 0, 0.1, 0.47)); for (const x of [-0.47, 0.47]) g.add(box(0.04, 2.0, 0.94, tile, x, 0.1, -0.02));
+    g.add(cyl(0.015, 0.94, STEEL(), 0, 2.02, -0.45, 'x'), tube([0, 1.0, 0.42], [0, 2.0, 0.42], 0.014, STEEL()), tube([0, 2.0, 0.42], [0, 1.98, 0.2], 0.014, STEEL()), cyl(0.09, 0.025, STEEL(), 0, 1.96, 0.2), box(0.16, 0.05, 0.05, STEEL(), 0, 1.05, 0.43));
+    for (let i = 0; i < 9; i += 1) g.add(cyl(0.052, 1.68, cloth, -0.4 + i * 0.1, 1.16, -0.45 + (i % 2) * 0.02)); return g;
+  },
   plant(def) {
     const g = new THREE.Group(); g.add(cyl(0.16, 0.32, M(0xb5653a, { roughness: 0.9, metalness: 0 }), 0, 0.16, 0));
     for (let i = 0; i < 7; i += 1) { const a = i * 0.9; g.add(tube([0, 0.3, 0], [Math.cos(a) * 0.2, 0.75 + (i % 3) * 0.2, Math.sin(a) * 0.2], 0.03, M(def.color, { roughness: 0.8, metalness: 0 }))); } return g;

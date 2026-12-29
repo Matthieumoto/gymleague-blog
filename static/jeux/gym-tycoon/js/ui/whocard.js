@@ -5,7 +5,7 @@ import { icon } from '../fp/icons.js';
 import { plainFace } from '../fp/face.js';
 
 // Un libellé par état d'un visiteur (sim/visits.js) ; « gone » ferme la fiche.
-export const STATE_LABEL = Object.freeze({ approach: 'arrive dans la salle', counter_wait: 'attend au comptoir', counter_return: 'revient au comptoir', to_locker: 'va aux casiers', dressing: 'se change', to_locker_back: 'repasse aux casiers', choose: 'choisit sa prochaine machine', to_station: 'va vers une machine', queued: 'attend une machine', use: 's’entraîne', wait_decision: 'attend ta décision', leaving: 's’en va' });
+export const STATE_LABEL = Object.freeze({ approach: 'arrive dans la salle', counter_wait: 'attend au comptoir', counter_return: 'revient au comptoir', to_locker: 'va aux casiers', dressing: 'se change', to_locker_back: 'repasse aux casiers', choose: 'choisit sa prochaine machine', to_station: 'va vers une machine', queued: 'attend une machine', use: 's’entraîne', wait_decision: 'attend ta décision', to_water: 'va boire', drinking: 'boit un coup', to_shower: 'va à la douche', showering: 'prend une douche', leaving: 's’en va' });
 const THOUGHTS = 3;
 const REFRESH_MS = 500;
 

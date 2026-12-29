@@ -11,9 +11,9 @@ test('avant Q08 : une explication, aucun bouton', allume(async () => {
 }));
 test('acheter : d’abord la voisine, puis les suivantes s’ouvrent ; le manque d’argent est dit', allume(async () => {
   const g = await club(OFFERS.parcel_1.priceCents + 100); await bureau(g, (t) => {
-    t.dockIcone('expand').click(); assert.equal(acheter(t).length, 1, 'une seule voisine'); assert.match(t.win('expand').textContent, /350/); acheter(t)[0].click();
-    assert.deepEqual(g.state.terrain.lots, ['d1']); assert.equal(g.state.cashCents, 100); assert.match(t.log.dit.at(-1)[2], /60 m²/); assert.equal(acheter(t).length, 0); assert.match(t.win('expand').textContent, /Il te manque/); assert.match(t.win('expand').textContent, /À toi/);
-    g.state.cashCents = 500000; t.pc.update?.({ now: 1, clock: '', objective: g.objective() }); g.buyParcel('a1', 'x'); g.buyParcel('d2', 'y'); g.buyParcel('a2', 'z'); assert.equal(g.state.terrain.lots.length, Object.keys(LOTS).length);
+    t.dockIcone('expand').click(); assert.match(t.win('expand').textContent, /120 m² de plus/); assert.equal(acheter(t).length, 1, 'une seule voisine'); assert.match(t.win('expand').textContent, /350/); acheter(t)[0].click();
+    assert.deepEqual(g.state.terrain.lots, ['d1']); assert.equal(g.state.cashCents, 100); assert.match(t.log.dit.at(-1)[2], /120 m²/); assert.equal(acheter(t).length, 0); assert.match(t.win('expand').textContent, /Il te manque/); assert.match(t.win('expand').textContent, /À toi/);
+    g.state.cashCents = 5000000; t.pc.update?.({ now: 1, clock: '', objective: g.objective() }); g.buyParcel('a1', 'x'); g.buyParcel('d2', 'y'); g.buyParcel('a2', 'z'); g.buyParcel('b1', 'u'); g.buyParcel('b2', 'v'); assert.equal(g.state.terrain.lots.length, Object.keys(LOTS).length);
   });
 }));
 test('salle pleine : le prochain achat devient une parcelle, puis tout redevient achetable', allume(async () => {

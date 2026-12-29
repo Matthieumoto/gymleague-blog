@@ -18,6 +18,7 @@ import { visitFinished } from './reputation.js';
 import { diceFor } from './curious.js';
 import { greeting, tuned } from './duty.js';
 import { counterPatience, dirtFactor, extraStay, welcome } from './comfort.js';
+import { changedInRoom, goDrink, goShower, lockerFor, stepBreak } from './breaks.js';
 export { thought, resetPathCache, walkSpeed };
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -133,7 +134,7 @@ function finishStep(state, v, status, cause = null) {
 function planNext(state, v) {
   const p = state.people[v.personId];
   const todo = v.steps.map((s, i) => [s, i]).filter(([s]) => s.status === 'todo');
-  if (todo.length === 0) { v.state = 'to_locker_back'; v.timer = 6; v.path = null; return; }
+  if (todo.length === 0) { if (goShower(state, v)) return; v.state = 'to_locker_back'; v.timer = 6; v.path = null; return; }
   v.stepIdx = todo[0][1];
   const s = v.steps[v.stepIdx];
   log(state, v, 'request', { need: s.need }); emit(state, 'StationRequested', { visit: v.id, need: s.need });
@@ -216,7 +217,7 @@ export function stepVisitor(state, v, dt) {
     }
     case 'to_locker': {
       if (!v.path) {
-        const lk = state.items.find((i) => !i.stored && i.def === 'lockers' && (i.slots ??= []).length < 4);
+        const lk = lockerFor(state);
         if (!lk) { v.noLocker = true; v.state = 'choose'; thought(state, v, 'NO_LOCKER'); log(state, v, 'no_locker'); break; }
         lk.slots.push(v.id); v.lockerId = lk.id;
         const ap = accessPoint(DEFS.lockers, lk.x, lk.z, lk.rot);
@@ -225,8 +226,9 @@ export function stepVisitor(state, v, dt) {
       if (walk(state, v, dt)) { v.state = 'dressing'; v.timer = 8; v.path = null; v.cleanSamples.push(1 - zoneDirt(state, 'lockers')); log(state, v, 'locker'); }
       break;
     }
-    case 'dressing': v.timer -= dt; if (v.timer <= 0) { passByWc(state, v); v.state = 'choose'; } break;
-    case 'choose': planNext(state, v); break;
+    case 'dressing': v.timer -= dt; if (v.timer <= 0) { changedInRoom(state, v); passByWc(state, v); v.state = 'choose'; } break;
+    case 'choose': if (!goDrink(state, v)) planNext(state, v); break;
+    case 'to_water': case 'drinking': case 'to_shower': case 'showering': stepBreak(state, v, dt, { walk, log }); break;
     case 'wait_decision': {
       v.timer -= dt; v.waitSec += dt;
       if (v.timer <= 0) { v.decision = 'auto'; v.askPlayer = false; v.state = 'choose'; }

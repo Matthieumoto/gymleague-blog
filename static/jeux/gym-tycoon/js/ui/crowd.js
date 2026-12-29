@@ -3,9 +3,10 @@
 // machine. Aucune règle, rien n'est sauvegardé. Les écrans des machines utilisées suivent la personne.
 import * as THREE from 'three';
 import { outsideSpot } from '../fp/pavement.js';
-import { BADGE, stanceOf, takenFrom } from '../fp/stance.js';
+import { BADGE, breakSpot, stanceOf, takenFrom } from '../fp/stance.js';
 import { nearestHit, rayCapsule } from '../fp/pick.js';
 import { CFG } from '../data/config.js';
+import { DEFS } from '../data/catalog.js';
 import { PERSON } from '../data/hotspots.js';
 import { bodyOfClient } from './people-look.js';
 import { setAlert, alertSprite } from './people.js';
@@ -52,6 +53,7 @@ export function createCrowd(world, plan, { stage, items, layer = 0, onEnter = ()
   function attitude(v, m, at, first) {
     const u = m.userData; const s = stanceOf({ ...v, x: at.x, z: at.z }, { first, clock, badged: u.badgeAt === undefined ? null : clock - u.badgeAt });
     if (s.pose === 'badge') { u.badgeAt ??= clock; badged ||= clock - u.badgeAt > BADGE.read; }
+    const pause = v.state === 'drinking' || v.state === 'showering' ? items.station(v.stationId) : null; if (pause) { const { x, z } = pause.group.position; return breakSpot(v.state, v, { x, z: -z }, DEFS[pause.defId].d); }
     const locker = v.state === 'dressing' ? items.station(v.lockerId)?.group.position : null;
     return { ...s, heading: s.heading ?? (locker ? Math.atan2(locker.x - s.x, -locker.z - s.z) : at.heading) };
   }

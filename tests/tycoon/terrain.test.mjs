@@ -5,16 +5,16 @@ const [t, g, m, { firstSpot }, { clearPaths, storeMisplaced }, { Game }] = await
 const terrain = (lots, murs = []) => ({ v: 1, lots, murs }); const site = (lots, murs) => t.siteOf({ terrain: terrain(lots, murs) });
 const pose = (id, def, x, z, rot = 0) => ({ id, def, x, z, rot, stored: false, dirt: 0 });
 const PORTE = { x: 6, z: 0.6 };
-// Mur en travers de l'annexe, z = 5, de x = 12 à 18 ; type du segment k : porte.
-const cloison = (porte) => Array.from({ length: 6 }, (_, i) => [0, 12 + i, 5, i === porte ? 1 : 0]);
+// Mur en travers de l'annexe, z = 5, de x = 12 à 24 ; type du segment k : porte.
+const cloison = (porte) => Array.from({ length: 12 }, (_, i) => [0, 12 + i, 5, i === porte ? 1 : 0]);
 
 test('terrain : absent, la salle d’origine, toujours le même objet ; présent, calculé une fois', () => {
-  assert.equal(t.siteOf({}), t.BASE); assert.equal(t.BASE.key, ''); const s = { terrain: terrain(['d1']) }; assert.equal(t.siteOf(s), t.siteOf(s)); assert.deepEqual([t.siteOf(s).cols, t.siteOf(s).rows], [72, 40]); assert.deepEqual([site(['d1', 'a1']).cols, site(['d1', 'a1']).rows], [72, 80]);
+  assert.equal(t.siteOf({}), t.BASE); assert.equal(t.BASE.key, ''); const s = { terrain: terrain(['d1']) }; assert.equal(t.siteOf(s), t.siteOf(s)); assert.deepEqual([t.siteOf(s).cols, t.siteOf(s).rows], [96, 40]); assert.deepEqual([site(['d1', 'a1']).cols, site(['d1', 'a1']).rows], [96, 80]);
   assert.notEqual(site(['d1']).key, site(['d1', 'a1']).key); assert.notEqual(site(['d1']).key, site(['d1'], cloison(2)).key);
 });
 
 test('contour : aucune boîte dans une parcelle, et tout le tour est fermé pour le joueur', () => {
-  for (const lots of [['d1'], ['d1', 'a1'], ['d1', 'd2'], ['d1', 'd2', 'a1', 'a2'], ['d1', 'a1', 'a2']]) {
+  for (const lots of [['d1'], ['d1', 'a1'], ['d1', 'd2'], ['d1', 'd2', 'a1', 'a2'], ['d1', 'a1', 'a2'], ['d1', 'a1', 'b1'], ['d1', 'd2', 'a1', 'a2', 'b1', 'b2']]) {
     const s = site(lots); for (const b of s.exterior) for (const l of s.lots) assert.equal(g.overlaps(b, l), false, `${lots} : ${b.id} dans ${l.id}`);
     const { blocked, cols } = g.playerGrid([], [], { site: s }); const seen = g.reachableCells(g.playerGrid([], [], { site: s }), g.PLAYER_SPAWN); const vus = seen.reduce((a, v) => a + v, 0); assert.ok(vus > 0 && blocked.length === seen.length);
     for (let i = 0; i < seen.length; i += 1) if (seen[i]) assert.ok(t.lotAt(s, ((i % cols) + 0.5) / 4, (Math.floor(i / cols) + 0.5) / 4), `${lots} : le joueur sort`);
@@ -23,7 +23,7 @@ test('contour : aucune boîte dans une parcelle, et tout le tour est fermé pour
 });
 
 test('clients : ils atteignent chaque parcelle depuis la porte, sans sortir de la salle ni traverser l’ancien mur', () => {
-  const s = site(['d1', 'd2', 'a1', 'a2']); const grid = g.walkGrid([], s);
+  const s = site(['d1', 'd2', 'a1', 'a2', 'b1', 'b2']); const grid = g.walkGrid([], s);
   for (const l of s.lots) { const p = g.findPath(grid, PORTE, { x: l.x0 + 5, z: l.z0 + 9 }); assert.ok(p, l.id); for (const q of p) assert.ok(t.lotAt(s, q.x, q.z)); }
   const [avant, apres] = [g.findPath(grid, { x: 11, z: 9.5 }, { x: 13, z: 9.5 }), g.findPath(g.walkGrid([], site(['d1'])), { x: 11, z: 9.5 }, { x: 13, z: 9.5 })]; for (const p of [avant, apres]) assert.ok(p.some((q) => q.z < 8), 'il passe par l’ouverture');
 });
@@ -45,12 +45,12 @@ test('pose : dans l’annexe oui, à cheval sur le trou non, dans un mur non ; c
 
 test('aimant : contre le mur posé, des deux côtés, jamais contre l’ancien mur ouvert', () => {
   const s = site(['d1'], cloison(0)); const dos = m.settle('dumbbell_rack', { x: 16, z: 5.4 }, 0, { step: 0.25, site: s }); assert.equal(dos.z, 5.3); assert.equal(m.settle('dumbbell_rack', { x: 16, z: 4.6 }, 2, { step: 0.25, site: s }).z, 4.7); assert.equal(m.backTo('dumbbell_rack', { x: 16, z: 5.3 }, s), 0); assert.equal(m.backTo('dumbbell_rack', { x: 16, z: 4.7 }, s), 2);
-  assert.equal(m.backTo('dumbbell_rack', { x: 11.7, z: 4 }, s), null); assert.equal(m.backTo('dumbbell_rack', { x: 17.7, z: 4 }, s), 1);
+  assert.equal(m.backTo('dumbbell_rack', { x: 11.7, z: 4 }, s), null); assert.equal(m.backTo('dumbbell_rack', { x: 23.7, z: 4 }, s), 1);
 });
 
 test('partie : le prochain achat trouve sa place dans l’annexe ; au chargement rien n’est rangé ; un client en route contourne', async () => {
   const jeu = await clubEquipe({ seed: 5 }); const s = jeu.state; const plein = []; const libre = () => firstSpot({ ...s, items: [...s.items, ...plein] }, 'bench'); for (let k = 0; k < 40; k += 1) { const at = libre(); if (!at) break; plein.push(pose(`p${k}`, 'bench', at.x, at.z, at.rot)); } assert.equal(libre(), null);
   s.items = [...s.items, ...plein]; s.terrain = terrain(['d1']); const at = firstSpot(s, 'bench'); assert.ok(at && at.x > 12); s.items = [...s.items, pose('annexe', 'bench', at.x, at.z, at.rot)]; const avant = s.items.length; const r = storeMisplaced(s); assert.equal(s.items.filter((i) => !i.stored).length, avant, JSON.stringify(r));
-  assert.ok(jeu.site().w === 18 && jeu.playerGrid().cols === 72); assert.ok(jeu.canPlace && Game);
+  assert.ok(jeu.site().w === 24 && jeu.playerGrid().cols === 96); assert.ok(jeu.canPlace && Game);
   const v = { id: 'x', state: 'walk', x: 13, z: 2, path: [{ x: 17, z: 2 }], pathI: 0 }; const t2 = { items: [], visitors: { x: v }, queue: [], terrain: terrain(['d1']), people: {} }; const banc = pose('b', 'bench', 15, 2, 0); t2.items = [banc]; clearPaths(t2, banc); assert.ok(v.path.length > 1);
 });

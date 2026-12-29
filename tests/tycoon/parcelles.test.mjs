@@ -12,9 +12,9 @@ test('éteint ou avant Q08 : rien à acheter ; jamais par la boutique', async ()
   const g = await club(); assert.equal(TERRAIN.on, true); TERRAIN.on = false; assert.equal(g.buyParcel('d1', 'x').ok, false); TERRAIN.on = true; await allume(async () => { const q = g.state.quests.done.Q08; delete g.state.quests.done.Q08; assert.equal(g.buyParcel('d1', 'x').code, 'closed'); g.state.quests.done.Q08 = q; assert.equal(g.buy('parcel_1', 'x').ok, false); assert.equal(g.state.terrain, undefined); })();
 });
 test('achat : voisine d’abord, prix du rang, payé une fois, rien sans argent', allume(async () => {
-  const g = await club({ riche: 500000 }); const s = g.state; for (const [id, code] of [['d2', 'far'], ['a1', 'far'], ['a2', 'far'], ['zz', 'unknown'], [null, 'unknown']]) assert.equal(g.buyParcel(id, `n${id}`).code, code);
-  let avant = s.cashCents; for (const [i, id] of ['d1', 'a1', 'a2', 'd2'].entries()) { const bloc = s.terrain; const r = g.buyParcel(id, `r${i}`); assert.ok(r.ok, r.message); assert.match(r.message, /60 m²/); assert.notEqual(s.terrain, bloc); assert.equal(avant - s.cashCents, OFFERS[PARCELS[i]].priceCents); avant = s.cashCents; assert.equal(g.buyParcel(id, `r${i}`).duplicate, true); assert.equal(g.buyParcel(id, `s${i}`).code, 'owned'); assert.equal(s.cashCents, avant); }
-  assert.equal(g.grounds().offer, null); assert.deepEqual(s.terrain, { v: 1, lots: ['d1', 'a1', 'a2', 'd2'], murs: [] }); assert.equal(siteOf(s).lots.length, 5);
+  const g = await club({ riche: 1500000 }); const s = g.state; for (const [id, code] of [['d2', 'far'], ['a1', 'far'], ['a2', 'far'], ['zz', 'unknown'], [null, 'unknown']]) assert.equal(g.buyParcel(id, `n${id}`).code, code);
+  let avant = s.cashCents; for (const [i, id] of ['d1', 'a1', 'a2', 'd2', 'b1', 'b2'].entries()) { const bloc = s.terrain; const r = g.buyParcel(id, `r${i}`); assert.ok(r.ok, r.message); assert.match(r.message, /120 m²/); assert.notEqual(s.terrain, bloc); assert.equal(avant - s.cashCents, OFFERS[PARCELS[i]].priceCents); avant = s.cashCents; assert.equal(g.buyParcel(id, `r${i}`).duplicate, true); assert.equal(g.buyParcel(id, `s${i}`).code, 'owned'); assert.equal(s.cashCents, avant); }
+  assert.equal(g.grounds().offer, null); assert.deepEqual(s.terrain, { v: 1, lots: ['d1', 'a1', 'a2', 'd2', 'b1', 'b2'], murs: [] }); assert.equal(siteOf(s).lots.length, 7); assert.equal(siteOf(s).lots.reduce((n, l) => n + (l.x1 - l.x0) * (l.z1 - l.z0), 0), 840, 'm²');
   const pauvre = await club({ riche: 0 }); pauvre.state.cashCents = 100; assert.equal(pauvre.buyParcel('d1', 'x').ok, false); assert.equal(pauvre.state.terrain, undefined);
 }));
 test('parité : parcelles, voisines, rangs, murs, comme le serveur', () => {
@@ -30,7 +30,7 @@ test('serveur : une partie qui s’agrandit, se meuble, clôt ses mois et se rec
   const triche = (f) => { const t = JSON.parse(etats.at(-2)); f(t); return refus(suite([etats.at(-2), JSON.stringify(t)])); };
   for (const [nom, f] of Object.entries({
     'parcelle sans achat': (t) => { t.terrain.lots.push('d2'); }, 'parcelle rendue': (t) => { t.terrain.lots.pop(); }, 'bloc retiré': (t) => { delete t.terrain; }, 'autre parcelle': (t) => { t.terrain.lots = ['d1', 'd2']; }, 'champ de plus': (t) => { t.terrain.x = 1; }, 'liste objet': (t) => { t.terrain.lots = { a: 'd1' }; },
-    'objet dehors': (t) => { t.items.find((i) => i.x === 15).x = 19; }, 'objet derrière la salle': (t) => { Object.assign(t.items.find((i) => i.x === 15), { x: 5, z: 12 }); },
+    'objet dehors': (t) => { t.items.find((i) => i.x === 15).x = 25; }, 'objet derrière la salle': (t) => { Object.assign(t.items.find((i) => i.x === 15), { x: 5, z: 12 }); },
   })) { const e = triche(f); assert.equal(e.length, 1, nom); assert.match(e[0], /40[0]|422/, `${nom} : ${e[0]}`); }
   assert.match(triche((t) => { t.terrain.lots = ['d1', 'd2']; })[0], /terrain/);
   const rejeu = JSON.parse(etats.at(-1)); const e = rejeu.ledger.at(-1); e.offer = 'parcel_1'; e.cents = -35000; rejeu.cashCents += 20000; assert.equal(refus(suite([etats.at(-2), JSON.stringify(rejeu)])).length, 1);
@@ -38,8 +38,8 @@ test('serveur : une partie qui s’agrandit, se meuble, clôt ses mois et se rec
 test('murs : même verdict au chargement et au serveur', allume(async () => {
   const g = await club(); const avant = g.serialize(); assert.ok(g.buyParcel('d1', 'p1').ok); const base = JSON.parse(g.serialize()); const juge = (terrain) => { const t = { ...copie(base), terrain }; let js = true; try { readSaveVersion(t); } catch { js = false; } return [js, refus(suite([avant, JSON.stringify(t)])).length === 0]; };
   const bons = [murs(), murs([0, 12, 5, 0], [0, 13, 5, 1], [1, 15, 0, 0]), murs([1, 12, 3, 1]), murs([1, 9, 9, 0])];
-  const faux = [murs([0, 12, 0, 0]), murs([0, 12, 10, 0]), murs([1, 18, 3, 0]), murs([1, 0, 3, 0]), murs([0, 5, 10, 0]), murs([0, 12, 5, 2]), murs([0, 12, 5, -1]), murs([2, 12, 5, 0]), murs([0, 12.5, 5, 0]), murs([0, '12', 5, 0]), murs([0, 12, 5]), murs([0, 12, 5, 0], [0, 12, 5, 1]), murs(null), murs({ 0: 0, 1: 12, 2: 5, 3: 0, x: 1 }), (t) => ({ ...t, murs: null }), (t) => ({ ...t, v: 2 }), (t) => ({ ...t, lots: ['a1'] }), (t) => ({ ...t, lots: ['d1', 'd1'] }), (t) => ({ ...t, lots: [3] }), (t) => ({ v: 1, lots: t.lots }), () => [], () => 'x', () => ({}),
-    (t) => ({ ...t, murs: Array.from({ length: 201 }, (_, i) => [i % 2, 13 + (i % 4), 1 + (i % 8), 0]) })];
+  const faux = [murs([0, 12, 0, 0]), murs([0, 12, 10, 0]), murs([1, 24, 3, 0]), murs([1, 0, 3, 0]), murs([0, 5, 10, 0]), murs([0, 12, 5, 2]), murs([0, 12, 5, -1]), murs([2, 12, 5, 0]), murs([0, 12.5, 5, 0]), murs([0, '12', 5, 0]), murs([0, 12, 5]), murs([0, 12, 5, 0], [0, 12, 5, 1]), murs(null), murs({ 0: 0, 1: 12, 2: 5, 3: 0, x: 1 }), (t) => ({ ...t, murs: null }), (t) => ({ ...t, v: 2 }), (t) => ({ ...t, lots: ['a1'] }), (t) => ({ ...t, lots: ['d1', 'd1'] }), (t) => ({ ...t, lots: [3] }), (t) => ({ v: 1, lots: t.lots }), () => [], () => 'x', () => ({}),
+    (t) => ({ ...t, murs: Array.from({ length: 401 }, (_, i) => [i % 2, 13 + (i % 4), 1 + (i % 8), 0]) })];
   for (const f of bons) assert.deepEqual(juge(f(base.terrain)), [true, true], JSON.stringify(f(base.terrain))); for (const f of faux) assert.deepEqual(juge(f(base.terrain)), [false, false], JSON.stringify(f(base.terrain)).slice(0, 200));
 }));
 test('affluence : une parcelle et une pièce aménagée amènent des curieux ; sans terrain, zéro', allume(async () => {

@@ -3,9 +3,10 @@ import { svg } from '../../dom.js';
 import { btn, empty, note, row, rows } from '../pieces.js';
 import { eurText } from '../../../fp/status.js';
 import { ROOM } from '../../../sim/plan.js';
-import { TERRAIN_TEXT, WALL_TEXT } from '../../../data/terrain.js';
+import { TERRAIN_TEXT, WALL_TEXT, areaOf } from '../../../data/terrain.js';
+import { fmt } from '../../../data/texts.js';
 
-const SCALE = 10; const PAD = 6;      // unités de dessin par mètre, marge
+const SCALE = 6; const PAD = 6;      // unités de dessin par mètre, marge
 const INK = '#1d1d1f'; const LOOK = Object.freeze({ mine: { fill: '#2457c5' }, ready: { fill: '#dfe8fb', stroke: '#2457c5' }, far: { fill: '#f2f2f5', stroke: '#c3c6cc' } });
 const look = (l) => (l.owned ? 'mine' : l.ready ? 'ready' : 'far');
 
@@ -27,9 +28,9 @@ export function createExpand({ game, say, rid, redraw, build = null }) {
       const { open, offer, lots } = game.grounds(); if (!open && !lots.some((l) => l.owned)) return [empty('expand', TERRAIN_TEXT.closed)];
       const missing = offer ? Math.max(0, offer.priceCents - game.state.cashCents) : 0; const price = offer ? eurText(offer.priceCents) : '';
       const text = !offer ? TERRAIN_TEXT.all : !open ? TERRAIN_TEXT.wait : missing ? `La prochaine parcelle coûte ${price}. Il te manque ${eurText(missing)}.` : `La prochaine parcelle coûte ${price}, quelle que soit celle que tu choisis.`;
-      const tools = build && game.walls.open() ? [btn(WALL_TEXT.start, () => build(), { key: 'walls' })] : [];
+      const tools = build && game.walls.open() ? [btn(WALL_TEXT.start, () => build(), { kind: 'goal-btn', big: true, key: 'walls' }), note(WALL_TEXT.about)] : [];
       const rooms = game.walls.rooms().filter((r) => r.kind !== 'empty'); if (rooms.length) tools.push(note(`Tes pièces : ${rooms.map((r) => `${r.name} (${r.area} m²)`).join(', ')}.`));
-      return [groundPlan(lots), ...tools, note(text), rows(lots.map((l, i) => row({ title: `${i + 1}. ${l.name}`, sub: l.owned ? 'À toi.' : l.ready ? '60 m² de plus.' : TERRAIN_TEXT.far },
+      return [...tools, groundPlan(lots), note(text), rows(lots.map((l, i) => row({ title: `${i + 1}. ${l.name}`, sub: l.owned ? 'À toi.' : l.ready ? fmt(TERRAIN_TEXT.more, { m2: areaOf(l) }) : TERRAIN_TEXT.far },
         l.ready && open && !missing ? btn('Acheter', () => { say(game.buyParcel(l.id, rid()), 'parcel'); redraw(); }, { kind: 'solid', key: `lot:${l.id}`, aria: `Acheter ${l.name}, ${price}` }) : null)))];
     },
   };

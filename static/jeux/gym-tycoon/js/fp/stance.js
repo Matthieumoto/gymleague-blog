@@ -29,6 +29,13 @@ export function stanceOf(v, { first = false, clock = 0, badged = null } = {}) {
   return { x: v.x, z: v.z, pose: null, again: 0 };
 }
 
+// Pause : devant la fontaine, les mains à sa hauteur ; sous la douche, au milieu du bac, face au mur du fond, le rideau dans le dos. at : milieu de l'objet { x, z } ;
+// depth : sa profondeur ; stand : la place où la simulation arrête le client.
+export function breakSpot(state, stand, at, depth) {
+  const heading = Math.atan2(at.x - stand.x, at.z - stand.z); if (state === 'showering') return { x: at.x, z: at.z, heading, pose: 'comptoir', again: 0 };
+  const back = depth / 2 + HANDS; return { x: at.x - Math.sin(heading) * back, z: at.z - Math.cos(heading) * back, heading, pose: 'comptoir', again: 0 };
+}
+
 // Charge prise sur un support par le client qui s'en sert, pour la retirer de l'étagère : { kg, count }, ou null. Le râtelier a une place
 // par poids, donc une seule se vide pour la paire d'haltères.
 const TAKES = Object.freeze({ dumbbell_rack: Object.freeze(['curl', 1]), kettlebell_rack: Object.freeze(['swing', 1]) });

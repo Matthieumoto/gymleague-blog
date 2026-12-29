@@ -9,7 +9,7 @@ const poser = (g, offre, k = 0) => { assert.ok(g.buy(offre, `c${offre}${k}`).ok,
 const salle = (...defs) => ({ items: defs.map((def, i) => ({ id: `i${i}`, def, stored: false })), people: { p: { patienceMin: 5 } } });
 
 test('éteint : rien en boutique, rien ne s’achète', () => regle(false, async () => { const g = await club(3); assert.ok(NEUFS.length >= 6); assert.ok(!availableOffers(g.state).some((o) => o.lot1)); for (const o of NEUFS) assert.equal(g.buy(o.id, 'x').ok, false); }));
-test('en ligne : allumé, les six objets et les machines sont en boutique', async () => { assert.equal(LOT1.on, true); assert.equal(CONFORT.length, 6); const g = await club(3); assert.equal(availableOffers(g.state).filter((o) => o.lot1).length, NEUFS.length); });
+test('en ligne : allumé, les sept objets et les machines sont en boutique', async () => { assert.equal(LOT1.on, true); assert.equal(CONFORT.length, 7); const g = await club(3); assert.equal(availableOffers(g.state).filter((o) => o.lot1).length, NEUFS.length); });
 test('chaque objet a son effet, et seulement posé', () => {
   const vide = salle(); const plein = salle('water_fountain', 'wait_bench', 'bin', 'wall_mirror', 'vending'); const v = { personId: 'p' };
   assert.deepEqual([extraPatience(vide), extraStay(vide), counterPatience(vide, 100), dirtFactor(vide), welcome(vide, 0.8), vendingIncome(vide, 10), patienceOf(vide, v)], [0, 0, 100, 1, 0.8, 0, 300]);
@@ -18,7 +18,7 @@ test('chaque objet a son effet, et seulement posé', () => {
   const range = salle('water_fountain'); range.items[0].stored = true; assert.equal(extraPatience(range), 0);
 });
 test('trente jours avec tous les objets : la recette tombe, rien ne se salit, le vrai serveur accepte chaque envoi', () => allume(async () => {
-  const g = await club(4); const etats = [g.serialize()]; g.state.cashCents; for (let j = g.state.day + 2; j <= 34; j += 4) { g.devSkipTo(j); const o = CONFORT.find((x) => !g.state.items.some((i) => i.def === x.delivers[0]) && g.state.cashCents > x.priceCents); if (o) poser(g, o.id, j); etats.push(g.serialize()); }
+  const g = await club(4); const etats = [g.serialize()]; g.state.cashCents; for (let j = g.state.day + 2; j <= 38; j += 4) { g.devSkipTo(j); const o = CONFORT.find((x) => !g.state.items.some((i) => i.def === x.delivers[0]) && g.state.cashCents > x.priceCents); if (o) poser(g, o.id, j); etats.push(g.serialize()); }
   const s = g.state; const recettes = s.ledger.filter((e) => e.type === 'vending'); assert.ok(recettes.length > 0, 'des ventes'); for (const e of recettes) assert.ok(e.cents > 0 && e.cents % 40 === 0 && e.id === `vending:bar:d${e.day}`, e.id);
   for (const i of s.items.filter((x) => DEFS[x.def].comfort)) assert.equal(i.dirt, 0); assert.deepEqual(refus(suite(etats)), []);
 }));

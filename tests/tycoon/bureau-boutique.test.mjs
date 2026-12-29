@@ -22,7 +22,7 @@ test('boutique : l’état affiché d’une offre dit la même chose que la règ
     if (v.state === 'short') { assert.equal(v.missing, essai.short, `${nom}, ${o.id}`); assert.ok(v.share >= 0 && v.share < 1); }
     if (['done', 'off'].includes(v.state)) assert.ok(v.reason.length > 3, `${o.id} : une raison est écrite`);
   }
-  assert.ok(vus > 80); assert.ok(Object.keys(OFFERS).length === 33);
+  assert.ok(vus > 80); assert.ok(Object.keys(OFFERS).length === 36);
 });
 
 test('boutique : nom court, apport tiré du catalogue, emprise au sol, étiquettes', async () => {
@@ -48,7 +48,7 @@ test('boutique : l’étape demande une offre, jamais en Q07 (la réponse est da
 test('boutique : ordre à l’ouverture (demandées, achetables, trop chères, déjà achetées), figé ensuite ; rayons', async () => {
   const { shelf, SHELVES } = await T(); const g = await etatApresQ03(); const s = g.state; s.flags.catalogOpen = true;
   const debut = shelf(s, { objective: g.objective() }); const etats = debut.map((v) => v.state); const rang = { buy: 1, short: 2, done: 3, off: 3 };
-  assert.deepEqual(etats.map((e) => rang[e]), [...etats.map((e) => rang[e])].sort()); assert.equal(debut.length, 24);
+  assert.deepEqual(etats.map((e) => rang[e]), [...etats.map((e) => rang[e])].sort()); assert.equal(debut.length, 25);
   g.buy('treadmill_refurb', 'r1'); const apres = shelf(s, { objective: g.objective(), order: debut.map((v) => v.id) });
   assert.deepEqual(apres.map((v) => v.id), debut.map((v) => v.id), 'aucune carte ne bouge après un achat'); assert.notDeepEqual(apres.map((v) => v.state), etats);
   assert.deepEqual(SHELVES.map((r) => r.label), ['Tout', 'Cardio', 'Charges libres', 'Machines', 'Services']);

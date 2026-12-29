@@ -4,7 +4,7 @@
 import { DEFS } from '../data/catalog.js';
 import { CFG } from '../data/config.js';
 import { ROOM, DOOR, COUNTER, WALLS, FURNITURE, KIOSK, STAFF_ZONES, QUEUE_SPOTS, QUEUE_OVERFLOW, PLAYER_SPAWN, PLAYER_ACCESS } from './plan.js';
-import { BASE, insideSite, lotAt, siteOf } from './terrain.js';
+import { BASE, cellsInside, insideSite, lowWalls, siteOf } from './terrain.js';
 
 // Les coordonnées fixes (murs, pièces, meubles, comptoir, file, points d'appui) vivent dans sim/plan.js ; on les lit d'ici.
 export * from './plan.js';
@@ -58,7 +58,6 @@ function itemBoxes(items, { frames = false } = {}) {
 }
 // Solides des chemins des clients (comptoir, borne de badge, zones du personnel, machines) ; pour la pose, sans les zones du personnel.
 // site : la salle telle qu'elle est (sim/terrain.js) ; ses murs bloquent, sous le linteau d'une porte on passe.
-const lowWalls = (site) => site.walls.filter((w) => w.y0 < CFG.player.height);
 function solids(items, { forVisitor = true, frames = false, site = BASE } = {}) { return [COUNTER, KIOSK, ...(forVisitor ? STAFF_ZONES : []), ...lowWalls(site), ...itemBoxes(items, { frames })]; }
 
 export function layoutVersion(items) {
@@ -81,14 +80,14 @@ function eachCell({ cols, rows }, b, reach, top, f) {
 }
 export function buildGrid(items, opts = {}) {
   const site = opts.site ?? BASE; const { cols, rows } = site; const blocked = new Uint8Array(cols * (rows + OUT_ROWS)); const grid = { blocked, cols, rows, version: layoutVersion(items) };
-  const list = solids(items, opts);
+  const list = solids(items, opts); const inside = cellsInside(site);
   const doorC0 = Math.round(DOOR.x0 / G); const doorC1 = Math.round(DOOR.x1 / G);
   for (let r = -OUT_ROWS; r < rows; r += 1) {
     for (let c = 0; c < cols; c += 1) {
       let b = false;
       if (r < 0 && (c < doorC0 || c >= doorC1) && r >= -2) b = true;      // façade : on n'entre que par la porte
       if (r < -2 && (c < doorC0 - 8 || c >= doorC1 + 8)) b = true;         // trottoir : couloir limité
-      if (r >= 0 && site !== BASE && !lotAt(site, (c + 0.5) * G, (r + 0.5) * G)) b = true;      // hors des parcelles
+      if (r >= 0 && !inside[r * cols + c]) b = true;      // hors des parcelles
       blocked[idx(grid, c, r)] = b ? 1 : 0;
     }
   }

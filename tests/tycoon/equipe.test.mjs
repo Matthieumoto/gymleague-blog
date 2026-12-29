@@ -94,7 +94,7 @@ test('sauvegarde : l’équipe revient telle quelle ; une version inconnue est r
 test('soixante jours avec l’équipe : le vrai serveur accepte chaque envoi, mois clos compris ; il refuse un salaire inventé', () => allege(allume(async () => {
   const g = await clubEquipe({ seed: 4 }); g.devSkipTo(10); g.state.quests.done.Q08 ??= 9; g.state.flags.catalogOpen = true; const etats = [g.serialize()]; for (let j = 12; j <= 60; j += 3) { for (const m of ['cleaner', 'cashier']) if (g.state.cashCents > 25000 && !g.state.equipe?.gens.some((p) => p.metier === m)) assert.ok(g.hire(m, 1, `h${m}`).ok); g.devSkipTo(j); etats.push(g.serialize()); }
   assert.equal(gens(g).length, 2); assert.ok(gens(g).some((p) => p.niveau >= 3)); assert.deepEqual(refus(suite(etats)), []);
-  const jour = g.state.closedDays.at(-1); for (const cents of [0, 500, -24001]) { const t = JSON.parse(etats.at(-1)); const e = t.ledger.find((x) => x.type === 'salary' && x.day === jour); t.cashCents += cents - e.cents; e.cents = cents; assert.equal(refus(suite([etats.at(-2), JSON.stringify(t)])).length, 1, `${cents}`); }
+  const jour = g.state.closedDays.at(-1); for (const cents of [0, 500, -30001]) { const t = JSON.parse(etats.at(-1)); const e = t.ledger.find((x) => x.type === 'salary' && x.day === jour); t.cashCents += cents - e.cents; e.cents = cents; assert.equal(refus(suite([etats.at(-2), JSON.stringify(t)])).length, 1, `${cents}`); }
 })));
 test('accueil : quelqu’un au comptoir, le service ressenti monte ; en congé ou sans caissier, rien ne change', allume(async () => {
   const { greeting } = await S('sim/duty.js'); const { GREETED } = await S('data/staff.js'); const g = await club({ metiers: ['cashier'] });

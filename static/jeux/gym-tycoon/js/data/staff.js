@@ -12,8 +12,8 @@ export const JOBS = F({
   coach: F({ id: 'coach', name: 'Coach', offer: 'hire_coach', most: 3, does: 'Va voir ceux qui attendent une machine : ils patientent mieux. Fait aussi rattraper un exercice à ceux qui ont trouvé une machine prise.', bonus: F(['vite', 'patient']) }),
   technician: F({ id: 'technician', name: 'Technicien', offer: 'hire_technician', most: 2, does: 'Règle les machines entre deux clients. Sur une machine bien réglée, la séance finit plus vite et la place se libère.', bonus: F(['vite', 'precis']) }),
 });
-// Places dans l'équipe : quatre, plus une par parcelle achetée. Huit au plus, la borne du serveur (GL_TYCOON_STAFF_MAX).
-export const PLACES = F({ base: 4, lot: 1, most: 8 });
+// Places dans l'équipe : quatre, plus une par parcelle achetée. Dix au plus (ce que les métiers permettent en tout), la borne du serveur (GL_TYCOON_STAFF_MAX).
+export const PLACES = F({ base: 4, lot: 1, most: 10 });
 export const JOB_IDS = F(Object.keys(JOBS));
 export const BONUSES = F({
   vite: F({ id: 'vite', name: 'Plus rapide', note: 'Travaille 10 % plus vite.' }),
@@ -38,7 +38,7 @@ export const GREETED = 0.95;
 export const TRAITS = F(['Toujours à l’heure', 'Chante en travaillant', 'Connaît toutes les machines par leur prénom', 'Collectionne les bouchons de gourde', 'Raconte sa vie au distributeur', 'Range par couleur', 'Boit son café à la paille', 'Salue les plantes', 'Imite le bruit du rideau', 'A toujours un chiffon de rechange']);
 
 export const STAFF_TEXT = F({
-  closed: 'Termine d’abord la mission du premier essai offert.', taken: 'Cette personne travaille déjà ici.', jobFull: 'Ce métier est au complet.', full: 'L’équipe est au complet. Chaque parcelle achetée donne une place de plus.', max: 'L’équipe est au complet : huit personnes.', unknown: 'Personne de ce nom dans l’équipe.', noBonus: 'Aucun bonus à choisir pour l’instant.',
+  closed: 'Termine d’abord la mission du premier essai offert.', taken: 'Cette personne travaille déjà ici.', jobFull: 'Ce métier est au complet.', full: 'L’équipe est au complet. Chaque parcelle achetée donne une place de plus.', max: 'L’équipe est au complet : dix personnes.', unknown: 'Personne de ce nom dans l’équipe.', noBonus: 'Aucun bonus à choisir pour l’instant.',
   hired: '{nom} rejoint l’équipe. Salaire : {salaire} par soir.', left: '{nom} quitte l’équipe.', level: '{nom} passe niveau {n}.', levelPick: '{nom} passe niveau {n}. Choisis son bonus au PC.',
   unpaid: 'La caisse ne suffit pas pour payer {nom} ce soir. Tu ne dois rien.', off: '{nom} prend sa soirée : la caisse est trop basse. Tu ne dois rien.', refused: '{nom} n’a pas pu inscrire {client} : reviens demain, lui a-t-on dit.',
 });

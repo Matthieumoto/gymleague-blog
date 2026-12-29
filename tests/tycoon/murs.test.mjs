@@ -10,7 +10,7 @@ test('segment visé : la ligne la plus proche', () => { assert.deepEqual(W.segme
 test('éteint, avant Q08 : fermé', async () => { const g = await clubEquipe({ seed: 5 }); assert.equal(code(g.state, [0, 13, 5, MUR]), 'closed'); });
 test('refus : chacun dit pourquoi', allume(async () => {
   const g = await club(); const s = g.state;
-  for (const [seg, attendu] of [[[0, 13, 10, MUR], 'outside'], [[0, 19, 5, MUR], 'outside'], [[0, 13.5, 5, MUR], 'outside'], [[0, 1, 2, MUR], 'staff'], [[1, 6, 0, MUR], 'door'], [[1, 12, 9, MUR], 'old'], [[0, 13, 5, 7], 'outside']]) { assert.equal(code(s, seg), attendu, JSON.stringify(seg)); assert.ok(WALL_TEXT[attendu]); }
+  for (const [seg, attendu] of [[[0, 13, 10, MUR], 'outside'], [[0, 25, 5, MUR], 'outside'], [[0, 13.5, 5, MUR], 'outside'], [[0, 1, 2, MUR], 'staff'], [[1, 6, 0, MUR], 'door'], [[1, 12, 9, MUR], 'old'], [[0, 13, 5, 7], 'outside']]) { assert.equal(code(s, seg), attendu, JSON.stringify(seg)); assert.ok(WALL_TEXT[attendu]); }
   assert.equal(code(s, [0, 13, 5, MUR], { player: { x: 13.5, z: 5.1 } }), 'player'); assert.equal(code(s, [0, 13, 8, MUR]), 'ok', 'il s’appuie sur l’ancien mur'); assert.equal(code(s, [1, 12, 5, PORTE]), 'ok');
   const it = s.items.find((i) => !i.stored && !DEFS[i.def].walkable && i.x > 6); const sur = W.segmentNear({ x: it.x, z: it.z }); const r = W.validateWall(s, [...sur, MUR]); assert.equal(r.ok, false); assert.match(r.message, /\S/);
   s.visitors.x9 = { id: 'x9', state: 'walk', x: 15.5, z: 5 }; assert.equal(code(s, [0, 15, 5, MUR]), 'person'); delete s.visitors.x9;
@@ -34,7 +34,7 @@ test('retirer : libre, sauf des casiers appuyés dessus', allume(async () => {
 test('salle d’origine sans parcelle : un mur s’y pose et s’en va sans trace', allume(async () => { const g = await club([]); const s = g.state; const seg = Array.from({ length: 120 }, (_, i) => [i % 2, 6 + (i % 6), 5 + (i % 5), MUR]).find((m) => W.validateWall(s, m).ok); assert.ok(seg); assert.ok(W.setWall(s, seg).ok); assert.deepEqual(refus(suite([g.serialize()])), []); assert.ok(W.removeWall(s, seg).ok); assert.equal(s.terrain, undefined); }));
 test('poses au hasard : jamais de poste, de file ni d’accès coupé ; le serveur accepte la salle', allume(async () => {
   const g = await club(['d1', 'a1']); const s = g.state; let n = 7; const hasard = (m) => { n = (n * 16807) % 2147483647; return n % m; }; let poses = 0; const debut = performance.now();
-  for (let i = 0; i < 400; i += 1) { const seg = [hasard(2), hasard(18), hasard(20)]; if (hasard(5) === 0) W.removeWall(s, seg); else if (W.setWall(s, [...seg, hasard(4) ? MUR : PORTE]).ok) poses += 1; }
+  for (let i = 0; i < 400; i += 1) { const seg = [hasard(2), hasard(24), hasard(20)]; if (hasard(5) === 0) W.removeWall(s, seg); else if (W.setWall(s, [...seg, hasard(4) ? MUR : PORTE]).ok) poses += 1; }
   const ms = (performance.now() - debut) / 400; assert.ok(poses > 60, `${poses} poses`); assert.ok(ms < 60, `${ms.toFixed(1)} ms par essai`); assert.equal(G.stationIssue(s.items, siteOf(s)), null); assert.ok(G.queueReach(s.items, siteOf(s)).every(Boolean));
   const site = siteOf(s); const { seen } = G.accessFor(s.items, G.narrowed(s.items, site), site); const grid = G.playerGrid(s.items, [], { site }); let perdu = 0; for (let k = 0; k < grid.blocked.length; k += 1) if (!grid.blocked[k] && !seen[k] && k % grid.cols >= 48) perdu += 1; assert.ok(perdu < 60, `${perdu} cases perdues dans l’annexe`);
   assert.deepEqual(refus(suite([g.serialize()])), []);

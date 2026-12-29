@@ -1,7 +1,8 @@
 // Parcelles : ce qu'on peut acheter, l'achat, et la lecture du bloc terrain d'une sauvegarde. Règles pures. La géométrie est dans sim/terrain.js.
 // Miroir de includes/games_tycoon_terrain.php. Le bloc est remplacé à chaque changement, jamais modifié : sim/terrain.js garde le site par bloc.
 import { OFFERS } from '../data/catalog.js';
-import { LOTS, PARCELS, TERRAIN, TERRAIN_TEXT, TERRAIN_V, WALL } from '../data/terrain.js';
+import { LOTS, PARCELS, TERRAIN, TERRAIN_TEXT, TERRAIN_V, WALL, areaOf } from '../data/terrain.js';
+import { fmt } from '../data/texts.js';
 import { buyOffer } from './state.js';
 
 const F = Object.freeze;
@@ -12,7 +13,7 @@ export const terrainOpen = (state) => TERRAIN.on && Boolean(state.quests.done.Q0
 
 // Prochaine offre, ou null quand tout est à lui.
 export const nextParcel = (state) => { const id = PARCELS[lotsOf(state).length]; return id ? OFFERS[id] : null; };
-// Les quatre parcelles : [{ id, name, x0, x1, z0, z1, owned, ready }] ; ready : à vendre maintenant.
+// Toutes les parcelles : [{ id, name, x0, x1, z0, z1, owned, ready }] ; ready : à vendre maintenant.
 export function lotList(state) {
   const owned = lotsOf(state); return Object.values(LOTS).map((l) => F({ ...l, owned: owned.includes(l.id), ready: !owned.includes(l.id) && nextTo(owned, l) }));
 }
@@ -24,7 +25,7 @@ export function buyParcel(state, lotId, { requestId = null } = {}) {
   if (!nextTo(owned, lot)) return refuse('far');
   const r = buyOffer(state, nextParcel(state).id, { requestId }); if (!r.ok || r.duplicate) return r;
   state.terrain = { v: TERRAIN_V, lots: [...owned, lot.id], murs: state.terrain?.murs ?? [] };
-  return { ok: true, id: lot.id, message: TERRAIN_TEXT.bought.replace('{nom}', lot.name) };
+  return { ok: true, id: lot.id, message: fmt(TERRAIN_TEXT.bought, { nom: lot.name, m2: areaOf(lot) }) };
 }
 
 // --- Bloc lu dans une sauvegarde : les règles du serveur (gl_games_tycoon_terrain) ---------------------------------------------------

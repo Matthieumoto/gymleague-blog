@@ -14,7 +14,7 @@ const AGAIN = 2.4;                   // s entre deux gestes
 const DESK = Object.freeze({ x: 3.03, z: 1.775, heading: Math.PI / 2 });      // contre le comptoir, mains à plat (HANDS, fp/stance.js) : le joueur passe derrière lui
 const REST = Object.freeze([[4.4, 4.2], [5.4, 4.4], [6.4, 4], [7.4, 3], [6.4, 1.8]].map(([x, z]) => Object.freeze({ x, z })));      // où l'agent attend, première place libre
 const DOORSIDE = Object.freeze({ x: 5.05, z: 0.35 });      // à côté de la porte : aucune pose n'y est permise. Le second caissier s'y tient ; sans lui, elle dépanne une personne
-const MORE = Object.freeze([[8.4, 1.6], [5.4, 3], [8.4, 3.4], [9.6, 2.4], [7.4, 5], [13.5, 2], [13.5, 7]].map(([x, z]) => Object.freeze({ x, z })));      // et les suivants, chacun la sienne
+const MORE = Object.freeze([[8.4, 1.6], [5.4, 3], [8.4, 3.4], [9.6, 2.4], [7.4, 5], [13.5, 2], [13.5, 7], [15.5, 2], [15.5, 7]].map(([x, z]) => Object.freeze({ x, z })));      // et les suivants, chacun la sienne
 const BESIDE = 0.75;                 // m entre le coach et son client
 const DOOR_DUTY = Object.freeze({ ...DOORSIDE, heading: 0.6 });
 const GIRTH = APART - PLAYER.radius;                       // m : demi-côté d'une personne debout pour la grille du joueur

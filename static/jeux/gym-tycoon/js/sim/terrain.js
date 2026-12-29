@@ -60,6 +60,10 @@ export function siteOf(state) {
 
 // --- Dedans ----------------------------------------------------------------------------------------------------------------------
 export const lotAt = (site, x, z) => site.lots.find((l) => x >= l.x0 && x < l.x1 && z >= l.z0 && z < l.z1) ?? null;
+// Lu une fois par site, un site ne change jamais : cases de la grille dans une parcelle (1) ou non (0), et murs qui arrêtent quelqu'un debout.
+const once = (read) => { const kept = new WeakMap(); return (site) => { if (!kept.has(site)) kept.set(site, read(site)); return kept.get(site); }; };
+export const cellsInside = once(({ lots, cols, rows }) => { const inside = new Uint8Array(cols * rows); for (const l of lots) for (let r = cells(l.z0); r < cells(l.z1); r += 1) inside.fill(1, r * cols + cells(l.x0), r * cols + cells(l.x1)); return inside; });
+export const lowWalls = once((site) => F(site.walls.filter((w) => w.y0 < CFG.player.height)));
 const shared = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0));
 // Une boîte tient dans la salle, à cheval sur deux parcelles ou non.
 export function insideSite(site, r) {

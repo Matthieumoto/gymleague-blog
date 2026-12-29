@@ -4,7 +4,7 @@ import { S } from './helpers.mjs';
 const { roomsOf, kindOf } = await S('sim/rooms.js');
 const murs = (porte = true) => [1, 2, 3, 4, 5, 6].map((z) => [1, 12, z, 0]).concat(porte ? [[1, 12, 7, 1]] : []); const salle = (m, ...defs) => ({ terrain: { v: 1, lots: ['d1'], murs: m }, items: defs.map((def, i) => ({ id: `i${i}`, def, x: 13.5 + i, z: 4.5, rot: 0, stored: false })) });
 test('pièces : aucune sans mur, une avec une porte, plus rien si un mur s’ouvre', () => {
-  assert.deepEqual(roomsOf({ items: [] }), []); assert.deepEqual(roomsOf(salle(murs(false))), []); const [r, ...reste] = roomsOf(salle(murs())); assert.equal(reste.length, 0); assert.equal(r.area, 60); assert.equal(r.kind, 'empty'); assert.ok(r.x > 14 && r.x < 16 && r.z > 4 && r.z < 6);
+  assert.deepEqual(roomsOf({ items: [] }), []); assert.deepEqual(roomsOf(salle(murs(false))), []); const [r, ...reste] = roomsOf(salle(murs())); assert.equal(reste.length, 0); assert.equal(r.area, 120); assert.equal(r.kind, 'empty'); assert.ok(r.x > 17 && r.x < 19 && r.z > 4 && r.z < 6);
   assert.equal(roomsOf(salle(murs().slice(1))).length, 0);
 });
 test('noms : vestiaire, cardio, musculation, toilettes ; un carton en réserve ne compte pas', () => {
