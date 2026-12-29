@@ -100,6 +100,7 @@ body.hushed :is(.goal-card, .fp-status, .fp-waiting, .fp-tool) { opacity: 0; tra
 
 /* La barre de pose tient tout le bas d'un petit écran : la liste « En attente » passe au-dessus d'elle. */
 .fp-hud:has(.fp-place:not([hidden])) .fp-waiting { bottom: calc(var(--marge) + 4.75rem); }
+body:has(#build-bar:not([hidden])) .fp-waiting { visibility: hidden; }      /* on construit, le temps est arrêté : la consigne passe devant */
 
 /* Sous-titres des sons, en bas au centre ; au-dessus de la barre pendant une pose. */
 .fp-captions { position: absolute; left: 50%; bottom: var(--marge); display: flex; flex-direction: column; align-items: center; gap: .375rem; transform: translateX(-50%); max-width: calc(100vw - 2 * var(--marge)); }

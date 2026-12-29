@@ -58,3 +58,7 @@ test('aperçu : quatre côtés pour une pièce, un seul pour un mur, rien en pre
   const THREE = await import('three'); const { createPlacedWalls } = await S('ui/walls.js'); const { Game } = await S('game.js'); const world = new THREE.Group(); const w = createPlacedWalls({ plan: Game.fresh().plan(), pbr: null, power: { value: 1 }, dust: null, batch: { add() {}, remove() {} }, world, plain: new THREE.MeshStandardMaterial(), flat: 1.1 });
   const vus = () => world.children.filter((m) => m.name === 'mur-vise' && m.visible); const rect = { x0: 15, x1: 20, z0: 3, z1: 7 }; w.preview(rect, true); assert.equal(vus().length, 0); w.setView('plan'); w.preview(rect, true); assert.equal(vus().length, 4); w.preview([0, 15, 3], false); assert.equal(vus().length, 1); w.preview(null); assert.equal(vus().length, 0); w.dispose(); assert.equal(world.children.length, 0);
 });
+test('construire : la liste « En attente » ne couvre pas la consigne de l’outil', async () => {
+  const { readFileSync } = await import('node:fs'); const css = readFileSync(new URL('../../static/jeux/gym-tycoon/js/fp/hud.css', import.meta.url), 'utf8');
+  assert.match(css, /body:has\(#build-bar:not\(\[hidden\]\)\) \.fp-waiting \{ visibility: hidden; \}/);
+});
