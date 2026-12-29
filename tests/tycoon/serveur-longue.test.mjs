@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { S, clubEquipe, ouvrirParFacade } from './helpers.mjs';
+import { S, clubEquipe, ouvrirParFacade, lire } from './helpers.mjs';
 import { juger, constantes } from './helpers/serveur.mjs';
 
 const SEC = 1000; const banc = (g) => g.state.items.find((i) => i.def === 'bench' && !i.stored)?.id;
@@ -54,11 +54,11 @@ test('partie neuve : la vraie validation du serveur admet la création puis chaq
 });
 
 test('partie commencée avant : reprise au jour 20, blocs ajoutés, cadeaux du lendemain, dix jours de plus, puis l’ancien jeu qui la rouvre', async () => {
-  const { Game, devFastForward } = await S('game.js'); const v = await clubEquipe({ seed: 5 }); v.state.longue = null; v.state.body = null; devFastForward(v.state, 20); const vieille = JSON.parse(v.serialize()); delete vieille.longue; assert.equal(vieille.ledger.some((e) => e.type === 'gift'), false);
+  const { Game, devFastForward } = await S('game.js'); const v = await clubEquipe({ seed: 5 }); v.state.longue = null; v.state.body = null; devFastForward(v.state, 20); const vieille = lire(v.serialize()); delete vieille.longue; assert.equal(vieille.ledger.some((e) => e.type === 'gift'), false);
   const envois = [{ sorte: 'base', etat: JSON.stringify(vieille) }, { sorte: 'envoi', etat: JSON.stringify(vieille) }]; const g = Game.restore(JSON.stringify(vieille), { dev: true }); envois.push({ sorte: 'envoi', etat: g.serialize() }); envois.partie = 20 * 200 * SEC;
   suivre(g, envois, 10); assert.deepEqual(refus(envois), []); assert.ok(g.reputation().level >= 9); assert.ok(banc(g));
   // L'ancien jeu garde les blocs qu'il ne connaît pas et les renvoie tels quels : rien ne le bloque.
-  const ancien = JSON.parse(g.serialize()); const { salle } = ancien.longue; const suite = await (async () => { const h = Game.restore(JSON.stringify(ancien), { dev: true }); devFastForward(h.state, h.state.day + 2); return JSON.parse(h.serialize()); })();
+  const ancien = lire(g.serialize()); const { salle } = ancien.longue; const suite = await (async () => { const h = Game.restore(JSON.stringify(ancien), { dev: true }); devFastForward(h.state, h.state.day + 2); return lire(h.serialize()); })();
   const garde = { ...suite, body: ancien.body, longue: { ...ancien.longue, salle }, ledger: suite.ledger.filter((e) => e.type !== 'gift' || ancien.ledger.some((x) => x.id === e.id)) }; garde.inventory = suite.inventory.filter((i) => i.offer !== null || ancien.inventory.some((x) => x.uid === i.uid));
   assert.deepEqual(refus([{ sorte: 'base', etat: JSON.stringify(ancien) }, { sorte: 'envoi', etat: JSON.stringify(garde) }]), []);
 });

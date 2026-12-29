@@ -4,7 +4,7 @@ import { DEFS, OFFERS } from './data/catalog.js'; import { teamView, hire, relea
 import { SCRIPTED } from './data/people.js';
 import { createState, loadState, buyOffer, moveBlock, placeItem, pickUpItem, sellItem, repairItem, repairWithoutBreakdowns, normalizeDemo, replaceOldNeeds, drainEvents, cashFromLedger } from './sim/state.js';
 import { migrate } from './sim/migrate.js';
-import { BOOKS, closeMonths } from './sim/books.js'; import { CARDS, shortCards } from './sim/cards.js'; import { clearPaths, storeMisplaced, NO_RELAYOUT } from './sim/relayout.js'; import { demoDeal, keepDemo } from './sim/demo.js';
+import { BOOKS, closeMonths } from './sim/books.js'; import { packState } from './sim/pack.js'; import { clearPaths, storeMisplaced, NO_RELAYOUT } from './sim/relayout.js'; import { demoDeal, keepDemo } from './sim/demo.js';
 import { beginDay, tick, closeDay, nextDay, proposeTrial, compareReturn } from './sim/day.js';
 import { boardOf, swapGoal } from './sim/goals.js';
 import { serve, intervene, counterInfo } from './sim/counter.js';
@@ -82,7 +82,7 @@ export class Game {
     return g;
   }
   // La file d'évènements à afficher est transitoire : jamais écrite dans la sauvegarde.
-  serialize() { const { pendingEvents: _transitoire, ...saved } = this.state; return JSON.stringify({ ...saved, people: CARDS.on ? shortCards(this.state) : saved.people }); }
+  serialize() { const { pendingEvents: _transitoire, ...saved } = this.state; return JSON.stringify(packState(saved)); }
 
   on(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
   notify(kind = 'change') { this.dirty = true; if (kind !== 'tick') this.scout.forget(); for (const fn of this.listeners) fn(kind, this); }

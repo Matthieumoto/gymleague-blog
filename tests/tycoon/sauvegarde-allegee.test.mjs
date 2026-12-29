@@ -73,8 +73,8 @@ test('clôture : l’étiquette d’un vieil avis ne change pas, la mission d’
   const h = await clubEquipe({ seed: 5 }); h.devSkipTo(50); closeMonths(h.state, 50); assert.ok(h.state.books); assert.notEqual(h.state.quests.flags.boughtLater, true);
 });
 
-test('réglages en ligne : les mois se ferment, les fiches restent entières, et le vrai serveur accepte cent jours avec objets de confort', async () => {
-  const [{ BOOKS }, { CARDS }, { LOT1 }, { firstSpot }] = await Promise.all(['sim/books.js', 'sim/cards.js', 'data/lot1.js', 'sim/goals.js'].map(S)); assert.deepEqual([BOOKS.on, CARDS.on, LOT1.on], [true, false, true]);
+test('réglages en ligne : les mois se ferment, la sauvegarde s’écrit serrée, et le vrai serveur accepte cent jours avec objets de confort', async () => {
+  const [{ BOOKS }, { CARDS }, { LOT1 }, { firstSpot }] = await Promise.all(['sim/books.js', 'sim/cards.js', 'data/lot1.js', 'sim/goals.js'].map(S)); assert.deepEqual([BOOKS.on, CARDS.on, LOT1.on], [true, true, true]);
   const g = await clubEquipe({ seed: 1812 }); g.state.flags.catalogOpen = true; const etats = [g.serialize()]; const envies = ['vending_buy', 'water_fountain_buy', 'bin_buy'];
   for (let j = 6; j <= 101; j += 5) { g.devSkipTo(j); const o = envies.length && g.buy(envies[0], `e${j}`).ok ? envies.shift() : null; if (o) { const inv = g.state.inventory.at(-1); assert.ok(g.place({ uid: inv.uid, ...firstSpot(g.state, inv.def) }).ok, o); } etats.push(g.serialize()); }
   assert.deepEqual(envies, []); assert.equal(g.state.books.through, 60); assert.ok(g.state.books.byType.vending > 0, 'recettes du distributeur au bilan'); assert.deepEqual(refus(suite(etats)), []);

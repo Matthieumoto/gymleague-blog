@@ -3,7 +3,7 @@
 // garde la vente directe. Les phrases sont choisies par l'identité de la visite, jamais par l'aléa sauvegardé.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { S, etatApresQ03, clubEquipe } from './helpers.mjs';
+import { S, etatApresQ03, clubEquipe, lire } from './helpers.mjs';
 
 const H = (h, m = 0) => h * 3600 + m * 60;
 const CASIERS = ['lockers', 11.75, 5, 1];
@@ -188,7 +188,7 @@ test('R8 : chaque besoin de chaque client peut être rempli par une offre du cat
 });
 test('R8 : un client hybride d’une ancienne partie ne demande plus de rameur, lot 1 éteint ou allumé ; une envie de rameur, elle, reste', async (t) => {
   const { LOT1 } = await S('data/lot1.js'); t.after(() => { LOT1.on = true; });
-  const { Game } = await S('game.js'); const { ARCHETYPES } = await S('data/people.js'); const g = await clubEquipe(); g.devSkipTo(3); const s = JSON.parse(g.serialize()); const [id] = Object.keys(s.people);
+  const { Game } = await S('game.js'); const { ARCHETYPES } = await S('data/people.js'); const g = await clubEquipe(); g.devSkipTo(3); const s = lire(g.serialize()); const [id] = Object.keys(s.people);
   s.people[id].steps = [{ need: 'run', min: 10, alts: { bike: 0.75 } }, { need: 'rower', min: 8 }, { need: 'carry', min: 10, required: true }];
   const allume = Game.restore(JSON.stringify(s), { dev: true }).state.people[id].steps; assert.deepEqual(allume, ARCHETYPES.hybrid.steps.map((x) => ({ ...x })));
   const { WISHES } = await S('data/people.js'); const envie = JSON.parse(JSON.stringify(s)); envie.people[id].steps[1] = { ...WISHES.hybrid.step }; assert.deepEqual(Game.restore(JSON.stringify(envie), { dev: true }).state.people[id].steps, envie.people[id].steps); LOT1.on = false;

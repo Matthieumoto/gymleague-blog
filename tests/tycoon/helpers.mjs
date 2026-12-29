@@ -1,5 +1,8 @@
 // Aides communes aux tests de la simulation Gym Tycoon.
 export const S = (p) => import(new URL(`../../static/jeux/gym-tycoon/js/${p}`, import.meta.url).href);
+// Une sauvegarde sous sa forme entière, pour lire ses fiches, visites, contrats et écritures (elle s'écrit serrée : sim/pack.js).
+const { unpackState } = await S('sim/pack.js');
+export const lire = (json) => unpackState(JSON.parse(json));
 
 // Ménage de la salle abandonnée (étapes « sheets » et « room » de Q01), zone par zone, par la vraie commande : sur un état, ou par la façade.
 export async function salleNettoyee(state) {

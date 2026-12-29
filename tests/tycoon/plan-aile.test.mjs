@@ -2,7 +2,7 @@
 // (interrupteur au bureau, vanne dans la réserve), file dans la salle, borne de badge, clients au comptoir face au joueur.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { S, scene, etatApresQ03, firstEvening, salleNettoyee } from './helpers.mjs';
+import { S, scene, etatApresQ03, firstEvening, salleNettoyee, lire } from './helpers.mjs';
 
 const geo = () => S('sim/geometry.js');
 const EVENING = [['bench', 3, 5, 0], ['dumbbell_rack', 8, 6, 0], ['lockers', 11.75, 5, 1], ['wc', 1.5, 8, 0]];
@@ -249,7 +249,7 @@ test('soldes : la première soirée garde 386, 344 et 218 €, arrêt à la born
 // Poses que l'ancien plan acceptait : casiers contre la façade à gauche (là où est le bureau), banc devant l'accueil ;
 // clients dans l'ancienne file, le long de la façade.
 async function partieDavant() {
-  const g = await etatApresQ03(); const s = JSON.parse(g.serialize());
+  const g = await etatApresQ03(); const s = lire(g.serialize());
   Object.assign(s.items.find((i) => i.def === 'lockers'), { x: 1, z: 0.25, rot: 0 });
   Object.assign(s.items.find((i) => i.def === 'bench'), { x: 5.25, z: 2.5, rot: 0 });
   const dehors = s.items.find((i) => i.def === 'wc'); Object.assign(dehors, { x: 1, z: 8, rot: 0 });
@@ -273,7 +273,7 @@ test('ancienne partie : un client dans l’ancienne file (bureau d’aujourd’h
   const { Game } = await S('game.js'); const g = await geo();
   const live = await etatApresQ03();
   for (let i = 0; i < 20000 && live.atCounter().length < 1; i += 1) live.advance(1 / 6);
-  const v0 = live.atCounter()[0]; const s = JSON.parse(live.serialize());
+  const v0 = live.atCounter()[0]; const s = lire(live.serialize());
   Object.assign(s.visitors[v0.id], { x: 0.65, z: 0.9, path: [{ x: 1.35, z: 0.9 }, { x: 0.65, z: 0.9 }], pathI: 1 });
   s.visits[v0.id] = s.visitors[v0.id];
   const r = Game.restore(JSON.stringify(s), { dev: true }); const v = r.state.visitors[v0.id];

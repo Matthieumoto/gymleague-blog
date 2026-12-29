@@ -3,12 +3,12 @@
 // Rien de nouveau dans la sauvegarde : la vérification est refaite à chaque chargement (une disposition valide ne bouge pas).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { S, etatApresQ03 } from './helpers.mjs';
+import { S, etatApresQ03, lire } from './helpers.mjs';
 
 const placed = (s) => s.items.filter((i) => !i.stored).map((i) => `${i.def}@${i.x},${i.z},${i.rot}`).sort();
 // Sauvegarde d'avant J1a : la pose de la première soirée, puis des objets déplacés là où l'ancien plan les acceptait.
 async function ancienneSauvegarde(edit) {
-  const g = await etatApresQ03(); const s = JSON.parse(g.serialize());
+  const g = await etatApresQ03(); const s = lire(g.serialize());
   edit(s);
   return JSON.stringify(s);
 }
@@ -108,7 +108,7 @@ test('chargement : une partie du plan actuel garde ses chemins, au point près',
   for (let i = 0; i < 9000 && s.phase !== 'closed'; i += 1) {
     day.tick(s, 1); if (i % 11 || !Object.values(s.visitors).some((v) => v.path?.length)) continue;
     const json = g.serialize(); const back = Game.restore(json, { dev: true }); seen += 1;
-    assert.deepEqual(JSON.parse(back.serialize()).visitors, JSON.parse(json).visitors, `à ${s.t}`);
+    assert.deepEqual(lire(back.serialize()).visitors, lire(json).visitors, `à ${s.t}`);
   }
   assert.ok(seen > 50, `${seen} sauvegardes`);
 });

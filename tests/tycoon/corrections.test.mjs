@@ -1,7 +1,7 @@
 // Non-régression des corrections de la simulation : revente, pannes, renouvellement à demander, WC fermés, rangement, essai.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { S, scene, firstEvening, etatApresQ03, clubEquipe } from './helpers.mjs';
+import { S, scene, firstEvening, etatApresQ03, clubEquipe, lire } from './helpers.mjs';
 
 const LK = ['lockers', 11.75, 5, 1];
 const banc = (id, extra = {}) => ({ id, steps: [{ need: 'bench', min: 12, required: true }], ...extra });
@@ -102,13 +102,13 @@ test('§4 démonstration sans drapeau (ancienne sauvegarde) : jamais revendue, r
 test('§4 démonstration sans drapeau : normalisée au chargement (demo: true) le jour de l’achat, reprise au chargement si sa clôture est passée', async () => {
   const { Game } = await S('game.js');
   const { g } = await demoSansDrapeau();
-  const s = JSON.parse(g.serialize());
+  const s = lire(g.serialize());
   const r = Game.restore(JSON.stringify(s), { dev: true });
   const t = r.state.items.find((i) => i.def === 'treadmill');
   assert.equal(t.demo, true, 'offre treadmill_demo ⇒ demo: true');
   assert.equal(r.sell(t.id).ok, false);
   // Sauvegarde abîmée par l'ancien défaut : le tapis a survécu à la clôture (jour suivant, achat d'un jour passé).
-  const vieux = JSON.parse(g.serialize());
+  const vieux = lire(g.serialize());
   vieux.day = 2; vieux.closedDays = [1];
   const r2 = Game.restore(JSON.stringify(vieux), { dev: true });
   assert.equal([...r2.state.items, ...r2.state.inventory].some((i) => i.def === 'treadmill'), false, 'contrat §4 règle 15 : la démonstration n’existe que le jour de son achat');
@@ -134,7 +134,7 @@ test('(a) pannes désactivées par défaut : une machine usée à fond reste en 
 test('(a) pannes désactivées : une machine restée en panne dans une sauvegarde est remise en service au chargement', async () => {
   const { Game } = await S('game.js');
   const g = await clubEquipe(); g.devSkipTo(2);
-  const s = JSON.parse(g.serialize());
+  const s = lire(g.serialize());
   Object.assign(s.items.find((i) => i.def === 'bench'), { status: 'broken', wear: 1 });
   const r = Game.restore(JSON.stringify(s), { dev: true });
   const b = r.state.items.find((i) => i.def === 'bench');

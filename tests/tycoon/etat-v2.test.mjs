@@ -1,7 +1,7 @@
 // Contrat de l'état sauvegardé v2 (docs/jeux/etat-v2.md) : version, migration, purge, identifiants.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { S, etatApresQ03, clubEquipe } from './helpers.mjs';
+import { S, etatApresQ03, clubEquipe, lire } from './helpers.mjs';
 
 const copie = (o) => JSON.parse(JSON.stringify(o));
 const LISTE_BLANCHE = new Set('v seed rng day t phase clubName cashCents ledger items inventory orders nextUid people contracts visitors visits promises thoughts reviews calls messes queue reservations dayStats closedDays quests flags scenario eventsLog eventSeq paint nextDueDay activeMembers objective ledgerSeq layoutVersion schedule report callbacks purchaseSeq seq renov parcels body hero longue books equipe'.split(' '));
@@ -94,7 +94,7 @@ test('§1 et §5 : migrate v1 → v2 d’une partie longue : compteurs repris du
 test('§1 : migrate est idempotent et laisse une sauvegarde v2 identique', async () => {
   const { migrate } = await S('sim/migrate.js');
   const g = await clubDeTest(); g.devSkipTo(4);
-  const v2 = JSON.parse(g.serialize());
+  const v2 = lire(g.serialize());
   assert.deepEqual(migrate(v2), v2);
   assert.notEqual(migrate(v2), v2, 'une copie, jamais l’objet reçu');
   const v1 = await rabaisserEnV1(g.state);
@@ -232,7 +232,7 @@ test('quêtes : identifiant d’étape inconnu (étape renommée) — reprise sa
   const { Game } = await S('game.js'); const day = await S('sim/day.js');
   const g = await etatApresQ03();
   for (let i = 0; i < 30; i += 1) day.tick(g.state, 1);
-  const s = JSON.parse(g.serialize());
+  const s = lire(g.serialize());
   // Sauvegarde où Q03 est encore active sur une étape renommée depuis (« hours » s'appelait « horaires ») ; toutes ses conditions sont vraies.
   s.quests.active = ['Q03']; delete s.quests.done.Q03; delete s.quests.step.Q04; s.quests.step.Q03 = 'horaires';
   const r = Game.restore(JSON.stringify(s), { dev: true });
@@ -264,7 +264,7 @@ test('quêtes : étape inconnue au milieu d’une quête — reprise à la premi
 test('quêtes : quête ACTIVE d’identifiant inconnu — aucune exception, retirée de active, anomalie signalée une fois, partie lisible', async () => {
   const { Game } = await S('game.js'); const q = await S('sim/quests.js');
   const g = await etatApresQ03();
-  const s = JSON.parse(g.serialize());
+  const s = lire(g.serialize());
   s.quests.active = ['QXX', ...s.quests.active]; s.quests.step.QXX = 'etape';   // quête d'une autre version du jeu, placée en tête
   const r = Game.restore(JSON.stringify(s), { dev: true });
   assert.deepEqual(r.state.quests.active, ['Q04']);
@@ -288,7 +288,7 @@ test('quêtes : quête ACTIVE d’identifiant inconnu — aucune exception, reti
 test('quêtes : une quête inconnue SEULE ne relance pas le tutoriel aux rechargements suivants', async () => {
   const { Game } = await S('game.js');
   const g = await etatApresQ03();
-  const s = JSON.parse(g.serialize());
+  const s = lire(g.serialize());
   s.quests.active = ['QXX']; s.quests.done = {}; s.quests.step = { QXX: 'etape' };   // club avancé, seule quête d'une autre version
   const r1 = Game.restore(JSON.stringify(s), { dev: true });
   assert.deepEqual(r1.state.quests.active, []);
@@ -409,7 +409,7 @@ test('§5 : devSkipTo(365) — état borné (< 900 000 octets), caisse = registr
   assert.ok(octets(json) < TAILLE_MAX[365], `${octets(json)} octets`);
   assert.ok(g.cashCheck(), 'la caisse égale la somme du registre');
   assert.equal(new Set(g.state.ledger.map((e) => e.id)).size, g.state.ledger.length);
-  assert.deepEqual(ecartsClotures(JSON.parse(json)), []);
+  assert.deepEqual(ecartsClotures(lire(json)), []);
   const statuts = new Set(Object.values(g.state.contracts).map((c) => c.status));
   assert.deepEqual([...statuts].filter((x) => !['active', 'ask', 'ended'].includes(x)), [], '§4 règle 8 : statuts de contrat connus');
 });
@@ -421,9 +421,9 @@ test('§5 : devSkipTo(91) — état borné (< 500 000 octets), caisse = registre
   const json = g.serialize();
   assert.ok(octets(json) < TAILLE_MAX[91], `${octets(json)} octets`);
   assert.ok(g.cashCheck(), 'la caisse égale la somme du registre');
-  assert.deepEqual(ecartsClotures(JSON.parse(json)), []);
+  assert.deepEqual(ecartsClotures(lire(json)), []);
   assert.equal(new Set(g.state.ledger.map((e) => e.id)).size, g.state.ledger.length);
-  const s = JSON.parse(json);
+  const s = lire(json);
   for (const [nom, liste] of [['visites', Object.values(s.visits)], ['personnes', Object.values(s.people)], ['avis', s.reviews]]) {
     assert.equal(new Set(liste.map((x) => x.id)).size, liste.length, `${nom} : identifiants en double`);
   }
@@ -440,7 +440,7 @@ test('§5 : devSkipTo(91) — état borné (< 500 000 octets), caisse = registre
   // En pleine soirée : visiteurs présents, emploi du temps, promesses et rappels du jour.
   const day = await S('sim/day.js');
   for (let i = 0; i < 3600; i += 1) day.tick(g.state, 1);
-  const soir = JSON.parse(g.serialize());
+  const soir = lire(g.serialize());
   assert.ok(Object.keys(soir.visitors).length > 0, 'des visiteurs sont présents');
   assert.deepEqual(referencesPendantes(soir), []);
 });
@@ -464,7 +464,7 @@ function referencesPendantes(s) {
 
 test('références pendantes : le contrôle voit chaque référence cassée', async () => {
   const g = await clubDeTest(); g.devSkipTo(4);
-  const base = JSON.parse(g.serialize());
+  const base = lire(g.serialize());
   assert.deepEqual(referencesPendantes(base), []);
   const abimes = [
     (s) => { s.callbacks = [{ personId: 'p404', day: s.day, t: 0 }]; },

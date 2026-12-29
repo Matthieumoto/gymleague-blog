@@ -1,6 +1,6 @@
 // Lot 1, objets de confort (sim/comfort.js) : un effet mesurable chacun, et des écritures que le serveur accepte.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { S, clubEquipe } from './helpers.mjs'; import { copie, refus, suite } from './helpers/allegee.mjs';
+import { S, clubEquipe, lire } from './helpers.mjs'; import { copie, refus, suite } from './helpers/allegee.mjs';
 const [{ LOT1 }, { COMFORT, extraPatience, extraStay, counterPatience, dirtFactor, welcome, vendingIncome }, { OFFERS, DEFS }, { patienceOf }, { firstSpot }, { availableOffers }] = await Promise.all(['data/lot1.js', 'sim/comfort.js', 'data/catalog.js', 'sim/stations.js', 'sim/goals.js', 'sim/state.js'].map(S));
 const NEUFS = Object.values(OFFERS).filter((o) => o.lot1); const CONFORT = NEUFS.filter((o) => DEFS[o.delivers[0]].comfort);      // les machines du lot 1 : machines-lot1.test.mjs
 const regle = async (on, f) => { const avant = LOT1.on; LOT1.on = on; try { return await f(); } finally { LOT1.on = avant; } }; const allume = (f) => regle(true, f);
@@ -23,7 +23,7 @@ test('trente jours avec tous les objets : la recette tombe, rien ne se salit, le
   for (const i of s.items.filter((x) => DEFS[x.def].comfort)) assert.equal(i.dirt, 0); assert.deepEqual(refus(suite(etats)), []);
 }));
 test('le serveur refuse une recette inventée : trop grosse, sans distributeur, ou en double', () => allume(async () => {
-  const g = await club(4); const base = g.serialize(); g.devSkipTo(g.state.day + 2); const ok = JSON.parse(g.serialize()); assert.deepEqual(refus([{ sorte: 'base', etat: base }, { sorte: 'envoi', etat: JSON.stringify(ok) }]), []);
+  const g = await club(4); const base = g.serialize(); g.devSkipTo(g.state.day + 2); const ok = lire(g.serialize()); assert.deepEqual(refus([{ sorte: 'base', etat: base }, { sorte: 'envoi', etat: JSON.stringify(ok) }]), []);
   const jour = ok.closedDays.at(-1); const triche = (cents) => { const t = copie(ok); t.ledger.push({ id: `vending:bar:d${jour}`, type: 'vending', ref: 'bar', period: null, day: jour, t: 0, cents, note: '' }); t.cashCents += cents; return JSON.stringify(t); };
   for (const c of [40, 1200, 50000]) assert.equal(refus([{ sorte: 'base', etat: base }, { sorte: 'envoi', etat: triche(c) }]).length, 1, `${c}`);
 }));

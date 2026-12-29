@@ -3,7 +3,7 @@
 import { sansCloture } from './helpers/allegee.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { S, firstEvening, etatApresQ03, clubEquipe, menage } from './helpers.mjs';
+import { S, firstEvening, etatApresQ03, clubEquipe, menage, lire } from './helpers.mjs';
 
 const numero = (id) => Number(/(\d+)$/.exec(id)?.[1] ?? 0);
 
@@ -289,7 +289,7 @@ test('§4 règle 10 : une sauvegarde aux contrats d’ancienne forme (askedDay, 
   const { Game } = await S('game.js');
   const g = await clubEquipe();
   g.devSkipTo(2);
-  const s = JSON.parse(g.serialize());
+  const s = lire(g.serialize());
   const [id] = Object.keys(s.contracts);
   const c = s.contracts[id];
   Object.assign(c, { status: 'cancelling', cancelAt: 31, reason: 'price', askedDay: 1 });

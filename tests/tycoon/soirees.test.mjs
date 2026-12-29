@@ -3,7 +3,7 @@
 // vide, « Reporter » qui fait vraiment revenir, durée réelle minimale d'une journée (le serveur en refuse plus d'une par 120 s).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { S, etatApresQ03, clubEquipe, scene } from './helpers.mjs';
+import { S, etatApresQ03, clubEquipe, scene, lire } from './helpers.mjs';
 
 const H = (h, m = 0) => h * 3600 + m * 60;
 const LEAK = ['leak_close', 'leak_clean', 'leak_open'];
@@ -200,7 +200,7 @@ test('R7 : un essai déjà prévu le même jour n’est pas doublé par un repor
 
 // Emploi du temps de l'ancienne règle : arrivées de 17 h à 19 h, portes fermées à 20 h.
 async function anciennePartie(t, phase = 'open') {
-  const { Game } = await S('game.js'); const g = await clubAuJour(4); const s = copie(JSON.parse(g.serialize()));
+  const { Game } = await S('game.js'); const g = await clubAuJour(4); const s = copie(lire(g.serialize()));
   s.schedule.forEach((a, i) => { a.t = H(17) + i * 1500; }); s.schedule = s.schedule.filter((a) => a.t > t); s.t = t; s.phase = phase;
   return Game.restore(JSON.stringify(s), { dev: true });
 }
@@ -232,7 +232,7 @@ test('aucun champ nouveau dans la sauvegarde : premier niveau, visites, personne
   const g = await etatApresQ03(); const s = g.state; const drapeaux = new Set();
   jouerSoir(g, { rideau: false, fin: () => Boolean(g.waitingDecision()) }); g.intervene(g.waitingDecision().id, 'defer');
   const verifier = (ou) => {
-    const j = JSON.parse(g.serialize()); const inconnus = (o, permis) => Object.keys(o).filter((k) => !permis.has(k));
+    const j = lire(g.serialize()); const inconnus = (o, permis) => Object.keys(o).filter((k) => !permis.has(k));
     assert.deepEqual(inconnus(j, CHAMPS), [], ou);
     for (const v of Object.values(j.visits)) assert.deepEqual(inconnus(v, CHAMPS_VISITE), [], `${ou} : visite ${v.id}`);
     for (const p of Object.values(j.people)) assert.deepEqual(inconnus(p, CHAMPS_PERSONNE), [], `${ou} : ${p.id}`);

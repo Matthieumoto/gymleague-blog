@@ -1,13 +1,13 @@
 // La réputation de la salle (règles R6 à R9) : points, niveaux, cadeaux, curieux, reprise des parties commencées avant. Aucun rendu.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { S, clubEquipe, etatApresQ03, scene } from './helpers.mjs';
+import { S, clubEquipe, etatApresQ03, scene, lire } from './helpers.mjs';
 
 const copie = (o) => JSON.parse(JSON.stringify(o));
 const banc = (g) => g.state.items.find((i) => i.def === 'bench' && !i.stored).id;
 const serie = (g, id) => { assert.equal(g.startSet(id).ok, true); let r; for (let i = 0; i < 8; i += 1) r = g.rep(1); return r.end; };
 // Partie d'avant ce chantier : la même, sans les deux blocs.
-const avant = (g) => { const s = JSON.parse(g.serialize()); s.body = null; delete s.longue; return s; };
+const avant = (g) => { const s = lire(g.serialize()); s.body = null; delete s.longue; return s; };
 
 test('données : quarante seuils croissants, douze cadeaux écrits, un prénom de plus au-delà, références du catalogue', async () => {
   const d = await S('data/reputation.js'); const { DEFS } = await S('data/catalog.js'); assert.equal(d.FRISE.length, 40); assert.ok(d.FRISE.every((p, i) => i === 0 || p > d.FRISE[i - 1])); assert.equal(d.GIFTS.length, 12); assert.deepEqual(d.GIFTS.map((g) => g.n), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);

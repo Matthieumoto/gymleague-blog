@@ -2,8 +2,8 @@
 // rien ne change dans le déroulé. Une fiche d'avant, complète, est lue telle quelle.
 // MODELS est une copie figée : si les types de clients changent (data/people.js), les fiches déjà écrites se relisent quand même à l'identique.
 const F = Object.freeze;
-export const CARDS = { on: false };      // écriture des fiches courtes ; la lecture marche toujours
-const CARD = 1;                         // version du modèle, écrite sur la fiche (`m`)
+export const CARDS = { on: true };       // écriture de la sauvegarde serrée (sim/pack.js) ; la lecture marche toujours, réglage éteint compris
+const CARD = 1;                         // fiches courtes `m: 1`, première forme allégée : encore lues, plus écrites
 const step = (need, min, required, alts) => ({ need, min, ...(required ? { required } : {}), ...(alts ? { alts } : {}) });
 const MODELS = F({
   runner: [45, 8, true, false, [step('run', 20, true, { bike: 0.75 })]],
@@ -13,13 +13,13 @@ const MODELS = F({
   hybrid: [50, 7, true, true, [step('run', 10, false, { bike: 0.75 }), step('dumbbells', 8, false, { kettlebells: 0.75 }), step('carry', 10, true)]],
   carry: [45, 8, true, false, [step('carry', 15, true, { kettlebells: 0.75, dumbbells: 0.75 })]],
 });
-function modelOf(archetype) {
+export function modelOf(archetype) {
   if (!Object.hasOwn(MODELS, archetype ?? '')) return null;
   const [limitMin, patienceMin, acceptAlt, rotate, steps] = MODELS[archetype];
   return { id: null, name: null, limitMin, patienceMin, refMin: 12, acceptAlt, rotate, budgetCents: 4500, fidelity: 'moyen', writes: false, steps: structuredClone(steps), status: 'prospect', contractId: null,
     memory: 70, causes: [], thoughts: [], visits: [], archetype, motiveOpen: null, fixedVerified: false, freq: 8 };
 }
-const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
+export const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 // Une fiche sans type, ou à qui un champ du modèle manque, reste entière.
 function short(p) {
@@ -28,7 +28,8 @@ function short(p) {
   return { m: CARD, ...Object.fromEntries(kept) };
 }
 // Faux si une fiche vient d'un modèle que ce jeu ne connaît pas : rien ne doit s'ouvrir (sim/migrate.js).
-export const knownCards = (people) => Object.values(people ?? {}).every((p) => p?.m === undefined || (p.m === CARD && Object.hasOwn(MODELS, p.archetype ?? '')));
+export const knownModel = (archetype) => Object.hasOwn(MODELS, archetype ?? '');
+export const knownCards = (people) => Object.entries(people ?? {}).every(([id, p]) => id === 'm' || p?.m === undefined || (p.m === CARD && knownModel(p.archetype)));
 export function shortCards(state) {
   return Object.fromEntries(Object.entries(state.people ?? {}).map(([id, p]) => [id, short(p)]));
 }

@@ -75,7 +75,7 @@ export function keptPeople(state, reviews, visits) {
 // Champs de déroulé d'une visite close d'un jour passé (trajet, chronologie, décision en cours) : plus rien ne les relit.
 // La comparaison de Q08, les avis et la proposition d'essai lisent programme, attente, score, causes, t0 et retryOf, qui restent.
 export const TRANSIENT_VISIT_FIELDS = Object.freeze(['x', 'z', 'path', 'pathI', 'target', 'timeline', 'decisionInfo', 'timer', 'queuedAt', 'leaveBy', 'counterWait', 'stepIdx', 'askPlayer', 'stationId']);
-const TRANSIENT = new Set(TRANSIENT_VISIT_FIELDS);
+export const TRANSIENT = new Set(TRANSIENT_VISIT_FIELDS);
 export function compactVisits(state, visits) {
   const done = (v) => v.closed && v.day < state.day && !state.visitors?.[v.id];
   return Object.fromEntries(Object.entries(visits).map(([id, v]) => [id, done(v) ? Object.fromEntries(Object.entries(v).filter(([k]) => !TRANSIENT.has(k))) : v]));

@@ -10,6 +10,7 @@ import { QUEST_BY_ID } from './quests.js';
 import { seqFromState } from './ids.js';
 import { purgeState } from './purge.js';
 import { fullCards, knownCards } from './cards.js';
+import { knownPack, unpackState } from './pack.js';
 import { BOOKS_V } from './books.js';
 
 export class SaveVersionError extends Error {
@@ -52,7 +53,7 @@ function readSave(json) {
   const src = typeof json === 'string' ? JSON.parse(json) : json;
   if (!src || typeof src !== 'object' || Array.isArray(src)) throw new SaveVersionError('Sauvegarde illisible : un objet JSON est attendu.', undefined);
   checkVersion(src.v);
-  if (!knownCards(src.people) || (src.books && src.books.v !== BOOKS_V) || (src.equipe && src.equipe.v !== STAFF_V) || (src.terrain && src.terrain.v !== TERRAIN_V) || (src.decor && src.decor.v !== DECOR_V)) throw new SaveVersionError('Sauvegarde écrite par une version plus récente du jeu : recharge la page pour mettre le jeu à jour.', SAVE_VERSION + 1);
+  if (!knownPack(src) || !knownCards(src.people) || (src.books && src.books.v !== BOOKS_V) || (src.equipe && src.equipe.v !== STAFF_V) || (src.terrain && src.terrain.v !== TERRAIN_V) || (src.decor && src.decor.v !== DECOR_V)) throw new SaveVersionError('Sauvegarde écrite par une version plus récente du jeu : recharge la page pour mettre le jeu à jour.', SAVE_VERSION + 1);
   // Abîmé, pas plus récent : l'écran « partie illisible », sauvegarde intacte (ui/account.js). Rien n'est réparé ni retiré en silence.
   if (!soundCrew(src.equipe, src.day)) throw new Error('Sauvegarde illisible : équipe invalide.');
   if (!soundTerrain(src.terrain)) throw new Error('Sauvegarde illisible : terrain invalide.');
@@ -66,7 +67,7 @@ export const readSaveVersion = (json) => readSave(json).v;
 // json : chaîne JSON ou objet. Version absente, non entière, nulle ou plus récente que le jeu : erreur explicite.
 export function migrate(json) {
   const src = readSave(json);
-  const copy = JSON.parse(JSON.stringify(src));
+  const copy = unpackState(JSON.parse(JSON.stringify(src)));
   if (copy.people) copy.people = fullCards(copy.people);
   return copy.v === SAVE_VERSION ? copy : v1ToV2(copy);
 }

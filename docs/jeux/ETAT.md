@@ -6,14 +6,15 @@ Dernière mise à jour : 29/12/2026. Branche de travail `feat/tycoon-premiere-pe
 
 
 ## Salle de rêve (branche `feat/tycoon-salle-de-reve`, 29/12/2026, pas en ligne)
-- Équilibre : équipe moins chère (8, 11, 14 € par soir) et accueil meilleur avec un caissier ; chaque parcelle attire deux curieux, chaque pièce reconnue un de plus ; parcelles à 350, 700, 1 100 et 1 600 €.
+- Équilibre : équipe moins chère (8, 11, 14 € par soir) et accueil meilleur avec un caissier ; chaque parcelle attire deux curieux, chaque pièce reconnue un de plus ; six parcelles de 120 m² à 350, 700, 1 100, 1 600, 2 200 et 2 900 €.
 - Déco (application du PC) : chaque machine ou objet en deux couleurs, murs, sol, parquet, comptoir, bureau, onze décorations à enlever ou remettre (`sim/decor.js`, `ui/tints.js`, `ui/pc/apps/deco.js`).
-- Équipe : plusieurs personnes par métier (3 agents, 2 caissiers, 3 coachs, 2 techniciens au plus), quatre places plus une par parcelle, huit au plus. Coach (180 €) : fait patienter, fait rattraper un exercice manqué faute de place. Technicien (160 €) : règle les machines, séance 25 % plus courte dessus (`sim/staff.js`, `sim/duty.js`, `data/staff.js`, `equipe-metiers.test.mjs`).
+- Équipe : plusieurs personnes par métier (3 agents, 2 caissiers, 3 coachs, 2 techniciens au plus), quatre places plus une par parcelle, dix au plus. Coach (180 €) : fait patienter, fait rattraper un exercice manqué faute de place. Technicien (160 €) : règle les machines, séance 25 % plus courte dessus (`sim/staff.js`, `sim/duty.js`, `data/staff.js`, `equipe-metiers.test.mjs`).
 - Agrandissement et murs allumés sur cette branche (`TERRAIN.on`, `TERRAIN.walls`).
 - Mesuré le 29/12, bon joueur, 4 parties de 75 jours, membres en fin de partie : caissier et agent 242, avec coach 259 ; salle agrandie 368, avec coach 375, avec technicien 392. Le technicien rapporte nettement, le coach un peu plus que son salaire. Le joueur simulé n'achète qu'une parcelle.
 - Fluidité : 60 images par seconde avec huit employés, treize clients et quatre parcelles (Mac de Matt, qualité moyenne, 1280 × 720).
+- Grande salle (30/12) : 840 m² avec six parcelles. Vue plan, bouton « Construire » : une pièce entière d'un geste (rectangle, murs et porte), ou mur par mur. Douche (85 €) : dans une pièce fermée avec casiers, les clients se changent et se douchent. Fontaine : un verre par visite. Mesuré, bon joueur, 75 jours, gain net par soir en fin de partie : 243 € sans parcelle, 417 € avec une, 716 € avec trois, 1 034 € avec six.
 - Fiche de stats : touche C, réglable (`ui/statscard.js`).
-- Mise en ligne : les fichiers du serveur d'abord (`games_tycoon.php`, `games_tycoon_equipe.php`, `games_tycoon_decor.php`), le jeu ensuite.
+- Mise en ligne : le serveur d’abord, `games_tycoon.php` en dernier de ses fichiers car il exige les autres, le jeu ensuite.
 - Tests serveur : `GL_TYCOON_JS` doit viser ce dossier, sinon la parité lit une autre copie du jeu.
 
 ## Agrandir la salle (branche `feat/tycoon-terrain`, éteint là-bas, allumé sur `feat/tycoon-salle-de-reve`)
@@ -339,7 +340,7 @@ Limite : avec cette salle et ces patiences, les gens repartent avant d'être 60 
 - Au-delà de 6 clients, la file du comptoir longe la façade devant la porte.
 - Limites connues du serveur : notées dans le dépôt privé de l’application (`docs/jeux/LIMITES-SERVEUR.md`).
 - Offres à usage unique (lots, tutoriel) contrôlées côté client seulement ; consommables omis indétectables par le serveur.
-- Sauvegarde trop lourde vers J180 dans une salle bien remplie, tant que la sauvegarde allégée reste éteinte (elle attend le serveur).
+- Six parcelles remplies : 365 jours s'enregistrent, 736 Ko au plus en soirée (`etat-v2.md`, règle 26). Le serveur doit connaître la sauvegarde serrée avant que ce jeu soit publié.
 - Aucun test HTTPS inter-origines réel avant déploiement (CORS testé par en-têtes). Images par seconde mesurées sur Mac seulement (ni ordinateur modeste ni téléphone).
 
 ## Jeu sans fin, lot 0 : codé le 24/12/2026
@@ -349,9 +350,9 @@ Limite : avec cette salle et ces patiences, les gens repartent avant d'être 60 
 | Temps accéléré | Seulement touche F tenue ; une phrase à lire le retient | oui |
 | Tapis prêté | Étiquette « PRÊTÉ », à garder ou à rendre, départ annoncé | oui |
 | Avis | Triés, filtrés, résumé « ce qui manque » avec un bouton vers l'offre ou le stock | oui |
-| Sauvegarde allégée (`sim/books.js`, `sim/cards.js`) | Une partie de 365 jours s'enregistre : 728 Ko au plus en soirée, limite 1 172 | jeu : lecture seulement, écriture éteinte ; serveur : non |
+| Sauvegarde allégée (`sim/books.js`, `sim/cards.js`) | Une partie de 365 jours s'enregistre : 728 Ko au plus en soirée, limite 1 172 | remplacée le 30/12 par la sauvegarde serrée (règle 26), pas en ligne |
 
-Mise en service de la sauvegarde allégée, dans l'ordre : le jeu qui sait lire, le serveur (accord de Matt), `BOOKS.on`, puis `CARDS.on`. Contrat : `etat-v2.md`, règle 22. Tests : `un-an`, `sauvegarde-allegee`, `avis-tries`, `casiers`.
+Mise en service, avec l'accord de Matt : le serveur d'abord, puis le jeu (`BOOKS.on` et `CARDS.on` sont allumés sur la branche). Contrat : `etat-v2.md`, règles 22 et 26. Tests : `un-an`, `sauvegarde-allegee`, `avis-tries`, `casiers`.
 
 ## Prochaine action
 Mettre en ligne le serveur avec les quatre machines et les deux embauches, puis le jeu de la branche `feat/tycoon-machines`. Ensuite, lot 2 : parcelles, murs, portes.
