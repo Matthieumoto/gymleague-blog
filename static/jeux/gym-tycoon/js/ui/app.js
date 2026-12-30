@@ -27,7 +27,7 @@ import { createGuideControl } from './guidectl.js';
 import { createRenovation } from './renovation.js';
 import { createStory, opensWithIntro } from './story.js';
 import { createProgress, progressViews } from './progress.js';
-import { bindLeave } from './leave.js';
+import { bindLeave } from './leave.js'; import { leaveFetch } from './leavefetch.js';
 import { createCurtainControl } from './curtainctl.js';
 import { createLeaveNotes } from './leavenotes.js';
 import { createAmbience } from './ambience.js';
@@ -72,7 +72,7 @@ async function boot() {
   else {
     gate('Gym Tycoon', 'Connexion à ton compte…');
     // Une sauvegarde illisible ne doit pas bloquer le chargement : écran clair, aucune partie ouverte, donc aucune écriture.
-    try { entry = await enter(createAccountApi()); } catch (err) { console.error('Gym Tycoon : partie impossible à ouvrir', err); entry = unreadableScreen(null, err); }
+    try { entry = await enter(createAccountApi({ fetchImpl: leaveFetch() })); } catch (err) { console.error('Gym Tycoon : partie impossible à ouvrir', err); entry = unreadableScreen(null, err); }
     if (entry.screen === 'version' || entry.screen === 'unreadable') return gate(entry.title, entry.text, [reload()]);
     if (entry.screen === 'login') return gate('Connecte-toi pour jouer', 'Ta partie est enregistrée sur ton compte Gym League : tu la retrouves sur n’importe quel ordinateur.', [h('a', { class: 'goal-btn', href: loginUrl('tycoon') }, 'Se connecter'), h('a', { class: 'quiet', href: registerUrl('tycoon') }, 'Créer un compte')]);
     if (entry.screen === 'closed') return gate('Pas encore ouvert', 'Gym Tycoon est en cours de test et n’est pas encore ouvert à tous. Ta connexion est bien prise en compte.', [h('a', { class: 'quiet', href: HOME_URL }, 'Mes jeux')]);
