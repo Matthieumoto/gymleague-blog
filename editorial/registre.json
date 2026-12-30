@@ -424,5 +424,34 @@
       "pmc.ncbi.nlm.nih.gov"
     ],
     "date": "2026-12-28"
+  },
+  {
+    "slug": "repos-entre-les-series",
+    "rubrique": "musculation",
+    "titre": "Temps de repos entre les séries : combien de minutes ?",
+    "date": "2026-12-30",
+    "intention": "Combien de temps dois-je me reposer entre deux séries pour progresser ?",
+    "angle": "Met les repères de l'ACSM face aux méta-analyses, puis calcule ce que chaque durée de repos coûte en minutes de séance, supersets compris.",
+    "audience": "pratiquant intermédiaire pressé par le temps (essais : jeunes hommes surtout)",
+    "mots_cles": [
+      "temps de repos entre les séries",
+      "combien de repos entre les séries",
+      "temps de repos hypertrophie",
+      "temps de repos force musculation",
+      "durée d'une séance de musculation",
+      "superset musculation gain de temps"
+    ],
+    "ce_que_le_lecteur_apprend": [
+      "Pour le muscle, une méta-analyse de 2024 (9 études) voit un petit avantage au-delà de 60 secondes de repos et pas de différence notable au-delà de 90.",
+      "Pour la force, une revue de 2018 juge plus de 2 minutes utiles chez les pratiquants entraînés, et 1 à 2 minutes suffisantes chez les débutants.",
+      "Chez 21 hommes entraînés, 3 minutes de repos ont donné plus de force et d'épaisseur de cuisse qu'une minute en 8 semaines.",
+      "Les supersets raccourcissent la séance avec des gains similaires et un effort ressenti plus élevé (méta-analyse de 2025).",
+      "Selon notre calcul, 15 séries durent 24 minutes avec 1 minute de repos et 52 minutes avec 3."
+    ],
+    "format": "guide chiffré",
+    "outil": null,
+    "sources": [
+      "doi.org"
+    ]
   }
 ]

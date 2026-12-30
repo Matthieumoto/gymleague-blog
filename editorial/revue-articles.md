@@ -361,3 +361,24 @@ Article neuf : pas de champ `updated`. Expressions de `work/monter-les-escaliers
 | Ton | OK : tutoiement, sans promesse |
 
 À revoir : études lues via leur résumé ; commentaire publié sur Paddock (2026-12-23) non lu.
+
+---
+
+## Revue SEO de « Temps de repos entre les séries : combien de minutes ? » (`repos-entre-les-series`), 2026-12-30
+
+Article neuf : pas de champ `updated`. Expressions de `work/repos-entre-les-series/seo.md`.
+
+| Expression | Décision |
+|---|---|
+| temps de repos entre les séries (principale) | gardée : titre, description, introduction, H2 |
+| force, muscle, superset, durée de séance, répétitions, chrono | gardées |
+| créatine phosphate, hormone de croissance, acide lactique | écartées : aucune source lue |
+
+| Axe | Résultat |
+|---|---|
+| Lisibilité | OK : 0 problème (`php tools/lisibilite.php`, 10,2 mots par phrase) |
+| SEO | OK : requête dans titre, description, intro, H2 ; 3 liens internes et /muscles/ ; 2 schémas SVG, 1 photo |
+| Originalité | OK : calcul de durée de séance, 2 tableaux, 2 schémas |
+| Ton | OK : tutoiement, sans promesse |
+
+À revoir : études lues via leur résumé ; photo verticale, haute à l'écran.

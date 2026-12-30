@@ -67,8 +67,8 @@ Seules les questions ont été lues : les réponses affichées par Google ne son
 | Quelle est la durée d'un cycle de musculation ? | M10 | |
 | Quel muscle se développe le plus vite ? | | |
 | Quels sont les grands principes d'entraînement ? | M02, M03 | |
-| Combien de repos entre les séries pour prendre du muscle ? *(recherche)* | M11 | |
-| Faut-il se reposer plus longtemps pour gagner en force ? *(recherche)* | M11 | |
+| Combien de repos entre les séries pour prendre du muscle ? *(recherche)* | M11 | repos-entre-les-series |
+| Faut-il se reposer plus longtemps pour gagner en force ? *(recherche)* | M11 | repos-entre-les-series |
 | Jusqu’où faut-il descendre au squat ? *(recherche)* | M01 | profondeur-du-squat |
 | Comment savoir si on a une sarcopénie ? *(recherche)* | M07 | perte-de-muscle-avec-lage |
 | Quelle force de préhension est normale selon l’âge ? *(recherche)* | M07 | |
@@ -80,6 +80,11 @@ Seules les questions ont été lues : les réponses affichées par Google ne son
 | Le squat fait-il travailler les ischio-jambiers ? *(recherche)* | M04 | |
 | Faut-il commencer par le goblet squat avant la barre ? *(recherche)* | M04 | |
 | Le squat suffit-il pour muscler les fessiers ? *(recherche)* | M06 | |
+| Faut-il descendre la charge lentement pour prendre du muscle ? *(recherche)* | M13 | |
+| Qu’est-ce que le temps sous tension en musculation ? *(recherche)* | M13 | |
+| Combien de temps doit durer une répétition ? *(recherche)* | M13 | |
+| Les supersets sont-ils utiles quand on débute ? *(recherche)* | M04 | |
+| Combien de répétitions faire quand on débute en musculation ? *(recherche)* | M04, M03 | |
 
 ## Nutrition
 

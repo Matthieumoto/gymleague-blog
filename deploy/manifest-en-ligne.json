@@ -608,8 +608,8 @@
         },
         {
             "path": "blog/index.html",
-            "sha1": "4aa235f7f3e059fedc971fc10f433fee869d2304",
-            "size": 12809
+            "sha1": "5f14f664997f8277ffaa207f349cb175f6f11dcb",
+            "size": 13400
         },
         {
             "path": "cde3016bd9920c097cbda59353eed0ae.txt",
@@ -1023,8 +1023,8 @@
         },
         {
             "path": "index.html",
-            "sha1": "d04da6c0428ad2187d3b451300a1d49d2ac10d76",
-            "size": 17493
+            "sha1": "5f633474264548d319093d27ac6e2979e3c62115",
+            "size": 17492
         },
         {
             "path": "jeu/affiche.png",
@@ -1713,8 +1713,8 @@
         },
         {
             "path": "musculation/index.html",
-            "sha1": "d688acd42ccc0d8185bf607803064198eca44502",
-            "size": 8533
+            "sha1": "82726e3c50c0cd017cf3222cc142f39b014071f5",
+            "size": 9124
         },
         {
             "path": "musculation/perte-de-muscle-avec-lage/couverture.png",
@@ -1933,8 +1933,38 @@
         },
         {
             "path": "sitemap.xml",
-            "sha1": "1e92882cf738ec6f5eabe68e76401ec2c5c97831",
-            "size": 6943
+            "sha1": "260b8452b3d6550afc224e38fe0dadab682a366c",
+            "size": 7066
+        },
+        {
+            "path": "musculation/repos-entre-les-series/chrono-salle.webp",
+            "sha1": "d0f6bf4f245098a0e827935ce1ed14c0ead781fb",
+            "size": 135038
+        },
+        {
+            "path": "musculation/repos-entre-les-series/couverture.png",
+            "sha1": "c3826375927c7f2eeed26091e1487776392db54d",
+            "size": 55265
+        },
+        {
+            "path": "musculation/repos-entre-les-series/couverture.svg",
+            "sha1": "470a634b5ce7fcdf6bac5e2bbebd3c412f962d09",
+            "size": 1123
+        },
+        {
+            "path": "musculation/repos-entre-les-series/duree-seance.svg",
+            "sha1": "947f3d20922cf1fba97c2efbbe90e2a556c31200",
+            "size": 2762
+        },
+        {
+            "path": "musculation/repos-entre-les-series/index.html",
+            "sha1": "93307665d00f3aa9394434e9dd847c9053ce7714",
+            "size": 21883
+        },
+        {
+            "path": "musculation/repos-entre-les-series/reperes-repos.svg",
+            "sha1": "1e0193be851c7420623df3ebe388b719e85f9266",
+            "size": 2902
         }
     ]
 }

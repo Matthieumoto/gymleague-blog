@@ -165,6 +165,17 @@ Dépendances : N01 après N02 ; N06, N08 et N10 après la vérification des tene
 - **Pas de chevauchement** : aucun article du registre ne traite du repos ; l'article double progression parle de charge et de répétitions, pas de récupération entre séries.
 - **Outil** : aucun
 - **Sources à vérifier** : revue systématique sur la durée de repos entre les séries (PubMed : « rest interval between sets resistance training systematic review ») ; ACSM 2009 et 2026 (déjà dans le registre, à lier).
+- **Statut** : fait (repos-entre-les-series, 2026-12-30)
+
+### M13 Tempo : à quelle vitesse faire ses répétitions ?
+- **Intention** : Faut-il descendre lentement la charge pour progresser davantage ?
+- **Angle** : Résume ce que les synthèses disent de la durée d'une répétition pour le muscle et la force, avec une façon simple de compter.
+- **Format** : mythe vs preuve
+- **Audience** : pratiquant intermédiaire qui ralentit ses répétitions
+- **Mots-clés** : tempo musculation ; vitesse des répétitions ; descente lente musculation ; temps sous tension
+- **Pas de chevauchement** : aucun article du registre ne traite de la vitesse d'exécution.
+- **Outil** : aucun
+- **Sources à vérifier** : revue systématique sur la durée des répétitions (PubMed : « repetition duration muscle hypertrophy systematic review »).
 - **Statut** : à faire
 
 ## Fitness
