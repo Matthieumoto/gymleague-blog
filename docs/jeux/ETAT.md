@@ -5,7 +5,7 @@ Dernière mise à jour : 29/12/2026. Branche de travail `feat/tycoon-premiere-pe
 **Cap (choix de Matt, 21/12/2026)** : Gym Tycoon passe entièrement en première personne, réaliste, machines modélisées par script dans Blender, ordinateur d'abord. Plan suivi : `docs/jeux/PLAN-PREMIERE-PERSONNE.md`. Contrat de l'état sauvegardé : `docs/jeux/etat-v2.md`.
 
 
-## Salle de rêve (branche `feat/tycoon-salle-de-reve`, 29/12/2026, pas en ligne)
+## Salle de rêve (branche `feat/tycoon-salle-de-reve`, en ligne depuis le 30/12/2026, `gt-19cddd16`)
 - Équilibre : équipe moins chère (8, 11, 14 € par soir) et accueil meilleur avec un caissier ; chaque parcelle attire deux curieux, chaque pièce reconnue un de plus ; six parcelles de 120 m² à 350, 700, 1 100, 1 600, 2 200 et 2 900 €.
 - Déco (application du PC) : chaque machine ou objet en deux couleurs, murs, sol, parquet, comptoir, bureau, onze décorations à enlever ou remettre (`sim/decor.js`, `ui/tints.js`, `ui/pc/apps/deco.js`).
 - Équipe : plusieurs personnes par métier (3 agents, 2 caissiers, 3 coachs, 2 techniciens au plus), quatre places plus une par parcelle, dix au plus. Coach (180 €) : fait patienter, fait rattraper un exercice manqué faute de place. Technicien (160 €) : règle les machines, séance 25 % plus courte dessus (`sim/staff.js`, `sim/duty.js`, `data/staff.js`, `equipe-metiers.test.mjs`).
@@ -350,7 +350,7 @@ Limite : avec cette salle et ces patiences, les gens repartent avant d'être 60 
 | Temps accéléré | Seulement touche F tenue ; une phrase à lire le retient | oui |
 | Tapis prêté | Étiquette « PRÊTÉ », à garder ou à rendre, départ annoncé | oui |
 | Avis | Triés, filtrés, résumé « ce qui manque » avec un bouton vers l'offre ou le stock | oui |
-| Sauvegarde allégée (`sim/books.js`, `sim/cards.js`) | Une partie de 365 jours s'enregistre : 728 Ko au plus en soirée, limite 1 172 | remplacée le 30/12 par la sauvegarde serrée (règle 26), pas en ligne |
+| Sauvegarde allégée (`sim/books.js`, `sim/cards.js`) | Une partie de 365 jours s'enregistre : 728 Ko au plus en soirée, limite 1 172 | remplacée le 30/12 par la sauvegarde serrée (règle 26), en ligne |
 
 Mise en service, avec l'accord de Matt : le serveur d'abord, puis le jeu (`BOOKS.on` et `CARDS.on` sont allumés sur la branche). Contrat : `etat-v2.md`, règles 22 et 26. Tests : `un-an`, `sauvegarde-allegee`, `avis-tries`, `casiers`.
 

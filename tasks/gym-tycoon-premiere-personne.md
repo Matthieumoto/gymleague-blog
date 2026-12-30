@@ -119,5 +119,5 @@ Le port 8765 est pris par une autre appli : garder 8791 pour les tests serveur.
 - Fait : équilibrage de l'équipe et des parcelles, application Déco, couleurs qui suivent un objet rangé puis reposé, fiche de stats (touche C), plusieurs employés par métier, coach, technicien, agrandissement allumé.
 - Fait le 30/12 : six parcelles de 120 m² (840 m² en tout), pièce d'un geste, douche et vestiaire, clients qui boivent, sauvegarde serrée (`sim/pack.js`, règle 26).
 - Tests : 2032 côté jeu, 648 côté serveur.
-- Prochaine étape : mise en ligne, serveur d'abord, avec l'accord de Matt.
+- En ligne depuis le 30/12/2026, version `gt-19cddd16`, avec l'accord de Matt. Prochaine étape : essai avec un vrai compte.
 - Pas fait : limite de 200 objets posés et de 200 cartons, coach peu rentable, essai avec un vrai compte.
